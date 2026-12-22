@@ -48,7 +48,7 @@ export async function startApp(): Promise<StartedApp> {
   await overlay.init();
   r.get(AppUpdateService).start();
   client.start(leagueDir);
-  // Development: LOLHELPER_LIVE=1 polls the game without waiting for the client's game phase.
+  // Development: LOLDIFF_LIVE=1 polls the game without waiting for the client's game phase.
   if (dev.live) r.get(LiveGameService).start();
   if (alwaysOnTop) await mainWindow.setAlwaysOnTop(true);
   const version = await new UpdaterAdapter().appVersion();

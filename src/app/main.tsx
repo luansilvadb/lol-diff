@@ -17,7 +17,7 @@ if (root) {
     createRoot(root).render(<ServicesProvider registry={registry}><App version={version} /></ServicesProvider>);
   }).catch((e: unknown) => {
     // Show the window anyway, so a failed start is visible instead of an invisible process.
-    root.textContent = `LoL Helper failed to start: ${e instanceof Error ? e.message : String(e)}`;
+    root.textContent = `LoL Diff failed to start: ${e instanceof Error ? e.message : String(e)}`;
     void mainWindow.show();
   });
 }

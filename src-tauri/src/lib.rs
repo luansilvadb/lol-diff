@@ -1,4 +1,4 @@
-//! LoL Helper's native side. The app logic and UI run in the webview (src/); Rust does what
+//! LoL Diff's native side. The app logic and UI run in the webview (src/); Rust does what
 //! the webview cannot: the League client connection with its self-signed certificate, the
 //! in-game widget window, Windows calls, and file access limited to the app's data folders.
 
@@ -31,6 +31,6 @@ pub fn run() {
         .build(tauri::generate_context!());
     match app {
         Ok(app) => app.run(|_, _| {}),
-        Err(e) => eprintln!("LoL Helper failed to start: {e}"),
+        Err(e) => eprintln!("LoL Diff failed to start: {e}"),
     }
 }

@@ -1,4 +1,4 @@
-// The main window's title bar (the shared one in src/shared/ui/titlebar) with LoL Helper's status:
+// The main window's title bar (the shared one in src/shared/ui/titlebar) with LoL Diff's status:
 // client connection, game phase (with the mode when it matters), patch and account.
 import { windowFrame } from '../platform/index.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
