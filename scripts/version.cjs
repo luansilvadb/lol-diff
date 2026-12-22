@@ -19,7 +19,7 @@ function stamp() {
   const date = new Date().toLocaleDateString('sv-SE'); // local YYYY-MM-DD
   let next = log.replace(m[0], `## [Unreleased]\n\n## [${pkg.version}] - ${date}\n\n${m[1].trim()}\n`);
   // Keep the comparison links at the bottom in sync.
-  const repo = 'https://github.com/Banzamel/lol-helper';
+  const repo = 'https://github.com/luansilvadb/lol-diff';
   next = next.replace(/^\[Unreleased\]: .*$/m, `[Unreleased]: ${repo}/compare/v${pkg.version}...HEAD`);
   const prev = (log.match(/^## \[(\d+\.\d+\.\d+[^\]]*)\]/m) || [])[1];
   const link = prev ? `${repo}/compare/v${prev}...v${pkg.version}` : `${repo}/releases/tag/v${pkg.version}`;
@@ -41,7 +41,7 @@ function notes(out) {
   const log = fs.readFileSync(changelogPath, 'utf8');
   const m = log.match(new RegExp(`## \\[${pkg.version.replace(/\./g, '\\.')}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|\\n\\[[^\\]]+\\]: |$)`));
   if (!m) fail(`CHANGELOG.md has no "## [${pkg.version}]" section`);
-  const body = `${m[1].trim()}\n\n**Download:** \`LoLHelper-Setup-${pkg.version}.exe\` below. Installed copies (0.2.0+) update themselves.\n`;
+  const body = `${m[1].trim()}\n\n**Download:** \`LoLDiff-Setup-${pkg.version}.exe\` below. Installed copies (0.2.0+) update themselves.\n`;
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   fs.writeFileSync(out, body);
   console.log(`release notes for ${pkg.version} -> ${out}`);

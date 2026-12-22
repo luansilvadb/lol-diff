@@ -13,7 +13,7 @@ pub const LABEL: &str = "main";
 
 pub fn create(app: &AppHandle, webview_data: &Path) -> Result<()> {
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
-        .title("LoL Helper")
+        .title("LoL Diff")
         .inner_size(1360.0, 860.0)
         .min_inner_size(1100.0, 700.0)
         .decorations(false)

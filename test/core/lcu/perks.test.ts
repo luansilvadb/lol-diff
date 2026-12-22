@@ -24,7 +24,7 @@ function fakeLcu(responses: Record<string, unknown>, failPost = false) {
 }
 
 test('a new rune page never replaces an earlier one, the app\'s own included', async () => {
-  const { lcu, calls } = fakeLcu({ '/lol-perks/v1/pages': [{ id: 7, name: 'LoL Helper: Ahri', isEditable: true }] });
+  const { lcu, calls } = fakeLcu({ '/lol-perks/v1/pages': [{ id: 7, name: 'LoL Diff: Ahri', isEditable: true }] });
   assert.deepStrictEqual(await exportRunePage(lcu, runes, 'Ahri'), { status: 'ok' });
   assert.deepStrictEqual(calls.map((c) => c[0]), ['GET', 'POST']);
 });
@@ -55,9 +55,9 @@ test('an item set replaces only the app\'s own set', async () => {
   const build = recommendBuild(db, { championId: 'Ahri', role: 'MIDDLE' });
   const names = { start: 'S', boots: 'B', core: 'C', situational: 'X', full: 'F' };
   assert.strictEqual(toItemSet(build, 103, 'Ahri', names).blocks[0].type, 'S');
-  const sets = { itemSets: [{ uid: 'lolhelper-103' }, { uid: 'mine' }] };
+  const sets = { itemSets: [{ uid: 'loldiff-103' }, { uid: 'mine' }] };
   const { lcu, calls } = fakeLcu({ '/lol-summoner/v1/current-summoner': { summonerId: 1, accountId: 2 }, '/lol-item-sets/v1/item-sets/1/sets': sets });
-  assert.strictEqual(await exportItemSet(lcu, build, 103, 'Ahri', names), 'lolhelper-103');
+  assert.strictEqual(await exportItemSet(lcu, build, 103, 'Ahri', names), 'loldiff-103');
   const body = calls[calls.length - 1][2] as { itemSets: { uid: string }[] };
-  assert.deepStrictEqual(body.itemSets.map((s) => s.uid), ['lolhelper-103', 'mine']);
+  assert.deepStrictEqual(body.itemSets.map((s) => s.uid), ['loldiff-103', 'mine']);
 });

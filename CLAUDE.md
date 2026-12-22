@@ -1,4 +1,4 @@
-# lolhelper — part of LoL Helper
+# loldiff — part of LoL Diff
 
 This is a code repository. Plans, decisions, specifications and session state live in the
 knowledge repository: `../project` — start Claude sessions there.

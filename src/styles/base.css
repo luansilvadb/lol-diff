@@ -45,7 +45,7 @@ img { display: block; }
 ::-webkit-scrollbar-thumb { background: var(--bg-3); border: 2px solid var(--bg-0); border-radius: 6px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
 
-/* Title bar: layout in shared/ui/titlebar/titlebar.css, LoL Helper's colours and status pills here */
+/* Title bar: layout in shared/ui/titlebar/titlebar.css, LoL Diff's colours and status pills here */
 :root {
   --titlebar-bg: linear-gradient(180deg, #0a1628, #050e1b);
   --titlebar-line: var(--line-gold);

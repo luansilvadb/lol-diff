@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use crate::error::{Error, Result};
 
 pub struct DataPaths {
-    /// <install dir>\data (or LOLHELPER_USERDATA in development).
+    /// <install dir>\data (or LOLDIFF_USERDATA in development).
     pub root: PathBuf,
     /// <install dir>\database, the database snapshot shipped with the installer.
     pub bundled: PathBuf,
@@ -18,7 +18,7 @@ pub struct DataPaths {
 
 impl DataPaths {
     pub fn new(app: &AppHandle) -> Result<Self> {
-        let root = match std::env::var_os("LOLHELPER_USERDATA") {
+        let root = match std::env::var_os("LOLDIFF_USERDATA") {
             Some(dir) => PathBuf::from(dir),
             None => install_dir()?.join("data"),
         };

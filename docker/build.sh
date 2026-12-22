@@ -14,7 +14,7 @@ npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles ns
 version=$(node -p "require('./package.json').version")
 bundle=/target/x86_64-pc-windows-msvc/release/bundle/nsis
 mkdir -p release
-cp "$bundle/LoL Helper_${version}_x64-setup.exe" "release/LoLHelper-Setup-${version}.exe"
-[ -f "$bundle/LoL Helper_${version}_x64-setup.exe.sig" ] && cp "$bundle/LoL Helper_${version}_x64-setup.exe.sig" "release/LoLHelper-Setup-${version}.exe.sig"
-cp "/target/x86_64-pc-windows-msvc/release/LoL Helper.exe" "release/LoL Helper.exe"
+cp "$bundle/LoL Diff_${version}_x64-setup.exe" "release/LoLDiff-Setup-${version}.exe"
+[ -f "$bundle/LoL Diff_${version}_x64-setup.exe.sig" ] && cp "$bundle/LoL Diff_${version}_x64-setup.exe.sig" "release/LoLDiff-Setup-${version}.exe.sig"
+cp "/target/x86_64-pc-windows-msvc/release/LoL Diff.exe" "release/LoL Diff.exe"
 ls -l release
