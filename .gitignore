@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+resources/data/
+src-tauri/target/
+src-tauri/gen/
+.idea/
+release-notes.md
