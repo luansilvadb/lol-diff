@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LoL Helper",
-  "mainBinaryName": "LoL Helper",
+  "productName": "LoL Diff",
+  "mainBinaryName": "LoL Diff",
   "version": "../package.json",
-  "identifier": "pl.banzamel.lolhelper",
+  "identifier": "io.github.luansilvadb.loldiff",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -57,7 +57,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2NzIwOTEyNDUzNzJGOTQKUldTVUx6ZEZFZ2x5Vm04VlJJUm16YnJKTWNmbXdXeFVvOVJvNVEzOGdFZEtCL3ozdWRaVENjajAK",
       "endpoints": [
-        "https://github.com/Banzamel/lol-helper/releases/latest/download/latest.json"
+        "https://github.com/luansilvadb/lol-diff/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

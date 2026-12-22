@@ -1,8 +1,8 @@
-; LoL Helper installer hooks (Tauri NSIS template).
+; LoL Diff installer hooks (Tauri NSIS template).
 ;
 ; Everything the app writes lives in its install folder (<install>\data), never in the user
 ; profile, so the folder is never under %USERPROFILE% (AppData included): the default is the old
-; Electron install folder or <T:|C:>\Riot Games\LoL Helper. Tauri updates reinstall into the
+; Electron install folder or <T:|C:>\Riot Games\LoL Diff. Tauri updates reinstall into the
 ; current folder (the template remembers it).
 ;
 ; Up to 0.12.x LoL Helper was an Electron app (electron-builder, per-user). It is removed here so
@@ -25,7 +25,7 @@ Var OldDir
 
 ; $OldDir: the folder of the old Electron install (its uninstall entry still exists), empty
 ; when there is none.
-!macro LOLHELPER_FIND_OLD
+!macro LOLDIFF_FIND_OLD
   StrCpy $OldDir ""
   ReadRegStr $R0 HKCU "${OLD_UNINSTKEY}" "DisplayIcon" ; "<dir>\LoL Helper.exe,0"
   ${If} $R0 != ""
@@ -34,12 +34,12 @@ Var OldDir
 !macroend
 
 ; A folder inside the user profile ($PROFILE: AppData, Desktop…; the template's default is
-; $LOCALAPPDATA\LoL Helper) becomes the old Electron folder, else <T:|C:>\Riot Games\LoL Helper.
-!macro LOLHELPER_SAFE_DIR
+; $LOCALAPPDATA\LoL Diff) becomes the old Electron folder, else <T:|C:>\Riot Games\LoL Diff.
+!macro LOLDIFF_SAFE_DIR
   StrLen $R2 "$PROFILE\"
   StrCpy $R3 "$INSTDIR\" $R2
   ${If} $R3 == "$PROFILE\"
-    !insertmacro LOLHELPER_FIND_OLD
+    !insertmacro LOLDIFF_FIND_OLD
     ${If} $OldDir != ""
       StrCpy $R3 "$OldDir\" $R2
     ${EndIf}
@@ -47,16 +47,16 @@ Var OldDir
     ${AndIf} $R3 != "$PROFILE\"
       StrCpy $INSTDIR $OldDir
     ${ElseIf} ${FileExists} "T:\Riot Games\*.*"
-      StrCpy $INSTDIR "T:\Riot Games\LoL Helper"
+      StrCpy $INSTDIR "T:\Riot Games\LoL Diff"
     ${Else}
-      StrCpy $INSTDIR "C:\Riot Games\LoL Helper"
+      StrCpy $INSTDIR "C:\Riot Games\LoL Diff"
     ${EndIf}
   ${EndIf}
 !macroend
 
 ; The files electron-builder installed (Electron 33): removed by hand when its uninstaller left
 ; them, because the new app may go into the same folder.
-!macro LOLHELPER_DELETE_ELECTRON_FILES
+!macro LOLDIFF_DELETE_ELECTRON_FILES
   RMDir /r "$OldDir\resources"
   RMDir /r "$OldDir\locales"
   Delete "$OldDir\LoL Helper.exe"
@@ -77,8 +77,8 @@ Var OldDir
   Delete "$OldDir\LICENSES.chromium.html"
 !macroend
 
-!macro LOLHELPER_REMOVE_ELECTRON
-  !insertmacro LOLHELPER_FIND_OLD
+!macro LOLDIFF_REMOVE_ELECTRON
+  !insertmacro LOLDIFF_FIND_OLD
   ${If} $OldDir != ""
     ; Its own uninstaller first, run from a copy with _?= so it works in place and is waited for.
     ${If} ${FileExists} "$OldDir\${OLD_UNINSTALLER}"
@@ -88,7 +88,7 @@ Var OldDir
     ${EndIf}
     ; It has been seen to leave everything in place; then the files go here.
     ${If} ${FileExists} "$OldDir\${OLD_MARKER}"
-      !insertmacro LOLHELPER_DELETE_ELECTRON_FILES
+      !insertmacro LOLDIFF_DELETE_ELECTRON_FILES
     ${EndIf}
     ${If} ${FileExists} "$OldDir\${OLD_MARKER}"
       ; Still there (files in use): keep the old entry so it stays uninstallable, and stop.
@@ -106,9 +106,9 @@ Var OldDir
 !macroend
 
 ; The wizard suggests the safe folder before its directory page.
-!define MUI_CUSTOMFUNCTION_GUIINIT LolHelperGuiInit
-Function LolHelperGuiInit
-  !insertmacro LOLHELPER_SAFE_DIR
+!define MUI_CUSTOMFUNCTION_GUIINIT LolDiffGuiInit
+Function LolDiffGuiInit
+  !insertmacro LOLDIFF_SAFE_DIR
 FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
@@ -116,12 +116,12 @@ FunctionEnd
   ; template's install section already created the folder it had (SetOutPath before this
   ; hook); when it is redirected, that empty folder goes again (RMDir keeps a non-empty one).
   StrCpy $R4 $INSTDIR
-  !insertmacro LOLHELPER_SAFE_DIR
+  !insertmacro LOLDIFF_SAFE_DIR
   ${If} $R4 != $INSTDIR
     RMDir $R4
   ${EndIf}
   SetOutPath $INSTDIR
-  !insertmacro LOLHELPER_REMOVE_ELECTRON
+  !insertmacro LOLDIFF_REMOVE_ELECTRON
   SetOutPath $INSTDIR
 !macroend
 

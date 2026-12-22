@@ -11,12 +11,12 @@ const root = path.resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const version = pkg.version;
 const bundle = process.argv[2] || path.join(root, 'src-tauri', 'target', 'x86_64-pc-windows-msvc', 'release', 'bundle', 'nsis');
-const repo = 'https://github.com/Banzamel/lol-helper';
-const setupName = `LoLHelper-Setup-${version}.exe`;
+const repo = 'https://github.com/luansilvadb/lol-diff';
+const setupName = `LoLDiff-Setup-${version}.exe`;
 const out = path.join(root, 'release');
 
 const fail = (msg) => { console.error(`✖ ${msg}`); process.exit(1); };
-const built = path.join(bundle, `LoL Helper_${version}_x64-setup.exe`);
+const built = path.join(bundle, `LoL Diff_${version}_x64-setup.exe`);
 if (!fs.existsSync(built)) fail(`no installer at ${built}`);
 if (!fs.existsSync(`${built}.sig`)) fail(`no signature at ${built}.sig (build with createUpdaterArtifacts and TAURI_SIGNING_PRIVATE_KEY)`);
 

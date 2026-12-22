@@ -7,6 +7,10 @@ moves them into a numbered section automatically (see README → Versioning).
 
 ## [Unreleased]
 
+### Changed
+- The app is now called LoL Diff (was LoL Helper): window titles, installer, rune pages and item sets exported to the
+  client, the app identifier and the update address (`github.com/luansilvadb/lol-diff`).
+
 ## [0.15.7] - 2026-12-06
 
 ### Changed

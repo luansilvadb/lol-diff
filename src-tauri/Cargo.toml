@@ -1,14 +1,14 @@
 [package]
-name = "lolhelper"
+name = "loldiff"
 version = "0.0.0"
-description = "LoL Helper — League of Legends assistant: counter-picks, builds, match history and an in-game widget"
+description = "LoL Diff — League of Legends assistant: counter-picks, builds, match history and an in-game widget"
 authors = ["Rafał Polak (Banzamel)"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"
 
 [lib]
-name = "lolhelper_lib"
+name = "loldiff_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

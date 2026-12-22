@@ -6,10 +6,10 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const volumes = [
   `${root}:/app`,
-  'lolhelper-node-modules:/app/node_modules',
-  'lolhelper-target:/target',
-  'lolhelper-cargo:/usr/local/cargo/registry',
-  'lolhelper-xwin:/xwin',
+  'loldiff-node-modules:/app/node_modules',
+  'loldiff-target:/target',
+  'loldiff-cargo:/usr/local/cargo/registry',
+  'loldiff-xwin:/xwin',
 ];
 const args = ['run', '--rm', ...volumes.flatMap((v) => ['-v', v]), '-w', '/app'];
 for (const name of ['TAURI_SIGNING_PRIVATE_KEY', 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD']) {

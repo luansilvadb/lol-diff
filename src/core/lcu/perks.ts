@@ -6,7 +6,7 @@ import type { RunePage } from '../engine/types.ts';
 import type { RawJson } from '../shared/json.ts';
 import type { Lcu } from './types.ts';
 
-const PAGE_PREFIX = 'LoL Helper';
+const PAGE_PREFIX = 'LoL Diff';
 const FLASH = 4;
 
 export type ExportResult = { status: 'ok' | 'noSlot' };

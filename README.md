@@ -1,7 +1,7 @@
-# LoL Helper
+# LoL Diff
 
-[![Build & release](https://github.com/Banzamel/lol-helper/actions/workflows/release.yml/badge.svg)](https://github.com/Banzamel/lol-helper/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/Banzamel/lol-helper)](https://github.com/Banzamel/lol-helper/releases/latest)
+[![Build & release](https://github.com/luansilvadb/lol-diff/actions/workflows/release.yml/badge.svg)](https://github.com/luansilvadb/lol-diff/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/luansilvadb/lol-diff)](https://github.com/luansilvadb/lol-diff/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A Windows desktop assistant for **League of Legends** (Summoner's Rift, 5v5 draft). It connects to the
@@ -12,9 +12,9 @@ UI languages: **Polish** (default) and **English**.
 
 ## Download
 
-Get the installer from **[Releases](https://github.com/Banzamel/lol-helper/releases/latest)**
-(`LoLHelper-Setup-<version>.exe`). The installer lets you pick the folder; by default it installs next
-to the game (`T:\Riot Games\LoL Helper` when that Riot Games folder exists, else `C:\Riot Games\LoL Helper`).
+Get the installer from **[Releases](https://github.com/luansilvadb/lol-diff/releases/latest)**
+(`LoLDiff-Setup-<version>.exe`). The installer lets you pick the folder; by default it installs next
+to the game (`T:\Riot Games\LoL Diff` when that Riot Games folder exists, else `C:\Riot Games\LoL Diff`).
 The app keeps everything — settings, history, the downloaded database, its browser cache — in the `data`
 folder next to the program, nothing in AppData; uninstalling deletes it only when you tick *Delete the
 application data*.
@@ -119,17 +119,17 @@ npm run fetch-data   # downloads Data Dragon data + icons into resources/data
 npm test             # Vitest (pure logic in src/core)
 npm run typecheck    # tsc for the app and the tests
 npm start            # tauri dev (needs Rust + MSVC)
-npm run dist         # installer via Docker (image tauri-build) -> release/LoLHelper-Setup-<version>.exe
+npm run dist         # installer via Docker (image tauri-build) -> release/LoLDiff-Setup-<version>.exe
 ```
 
 `npm run dist` runs `docker/build.sh` in the `tauri-build` image (Rust, cargo-xwin, NSIS, Node) with
 named volumes for node_modules, the cargo registry, the MSVC SDK cache and the build target; the host needs
 only Docker.
 
-Development switches: `LOLHELPER_LIVE=1` polls the Live Client Data API without waiting for the client's
-game phase (useful with a mock server on `https://127.0.0.1:2999`); `LOLHELPER_ROSTER=<file.json>` supplies
-the match roster (roles, ranks) without a League client; `LOLHELPER_USERDATA=<dir>` keeps settings and match
-history apart from the real ones; with it, `LOLHELPER_MIGRATE_FROM=<dir>` tries the one-time copy of the Electron
+Development switches: `LOLDIFF_LIVE=1` polls the Live Client Data API without waiting for the client's
+game phase (useful with a mock server on `https://127.0.0.1:2999`); `LOLDIFF_ROSTER=<file.json>` supplies
+the match roster (roles, ranks) without a League client; `LOLDIFF_USERDATA=<dir>` keeps settings and match
+history apart from the real ones; with it, `LOLDIFF_MIGRATE_FROM=<dir>` tries the one-time copy of the Electron
 app's data from `<dir>\LoL Helper` (a copy of `%APPDATA%\LoL Helper`).
 
 ### Project layout
@@ -168,7 +168,7 @@ shown in *Settings → About*). Changes are recorded in [CHANGELOG.md](CHANGELOG
 
 ## Legal
 
-LoL Helper isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone
+LoL Diff isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone
 officially involved in producing or managing League of Legends. League of Legends and Riot Games are
 trademarks or registered trademarks of Riot Games, Inc.
 

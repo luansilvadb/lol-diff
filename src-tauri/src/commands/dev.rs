@@ -1,6 +1,6 @@
 //! Development switches read from the environment (see README → Development):
-//! LOLHELPER_LIVE=1 polls the game without waiting for the client's game phase,
-//! LOLHELPER_ROSTER=<file.json> supplies the match roster without a League client.
+//! LOLDIFF_LIVE=1 polls the game without waiting for the client's game phase,
+//! LOLDIFF_ROSTER=<file.json> supplies the match roster without a League client.
 
 use serde::Serialize;
 
@@ -15,8 +15,8 @@ pub struct DevOptions {
 
 #[tauri::command]
 pub fn dev_options() -> Result<DevOptions> {
-    let live = std::env::var_os("LOLHELPER_LIVE").is_some();
-    let roster = match std::env::var_os("LOLHELPER_ROSTER") {
+    let live = std::env::var_os("LOLDIFF_LIVE").is_some();
+    let roster = match std::env::var_os("LOLDIFF_ROSTER") {
         Some(file) => Some(std::fs::read_to_string(file)?),
         None => None,
     };

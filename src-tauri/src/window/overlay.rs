@@ -109,7 +109,7 @@ pub fn window(app: &AppHandle) -> Result<WebviewWindow> {
 /// frontend moves it to the saved place.
 pub fn create(app: &AppHandle, webview_data: &std::path::Path) -> Result<()> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
-        .title("LoL Helper — widget")
+        .title("LoL Diff — widget")
         .inner_size(WIDTH, HEIGHT)
         .decorations(false)
         .transparent(true)

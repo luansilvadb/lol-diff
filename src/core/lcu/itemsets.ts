@@ -4,7 +4,7 @@ import type { RawJson } from '../shared/json.ts';
 import type { Build } from '../engine/types.ts';
 import type { Lcu } from './types.ts';
 
-const UID_PREFIX = 'lolhelper-';
+const UID_PREFIX = 'loldiff-';
 
 export interface BlockNames { start: string; boots: string; core: string; situational: string; full: string }
 

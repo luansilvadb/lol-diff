@@ -18,8 +18,8 @@ pub fn setup(app: &mut App) -> Result<()> {
         Ok(paths) => paths,
         Err(e) => {
             fatal::show(&format!(
-                "LoL Helper keeps its data next to the program, but cannot write there:\n{e}\n\n\
-                 Reinstall it into a folder you can write to, e.g. C:\\Riot Games\\LoL Helper."
+                "LoL Diff keeps its data next to the program, but cannot write there:\n{e}\n\n\
+                 Reinstall it into a folder you can write to, e.g. C:\\Riot Games\\LoL Diff."
             ));
             std::process::exit(1);
         }
@@ -40,10 +40,10 @@ pub fn setup(app: &mut App) -> Result<()> {
     Ok(())
 }
 
-// A development data folder gets no migration unless LOLHELPER_MIGRATE_FROM names a folder that
+// A development data folder gets no migration unless LOLDIFF_MIGRATE_FROM names a folder that
 // holds a "LoL Helper" folder of the Electron app (to try the migration on a copy).
 fn migrate(handle: &AppHandle, paths: &DataPaths) {
-    let roaming = match (std::env::var_os("LOLHELPER_MIGRATE_FROM"), std::env::var_os("LOLHELPER_USERDATA")) {
+    let roaming = match (std::env::var_os("LOLDIFF_MIGRATE_FROM"), std::env::var_os("LOLDIFF_USERDATA")) {
         (Some(dir), _) => Some(std::path::PathBuf::from(dir)),
         (None, None) => handle.path().data_dir().ok(),
         (None, Some(_)) => None,

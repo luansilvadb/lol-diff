@@ -1,18 +1,18 @@
 {
-  "name": "lolhelper",
-  "productName": "LoL Helper",
+  "name": "loldiff",
+  "productName": "LoL Diff",
   "version": "0.15.7",
   "description": "Windows desktop assistant for League of Legends: counter-picks in champion select, item builds against your lane opponent, champion and item database.",
   "type": "module",
   "author": "Rafał Polak (Banzamel)",
   "license": "MIT",
-  "homepage": "https://github.com/Banzamel/lol-helper#readme",
+  "homepage": "https://github.com/luansilvadb/lol-diff#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Banzamel/lol-helper.git"
+    "url": "https://github.com/luansilvadb/lol-diff.git"
   },
   "bugs": {
-    "url": "https://github.com/Banzamel/lol-helper/issues"
+    "url": "https://github.com/luansilvadb/lol-diff/issues"
   },
   "keywords": [
     "league-of-legends",
