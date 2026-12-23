@@ -1,11 +1,7 @@
 /* The Library's items: category row, list and the panel of the chosen item. */
 .lib-categories { justify-content: flex-start; }
 .lib-stat { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--text-soft); }
-.lib-select {
-  min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: var(--night-2);
-  color: var(--text); cursor: pointer;
-}
-.lib-select option { background: var(--night-2); color: var(--text); }
+.lib-stat select { min-width: 150px; }
 
 .lib-items-layout {
   display: grid; flex: 1 1 0; min-height: 0; padding-bottom: 24px; gap: 20px;

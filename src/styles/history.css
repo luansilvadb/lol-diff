@@ -46,7 +46,7 @@
 .hs-chip .hz { opacity: 0; }
 .hs-chip[aria-pressed="true"] .hz { opacity: 1; }
 .hs-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--text-soft); }
-.hs-sort select { min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-control); background: var(--night-2); color: var(--text); cursor: pointer; }
+.hs-sort select { min-width: 140px; }
 
 .hs-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .hs-group { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px 4px; font-size: 14px; }

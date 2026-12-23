@@ -14,7 +14,7 @@ export function DraftControls({ model, onChange }: { model: DraftModel; onChange
     <>
       <label className="draft-role">
         {t('draft.myRole')}
-        <select className="select" value={model.myRole} onChange={(e) => { service.setRole(e.target.value as Role); onChange(); }}>
+        <select value={model.myRole} onChange={(e) => { service.setRole(e.target.value as Role); onChange(); }}>
           {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
         </select>
       </label>

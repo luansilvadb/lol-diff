@@ -43,12 +43,8 @@
 
 .cp-build-start { scroll-margin-top: 12px; }
 .cp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.cp-field { display: flex; align-items: center; gap: 10px; margin-right: 14px; }
-.cp-field select {
-  min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: var(--night-3);
-  color: var(--text); font-weight: 650; cursor: pointer;
-}
-.cp-field select option, .cp-field select optgroup { background: var(--night-2); color: var(--text); }
+.cp-field { display: flex; align-items: center; gap: 10px; margin-right: 14px; text-shadow: var(--text-halo-small); }
+.cp-field select { min-width: 110px; font-weight: 650; }
 .cp .cp-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); font-weight: 650; }
 .cp .cp-btn:hover { background: var(--night-4); }
 .cp .cp-btn.primary { padding: 0 18px; background: var(--ice); color: var(--night-0); font-weight: 700; }

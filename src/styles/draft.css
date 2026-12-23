@@ -4,7 +4,7 @@
 .draft .stage-bar { margin: -8px 0 0; }
 .draft-origin .tab { padding: 0 14px; }
 .draft-role { display: flex; align-items: center; gap: 10px; color: var(--text-bright); white-space: nowrap; }
-.draft-role .select { min-height: 40px; padding: 0 10px; font-weight: 650; }
+.draft-role select { min-width: 96px; font-weight: 650; }
 .draft-reset { min-height: 40px; padding: 0 10px; }
 
 .draft-grid {

@@ -16,7 +16,7 @@ export function ItemFilters({ filter, categories, onChange }: Props) {
       ))}
       <label className="lib-stat">
         {t('items.statFilter')}
-        <select className="lib-select" value={filter.stat ?? ''} onChange={(e) => onChange({ stat: e.target.value || null })}>
+        <select value={filter.stat ?? ''} onChange={(e) => onChange({ stat: e.target.value || null })}>
           <option value="">{t('category.all')}</option>
           {ITEM_STATS.map((s) => <option key={s} value={s}>{t(`stat.${s}`)}</option>)}
         </select>
