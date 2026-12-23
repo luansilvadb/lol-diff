@@ -1,19 +1,19 @@
 /* Pieces shared by several screens: surfaces, icons and badges. */
 .panel { padding: 16px; border: 0; border-radius: var(--r-panel); background: var(--sup-bg); box-shadow: var(--sup-shadow); color: var(--text); }
-.panel-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.panel-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .card-kicker { font-weight: 650; }
 .empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px; text-align: center; }
 .empty-state h2 { font-size: 20px; line-height: 26px; }
 .empty-state > p { max-width: 62ch; }
 /* A screen with nothing else (shared/ui/EmptyScreen): the note in the middle of the room left. */
-.empty-screen { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+.empty-screen { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 .empty-screen > .stage-bar { flex: none; margin: -8px 0 0; }
 .empty-fill { position: relative; display: grid; flex: 1; place-content: center; }
 /* The window when the app could not start: nothing else is on screen. */
-.start-failed { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; font-size: 16px; text-align: center; }
+.start-failed { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; font-size: 15px; text-align: center; }
 
-h3.sub { margin: 14px 0 8px; font-size: var(--secondary-size); line-height: var(--secondary-line); color: var(--text-soft); }
-.tips { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+h3.sub { margin: 12px 0 8px; font-size: var(--secondary-size); line-height: var(--secondary-line); color: var(--text-soft); }
+.tips { display: grid; gap: 8px; margin: 0; padding-left: 16px; }
 .build-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .champ-icon { position: relative; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-icon); background: var(--night-2); }
@@ -32,7 +32,7 @@ h3.sub { margin: 14px 0 8px; font-size: var(--secondary-size); line-height: var(
 .item-icon.sm { width: 32px; height: 32px; }
 /* The quantity has its own dark plate: a shadow alone is unreadable over a bright icon. */
 .item-icon .count {
-  position: absolute; right: 0; bottom: 0; padding: 0 3px; font-size: 12px; line-height: 16px;
+  position: absolute; right: 0; bottom: 0; padding: 0 4px; font-size: 12px; line-height: 16px;
   border-radius: var(--r-icon) 0 var(--r-icon) 0; background: rgb(var(--shade) / 0.85);
 }
 .item-icon:hover { box-shadow: 0 0 0 1px var(--active); }

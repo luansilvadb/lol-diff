@@ -1,13 +1,13 @@
 /* Post-game: the two team tables. */
 .pg-teams { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.pg-team { padding: 12px 14px 14px; }
+.pg-team { padding: 12px 8px; }
 .pg-team-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; padding: 0 8px 4px; }
 .pg-team-head span { color: var(--text-soft); font-size: 13px; }
 .pg-team.ally h2 { color: var(--ally); }
 .pg-team.enemy h2 { color: var(--enemy); }
 
 .pg-team table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-.pg-team th, .pg-team td { padding: 3px 8px; font-weight: 400; text-align: left; }
+.pg-team th, .pg-team td { padding: 2px 8px; font-weight: 400; text-align: left; }
 .pg-team td { white-space: nowrap; }
 .pg-team th.r, .pg-team td.r { text-align: right; }
 .pg-team thead th { color: var(--text-soft); font-size: 13px; }
@@ -28,9 +28,9 @@ button.pg-who { cursor: pointer; }
 .pg-team tbody tr:has(button) { cursor: pointer; }
 .pg-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 /* Two lines that fit the height of the icon: the champion whole, the player cut when long. */
-.pg-names { display: flex; flex-direction: column; line-height: 13px; }
+.pg-names { display: flex; flex-direction: column; line-height: 16px; }
 .pg-player {
-  overflow: hidden; color: var(--text-soft); font-size: 12px; font-weight: 400;
+  overflow: hidden; color: var(--text-soft); font-size: 12px; font-weight: 400; line-height: 14px;
   text-overflow: ellipsis; white-space: nowrap;
 }
 .pg-items { display: flex; gap: 2px; }

@@ -2,7 +2,7 @@
    the rune guide lines shared with the match screens. */
 .loadout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .loadout-side { display: grid; min-width: 0; gap: 16px; }
-.loadout-card { display: flex; min-width: 0; flex-direction: column; gap: 14px; padding: 18px 22px 20px; border-radius: var(--r-panel); }
+.loadout-card { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 16px 24px 24px; border-radius: var(--r-panel); }
 .loadout-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .loadout-head h2 { font-size: 20px; line-height: 26px; }
 .loadout ul { margin: 0; padding: 0; list-style: none; }
@@ -14,11 +14,11 @@
 .loadout-reasons { display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .loadout-spells { display: flex; align-items: center; gap: 12px; }
 .loadout-spells .item-icon { width: 40px; height: 40px; }
-.loadout-spells strong { display: block; font-size: 15px; line-height: 21px; }
+.loadout-spells strong { display: block; font-size: 15px; line-height: 20px; }
 .loadout-spells span { color: var(--text-soft); }
 .spell-slot { position: relative; }
 .spell-slot .item-icon { width: 30px; height: 30px; }
-.spell-slot kbd { position: absolute; right: -4px; bottom: -4px; padding: 0 3px; border-radius: 4px; background: var(--night-3); font: 700 12px/14px var(--font); }
+.spell-slot kbd { position: absolute; right: -4px; bottom: -4px; padding: 0 4px; border-radius: 4px; background: var(--night-3); font: 650 12px/14px var(--font); }
 
 /* Rune icons, wherever they show. */
 .rune-icon { display: grid; flex: none; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--night-0); }
@@ -27,14 +27,14 @@
 .rune-icon.sm { width: 24px; height: 24px; }
 .rune-icon.shard img { width: 70%; height: 70%; }
 
-.rune-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 28px; }
+.rune-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 24px; }
 .rune-col { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 .tree-head { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-weight: 650; }
 .tree-head img { width: 22px; height: 22px; }
-.keystone { display: flex; align-items: center; gap: 14px; }
+.keystone { display: flex; align-items: center; gap: 12px; }
 .keystone .rune-icon.lg { background: transparent; box-shadow: none; }
-.keystone strong { font-size: 16px; line-height: 22px; }
-.rune-row, .shards { display: flex; flex-direction: column; gap: 10px; }
+.keystone strong { font-size: 15px; line-height: 22px; }
+.rune-row, .shards { display: flex; flex-direction: column; gap: 8px; }
 .rune-cell { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .rune-cell .rune-icon { flex: none; width: 30px; height: 30px; background: transparent; box-shadow: none; }
 .rune-cell .rune-icon.sm { width: 22px; height: 22px; }
@@ -44,7 +44,7 @@
 .shards .rune-cell { align-items: center; }
 
 /* The skill taken at each level: the ultimate lit, the basics fading with their priority. */
-.skill-levels { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.skill-levels { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .skill-levels li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-soft); font-size: 12px; line-height: 16px; }
 .skill-levels strong { display: grid; width: 100%; height: 34px; place-items: center; border-radius: var(--r-icon); color: var(--text); font-size: 15px; }
 .skill-levels strong.ult { background: var(--text); color: var(--night-0); }
@@ -53,10 +53,10 @@
 .skill-levels strong.last { background: var(--night-2); }
 
 /* Keystone tip and enemy keystones (rune panel, Enemies tab, Pre-game) */
-.rune-tip { margin: 0; font-size: 12px; line-height: 17px; }
-.rune-tip-label { margin-right: 6px; color: var(--text); font-weight: 700; }
+.rune-tip { margin: 0; font-size: 12px; line-height: 16px; }
+.rune-tip-label { margin-right: 8px; color: var(--text); font-weight: 650; }
 .rune-watch-list { display: grid; gap: 8px; }
 .rune-watch { display: flex; align-items: flex-start; gap: 8px; }
-.rune-watch-main { display: grid; gap: 2px; min-width: 0; font-size: 12px; line-height: 17px; }
-.rune-watch-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rune-watch-main { display: grid; gap: 2px; min-width: 0; font-size: 12px; line-height: 16px; }
+.rune-watch-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rune-watch-text { color: var(--text-soft); }

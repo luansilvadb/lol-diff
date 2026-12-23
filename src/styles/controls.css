@@ -5,7 +5,7 @@
   white-space: nowrap; cursor: pointer; transition: background-color 0.15s, scale 0.16s ease-out;
 }
 .btn:hover { background: var(--night-4); }
-.btn.primary { background: var(--active); color: var(--night-0); font-weight: 700; }
+.btn.primary { background: var(--active); color: var(--night-0); font-weight: 650; }
 .btn.primary:hover { background: var(--active-hover); }
 .btn.small { min-height: 36px; padding: 0 12px; }
 .btn.ghost { background: transparent; }
@@ -24,7 +24,7 @@
 /* Every dropdown. With base-select the page draws the list too, in place of the one of Windows;
    the keyboard and screen readers work as in any select. */
 select {
-  position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 2px;
+  position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 2px;
   border: 0; border-radius: 0; background: none; color: var(--text); white-space: nowrap; cursor: pointer; appearance: base-select;
 }
 select::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); }
@@ -41,19 +41,19 @@ select::picker(select) {
   min-width: calc(anchor-size(width) + 24px); max-height: 340px; margin: 4px -12px; padding: 4px; overflow-y: auto; scrollbar-width: thin; border: 0; border-radius: var(--r-control);
   background: var(--night-2); box-shadow: var(--float-shadow); text-shadow: none; appearance: base-select;
 }
-select option { min-height: 36px; padding: 0 10px; border-radius: 8px; background: var(--night-2); color: var(--text-soft); font-weight: 400; cursor: pointer; }
+select option { min-height: 36px; padding: 0 8px; border-radius: 8px; background: var(--night-2); color: var(--text-soft); font-weight: 400; cursor: pointer; }
 select option:is(:hover, :focus-visible) { outline: none; background: var(--night-3); color: var(--text); }
 select option:checked { color: var(--text); font-weight: 650; }
 select option::checkmark {
   content: ''; order: 1; width: 16px; height: 16px; margin-left: auto; background: var(--active);
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 8.5l3 3 6-7'/></svg>");
 }
-select optgroup { padding-top: 6px; background: var(--night-2); color: var(--text-soft); font-size: 12px; font-weight: 400; text-indent: 4px; }
-select optgroup option { font-size: 14px; text-indent: 0; }
+select optgroup { padding-top: 8px; background: var(--night-2); color: var(--text-soft); font-size: 12px; font-weight: 400; text-indent: 4px; }
+select optgroup option { font-size: 15px; text-indent: 0; }
 
 /* A search (shared/ui/SearchField) sits on a line, like the choices beside it: thin at rest, full
    while typing. */
-.search-field { position: relative; display: flex; flex: none; align-items: center; gap: 10px; width: 240px; height: 40px; color: var(--text-soft); cursor: text; }
+.search-field { position: relative; display: flex; flex: none; align-items: center; gap: 8px; width: 240px; height: 40px; color: var(--text-soft); cursor: text; }
 .search-field::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); transition: background-color 0.15s; }
 .search-field:hover::before { background: var(--line-hover); }
 .search-field .hz { right: 0; left: 0; opacity: 0; transition: opacity 0.15s; }
@@ -72,7 +72,7 @@ select optgroup option { font-size: 14px; text-indent: 0; }
 
 input[type="range"] { accent-color: var(--active); cursor: pointer; }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 2px 8px; border: 0; border-radius: var(--r-icon);
   background: var(--night-3); color: var(--text); font-size: 12px; line-height: 16px; white-space: nowrap;
@@ -81,5 +81,5 @@ input[type="range"] { accent-color: var(--active); cursor: pointer; }
 .chip.minus { color: var(--loss); }
 
 /* Chips that filter a list. */
-.chip.filter { position: relative; min-height: 36px; gap: 6px; padding: 0 12px; border-radius: var(--r-control); background: var(--sup-bg); color: var(--text); cursor: pointer; font-size: 13px; }
+.chip.filter { position: relative; min-height: 36px; gap: 8px; padding: 0 12px; border-radius: var(--r-control); background: var(--sup-bg); color: var(--text); cursor: pointer; font-size: 13px; }
 .chip.filter:hover { background: var(--night-3); }

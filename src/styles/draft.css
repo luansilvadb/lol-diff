@@ -1,15 +1,15 @@
 /* Champion select: the stage bar, both teams around the champion in focus and the counters below.
    The focus and counters are in draft-focus.css, the champion selector in draft-picker.css. */
-.draft { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+.draft { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 .draft .stage-bar { margin: -8px 0 0; }
 /* On the art, so its choices share a ground of their own. */
 .draft-origin { display: inline-flex; padding: 2px; border-radius: var(--r-control); background: var(--sup-bg); }
-.draft-role { display: flex; align-items: center; gap: 10px; color: var(--text-bright); white-space: nowrap; }
+.draft-role { display: flex; align-items: center; gap: 8px; color: var(--text-bright); white-space: nowrap; }
 .draft-role select { min-width: 96px; font-weight: 650; }
-.draft-reset { min-height: 40px; padding: 0 10px; }
+.draft-reset { min-height: 40px; padding: 0 8px; }
 
 .draft-grid {
-  flex: 1 0 auto; display: grid; gap: 28px;
+  flex: 1 0 auto; display: grid; gap: 24px;
   grid-template-columns: clamp(184px, 16vw, 216px) minmax(0, 1fr) clamp(210px, 21.5vw, 292px);
 }
 .draft-team { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -44,10 +44,10 @@ button.draft-slot:hover .draft-face { outline-color: var(--text-soft); }
 button.draft-slot:focus-visible { outline: none; }
 button.draft-slot:focus-visible .draft-face { outline-color: var(--active); }
 
-.draft-bans { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.draft-bans { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .draft-team.enemy .draft-bans { align-items: flex-end; }
 .draft-bans > span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
-.draft-ban-list { display: flex; gap: 6px; }
+.draft-ban-list { display: flex; gap: 8px; }
 .draft-ban { display: block; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-icon); background: transparent; }
 .draft-ban-face { display: block; }
 button.draft-ban { cursor: pointer; }

@@ -12,28 +12,28 @@
     linear-gradient(180deg, rgb(var(--ink) / 0.82) 0, rgb(var(--ink) / 0.5) 14%, transparent 28%, rgb(var(--ink) / 0.3) 60%, var(--night-0) 100%);
 }
 
-.pg-result { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 22px; }
+.pg-result { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 24px; }
 .pg-title { margin-left: -4px; color: var(--text); font-size: clamp(76px, 7vw, 100px); line-height: 1; text-transform: uppercase; text-shadow: var(--title-halo); }
 .pg-title.win { color: var(--gold); }
 .pg-title.loss { color: var(--loss); }
-.pg-line { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--text-halo); }
+.pg-line { margin-top: 8px; color: var(--text-bright); font-size: 15px; line-height: 22px; text-shadow: var(--text-halo); }
 .pg-date { margin-left: 12px; font-size: 13px; text-shadow: var(--text-halo-small); }
-.pg-stats { display: flex; gap: 44px; margin: 0; text-shadow: var(--text-halo); }
+.pg-stats { display: flex; gap: 32px; margin: 0; text-shadow: var(--text-halo); }
 .pg-stats dt { color: var(--text-bright); }
 .pg-stats dd { min-height: 20px; margin: 0; }
-.pg-stats dd.pg-figure { min-height: 42px; font-size: 34px; line-height: 42px; }
+.pg-stats dd.pg-figure { min-height: 42px; font-size: 28px; line-height: 34px; }
 .pg-rival { color: var(--enemy); }
 .pg-ratio { margin-left: 8px; color: var(--text-soft); font-size: 12px; }
 
 .pg-middle { display: grid; flex: none; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; }
 .pg-chart, .pg-buys, .pg-team { min-width: 0; border-radius: var(--r-panel); }
-.pg-chart { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 12px; }
-.pg-chart h2, .pg-buys h2 { font-size: 14px; font-variation-settings: normal; line-height: 20px; }
-.pg-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 20px; min-height: 24px; }
-.pg-legend { display: flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: 13px; }
+.pg-chart { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 12px; }
+.pg-chart h2, .pg-buys h2 { font-size: 15px; font-variation-settings: normal; line-height: 20px; }
+.pg-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 24px; min-height: 24px; }
+.pg-legend { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; }
 .pg-legend::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--chart-ally); }
 .pg-legend.enemy::before { background: var(--chart-enemy); }
-.pg-point { display: flex; align-items: baseline; gap: 6px; margin-left: auto; color: var(--text-soft); white-space: nowrap; }
+.pg-point { display: flex; align-items: baseline; gap: 8px; margin-left: auto; color: var(--text-soft); white-space: nowrap; }
 .pg-point strong { color: var(--text); font-size: 20px; }
 .pg-plot { position: relative; height: 146px; border-radius: var(--r-icon); }
 .pg-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -44,8 +44,8 @@
 .pg-no-chart { display: grid; place-items: center; color: var(--text-soft); text-align: center; }
 .pg-no-chart .pg-wait { width: 100%; height: 100%; }
 .pg-chart-foot { display: flex; justify-content: space-between; align-items: center; min-height: 16px; color: var(--text-soft); font-size: 12px; line-height: 16px; }
-.pg-views { display: flex; gap: 2px; margin: -5px 0; }
-.pg-views button { position: relative; min-height: 26px; padding: 0 10px; border: 0; border-radius: var(--r-icon); background: none; color: var(--text-soft); font-size: 12px; cursor: pointer; }
+.pg-views { display: flex; gap: 2px; margin: -4px 0; }
+.pg-views button { position: relative; min-height: 26px; padding: 0 8px; border: 0; border-radius: var(--r-icon); background: none; color: var(--text-soft); font-size: 12px; cursor: pointer; }
 .pg-views button:hover { color: var(--text); }
 .pg-views button[aria-pressed="true"] { color: var(--text); font-weight: 650; }
 
@@ -53,14 +53,14 @@
 .pg-damage ul { display: grid; grid-template-rows: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
 .pg-damage li { display: grid; grid-template-columns: 22px 76px minmax(0, 1fr) 40px; align-items: center; gap: 8px; font-size: 12px; }
 .pg-damage .champ-icon { width: 22px; height: 22px; }
-.pg-damage li.me .pg-damage-name { font-weight: 700; }
+.pg-damage li.me .pg-damage-name { font-weight: 650; }
 .pg-damage-name { overflow: hidden; line-height: 14px; }
 .pg-damage-value { text-align: right; }
 .pg-bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--night-2); }
 .pg-bar i { display: block; height: 100%; border-radius: inherit; background: var(--chart-ally); }
 .pg-damage ul.enemy .pg-bar i { background: var(--chart-enemy); }
 
-.pg-buys { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px; }
+.pg-buys { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
 .pg-buys ol { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 24px 12px; margin: 0; padding: 0; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); list-style: none; }
 .pg-buys ol.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
 .pg-buys ol.many { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px 4px; }

@@ -1,17 +1,17 @@
 /* Settings: the header with the four tabs and the pieces the tabs share. Each tab has its own
    sheet (settings-game, settings-widget, settings-app). */
-.set-screen { display: flex; flex-direction: column; gap: 18px; }
+.set-screen { display: flex; flex-direction: column; gap: 16px; }
 /* Your game and Widget fill the window and scroll inside. */
 .set-screen.fill { height: 100%; }
-.set-head { flex: none; display: flex; align-items: center; gap: 28px; }
-.set-tabs { display: flex; gap: 8px; font-size: 16px; }
+.set-head { flex: none; display: flex; align-items: center; gap: 24px; }
+.set-tabs { display: flex; gap: 8px; font-size: 15px; }
 .set-saved { margin-left: auto; color: var(--text); font-weight: 650; }
-.set-saved > span { display: flex; align-items: center; gap: 6px; }
+.set-saved > span { display: flex; align-items: center; gap: 8px; }
 .set-saved svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .set-panel { border-radius: var(--r-panel); }
 .set-h2 { font-size: 20px; line-height: 26px; }
-.set-h3 { font-size: 16px; line-height: 22px; }
+.set-h3 { font-size: 15px; line-height: 22px; }
 .set-note { display: block; font-size: var(--secondary-size); line-height: var(--secondary-line); color: var(--text-soft); text-wrap: pretty; }
 /* What failed is said at full strength among the soft notes. */
 .set-failed { color: var(--text); }
@@ -20,7 +20,7 @@
 
 /* A setting with its name on the left and its control on the right. */
 .set-row {
-  flex: none; display: flex; align-items: center; gap: 20px; width: 100%; min-height: 60px; padding: 10px 14px;
+  flex: none; display: flex; align-items: center; gap: 24px; width: 100%; min-height: 60px; padding: 8px 12px;
   border: 0; border-radius: var(--r-control); background: none; text-align: left;
 }
 button.set-row { cursor: pointer; }

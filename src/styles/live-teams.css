@@ -1,5 +1,5 @@
 /* In game, Teams tab: both teams in one table. */
-.lv-times { flex: 1; padding: 4px 12px 8px; }
+.lv-times { flex: 1; padding: 4px 8px 8px; }
 .lv-times table { width: 100%; height: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .lv-times th, .lv-times td { overflow: hidden; padding: 0 8px; font-weight: 400; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .lv-times thead th { height: 36px; color: var(--text-soft); font-size: 13px; }
@@ -12,7 +12,7 @@
 .lv-times thead th:nth-child(7) { width: 8%; }
 .lv-times thead th:nth-child(8) { width: 17%; }
 .lv-sort {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; margin: 0 -6px; padding: 0 6px; border: 0;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin: 0 -8px; padding: 0 8px; border: 0;
   border-radius: var(--r-control); background: transparent; color: inherit; cursor: pointer;
 }
 .lv-sort:hover { background: var(--night-3); color: var(--text); }
@@ -21,7 +21,7 @@
 .lv-times .lv-group > * { font-weight: 650; }
 /* A team the game did not report says so in place of its totals. */
 .lv-times .lv-group > .lv-note { font-weight: 400; }
-.lv-group th { font-size: 16px; }
+.lv-group th { font-size: 15px; }
 .lv-group.ally th { color: var(--ally); }
 .lv-group.enemy th { color: var(--enemy); }
 .lv-player { cursor: pointer; }
@@ -32,26 +32,26 @@
 .lv-player > :last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
 .lv-player small { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-player-name {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; border-radius: var(--r-icon);
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; border-radius: var(--r-icon);
   background: transparent; text-align: left; cursor: pointer;
 }
 .lv-player-name > span { min-width: 0; line-height: 18px; }
 .lv-player-name > span > span, .lv-player-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-player-name strong { font-weight: 650; }
-.lv-player-name small.lv-level { display: inline; font-size: 14px; }
-.lv-player-name em { margin-left: 6px; color: var(--enemy); font-size: 12px; font-style: normal; }
+.lv-player-name small.lv-level { display: inline; font-size: 15px; }
+.lv-player-name em { margin-left: 8px; color: var(--enemy); font-size: 12px; font-style: normal; }
 .lv-player.dead .champ-icon img { filter: grayscale(1); }
-.lv-gold-bar { display: block; width: 90%; height: 4px; margin-top: 3px; }
+.lv-gold-bar { display: block; width: 90%; height: 4px; margin-top: 4px; }
 .lv-gold-bar i { display: block; height: 100%; border-radius: 0 2px 2px 0; background: var(--chart-ally); }
 .lv-gold-bar.enemy i { background: var(--chart-enemy); }
-.lv-items { display: flex; gap: 3px; }
+.lv-items { display: flex; gap: 4px; }
 .lv-items .item-icon { width: 28px; height: 28px; }
 
 @container liveview (max-height: 770px) {
   .lv-player > td { height: 44px; }
 }
 @container liveview (max-width: 1116px) {
-  .lv-times th, .lv-times td { padding: 0 5px; }
+  .lv-times th, .lv-times td { padding: 0 4px; }
   /* The player's column takes from the figures, so the level and the respawn fit beside the name. */
   .lv-times thead th:nth-child(1) { width: 26%; }
   .lv-times thead th:nth-child(2) { width: 8%; }

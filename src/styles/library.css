@@ -1,12 +1,12 @@
 /* The Library: its header, the filter rows and the champion list. The lists scroll on their own,
    under a header that stays. */
-.lib { display: flex; flex-direction: column; gap: 14px; height: calc(100% + 24px); margin-bottom: -24px; }
+.lib { display: flex; flex-direction: column; gap: 12px; height: calc(100% + 24px); margin-bottom: -24px; }
 .lib ul { margin: 0; padding: 0; list-style: none; }
 /* The night lightens towards the top of the window. */
 .lib::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--night-1), var(--night-0) 45%); }
 .lib button:where(:not(.view-chip, .filter-chip)) { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
-.lib-head { display: flex; flex: none; align-items: center; gap: 28px; }
-.lib-modes { display: flex; gap: 8px; font-size: 16px; }
+.lib-head { display: flex; flex: none; align-items: center; gap: 24px; }
+.lib-modes { display: flex; gap: 8px; font-size: 15px; }
 .lib-count { font-size: 13px; }
 .lib-head .search-field { margin-left: auto; }
 
@@ -16,12 +16,12 @@
 .lib-label { padding: 0 4px 0 12px; color: var(--text-soft); font-size: 13px; }
 
 .lib-scroll { flex: 1 1 0; min-height: 0; margin: 0 -4px; padding: 4px 4px 24px; overflow-y: auto; }
-.lib-heading { margin: 0 0 10px; }
+.lib-heading { margin: 0 0 8px; }
 
-.lib-pool { margin-bottom: 22px; }
-.lib-pool h2 { margin: 0 0 10px; }
+.lib-pool { margin-bottom: 24px; }
+.lib-pool h2 { margin: 0 0 8px; }
 /* What the figures on the cards count. */
-.lib-pool-note { margin-left: 10px; color: var(--text-soft); font-size: 13px; font-weight: 400; font-variation-settings: normal; }
+.lib-pool-note { margin-left: 8px; color: var(--text-soft); font-size: 13px; font-weight: 400; font-variation-settings: normal; }
 .lib .lib-pool ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .lib .lib-pool-card { position: relative; display: block; width: 100%; height: 132px; overflow: hidden; border-radius: var(--r-panel); }
 .lib-pool-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transition: transform 0.4s ease; }
@@ -29,13 +29,13 @@
 .lib-pool-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 24%, rgb(var(--ink) / 0.92) 100%); }
 /* The text's own shade: the name stays readable over light art. */
 .lib-pool-text {
-  position: absolute; z-index: 1; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: 18px 16px 12px;
+  position: absolute; z-index: 1; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: 16px 16px 12px;
   background: linear-gradient(180deg, transparent 0, rgb(var(--ink) / 0.66) 18px, rgb(var(--ink) / 0.86) 100%);
 }
-.lib-pool-text strong { font-size: 30px; line-height: 30px; text-transform: uppercase; }
+.lib-pool-text strong { font-size: 28px; line-height: 34px; text-transform: uppercase; }
 .lib-pool-text span { font-size: 13px; line-height: 18px; }
 
 .lib .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 8px; }
-.lib .lib-tile { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; text-align: center; }
+.lib .lib-tile { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; text-align: center; }
 .lib-tile .champ-icon { width: 80px; height: 80px; border-radius: 10px; transition: transform 0.15s ease; }
 .lib-tile:hover .champ-icon { transform: scale(1.06); }

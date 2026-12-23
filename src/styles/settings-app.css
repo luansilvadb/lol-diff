@@ -1,14 +1,14 @@
 /* Settings, "Application" and "Updates": titled groups, the simulated match and the versions. */
 .set-stack { display: flex; flex-direction: column; gap: 24px; }
 .set-group { display: grid; grid-template-columns: clamp(190px, calc(18vw / var(--zoom)), 260px) minmax(0, 968px); align-items: start; gap: 24px; }
-.set-group-head .set-h2 { margin: 10px 0 4px; }
-.set-versions .set-group-head .set-h2 { margin-top: 18px; }
+.set-group-head .set-h2 { margin: 8px 0 4px; }
+.set-versions .set-group-head .set-h2 { margin-top: 16px; }
 /* The notice has no card: its title lines up with the text. */
 .set-versions .set-group:last-child .set-h2 { margin-top: 0; }
 .set-card { padding: 8px; border-radius: var(--r-panel); }
 .set-folder { flex: 0 1 320px; min-width: 0; }
 
-.set-demo { position: relative; overflow: hidden; min-height: 148px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 22px; }
+.set-demo { position: relative; overflow: hidden; min-height: 148px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 24px; }
 .set-demo .set-art { inset: auto; top: -12px; right: 153px; width: 424px; height: 238px; }
 .set-demo-veil {
   position: absolute; inset: 0;
@@ -17,12 +17,12 @@
 .set-demo p { position: relative; max-width: min(400px, 100% - 420px); text-wrap: pretty; }
 .set-demo-actions { position: relative; flex: none; display: flex; gap: 8px; }
 
-.set-version { position: relative; overflow: hidden; padding: 18px 22px; border-radius: var(--r-panel); }
-.set-version-row { display: flex; align-items: center; gap: 20px; }
+.set-version { position: relative; overflow: hidden; padding: 16px 24px; border-radius: var(--r-panel); }
+.set-version-row { display: flex; align-items: center; gap: 24px; }
 .set-version-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .set-version-text strong { display: block; font-size: 28px; line-height: 34px; }
 .set-version-text span { color: var(--text-bright); }
 .set-version-text span.set-failed { color: var(--text); }
 .set-version-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--night-3); }
 .set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--active); transition: width 0.4s ease-out; }
-.set-legal { margin-top: 2px; padding: 0 22px; color: var(--text-soft); font-size: 13px; line-height: 20px; text-wrap: pretty; }
+.set-legal { margin-top: 2px; padding: 0 24px; color: var(--text-soft); font-size: 13px; line-height: 18px; text-wrap: pretty; }

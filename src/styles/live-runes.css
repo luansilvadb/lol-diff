@@ -3,7 +3,7 @@
 .lv-panel.runes { flex: 1 1 0; min-height: 0; }
 .lv-runes-tab { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
 .lv-runes-tab > * { min-height: 0; }
-.lv-my-runes { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 20px 14px; }
+.lv-my-runes { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 24px; }
 /* No box of its own while the card holds everything: the blocks share the card's height. */
 .lv-runes-body { display: contents; }
 /* Too short (hooks/useWholeBlocks): the list scrolls, ending after a whole block and coming to
@@ -13,12 +13,12 @@
 }
 .lv-runes-tab [data-tight] > [data-scroll] > *, .lv-runes-tab [data-tight] > [data-scroll] li { flex-shrink: 0; scroll-snap-align: end; }
 /* The room around the blocks is for their highlights and switches, which reach past them. */
-.lv-runes-tab [data-tight] > .lv-runes-body { justify-content: space-between; gap: inherit; margin: 0 -10px; padding: 0 10px; }
-/* The key letters hang 3px below the spells: inside the block, the end of the list shows them. */
-.lv-runes-tab [data-tight] .lv-spells { padding-bottom: 3px; }
+.lv-runes-tab [data-tight] > .lv-runes-body { justify-content: space-between; gap: inherit; margin: 0 -8px; padding: 0 8px; }
+/* The key letters hang a little below the spells: inside the block, the end of the list shows them. */
+.lv-runes-tab [data-tight] .lv-spells { padding-bottom: 4px; }
 /* Three shards that differ do not fit one row here, and a list that scrolls has room for two. */
 .lv-runes-tab [data-tight] ul.lv-shards { flex-wrap: wrap; }
-.lv-my-runes h2.cap { color: var(--ally); font-size: 16px; line-height: 22px; }
+.lv-my-runes h2.cap { color: var(--ally); font-size: 15px; line-height: 22px; }
 .lv-keystone { display: flex; align-items: center; gap: 16px; }
 .lv-keystone > .rune-icon { flex: none; width: 64px; height: 64px; }
 .lv-keystone > div { flex: 1; min-width: 0; }
@@ -27,11 +27,11 @@
 .lv-keystone em, .lv-shards em { display: block; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
 .lv-verdict { color: var(--text); font-weight: 650; text-align: right; }
 .lv-howto h4 { font-weight: 650; }
-.lv-howto p { font-size: 16px; line-height: 22px; }
+.lv-howto p { font-size: 15px; line-height: 22px; }
 .lv-howto.suggested h4 { color: var(--text); }
 /* With another keystone suggested, the heading is the switch between the two texts. */
-.lv-howto-pick { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px 2px; }
-.lv-howto-pick button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--active); cursor: pointer; }
+.lv-howto-pick { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -8px 2px; }
+.lv-howto-pick button { min-height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--active); cursor: pointer; }
 .lv-howto-pick button:hover { background: var(--night-2); }
 .lv-howto-pick button[aria-pressed="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
 .lv-my-runes ul.lv-runes { display: flex; flex-direction: column; gap: 2px; }
@@ -44,36 +44,36 @@
 /* Two lines at most; the whole description is in the hint. */
 .lv-runes .lv-rune-text > span {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-  color: var(--text-bright); font-size: 13px; line-height: 17px;
+  color: var(--text-bright); font-size: 13px; line-height: 18px;
 }
 .lv-suggested { flex: none; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
 .lv-suggested strong { color: var(--text); }
 /* One row: a suggestion under a shard wraps in its column instead of taking a second row. */
-.lv-my-runes ul.lv-shards { display: flex; gap: 6px 20px; }
-.lv-shards li { display: flex; min-width: 0; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; }
+.lv-my-runes ul.lv-shards { display: flex; gap: 8px 24px; }
+.lv-shards li { display: flex; min-width: 0; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; }
 .lv-shards .rune-icon { width: 24px; height: 24px; }
 .lv-spells { display: flex; align-items: center; gap: 12px; }
-.lv-spell-icons { display: flex; gap: 6px; }
+.lv-spell-icons { display: flex; gap: 8px; }
 .lv-spell-icons > span { position: relative; }
 .lv-spells .item-icon { width: 36px; height: 36px; }
 .lv-spells kbd {
-  position: absolute; right: -3px; bottom: -3px; padding: 0 3px; border-radius: 4px; background: var(--night-0);
-  font: 700 12px/14px var(--font);
+  position: absolute; right: -3px; bottom: -3px; padding: 0 4px; border-radius: 4px; background: var(--night-0);
+  font: 650 12px/14px var(--font);
 }
 .lv-spells > div { flex: 1; min-width: 0; }
 .lv-spells strong { display: block; font-weight: 650; line-height: 18px; }
 .lv-spells div span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 /* A solid strip under the button, 8px wider on the sides, 4px above and 12px below. Drawn as a
    shadow so that it never counts as content the card cannot hold. */
-.lv-apply { display: flex; align-items: center; gap: 14px; background: var(--night-1); box-shadow: 0 4px 0 8px var(--night-1); }
+.lv-apply { display: flex; align-items: center; gap: 12px; background: var(--night-1); box-shadow: 0 4px 0 8px var(--night-1); }
 .lv-apply span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 /* Over a list that scrolls, a line across the card says where it ends. */
-.lv-my-runes[data-tight] > .lv-apply { margin: 0 -20px; padding: 10px 20px 0; border-top: 1px solid var(--night-4); background: none; box-shadow: none; }
+.lv-my-runes[data-tight] > .lv-apply { margin: 0 -24px; padding: 8px 24px 0; border-top: 1px solid var(--night-4); background: none; box-shadow: none; }
 
-.lv-enemy-runes { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px 10px; }
-.lv-enemy-runes h2.cap { padding: 0 10px; color: var(--enemy); font-size: 16px; line-height: 22px; }
+.lv-enemy-runes { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px 8px; }
+.lv-enemy-runes h2.cap { padding: 0 8px; color: var(--enemy); font-size: 15px; line-height: 22px; }
 .lv-enemy-runes ul { display: flex; flex: 1; flex-direction: column; gap: 4px; }
-.lv-enemy-runes li { display: flex; flex: 1 1 0; align-items: center; gap: 14px; padding: 4px 10px; border-radius: var(--r-control); }
+.lv-enemy-runes li { display: flex; flex: 1 1 0; align-items: center; gap: 12px; padding: 4px 8px; border-radius: var(--r-control); }
 .lv-enemy-runes li.opponent { background: var(--night-3); }
 .lv-enemy-runes li > .champ-icon { border-radius: var(--r-control); }
 .lv-enemy-runes li > .rune-icon { flex: none; width: 32px; height: 32px; }
@@ -82,14 +82,14 @@
 .lv-enemy-runes small.lit { color: var(--text); }
 .lv-enemy-runes p { color: var(--text-bright); }
 /* Without enemies the note sits in the middle of the card, as the charts' waiting note does. */
-.lv-enemy-runes p.lv-note { display: grid; flex: 1; place-items: center; padding: 0 10px; color: var(--text-soft); text-align: center; }
+.lv-enemy-runes p.lv-note { display: grid; flex: 1; place-items: center; padding: 0 8px; color: var(--text-soft); text-align: center; }
 
 /* In a short window a long keystone name is set smaller to stay on one line, a rune with a
    suggestion beside it keeps one line and the shards sit closer: a page that differs all over
    then still fits. */
 @container liveview (max-height: 820px) {
-  .lv-my-runes { padding-block: 10px; }
-  .lv-keystone strong.long { font-size: 22px; line-height: 28px; }
+  .lv-my-runes { padding-block: 8px; }
+  .lv-keystone strong.long { font-size: 20px; line-height: 26px; }
   .lv-runes li.differs .lv-rune-text > span { -webkit-line-clamp: 1; line-clamp: 1; }
   .lv-my-runes ul.lv-shards { gap: 8px; }
   .lv-shards li { gap: 4px; }

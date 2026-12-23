@@ -1,10 +1,10 @@
 /* Player sheet: champions, play style, latest games and the card said in their place. */
-.ficha-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px; }
-.ficha-body .ficha-columns h3 { margin-bottom: 6px; }
-.ficha-left { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-.ficha-left p { margin-top: 6px; }
+.ficha-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px; }
+.ficha-body .ficha-columns h3 { margin-bottom: 8px; }
+.ficha-left { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.ficha-left p { margin-top: 8px; }
 .ficha-champs, .ficha-traits, .ficha-games { margin: 0; padding: 0; list-style: none; }
-.ficha-champs li { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.ficha-champs li { display: flex; align-items: center; gap: 8px; min-height: 34px; }
 .ficha-champs strong { font-weight: 650; }
 .ficha-champs li > strong:first-of-type { flex: 1; min-width: 0; }
 .ficha-champs li > span:not(.ficha-face) { color: var(--text-soft); font-size: 13px; }
@@ -20,9 +20,9 @@
 .ficha-games li > span:nth-of-type(3) { color: var(--text); }
 .ficha-games li > .ficha-ago { color: var(--text-soft); text-align: right; white-space: nowrap; }
 
-.ficha-notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px 28px; border-radius: var(--r-control); background: var(--night-2); text-align: center; }
+.ficha-notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px 24px; border-radius: var(--r-control); background: var(--night-2); text-align: center; }
 .ficha-notice svg { color: var(--text); }
-.ficha-notice p { font-size: 16px; line-height: 24px; text-wrap: pretty; }
+.ficha-notice p { font-size: 15px; line-height: 22px; text-wrap: pretty; }
 /* Alone under this game's figures, it takes the room of the three blocks it replaces. */
 .ficha-body > .ficha-notice { flex: 1; }
 .ficha-own { display: flex; flex-direction: column; }
@@ -30,13 +30,13 @@
 
 /* Short windows: tighter rows, so the sheet still fits without scrolling. */
 @media (max-height: 760px) {
-  .ficha-body { gap: 10px; padding-block: 12px; }
+  .ficha-body { gap: 8px; padding-block: 12px; }
   .ficha-items { margin-top: 8px; }
-  .ficha-recent .ficha-figures { margin-bottom: 6px; }
+  .ficha-recent .ficha-figures { margin-bottom: 8px; }
   .ficha .result-bars { height: 32px; }
   .ficha-champs li { min-height: 28px; }
   .ficha-games li { min-height: 25px; }
-  .ficha-left { gap: 10px; }
+  .ficha-left { gap: 8px; }
   .ficha-traits, .ficha-left p { font-size: 13px; line-height: 18px; }
   /* The account's own card says one sentence: the champions and the style get the width. */
   .ficha-columns.own { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }

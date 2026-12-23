@@ -17,7 +17,7 @@ html:root {
   --titlebar-button-press: var(--night-2);
   --window-border: var(--night-3);
 }
-.titlebar { padding-left: 18px; border-bottom: 0; }
+.titlebar { padding-left: 16px; border-bottom: 0; }
 .titlebar .titlebar-name {
   font: 650 13px/16px var(--font); font-variation-settings: 'FLAR' 60, 'VOLM' 40; letter-spacing: 0; text-transform: none;
 }
@@ -27,9 +27,9 @@ html:root {
 
 /* Layout */
 .shell { flex: 1; display: flex; min-height: 0; }
-.sidebar { width: 84px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 14px 8px 18px; }
+.sidebar { width: 84px; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 8px 16px; }
 .nav-btn {
-  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 14px;
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 12px;
   border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer;
   font-size: 12px; line-height: 16px;
 }
@@ -40,16 +40,16 @@ html:root {
 /* As wide as the icon above it. */
 .nav-btn .hz { right: auto; left: calc(50% - 12px); width: 24px; }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--active); }
-.view { flex: 1; min-width: 0; overflow: auto; padding: 14px 28px 24px 12px; }
+.view { flex: 1; min-width: 0; overflow: auto; padding: 12px 24px 24px 12px; }
 
 /* The steps of the match (shared/ui/StageBar). */
-.stage-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin: -8px 0 14px; }
-.stage-left, .stage-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.stage-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin: -8px 0 12px; }
+.stage-left, .stage-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .stage-left { justify-self: start; }
 .stage-right { justify-self: end; }
-.stages { display: flex; gap: 36px; margin: 0; padding: 0; list-style: none; }
+.stages { display: flex; gap: 32px; margin: 0; padding: 0; list-style: none; }
 .stage {
-  position: relative; min-height: 42px; padding: 8px 4px 14px; border: 0; border-radius: var(--r-icon);
+  position: relative; min-height: 42px; padding: 8px 4px 12px; border: 0; border-radius: var(--r-icon);
   background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap;
 }
 .stage:hover, .stage[aria-current] { color: var(--text); }

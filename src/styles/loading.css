@@ -1,7 +1,7 @@
 /* Pre-game: the player's lane over both champions' art, what to remember and both teams lane by
    lane, while the match loads. */
-.ld-screen { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
-/* The bar keeps the same place as on the other steps (the view's padding is 14px). */
+.ld-screen { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
+/* The bar keeps the same place as on the other steps (the view's padding is 12px). */
 .ld-screen .stage-bar { flex: none; margin: -8px 0 0; }
 /* The art shows here; on short windows it gives way so that everything still fits. */
 .ld-space { flex: 1; min-height: clamp(0px, 100vh - 668px, 190px); }
@@ -25,13 +25,13 @@
   background: linear-gradient(180deg, transparent 6%, var(--text) 26%, transparent 58%);
 }
 
-.ld-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 40px; }
+.ld-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 32px; }
 .ld-hero > div:last-child { text-align: right; }
 .ld-hero h1, .ld-hero h2 { font-size: clamp(60px, 6.2vw, 104px); line-height: 1; text-transform: uppercase; text-shadow: 0 0 22px rgb(var(--shade) / 0.75), 0 4px 30px rgb(var(--shade) / 0.7); }
 .ld-hero h1.long, .ld-hero h2.long { font-size: clamp(44px, 4.6vw, 76px); }
-.ld-hero p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--text-halo); }
+.ld-hero p { margin-top: 8px; color: var(--text-bright); font-size: 15px; line-height: 22px; text-shadow: var(--text-halo); }
 
-.ld-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.ld-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 /* Without a known account there is no plan nor tips, only this line in their place. */
 .ld-no-notes { color: var(--text-soft); }
 .ld-note { position: relative; grid-row: 1; min-width: 0; border-radius: var(--r-icon); }
@@ -50,10 +50,10 @@
 .ld-note .chip { position: relative; z-index: 1; }
 
 .ld-board { display: grid; grid-template-columns: repeat(var(--lanes, 5), minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 4px; padding: 8px; border-radius: var(--r-panel); }
-.ld-lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: 12px; min-width: 0; padding: 12px 12px 14px; border-radius: var(--r-control); }
+.ld-lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: 12px; min-width: 0; padding: 12px; border-radius: var(--r-control); }
 .ld-lane.mine { background: var(--night-3); }
 .ld-lane h3 { color: var(--text-soft); font-size: var(--secondary-size); font-weight: 400; font-variation-settings: normal; line-height: var(--secondary-line); }
-.ld-player { position: relative; display: flex; align-items: flex-start; gap: 10px; border-radius: var(--r-icon); }
+.ld-player { position: relative; display: flex; align-items: flex-start; gap: 8px; border-radius: var(--r-icon); }
 .ld-player .champ-icon { width: 44px; height: 44px; border-radius: var(--r-control); }
 .ld-text { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .ld-name { padding: 0; border: 0; background: none; font-size: 15px; font-weight: 650; line-height: 20px; text-align: left; cursor: pointer; }
@@ -72,6 +72,6 @@
 .ld-detail h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ld-detail h3.ld-ally { color: var(--ally); }
 .ld-detail h3.ld-enemy { color: var(--enemy); }
-.ld-detail-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.ld-tip { display: flex; align-items: flex-start; gap: 10px; }
+.ld-detail-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ld-tip { display: flex; align-items: flex-start; gap: 8px; }
 .ld-tip h4 { display: flex; align-items: center; gap: 8px; }

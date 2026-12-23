@@ -1,8 +1,8 @@
 /* In game, Summary tab: the suggestion card. */
 .lv-top { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 380px); gap: 16px; }
-.lv-pick { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 22px 24px 20px; }
+.lv-pick { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 24px; }
 .lv-pick-top { display: flex; flex-direction: column; gap: 16px; }
-.lv-pick-head { display: flex; align-items: center; gap: 18px; }
+.lv-pick-head { display: flex; align-items: center; gap: 16px; }
 .lv-pick-head > .item-icon { width: 72px; height: 72px; border-radius: var(--r-control); }
 .lv-starters { display: flex; gap: 8px; }
 .lv-starters .item-icon { width: 72px; height: 72px; border-radius: var(--r-control); }
@@ -11,51 +11,51 @@
 .lv-pick .lv-pick-name h2 { margin-top: 2px; font-size: clamp(32px, 4.2vh, 44px); line-height: 1.18; }
 .lv-pick-missing { flex: none; color: var(--text-soft); text-align: right; }
 .lv-big { color: var(--gold); font-size: clamp(52px, 7vh, 84px); line-height: 1; }
-.lv-pick-missing.ready { color: var(--gold); font-size: 26px; line-height: 32px; }
+.lv-pick-missing.ready { color: var(--gold); font-size: 28px; line-height: 34px; }
 .lv-progress { height: 4px; border-radius: 2px; background: var(--night-3); }
 .lv-progress i { display: block; height: 100%; border-radius: inherit; background: var(--gold); transform-origin: 0 50%; }
 .lv-gold-of { margin-top: 8px; color: var(--text-soft); }
 
 .lv-why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
-.lv-why ul { display: flex; flex-direction: column; gap: 6px; font-size: clamp(15px, 1.9vh, 19px); line-height: 1.4; }
+.lv-why ul { display: flex; flex-direction: column; gap: 8px; font-size: clamp(15px, 1.9vh, 19px); line-height: 1.4; }
 .lv-buy { display: flex; align-items: center; gap: 12px; }
 .lv-buy span:first-child { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-buy strong { font-weight: 650; }
 
-.lv-others h3 { margin-bottom: 8px; color: var(--text-soft); font-size: 14px; }
+.lv-others h3 { margin-bottom: 8px; color: var(--text-soft); font-size: 15px; }
 .lv-others > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .lv-option {
   /* Room for a reason of two lines without the card growing. */
-  display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 6px 14px 6px 10px; border: 0;
+  display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 8px 12px 8px 8px; border: 0;
   border-radius: var(--r-control); background: var(--night-2); text-align: left; transition: background-color 0.15s, scale 0.16s ease-out;
 }
 button.lv-option { cursor: pointer; }
 button.lv-option:hover { background: var(--night-3); }
 .lv-option-text { flex: 1; min-width: 0; }
 .lv-option-text strong { display: block; font-size: 15px; font-weight: 650; }
-.lv-option-text span { display: block; color: var(--text-bright); font-size: 13px; line-height: 16px; }
+.lv-option-text span { display: block; color: var(--text-bright); font-size: 13px; line-height: 18px; }
 .lv-option-cost { flex: none; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
-.lv-option-cost strong { display: block; color: var(--gold); font-size: 20px; line-height: 22px; }
+.lv-option-cost strong { display: block; color: var(--gold); font-size: 20px; line-height: 26px; }
 
 /* A short or a narrow window: the same card, tighter. */
 @container liveview (max-height: 770px) or (max-width: 1116px) {
-  .lv-pick { gap: 10px; padding: 16px 24px 14px; }
-  .lv-pick-top { gap: 6px; }
+  .lv-pick { gap: 8px; padding: 16px 24px 12px; }
+  .lv-pick-top { gap: 8px; }
   .lv-pick-head > .item-icon, .lv-starters .item-icon { width: 64px; height: 64px; }
   .lv-pick .lv-pick-name h2 { font-size: clamp(30px, min(4.2vh, 2.9vw), 42px); }
   .lv-big { font-size: clamp(48px, 7vh, 76px); line-height: 1.1; }
-  .lv-gold-of { margin-top: 6px; }
+  .lv-gold-of { margin-top: 8px; }
   .lv-why ul { gap: 4px; font-size: clamp(15px, 1.9vh, 18px); line-height: 1.35; }
-  .lv-others h3 { margin-bottom: 6px; }
+  .lv-others h3 { margin-bottom: 8px; }
   .lv-option { min-height: 56px; }
   .lv-option .item-icon { width: 40px; height: 40px; }
   .lv-option-text span { font-size: 12px; }
 }
 @container liveview (max-width: 1116px) {
   .lv-top { grid-template-columns: minmax(0, 1fr) 336px; }
-  .lv-pick .lv-pick-name h2 { font-size: 35px; }
-  .lv-pick-head { gap: 14px; }
-  .lv-option { gap: 8px; padding: 6px 10px 6px 8px; }
-  .lv-option-text strong { font-size: 14px; }
+  .lv-pick .lv-pick-name h2 { font-size: 28px; }
+  .lv-pick-head { gap: 12px; }
+  .lv-option { gap: 8px; padding: 8px; }
+  .lv-option-text strong { font-size: 15px; }
   .lv-why { gap: 16px; }
 }

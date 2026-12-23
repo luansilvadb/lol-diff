@@ -1,8 +1,8 @@
 /* In game, Summary tab: skill and opponent cards, the lane table and the gold lead. */
 .lv-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-.lv-skill { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
-.lv-skill-head { display: flex; align-items: center; gap: 14px; }
+.lv-skill { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.lv-skill-head { display: flex; align-items: center; gap: 12px; }
 .lv-skill-head img { width: 56px; height: 56px; border-radius: var(--r-control); }
 .lv-skill-head > div { flex: 1; min-width: 0; }
 .lv-skill-head span { display: block; color: var(--text-soft); }
@@ -12,9 +12,9 @@
 .lv-skill li { display: flex; align-items: center; gap: 8px; }
 .lv-skill li img { width: 28px; height: 28px; border-radius: var(--r-icon); }
 
-.lv-opp { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+.lv-opp { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px; }
 .lv-opp-head {
-  display: flex; align-items: center; gap: 14px; margin: -4px; padding: 4px; border: 0; border-radius: var(--r-control);
+  display: flex; align-items: center; gap: 12px; margin: -4px; padding: 4px; border: 0; border-radius: var(--r-control);
   background: transparent; text-align: left; cursor: pointer;
 }
 .lv-opp-head:hover { background: var(--night-2); }
@@ -26,18 +26,18 @@
 .lv-opp-name span { display: block; color: var(--text-soft); }
 .lv-respawn { font-size: clamp(44px, 5.4vh, 60px); line-height: 1; white-space: nowrap; }
 .lv-duel { width: 100%; border-collapse: collapse; }
-.lv-duel td { width: 25%; padding: 2px 0; font-size: 17px; font-weight: 650; }
+.lv-duel td { width: 25%; padding: 2px 0; font-size: 15px; font-weight: 650; }
 .lv-duel td:last-child { color: var(--enemy); text-align: right; }
 .lv-duel th { color: var(--text-soft); font-size: 13px; font-weight: 400; text-align: center; }
 .lv-opp p { color: var(--text-bright); }
-.lv-opp.unknown { justify-content: center; gap: 10px; }
+.lv-opp.unknown { justify-content: center; gap: 8px; }
 .lv-opp.unknown h2 { font-size: 20px; line-height: 26px; }
 .lv-opp.unknown .btn { align-self: flex-start; }
 
 .lv-bottom { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
-.lv-lanes { padding: 12px 14px 14px; }
+.lv-lanes { padding: 8px 8px 12px; }
 .lv-lanes table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; }
-.lv-lanes th, .lv-lanes td { padding: 0 6px; font-weight: 400; text-align: left; white-space: nowrap; }
+.lv-lanes th, .lv-lanes td { padding: 0 8px; font-weight: 400; text-align: left; white-space: nowrap; }
 .lv-lanes thead th { height: 28px; color: var(--text-soft); font-size: 13px; }
 /* Empty lanes are as tall as the rest, so the free space is shared evenly. */
 .lv-lanes tbody tr > * { height: 36px; }
@@ -50,7 +50,7 @@
 .lv-lanes .diff { width: 13%; text-align: center; }
 .lv-lanes .end { text-align: right; }
 .lv-lanes tbody th { color: var(--text-soft); }
-.lv-lanes td.diff { font-weight: 700; }
+.lv-lanes td.diff { font-weight: 650; }
 .lv-lanes td.diff.ally { color: var(--ally); }
 .lv-lanes td.diff.enemy { color: var(--enemy); }
 .lv-lanes td.diff.even { color: var(--text-soft); font-weight: 400; }
@@ -58,7 +58,7 @@
 .lv-lanes tr.me > :first-child { border-radius: var(--r-control) 0 0 var(--r-control); color: var(--text); font-weight: 650; }
 .lv-lanes tr.me > :last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
 .lv-cell {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin: 0 -6px; padding: 0 6px; border: 0;
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin: 0 -8px; padding: 0 8px; border: 0;
   border-radius: var(--r-control); background: transparent; text-align: left; cursor: pointer;
 }
 .lv-cell:hover { background: var(--night-3); }
@@ -66,12 +66,12 @@
 .lv-cell .champ-icon { width: 28px; height: 28px; }
 .lv-cell.dead img { filter: grayscale(1); }
 .lv-cell strong { font-weight: 650; }
-.lv-cell small { color: var(--text-soft); font-size: 14px; }
+.lv-cell small { color: var(--text-soft); font-size: 15px; }
 
-.lv-lead-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 12px; }
+.lv-lead-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
 .lv-lead-card .plot { min-height: 150px; }
-.lv-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
-.lv-chart-head .num { display: flex; align-items: baseline; gap: 6px; margin-left: auto; color: var(--text-soft); }
+.lv-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 12px; }
+.lv-chart-head .num { display: flex; align-items: baseline; gap: 8px; margin-left: auto; color: var(--text-soft); }
 .lv-chart-head .num strong { color: var(--text); font-size: 20px; }
 .lv-side-label, .lv-peak { position: absolute; font-size: 12px; line-height: 16px; white-space: nowrap; }
 .lv-side-label { left: 0; color: var(--text-soft); }
@@ -82,12 +82,12 @@
 
 @container liveview (max-height: 770px) or (max-width: 1116px) {
   .lv-right { gap: 12px; }
-  .lv-skill { gap: 6px; padding: 10px 16px; }
+  .lv-skill { gap: 8px; padding: 8px 16px; }
   .lv-skill-head img { width: 44px; height: 44px; }
-  .lv-key { font-size: 40px; line-height: 44px; }
-  .lv-opp { gap: 6px; padding: 10px 16px 12px; }
+  .lv-key { font-size: 44px; line-height: 48px; }
+  .lv-opp { gap: 8px; padding: 8px 16px 12px; }
   .lv-portrait .champ-icon { width: 48px; height: 48px; }
   .lv-respawn { font-size: 44px; }
-  .lv-duel td { font-size: 16px; }
+  .lv-duel td { font-size: 15px; }
   .lv-opp p { font-size: var(--secondary-size); line-height: var(--secondary-line); }
 }

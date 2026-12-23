@@ -1,6 +1,6 @@
 /* Ranked tier badge, shared by the main window and the widget. */
 .rank-badge {
-  --tier: var(--text-soft); display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: var(--r-icon);
+  --tier: var(--text-soft); display: inline-flex; align-items: center; gap: 8px; padding: 1px 8px; border-radius: var(--r-icon);
   background: color-mix(in srgb, var(--tier) 16%, var(--night-1)); font-size: 12px; white-space: nowrap;
 }
 .rank-badge strong { color: var(--tier); }

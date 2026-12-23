@@ -2,15 +2,15 @@
    own file (live-*.css). Sizes follow the approved prototype; container queries on the view
    tighten them when the window is short or narrow. They measure the view's content box: 786px
    tall in a 1360x860 window. */
-.view:has(> .live-screen) { padding-bottom: 20px; container: liveview / size; }
-.live-screen { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+.view:has(> .live-screen) { padding-bottom: 24px; container: liveview / size; }
+.live-screen { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
 .live-screen > .stage-bar { margin-bottom: 0; }
-.lv-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; }
+.lv-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 12px; }
 /* These two fill the height left, and the view scrolls only when the window is too short. */
 .lv-panel.enemies, .lv-panel.charts { flex: 1 1 0; min-height: 600px; }
 
 .lv-card { min-width: 0; border-radius: var(--r-panel); }
-.lv-card h2 { font-size: 14px; line-height: 20px; }
+.lv-card h2 { font-size: 15px; line-height: 20px; }
 .lv-card ul, .lv-card ol, .lv-card dl, .lv-card dd { margin: 0; padding: 0; list-style: none; }
 .lv-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .lv-card-head > span:last-child { color: var(--text-soft); font-size: 13px; }
@@ -31,18 +31,18 @@
 .lv-side > *, .lv-threat > * { overflow: hidden; text-overflow: ellipsis; }
 /* The threat note keeps its words up to this width; the objectives give way to it. */
 .lv-head .lv-threat > * { max-width: 250px; margin-left: auto; }
-.lv-me h1 { flex: none; font-size: 44px; line-height: 46px; text-transform: uppercase; white-space: nowrap; }
-.lv-me h1.long { font-size: 34px; }
-.lv-me h1.xlong { font-size: 26px; }
+.lv-me h1 { flex: none; font-size: 44px; line-height: 48px; text-transform: uppercase; white-space: nowrap; }
+.lv-me h1.long { font-size: 28px; }
+.lv-me h1.xlong { font-size: 28px; }
 /* A grid, so that what narrows is the two teams' lists of objectives. */
-.lv-score { display: grid; grid-template-columns: minmax(0, max-content) repeat(3, max-content) minmax(0, max-content); align-items: center; gap: 22px; }
+.lv-score { display: grid; grid-template-columns: minmax(0, max-content) repeat(3, max-content) minmax(0, max-content); align-items: center; gap: 24px; }
 .lv-side { min-width: 0; max-width: 210px; }
 .lv-side.ally { text-align: right; }
 .lv-side.ally strong, .lv-kills.ally { color: var(--ally); }
 .lv-side.enemy strong, .lv-kills.enemy { color: var(--enemy); }
-.lv-head .lv-kills { font-size: 40px; line-height: 44px; }
+.lv-head .lv-kills { font-size: 44px; line-height: 48px; }
 .lv-clock { display: flex; flex-direction: column; align-items: center; }
-.lv-head .lv-time { color: var(--text); font-size: 28px; line-height: 30px; }
+.lv-head .lv-time { color: var(--text); font-size: 28px; line-height: 34px; }
 .lv-head .lv-lead { white-space: nowrap; }
 .lv-head .lv-lead.ahead { color: var(--gold); }
 .lv-head .lv-lead.behind { color: var(--loss); }
@@ -59,11 +59,11 @@
    are the sizes it falls back to; hooks/useFitName raises them while there is room. */
 @container liveview (max-width: 1400px) {
   .lv-me h1.long { font-size: 28px; }
-  .lv-me h1.xlong { font-size: 24px; }
+  .lv-me h1.xlong { font-size: 28px; }
 }
 @container liveview (max-width: 1116px) {
-  .lv-head, .lv-score { gap: 14px; }
+  .lv-head, .lv-score { gap: 12px; }
   .lv-side { max-width: 190px; }
-  .lv-me h1.long { font-size: 22px; }
+  .lv-me h1.long { font-size: 20px; }
   .lv-me h1.xlong { font-size: 20px; }
 }
