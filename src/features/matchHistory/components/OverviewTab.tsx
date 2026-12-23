@@ -24,7 +24,7 @@ export function OverviewTab() {
   return (
     <div className="tab-body">
       <div className="stat-tiles big">
-        <StatTile label={t('history.games')} value={String(a.games)} sub={`${a.wins}W / ${a.games - a.wins}L`} />
+        <StatTile label={t('history.games')} value={String(a.games)} sub={t('rank.record', { wins: a.wins, losses: a.games - a.wins })} />
         <StatTile label={t('player.winrate')} value={pct(a.winrate)} tone={(a.winrate || 0) >= 0.5 ? 'plus' : 'minus'} />
         <StatTile label="KDA" value={String(a.kda ?? '—')} sub={`${a.k} / ${a.d} / ${a.a}`} />
         <StatTile label={t('player.csm')} value={String(a.csm ?? '—')} />

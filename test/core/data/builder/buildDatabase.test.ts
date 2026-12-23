@@ -46,7 +46,7 @@ test('a database is written with texts per language, icons and its meta', async 
   const steps: string[] = [];
   const meta = await buildDatabase({ io, onProgress: (p) => steps.push(p.key) });
   assert.deepStrictEqual([meta.version, meta.champions, meta.items, meta.failures], ['15.9.1', 1, 1, 0]);
-  assert.deepStrictEqual(Object.keys(io.written).sort(), ['champions.json', 'items.json', 'meta.json', 'runes.json', 'summoners.json', 'texts/en.json', 'texts/pl.json']);
+  assert.deepStrictEqual(Object.keys(io.written).sort(), ['champions.json', 'items.json', 'meta.json', 'runes.json', 'summoners.json', 'texts/en.json', 'texts/pt-BR.json']);
   assert.ok(io.downloaded.includes('https://ddragon.leagueoflegends.com/cdn/15.9.1/img/champion/Ahri.png'));
   assert.ok(io.downloaded.includes('https://ddragon.leagueoflegends.com/cdn/img/perk-images/E.png'));
   assert.deepStrictEqual([steps[0], steps[steps.length - 1]], ['update.versions', 'update.done']);

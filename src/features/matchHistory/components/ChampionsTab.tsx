@@ -24,7 +24,7 @@ export function ChampionsTab({ onChampion }: { onChampion: (id: string) => void 
             <button key={c.key} className="crow" title={t('history.showMatches')} onClick={() => onChampion(c.key)}>
               <span className="bar-champ"><ChampIcon id={c.key} size="sm" /><strong>{data.champName(c.key)}</strong></span>
               <span className="pgold"><span>{String(c.games)}</span><i style={{ width: `${(c.games / max) * 100}%`, background: COLORS.gold }} /></span>
-              <span className={(c.winrate || 0) >= 0.5 ? 'plus-text' : 'minus-text'}>{pct(c.winrate)}<span className="muted small">{` ${c.wins}W ${c.games - c.wins}L`}</span></span>
+              <span className={(c.winrate || 0) >= 0.5 ? 'plus-text' : 'minus-text'}>{pct(c.winrate)}<span className="muted small">{` ${t('history.recordShort', { wins: c.wins, losses: c.games - c.wins })}`}</span></span>
               <span>{String(c.kda)}<span className="muted small">{` ${c.k}/${c.d}/${c.a}`}</span></span>
               <span>{String(c.csm ?? '—')}</span><span>{String(c.dpm ?? '—')}</span><span>{pct(c.kp)}</span>
             </button>

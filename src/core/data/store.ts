@@ -2,8 +2,9 @@
 // present, otherwise the snapshot bundled with the installer (resources/data).
 import type { Db, DbMeta, RawDatabase } from './types.ts';
 
-// Bump when the database layout changes; older databases are then ignored (re-download needed).
-export const SCHEMA = 5;
+// Bump when the database layout or its languages change; older databases are then ignored
+// (re-download needed).
+export const SCHEMA = 6;
 
 // Reads one file of a database folder as text (null when missing).
 export type DataReader = (file: string) => Promise<string | null>;

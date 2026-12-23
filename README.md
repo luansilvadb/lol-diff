@@ -8,7 +8,7 @@ A Windows desktop assistant for **League of Legends** (Summoner's Rift, 5v5 draf
 running League client, watches champion select and tells you **what to pick against your lane opponent**
 and **what to build against them** — with an offline champion and item database on the side.
 
-UI languages: **Polish** (default) and **English**.
+UI languages: **Brazilian Portuguese** (default) and **English**.
 
 ## Download
 

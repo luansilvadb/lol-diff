@@ -8,6 +8,7 @@ import '../styles/app.css';
 import '../styles/app-history.css';
 import { mainWindow } from '../platform/index.ts';
 import { ServicesProvider } from '../shared/hooks/services.tsx';
+import { Translator } from '../shared/i18n/Translator.ts';
 import { App } from './App.tsx';
 import { startApp } from './startApp.ts';
 
@@ -16,8 +17,10 @@ if (root) {
   startApp().then(({ registry, version }) => {
     createRoot(root).render(<ServicesProvider registry={registry}><App version={version} /></ServicesProvider>);
   }).catch((e: unknown) => {
-    // Show the window anyway, so a failed start is visible instead of an invisible process.
-    root.textContent = `LoL Diff failed to start: ${e instanceof Error ? e.message : String(e)}`;
+    // Show the window anyway, so a failed start is visible instead of an invisible process. The
+    // services may be missing; the page knows the language (the default until settings load).
+    const { t } = new Translator(document.documentElement.lang);
+    root.textContent = t('app.startFailed', { error: e instanceof Error ? e.message : String(e) });
     void mainWindow.show();
   });
 }

@@ -2,8 +2,8 @@
 // each app language to the Data Dragon locale used for champion and item texts. To add a
 // language: add lang/<code>.json, register it in shared/i18n and add an entry here.
 export const DATA_LOCALES: Record<string, string> = {
-  pl: 'pl_PL',
+  'pt-BR': 'pt_BR',
   en: 'en_US',
 };
 
-export const DEFAULT_LANGUAGE = 'pl';
+export const DEFAULT_LANGUAGE = 'pt-BR';

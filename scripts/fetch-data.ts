@@ -43,7 +43,18 @@ const io: BuilderIo = {
   },
 };
 
+// The whole folder ships with the installer, so texts of languages the app dropped must go. Called
+// only once the new database is complete: a network failure must not damage a usable one.
+function removeStaleTexts(languages: string[]) {
+  const dir = path.join(outDir, 'texts');
+  const current = languages.map((lang) => `${lang}.json`);
+  for (const file of fs.readdirSync(dir)) if (!current.includes(file)) fs.rmSync(path.join(dir, file));
+}
+
 fs.mkdirSync(outDir, { recursive: true });
 buildDatabase({ io, onProgress: (p) => process.stdout.write(`\r[${String(p.pct).padStart(3)}%] ${p.key} ${JSON.stringify(p.params || {})}          `) })
-  .then((meta) => console.log(`\nDatabase ready: patch ${meta.version}, ${meta.champions} champions, ${meta.items} items, ${meta.failures} failed downloads.`))
+  .then((meta) => {
+    if (meta.languages) removeStaleTexts(meta.languages);
+    console.log(`\nDatabase ready: patch ${meta.version}, ${meta.champions} champions, ${meta.items} items, ${meta.failures} failed downloads.`);
+  })
   .catch((e) => { console.error('\n', e); process.exit(1); });

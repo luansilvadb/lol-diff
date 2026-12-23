@@ -8,9 +8,9 @@ import { championBrief, TRAITS } from '../../../../src/core/engine/team/briefs.t
 import { ALLY_RULES } from '../../../../src/core/engine/team/allyTips.ts';
 import { CLASS_ORDER } from '../../../../src/core/engine/team/predicates.ts';
 import en from '../../../../src/lang/en.json';
-import pl from '../../../../src/lang/pl.json';
+import ptBR from '../../../../src/lang/pt-BR.json';
 
-const LANGS: Record<string, string>[] = [pl, en];
+const LANGS: Record<string, string>[] = [ptBR, en];
 
 // A plain champion: middling ratings, no standout traits; `over` sets what a test is about.
 function champion(id, { ratings = {}, traits = {}, ...over } : any = {}) {

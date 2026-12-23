@@ -2,6 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { loadDatabase, nodeStorage, tempDir } from '../../helpers.ts';
+import { DEFAULTS } from '../../../src/core/settings/defaults.ts';
 import { Settings } from '../../../src/core/settings/Settings.ts';
 
 const db = loadDatabase();
@@ -51,4 +52,35 @@ test('account settings are kept per profile, shared settings stay shared', async
   assert.deepStrictEqual(s.get('pool'), { TOP: ['Darius'] });
   await new Promise((r) => setTimeout(r, 20));
   assert.strictEqual((await new Settings(storage).load()).get('language'), 'en');
+});
+
+test('a saved language the app does not have becomes the default, other settings stay', async () => {
+  for (const language of ['pl', 'de', 'constructor', '', null, 5]) {
+    const saved = {
+      ...DEFAULTS, language, leagueDir: 'D:\\Games\\League of Legends', pool: { TOP: ['Garen'] }, counterOverrides: { Zed: ['Lissandra'] },
+      alwaysOnTop: true, autoOpenDraft: false, autoOpenLive: false, flashOnD: false, profilesMigrated: true,
+      overlay: { enabled: false, opacity: 0.5, scale: 1.2, bounds: { x: 10, y: 20 }, toggleKey: 'Alt+H' },
+    };
+    const storage = nodeStorage(tempDir());
+    await storage.write('settings.json', JSON.stringify(saved));
+
+    const s = await new Settings(storage).load();
+
+    assert.deepStrictEqual(s.get(), { ...saved, language: 'pt-BR' }, `saved language: ${language}`);
+  }
+});
+
+test('a saved language of the app is kept', async () => {
+  for (const language of ['pt-BR', 'en']) {
+    const storage = nodeStorage(tempDir());
+    await storage.write('settings.json', JSON.stringify({ language }));
+
+    assert.strictEqual((await new Settings(storage).load()).get('language'), language);
+  }
+});
+
+test('without saved settings the language is Brazilian Portuguese', async () => {
+  const s = await new Settings(nodeStorage(tempDir())).load();
+
+  assert.strictEqual(s.get('language'), 'pt-BR');
 });

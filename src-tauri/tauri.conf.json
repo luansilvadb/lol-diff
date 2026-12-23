@@ -46,7 +46,7 @@
         "installerHooks": "./windows/hooks.nsh",
         "installerIcon": "icons/icon.ico",
         "languages": [
-          "Polish",
+          "PortugueseBR",
           "English"
         ],
         "displayLanguageSelector": false

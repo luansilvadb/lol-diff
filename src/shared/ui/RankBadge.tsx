@@ -21,7 +21,7 @@ export function RankBadge({ rank, compact = false }: { rank: Rank | null | undef
   return (
     <span className={`rank-badge tier-${rank.tier.toLowerCase()}`} title={games ? t('rank.record', { wins: rank.wins, losses: rank.losses }) : undefined}>
       <strong>{tierName(rank)}</strong>
-      {compact ? null : <span>{rank.lp} LP</span>}
+      {compact ? null : <span>{t('rank.lp', { n: rank.lp ?? 0 })}</span>}
       {!compact && games ? <span className="rank-wr">{t('rank.winrate', { pct: Math.round((rank.wins / games) * 100), games })}</span> : null}
     </span>
   );

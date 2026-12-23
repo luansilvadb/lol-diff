@@ -1,12 +1,13 @@
 // Translation keys -> texts. Params are interpolated as {name}; the {champ} and {enemy} params
 // hold a champion id and are rendered as the champion's localized name.
 import en from '../../lang/en.json';
-import pl from '../../lang/pl.json';
+import ptBR from '../../lang/pt-BR.json';
 
 export type Dictionary = Record<string, string>;
 export type Params = Record<string, string | number | null | undefined>;
 
-const LANGUAGES: Record<string, Dictionary> = { en, pl };
+// The order is the one of the language selector.
+const LANGUAGES: Record<string, Dictionary> = { 'pt-BR': ptBR, en };
 export const LANGUAGE_CODES = Object.keys(LANGUAGES);
 
 export class Translator {
@@ -34,5 +35,5 @@ export class Translator {
   };
 
   // The locale for dates and numbers.
-  get locale() { return this.lang === 'pl' ? 'pl-PL' : 'en-GB'; }
+  get locale() { return this.lang === 'pt-BR' ? 'pt-BR' : 'en-GB'; }
 }

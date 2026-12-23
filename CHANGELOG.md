@@ -12,6 +12,12 @@ moves them into a numbered section automatically (see README → Versioning).
   client, the app identifier and the update address (`github.com/luansilvadb/lol-diff`).
 - The local installer (`npm run dist`) is now built natively on Windows (Rust + MSVC); the Docker build was
   removed.
+- The interface, game texts and installer are now in Brazilian Portuguese, the default language; English stays available.
+- Databases downloaded by earlier versions are ignored (they lack the Portuguese texts): the bundled one is used until
+  the next database update.
+
+### Removed
+- Polish. Anyone who had it saved gets Brazilian Portuguese.
 
 ## [0.15.7] - 2026-12-06
 

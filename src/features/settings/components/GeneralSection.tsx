@@ -7,7 +7,7 @@ import { useSaveSettings } from '../hooks/useSaveSettings.ts';
 import { SettingsService } from '../SettingsService.ts';
 import { SettingRow } from './SettingRow.tsx';
 
-const LANGUAGE_NAMES: Record<string, string> = { pl: 'Polski', en: 'English' };
+const LANGUAGE_NAMES: Record<string, string> = { 'pt-BR': 'Português (Brasil)', en: 'English' };
 type Flag = 'alwaysOnTop' | 'autoOpenDraft' | 'autoOpenLive' | 'flashOnD';
 
 export function GeneralSection() {

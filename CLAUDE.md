@@ -24,7 +24,7 @@ src/
   platform/       the only place importing @tauri-apps/* (commands, events, storage, windows,
                   hotkeys, updater, database files)
   shared/         ui/ (components, charts, modal/tooltip/toast), hooks/, i18n/, lib/
-  lang/           pl.json, en.json (translation keys)
+  lang/           pt-BR.json, en.json (translation keys)
   styles/         CSS, class names shared by all views
 src-tauri/src/
   main.rs lib.rs setup.rs error.rs

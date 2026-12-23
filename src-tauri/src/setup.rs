@@ -17,8 +17,11 @@ pub fn setup(app: &mut App) -> Result<()> {
     let paths = match DataPaths::new(&handle) {
         Ok(paths) => paths,
         Err(e) => {
+            // The chosen language is in the settings, which cannot be read here: show both.
             fatal::show(&format!(
-                "LoL Diff keeps its data next to the program, but cannot write there:\n{e}\n\n\
+                "O LoL Diff guarda os dados ao lado do programa, mas não consegue gravar nesta pasta:\n{e}\n\
+                 Reinstale em uma pasta com permissão de gravação, por exemplo C:\\Riot Games\\LoL Diff.\n\n\
+                 LoL Diff keeps its data next to the program, but cannot write to that folder.\n\
                  Reinstall it into a folder you can write to, e.g. C:\\Riot Games\\LoL Diff."
             ));
             std::process::exit(1);

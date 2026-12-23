@@ -6,7 +6,7 @@ import { loadDatabase } from '../../helpers.ts';
 import { KEYSTONE_TIPS } from '../../../src/core/engine/knowledge/tips.ts';
 import { runeGuide, keystoneTip, predictKeystone, enemyKeystones } from '../../../src/core/engine/runes.ts';
 import en from '../../../src/lang/en.json';
-import pl from '../../../src/lang/pl.json';
+import ptBR from '../../../src/lang/pt-BR.json';
 
 const db = loadDatabase();
 const keyOf = (id) => Number(db.byId[id].key);
@@ -17,7 +17,7 @@ const practiceSelect = { localPlayerCellId: 0, myTeam: [{ cellId: 0, championId:
 // Rune guide (engine/runes): keystone tips, predicted and real enemy keystones. Runs on the
 // bundled database (run `npm run fetch-data` first) and checks the lang files.
 
-const LANGS: Record<string, string>[] = [pl, en];
+const LANGS: Record<string, string>[] = [ptBR, en];
 const KEYSTONES = db.runes.trees.flatMap((tree) => tree.slots[0]);
 const keystoneId = (key) => KEYSTONES.find((r) => r.key === key).id;
 const isKeystone = (id) => KEYSTONES.some((r) => r.id === id);

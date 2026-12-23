@@ -1,11 +1,15 @@
 // User settings persisted as JSON in the app data folder. Settings tied to a League account
 // (champion pool, counter overrides, Flash key) live in that account's profile folder, so
 // several players sharing one computer each keep their own; the rest is shared.
+import { DATA_LOCALES, DEFAULT_LANGUAGE } from '../data/locales.ts';
 import { joinPath, queueWrite, readJson, type Storage } from '../shared/storage.ts';
 import { DEFAULTS, PROFILE_KEYS, type ProfileSettings, type SettingsData } from './defaults.ts';
 
 const pick = <T extends object>(obj: T, keys: readonly string[]): Partial<ProfileSettings> =>
   Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, (obj as Record<string, unknown>)[k]]));
+// Versions up to 0.15 saved their default language (pl) even when the player never chose it, so a
+// language the app no longer has becomes the current default.
+const knownLanguage = (lang: unknown): string => Object.keys(DATA_LOCALES).find((code) => code === lang) ?? DEFAULT_LANGUAGE;
 const toJson = (data: unknown) => JSON.stringify(data, null, 2);
 
 export class Settings {
@@ -23,7 +27,7 @@ export class Settings {
 
   async load(): Promise<this> {
     const saved = await readJson<Partial<SettingsData> | null>(this.storage, this.file, null);
-    if (saved) this.data = { ...DEFAULTS, ...saved, overlay: { ...DEFAULTS.overlay, ...(saved.overlay || {}) } };
+    if (saved) this.data = { ...DEFAULTS, ...saved, language: knownLanguage(saved.language), overlay: { ...DEFAULTS.overlay, ...(saved.overlay || {}) } };
     return this;
   }
 

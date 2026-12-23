@@ -92,7 +92,13 @@ Var OldDir
     ${EndIf}
     ${If} ${FileExists} "$OldDir\${OLD_MARKER}"
       ; Still there (files in use): keep the old entry so it stays uninstallable, and stop.
-      MessageBox MB_ICONSTOP "The old LoL Helper could not be removed from $OldDir. Close it and run the installer again." /SD IDOK
+      ; No LangString: the languages are loaded after this file. The accents are escaped so they
+      ; do not depend on the encoding makensis assumes for this file, which has no BOM.
+      ${If} $LANGUAGE = ${LANG_PORTUGUESEBR}
+        MessageBox MB_ICONSTOP "N${U+00E3}o foi poss${U+00ED}vel remover o LoL Helper antigo de $OldDir. Feche-o e execute o instalador de novo." /SD IDOK
+      ${Else}
+        MessageBox MB_ICONSTOP "The old LoL Helper could not be removed from $OldDir. Close it and run the installer again." /SD IDOK
+      ${EndIf}
       Abort
     ${EndIf}
     ; The program is gone: its uninstaller, entry and shortcuts follow.
