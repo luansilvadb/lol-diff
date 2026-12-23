@@ -33,7 +33,7 @@ export function LanguageAndFolder() {
           <label htmlFor={`${id}-folder`}><strong>{t('settings.leagueDir')}</strong></label>
           <span className="set-note">{t(found)}</span>
         </div>
-        <input id={`${id}-folder`} className="input set-folder" value={folder} placeholder="T:\Riot Games\League of Legends" spellCheck={false}
+        <input id={`${id}-folder`} className="input set-folder" value={folder} placeholder="C:\Riot Games\League of Legends" spellCheck={false}
           onChange={(e) => setFolder(e.target.value)} onBlur={(e) => saveFolder(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveFolder(e.currentTarget.value); }} />
       </div>
     </div>
