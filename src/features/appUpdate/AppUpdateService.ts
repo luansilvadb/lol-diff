@@ -1,9 +1,10 @@
-// App self-update from GitHub Releases: checked a few seconds after start, downloaded when the
-// player asks, installed (passive NSIS run) and restarted on request. Off in development runs.
+// App self-update from GitHub Releases: checked a few seconds after start and, when there is a
+// newer version, downloaded right away in the background. Nothing restarts by itself: the player
+// installs from the banner, or gets the version the next time the app opens. Off in development.
 import { errorMessage, type UpdaterAdapter } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 
-export type UpdatePhase = 'dev' | 'idle' | 'checking' | 'available' | 'latest' | 'downloading' | 'downloaded' | 'error';
+export type UpdatePhase = 'dev' | 'idle' | 'checking' | 'latest' | 'downloading' | 'downloaded' | 'error';
 export interface UpdateState { state: UpdatePhase; version?: string; pct?: number; error?: string }
 
 const FIRST_CHECK_MS = 5000;
@@ -20,20 +21,19 @@ export class AppUpdateService {
   }
 
   async check() {
-    if (!this.packaged) return;
+    // The first check can fire while one asked for in Settings is still running.
+    const { state } = this.store.get();
+    if (!this.packaged || state === 'checking' || state === 'downloading') return;
     this.store.set({ state: 'checking' });
     try {
       const update = await this.updater.check();
-      this.store.set(update ? { state: 'available', version: update.version } : { state: 'latest' });
-    } catch (e) {
-      this.store.set({ state: 'error', error: errorMessage(e) });
-    }
-  }
-
-  async download() {
-    try {
-      this.store.set({ state: 'downloading', pct: 0 });
-      await this.updater.download((pct) => this.store.set({ state: 'downloading', pct }));
+      if (!update) {
+        this.store.set({ state: 'latest' });
+        return;
+      }
+      this.store.set({ state: 'downloading', version: update.version, pct: 0 });
+      // A progress message may arrive after the download has resolved.
+      await this.updater.download((pct) => { if (this.store.get().state === 'downloading') this.store.set({ pct }); });
       this.store.set({ state: 'downloaded' });
     } catch (e) {
       this.store.set({ state: 'error', error: errorMessage(e) });

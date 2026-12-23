@@ -1,8 +1,9 @@
 // Typed wrappers of the Rust commands (src-tauri/src/commands). The IPC boundary: arguments
 // and results are checked here once, everything above works with typed values.
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, type Channel } from '@tauri-apps/api/core';
 import type { RawJson } from '../core/shared/json.ts';
 import type { LcuStatus } from '../core/lcu/types.ts';
+import type { UpdateInfo } from './updater.ts';
 
 export interface DataFolders { root: string; bundled: string }
 export interface DevOptions { live: boolean; roster: string | null }
@@ -31,6 +32,10 @@ export const commands = {
     invoke<void>('overlay_resize', { height, dragHeight, button }),
   overlayScale: (scale: number) => invoke<void>('overlay_scale', { scale }),
   overlayReload: () => invoke<void>('overlay_reload'),
+
+  updateCheck: () => invoke<UpdateInfo | null>('update_check'),
+  updateDownload: (onProgress: Channel<number>) => invoke<void>('update_download', { onProgress }),
+  updateInstall: () => invoke<void>('update_install'),
 
   devOptions: () => invoke<DevOptions>('dev_options'),
 };

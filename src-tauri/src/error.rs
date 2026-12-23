@@ -13,6 +13,8 @@ pub enum Error {
     Json(#[from] serde_json::Error),
     #[error("{0}")]
     Tauri(#[from] tauri::Error),
+    #[error("{0}")]
+    Update(#[from] velopack::Error),
     /// A path outside the app's data folders, or not a plain relative path.
     #[error("path not allowed: {0}")]
     Path(String),

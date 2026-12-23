@@ -4,4 +4,5 @@ pub mod client;
 pub mod dev;
 pub mod downloads;
 pub mod files;
+pub mod update;
 pub mod widget;

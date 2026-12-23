@@ -1,5 +1,4 @@
-//! The app's files: path checks, file operations and the one-time migration from Electron.
+//! The app's files: path checks and file operations.
 
 pub mod files;
-pub mod migrate;
 pub mod paths;

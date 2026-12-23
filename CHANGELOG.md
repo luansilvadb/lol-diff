@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes to this project are documented here.
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). New entries go under **Unreleased**; `npm version`
-moves them into a numbered section automatically (see README → Versioning).
+The notable changes of this project up to 0.16.0. This file is no longer updated.
+Its format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+From 0.17.0 on, changes are listed on the [GitHub Releases page](https://github.com/luansilvadb/lol-diff/releases).
 
 ## [0.16.0] - 2026-12-22
 
@@ -407,7 +408,7 @@ First public release.
 - Versioning: SemVer, changelog automation, version/tag check and a GitHub Actions workflow that
   tests every push and builds and publishes the installer for `v*` tags.
 
-[Unreleased]: https://github.com/luansilvadb/lol-diff/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/luansilvadb/lol-diff/releases
 [0.16.0]: https://github.com/luansilvadb/lol-diff/releases/tag/v0.16.0
 [0.15.7]: https://github.com/Banzamel/lol-helper/compare/v0.15.6...v0.15.7
 [0.15.6]: https://github.com/Banzamel/lol-helper/compare/v0.15.5...v0.15.6

@@ -1,7 +1,7 @@
 //! The two folders the app may touch: its data folder (settings, history, downloaded database,
-//! the WebView2 profile) and the database bundled with the installer (read only). Both live in
-//! the install folder — nothing goes to %APPDATA% or %LOCALAPPDATA%. Every path the frontend
-//! sends is relative to one of them and may not leave it.
+//! the WebView2 profile) in %APPDATA%, and the database bundled with the program (read only).
+//! The data stays out of the install folder because every update replaces that folder. Every
+//! path the frontend sends is relative to one of the two and may not leave it.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -10,9 +10,9 @@ use tauri::{AppHandle, Manager};
 use crate::error::{Error, Result};
 
 pub struct DataPaths {
-    /// <install dir>\data (or LOLDIFF_USERDATA in development).
+    /// %APPDATA%\LoL Diff (or LOLDIFF_USERDATA in development).
     pub root: PathBuf,
-    /// <install dir>\database, the database snapshot shipped with the installer.
+    /// The database snapshot in `database` next to the program.
     pub bundled: PathBuf,
 }
 
@@ -20,7 +20,7 @@ impl DataPaths {
     pub fn new(app: &AppHandle) -> Result<Self> {
         let root = match std::env::var_os("LOLDIFF_USERDATA") {
             Some(dir) => PathBuf::from(dir),
-            None => install_dir()?.join("data"),
+            None => app.path().data_dir()?.join("LoL Diff"),
         };
         let bundled = app.path().resource_dir()?.join("database");
         ensure_writable(&root)?;
@@ -39,11 +39,6 @@ impl DataPaths {
     pub fn webview(&self) -> PathBuf {
         self.root.join("webview")
     }
-}
-
-fn install_dir() -> Result<PathBuf> {
-    let exe = std::env::current_exe()?;
-    exe.parent().map(Path::to_path_buf).ok_or_else(|| Error::Path(exe.to_string_lossy().into_owned()))
 }
 
 /// The folder exists and a file can be written there; the error names the folder.

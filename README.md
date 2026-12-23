@@ -1,6 +1,5 @@
 # LoL Diff
 
-[![Build & release](https://github.com/luansilvadb/lol-diff/actions/workflows/release.yml/badge.svg)](https://github.com/luansilvadb/lol-diff/actions/workflows/release.yml)
 [![Latest release](https://img.shields.io/github/v/release/luansilvadb/lol-diff)](https://github.com/luansilvadb/lol-diff/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -12,17 +11,19 @@ UI languages: **Brazilian Portuguese** (default) and **English**.
 
 ## Download
 
-Get the installer from **[Releases](https://github.com/luansilvadb/lol-diff/releases/latest)**
-(`LoLDiff-Setup-<version>.exe`). The installer lets you pick the folder; by default it installs next
-to the game (`T:\Riot Games\LoL Diff` when that Riot Games folder exists, else `C:\Riot Games\LoL Diff`).
-The app keeps everything — settings, history, the downloaded database, its browser cache — in the `data`
-folder next to the program, nothing in AppData; uninstalling deletes it only when you tick *Delete the
-application data*.
+Get `LoLDiff-win-Setup.exe` from **[Releases](https://github.com/luansilvadb/lol-diff/releases/latest)** and run
+it: one click, no questions, installed in `%LocalAppData%\LoLDiff`. Nothing is code-signed, so Windows SmartScreen
+may warn — choose *More info → Run anyway*.
 
-The app is not code-signed, so Windows SmartScreen may warn on first launch — choose *More info → Run anyway*.
-From version 0.16.0 the app **updates itself** from GitHub Releases (banner under the title bar). Earlier versions
-(LoL Helper) do not update into it: install this one by hand once. Installing it over an Electron version (up to
-0.12.x) keeps the settings, champion pools and history.
+The app keeps everything — settings, history, the downloaded database, its browser cache — in `%AppData%\LoL Diff`.
+Uninstalling leaves that folder; delete it by hand if you want the data gone.
+
+The app **updates itself** from GitHub Releases: it downloads a new version in the background and shows a banner
+with *Restart and install*; if you ignore it, the version is installed the next time the app opens.
+
+Versions up to 0.16.0 do not update into this one. Install it by hand once: close the old app, uninstall it without
+ticking *Delete the application data*, copy what is in its `data` folder to `%AppData%\LoL Diff`, then run the new
+Setup.
 
 ## Features
 
@@ -111,28 +112,30 @@ webview; Rust handles what the webview cannot: the League client connection (its
 WebSocket use Riot's self-signed certificate), the game's Live Client Data API, the in-game widget window
 (transparent, always on top, click-through) and file access limited to the app's data folder.
 
-Requirements: Node.js 22+. To run the app from source (`npm start`) or build the installer (`npm run dist`)
-also Rust and MSVC on Windows.
+Requirements: Node.js 22+. To run the app from source (`npm start`) also Rust and MSVC on Windows; to build the
+installer (`npm run dist`) or release also the .NET SDK 8, and to release the GitHub CLI (`gh auth login`). The
+Velopack CLI (`vpk`) needs no setup: both scripts install it as a global .NET tool, or change the installed
+version, to match the `velopack` crate in `src-tauri/Cargo.toml`.
 
 ```bash
 npm install
 npm run fetch-data   # downloads Data Dragon data + icons into resources/data
-npm test             # Vitest (pure logic in src/core)
+npm test             # Vitest (pure logic in src/core, the update service, the release plan)
 npm run typecheck    # tsc for the app and the tests
 npm start            # tauri dev (needs Rust + MSVC)
-npm run dist         # installer (needs Rust + MSVC) -> release/LoLDiff-Setup-<version>.exe
+npm run dist         # installer (needs Rust + MSVC + .NET SDK) -> release/LoLDiff-win-Setup.exe
+.\publicar.ps1       # builds and publishes a new version (PowerShell, see Versioning)
 ```
 
 `npm run dist` downloads the bundled database when it is missing or outdated, runs the tests, runs
-`tauri build --bundles nsis` (arguments after `--` go to it) and copies the installer
-(`LoLDiff-Setup-<version>.exe`, plus its `.sig` when the build signs it) and the program (`LoL Diff.exe`)
-into `release/`.
+`tauri build --no-bundle`, puts the program and the database in a clean folder and packs it with
+[Velopack](https://velopack.io) (the global `vpk`, at the version of the `velopack` crate) into `release/`, which
+it empties first. It publishes nothing.
 
 Development switches: `LOLDIFF_LIVE=1` polls the Live Client Data API without waiting for the client's
 game phase (useful with a mock server on `https://127.0.0.1:2999`); `LOLDIFF_ROSTER=<file.json>` supplies
 the match roster (roles, ranks) without a League client; `LOLDIFF_USERDATA=<dir>` keeps settings and match
-history apart from the real ones; with it, `LOLDIFF_MIGRATE_FROM=<dir>` tries the one-time copy of the Electron
-app's data from `<dir>\LoL Helper` (a copy of `%APPDATA%\LoL Helper`).
+history apart from the real ones. Updates are off in development and fail in a program Velopack did not install.
 
 ### Project layout
 | Path | Contents |
@@ -143,8 +146,8 @@ app's data from `<dir>\LoL Helper` (a copy of `%APPDATA%\LoL Helper`).
 | `src/shared/` | UI building blocks (icons, charts, modal/tooltip/toast), hooks, i18n, small libraries |
 | `src/app/` | Window entries, service wiring, start-up, title bar, navigation |
 | `src/lang/`, `src/styles/` | Translations, CSS |
-| `src-tauri/` | Rust: LCU connection, live game, widget window, file access, Electron data migration, installer hooks |
-| `scripts/` | Data download, versioning, release manifests, installer build, icon generation |
+| `src-tauri/` | Rust: LCU connection, live game, widget window, file access, app updates |
+| `scripts/` | Data download, installer build and release, icon generation |
 
 ### Conventions
 - Code and comments in English; every user-facing text is a translation key in `src/lang`.
@@ -157,17 +160,21 @@ app's data from `<dir>\LoL Helper` (a copy of `%APPDATA%\LoL Helper`).
 ## Versioning
 
 [Semantic Versioning](https://semver.org/); `package.json` is the single source of the version (Tauri reads it,
-shown in *Settings → About*). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+shown in *Settings → About*). Changes are listed on the
+[Releases](https://github.com/luansilvadb/lol-diff/releases) page; [CHANGELOG.md](CHANGELOG.md) stops at 0.16.0.
 
-1. Describe your changes under `## [Unreleased]` in `CHANGELOG.md`.
-2. Run `npm run release:patch` (or `release:minor` / `release:major`) — bumps the version, moves the
-   changelog entries into a dated section, commits and creates the `v<version>` tag.
-3. `git push --follow-tags` — GitHub Actions checks that the tag, `package.json` and the changelog agree,
-   builds the installer signed for the updater (secrets `TAURI_SIGNING_PRIVATE_KEY` and
-   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) and publishes a GitHub Release with the setup,
-   `latest.json` (Tauri updater) and `latest.yml` (the electron-updater manifest; the old LoL Helper installs
-   look for updates in the original repository, so they do not find it); the release notes are the version's
-   CHANGELOG section.
+A release is made on the developer's computer with one command, from a clean `main` that is not behind `origin`:
+
+```powershell
+.\publicar.ps1            # patch; ".\publicar.ps1 minor" or "major" for the others
+.\publicar.ps1 -DryRun    # runs the checks and shows the version, notes and commands; changes nothing
+.\publicar.ps1 publish    # only if the upload failed: publishes what is already in release/
+```
+
+It checks the repository, the tag and the GitHub login, makes sure `vpk` has the right version, runs the tests
+and the type check, bumps the version, takes the titles of the commits since the last tag as release notes, downloads the previous release for a delta
+update, builds and packs, commits `Release v<version>`, creates the tag, pushes both and publishes the GitHub
+Release. If anything fails before the push, the version files are put back and nothing leaves the computer.
 
 ## Legal
 

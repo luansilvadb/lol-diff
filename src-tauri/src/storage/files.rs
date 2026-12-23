@@ -70,21 +70,3 @@ pub fn remove_dir(path: &Path) -> Result<()> {
         _ => Ok(()),
     }
 }
-
-/// Copies a folder tree, keeping files that already exist at the target.
-pub fn copy_missing(from: &Path, to: &Path) -> Result<usize> {
-    let mut copied = 0;
-    if from.is_dir() {
-        std::fs::create_dir_all(to)?;
-        for entry in std::fs::read_dir(from)?.filter_map(|e| e.ok()) {
-            copied += copy_missing(&entry.path(), &to.join(entry.file_name()))?;
-        }
-    } else if from.is_file() && !to.exists() {
-        if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::copy(from, to)?;
-        copied += 1;
-    }
-    Ok(copied)
-}

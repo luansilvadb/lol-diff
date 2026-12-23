@@ -10,7 +10,7 @@ src/
                   start-up (startApp.ts), title bar, sidebar, view switch, auto-navigation
   features/       one folder per feature; other features import only its index.ts
     account/        the League account the data belongs to (profile folders)
-    appUpdate/      self-update (Tauri updater): service, banner, Settings section
+    appUpdate/      self-update: service (downloads by itself), banner, Settings section
     builds/         engine in the app's context, exports to the client, Build view, loadout panels
     champSelect/    Draft view: counter-picks, team notes, manual draft
     client/         League client state (LcuWatcher over the Rust connection)
@@ -28,22 +28,26 @@ src/
   styles/         CSS, class names shared by all views
 src-tauri/src/
   main.rs lib.rs setup.rs error.rs
-  commands/       thin #[tauri::command] wrappers (client, files, downloads, widget, dev)
+  commands/       thin #[tauri::command] wrappers (client, files, downloads, widget, update, dev)
   lcu/            lockfile/process discovery, HTTPS + WebSocket with Riot's self-signed cert, live game
-  storage/        data folder paths (no path may leave it), atomic writes, Electron data migration
+  storage/        data folder paths (no path may leave it), atomic writes
+  updater/        Velopack: check GitHub Releases, download, apply after exit
   window/         widget window, Win32 calls (show without focus, topmost, cursor), tracker thread
-src-tauri/windows/hooks.nsh   installer hooks (old Electron app uninstalled, data kept)
-test/core/        tests mirroring src/core
-scripts/          fetch-data.ts, dist.ts, version.cjs, release-manifests.js, make-icon.ps1
+test/             tests mirroring src (core/, features/, shared/, lang/) and scripts/
+publicar.ps1      the release command: a short entry point to scripts/release.ts
+scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1
+  lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan
 ```
 
-Data folder: `<install dir>\data` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
-webview/ = the WebView2 profile of both windows); the bundled database is `<install dir>\database`.
-Nothing is written to %APPDATA%, %LOCALAPPDATA% or the user profile (the HTTP plugin's cookie store is
-off; the windows are created in Rust with their WebView2 data directory). The installer never installs
-under the user profile; on first start the Electron app's `%APPDATA%\LoL Helper` is copied over,
-checked and deleted (src-tauri/src/storage/migrate.rs). Uninstall removes `data\` only when the
-player ticks "Delete the application data"; updates keep it.
+Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
+webview/ = the WebView2 profile of both windows; the windows are created in Rust with it, so nothing
+of the app's goes to the default profile under %LOCALAPPDATA%). `LOLDIFF_USERDATA` overrides it.
+
+Installer and updates: Velopack, no code signing. It installs in `%LOCALAPPDATA%\LoLDiff\current`
+(the program and `database\`, the bundled database) and replaces that folder on every update, so the
+app never writes there. Uninstall leaves the data folder. `VelopackApp::build().run()` stays the
+first statement of main.rs. The velopack crate line in src-tauri/Cargo.toml is the only place the
+Velopack version is written: dist and release install the global `vpk` tool at that version.
 
 ## Code structure
 
@@ -64,12 +68,14 @@ player ticks "Delete the application data"; updates keep it.
 8. Rust: main.rs only wiring (≤60 lines); one module folder per area (commands/, lcu/, storage/,
    window/…), small files, one error type implementing serde::Serialize, no unwrap/expect in
    command paths.
-9. Tests mirror the src tree (test/core/...); every pure module has tests.
+9. Tests mirror the src tree (test/core/..., test/features/...); every pure module has tests.
 10. English code and comments; comments explain why, not what.
 
 ## Commands
 
 - `npm test` — Vitest (needs `npm run fetch-data` once for resources/data)
 - `npm run typecheck` — tsc for src and tests; `npm run build` — tsc + vite build
-- `npm run dist` — the Windows installer built natively (needs Rust + MSVC), into release/
+- `npm run dist` — the Velopack installer into release/ (needs Rust + MSVC + .NET SDK 8); publishes nothing
+- `.\publicar.ps1` — publishes a new version from a clean main (`minor`, `major`, `-DryRun`;
+  `publish` retries a failed upload); release notes are the commit titles since the last tag
 - `npm start` — `tauri dev` (needs Rust + MSVC on Windows)

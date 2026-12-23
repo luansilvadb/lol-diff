@@ -22,14 +22,9 @@
     }
   },
   "bundle": {
-    "active": true,
-    "targets": [
-      "nsis"
-    ],
+    "active": false,
     "publisher": "Rafał Polak",
     "copyright": "© Rafał Polak (Banzamel), MIT License",
-    "category": "Game",
-    "shortDescription": "League of Legends assistant: counter-picks, builds, match history",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -38,30 +33,6 @@
     ],
     "resources": {
       "../resources/data/": "database/"
-    },
-    "createUpdaterArtifacts": false,
-    "windows": {
-      "nsis": {
-        "installMode": "currentUser",
-        "installerHooks": "./windows/hooks.nsh",
-        "installerIcon": "icons/icon.ico",
-        "languages": [
-          "PortugueseBR",
-          "English"
-        ],
-        "displayLanguageSelector": false
-      }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0RUFENUNGNkYxMENFN0EKUldSNnpoQnZ6OVhxWk1KSi9wckNvNHNpLzRBeFZzNlRuck9GZkdaRDJReW1MT21Fb1J3a01iTGQK",
-      "endpoints": [
-        "https://github.com/luansilvadb/lol-diff/releases/latest/download/latest.json"
-      ],
-      "windows": {
-        "installMode": "passive"
-      }
     }
   }
 }
