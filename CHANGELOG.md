@@ -7,6 +7,8 @@ moves them into a numbered section automatically (see README → Versioning).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-22
+
 ### Changed
 - The app is now called LoL Diff (was LoL Helper): window titles, installer, rune pages and item sets exported to the
   client, the app identifier and the update address (`github.com/luansilvadb/lol-diff`).
@@ -403,7 +405,8 @@ First public release.
 - Versioning: SemVer, changelog automation, version/tag check and a GitHub Actions workflow that
   tests every push and builds and publishes the installer for `v*` tags.
 
-[Unreleased]: https://github.com/Banzamel/lol-helper/compare/v0.15.7...HEAD
+[Unreleased]: https://github.com/luansilvadb/lol-diff/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/luansilvadb/lol-diff/releases/tag/v0.16.0
 [0.15.7]: https://github.com/Banzamel/lol-helper/compare/v0.15.6...v0.15.7
 [0.15.6]: https://github.com/Banzamel/lol-helper/compare/v0.15.5...v0.15.6
 [0.15.5]: https://github.com/Banzamel/lol-helper/compare/v0.15.4...v0.15.5
