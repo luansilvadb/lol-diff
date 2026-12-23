@@ -31,7 +31,7 @@ export function HistoryScreen() {
   const tab = HISTORY_TABS.includes(savedTab) ? savedTab : 'matches';
   // The art of the champion the list is about; an opened match has its own.
   const champion = filters.champ ?? championLines(accountRows(matches.games, profile?.puuid))[0]?.id;
-  useBackdrop(found ? null : champion, 'atmosphere');
+  useBackdrop(found ? null : champion, 'head');
 
   if (found) return <HistoryMatch key={chosen} found={found} onBack={() => { setFocusId(chosen); setChosen(null); }} />;
   const empty = !profile || (!matches.games.length && !history.length);

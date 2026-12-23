@@ -20,7 +20,10 @@
 
 /* Scoreboard. It keeps its height, two lines to a block: the champion and the figures beside it
    are never cut, and what else does not fit ends in an ellipsis, the tooltips having it all. */
-.lv-head { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 24px; }
+.lv-head {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 24px;
+  text-shadow: var(--text-halo-small);
+}
 .lv-head strong { display: block; font-weight: 650; }
 .lv-head span { display: block; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-me { display: flex; align-items: center; gap: 16px; min-width: 0; }

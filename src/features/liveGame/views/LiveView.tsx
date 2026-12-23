@@ -40,7 +40,7 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
   const tab = TABS.includes(ui.tab) ? ui.tab : 'now';
   const shown = useLiveMatch(game, tab === 'charts');
   const playing = isPlaying(game);
-  useBackdrop(playing ? game.me.championId : null, 'atmosphere');
+  useBackdrop(playing ? game.me.championId : null, 'head');
 
   if (!shown) {
     const loading = isLoading({ phase: client.phase, supported: !unsupported, draft: false, playing, demo });

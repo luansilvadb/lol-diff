@@ -22,7 +22,7 @@ test('the next address is tried when one fails; none loading gives no art', asyn
 test('a screen withdraws its own art, not the one that replaced it', () => {
   const backdrop = new BackdropController();
   const first = backdrop.show({ championId: 'Ahri', intensity: 'stage' });
-  const second = backdrop.show({ championId: 'Zed', intensity: 'atmosphere' });
+  const second = backdrop.show({ championId: 'Zed', intensity: 'head' });
   first();
   assert.strictEqual(backdrop.store.get().art?.championId, 'Zed');
   second();

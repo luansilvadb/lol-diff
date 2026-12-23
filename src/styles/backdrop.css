@@ -13,10 +13,15 @@
       rgb(var(--ink) / 0.1) 32%, rgb(var(--ink) / 0.84) 65%, var(--night-0) 92%);
 }
 
-/* atmosphere: blurred and dark; the image overflows so the blur has no pale edge. */
-.backdrop-layer.atmosphere img {
-  inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); filter: blur(30px) saturate(1.25) brightness(0.72);
-}
-.backdrop-layer.atmosphere .backdrop-veil {
-  background: linear-gradient(180deg, rgb(var(--ink) / 0.62) 0, rgb(var(--ink) / 0.5) 24%, rgb(var(--ink) / 0.86) 100%);
+/* head: small and dark, beside the head of a dense screen. In the centred art the face is always near
+   the middle and in the upper half, so at this size it falls in the room the figures leave free, over
+   the results of History and clear of the cards. Every edge fades into the window. */
+.backdrop-layer.head img {
+  --width: clamp(300px, calc(80vw / var(--zoom) - 580px), 640px);
+  inset: calc(var(--width) * -0.065) auto auto calc(74% - var(--width) / 2); width: var(--width); height: calc(var(--width) * 0.5625);
+  filter: saturate(0.6) brightness(0.64);
+  mask:
+    linear-gradient(90deg, transparent 12%, rgb(var(--shade) / 0.25) 27%, black 43%, black 57%, rgb(var(--shade) / 0.25) 75%, transparent 90%),
+    linear-gradient(black 48%, transparent 92%);
+  mask-composite: intersect;
 }

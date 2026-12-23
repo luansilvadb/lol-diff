@@ -2,8 +2,8 @@
 // for it through useBackdrop; BackdropHost draws it.
 import { Store } from '../../lib/Store.ts';
 
-// stage: sharp, veiled at the edges. atmosphere: blurred and dark, behind dense screens.
-export type BackdropIntensity = 'stage' | 'atmosphere';
+// stage: the whole window, veiled at the edges. head: small and dark, beside the head of a dense screen.
+export type BackdropIntensity = 'stage' | 'head';
 
 export interface BackdropArt { championId: string; intensity: BackdropIntensity }
 
