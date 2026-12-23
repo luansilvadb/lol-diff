@@ -46,13 +46,7 @@
 .lv-threat { min-width: 0; text-align: right; }
 
 /* The views, under the scoreboard. */
-.lv-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-control); background: rgb(var(--panel) / 0.86); }
-.lv-tabs button {
-  min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft);
-  cursor: pointer; white-space: nowrap; transition: background-color 0.15s, color 0.15s;
-}
-.lv-tabs button:hover { background: var(--night-2); color: var(--text); }
-.lv-tabs button[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 650; }
+.lv-tabs { display: flex; align-self: flex-start; gap: 8px; margin-left: -12px; }
 
 /* The simulated match, beside the stages. */
 .lv-demo { display: flex; align-items: center; gap: 12px; white-space: nowrap; }

@@ -28,6 +28,12 @@ img { display: block; }
 .cap { font-variation-settings: 'FLAR' 60, 'VOLM' 40; font-weight: 650; }
 .num { font-feature-settings: 'tnum' 1; }
 
+/* Straight on the art, or over the game, the secondary texts keep a lighter tone. */
+.titlebar, .sidebar, .stage-bar, .draft-team, .draft-hero, .draft-recs-head, .ld-hero, .ld-notes, .lv-head, .lv-tabs, .lv-strip,
+.hs-head, .hs-summary, .hs-detail-bar, .pg-result, .cp-hero, .cp-back, .ficha-who, .lib-pool-text, .widget {
+  --text-bright: var(--text-bright-art); --text-soft: var(--text-soft-art);
+}
+
 .muted { color: var(--text-soft); }
 .small { font-size: 12px; line-height: 16px; }
 .gold-text { color: var(--gold); }

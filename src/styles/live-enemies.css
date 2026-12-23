@@ -16,8 +16,8 @@
 }
 .lv-art img { width: 100%; height: 100%; object-fit: cover; }
 .lv-strip.dead .lv-art img { filter: grayscale(1); }
-.lv-shade { position: absolute; inset: 0; background: var(--night-0); opacity: 0.46; transition: opacity 0.15s; }
-.lv-strip:hover .lv-shade { opacity: 0.22; }
+.lv-shade { position: absolute; inset: 0; background: var(--night-0); opacity: 0.6; transition: opacity 0.15s; }
+.lv-strip:hover .lv-shade { opacity: 0.3; }
 .lv-strip[aria-pressed="true"] .lv-shade { opacity: 0; }
 .lv-veil {
   position: absolute; inset: 0;
@@ -32,7 +32,6 @@
   background: rgb(var(--ink) / 0.84); font-size: 12px;
 }
 .lv-strip-gold strong { color: var(--gold); font-size: 15px; }
-.lv-strip .hz { bottom: 1px; }
 
 .lv-enemy { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; padding: 16px 22px 18px; }
 .lv-enemy-head { display: flex; align-items: center; gap: 18px; }

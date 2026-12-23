@@ -1,5 +1,5 @@
-// The ground of the chosen tab, which slides from the tab before to the new one. It goes inside the
-// chosen button; the tabs around it hold it under every label (.pill-tabs, styles/motion.css).
+// The ground of the chosen one of a few, which slides from the one before to the new one. It goes
+// inside the chosen one, under its label (styles/choices.css).
 import * as m from 'motion/react-m';
 import { GLIDE } from './transitions.ts';
 

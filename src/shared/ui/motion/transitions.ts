@@ -5,7 +5,7 @@ import type { Transition } from 'motion/react';
 // Fast at first and settling softly: what appears.
 export const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-// Something going from one place to another (the lit line, a row changing order): no overshoot.
+// Something going from one place to another (the line under the chosen one, a row changing order): no overshoot.
 export const GLIDE: Transition = { type: 'spring', stiffness: 520, damping: 44, mass: 0.9 };
 
 // Something that has just happened (a pick, a kill, enough gold): a small overshoot.

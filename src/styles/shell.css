@@ -37,6 +37,8 @@ html:root {
 .nav-btn svg { width: 24px; height: 24px; }
 .nav-btn:hover { color: var(--text); background: rgb(var(--panel) / 0.7); }
 .nav-btn[aria-current] { color: var(--text); }
+/* As wide as the icon above it. */
+.nav-btn .hz { right: auto; left: calc(50% - 12px); width: 24px; }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--active); }
 .view { flex: 1; min-width: 0; overflow: auto; padding: 14px 28px 24px 12px; }
 
@@ -52,7 +54,7 @@ html:root {
 }
 .stage:hover, .stage[aria-current] { color: var(--text); }
 .stage[aria-current] { font-weight: 650; }
-.stage .hz { left: -10px; right: -10px; }
+.stage .hz { right: 4px; left: 4px; }
 @media (max-width: 1250px) { .stages { gap: 24px; } }
 
 /* Windows 10: the drawn window border stays one screen line wide (titlebar.css). */

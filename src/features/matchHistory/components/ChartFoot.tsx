@@ -21,7 +21,7 @@ export function ChartFoot({ points, offered, view, rival, onChoose }: Props) {
     <div className="num pg-chart-foot">
       <span>{points ? fmtMinutes(points[0][0] * 60) : ''}</span>
       {offered.length > 1 ? (
-        <div className="pg-views pill-tabs">
+        <div className="pg-views">
           {offered.map((v) => (
             <button type="button" key={v} aria-pressed={v === view} onClick={() => onChoose(v)}>
               {v === view ? <ActivePill group="chart" radius={6} /> : null}

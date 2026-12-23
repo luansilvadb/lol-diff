@@ -4,16 +4,13 @@
 .lib ul { margin: 0; padding: 0; list-style: none; }
 /* The night lightens towards the top of the window. */
 .lib::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--night-1), var(--night-0) 45%); }
-.lib button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+.lib button:where(:not(.view-chip, .filter-chip)) { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
 .lib-head { display: flex; flex: none; align-items: center; gap: 28px; }
 .lib-modes { display: flex; gap: 8px; font-size: 16px; }
-.lib .lib-chip { position: relative; min-height: 40px; padding: 0 12px; border-radius: var(--r-control); color: var(--text-soft); white-space: nowrap; }
-.lib .lib-chip:hover { background: var(--night-2); }
-.lib .lib-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
-.lib-count { color: var(--text-soft); font-size: 13px; font-weight: 400; }
+.lib-count { font-size: 13px; }
 .lib-head .search-field { margin-left: auto; }
 
-.lib-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -12px; }
+.lib-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: -12px; }
 .lib-group { display: contents; }
 .lib-group + .lib-group::before { content: ''; width: 28px; }
 .lib-label { padding: 0 4px 0 12px; color: var(--text-soft); font-size: 13px; }

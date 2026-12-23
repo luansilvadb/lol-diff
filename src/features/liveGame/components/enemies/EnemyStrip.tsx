@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { LivePlayer } from '../../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { champArtUrls } from '../../../../shared/ui/backdrop/champArt.ts';
-import { ActiveLine } from '../../../../shared/ui/motion/ActiveLine.tsx';
 import { useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 
@@ -26,7 +25,6 @@ export function EnemyStrip({ player: p, selected, onPick }: { player: LivePlayer
         {p.dead ? <em>{t('live.backIn', { n: p.respawn })}</em> : null}
       </span>
       <span className="lv-strip-gold num"><strong>{fmtNum(locale, p.itemGold)}</strong> {t('live.inItemsShort')}</span>
-      {selected ? <ActiveLine /> : null}
     </button>
   );
 }

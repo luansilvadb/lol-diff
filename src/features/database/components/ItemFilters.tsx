@@ -1,7 +1,7 @@
 // The item list's filters: the category and one stat the item must give.
 import { useT } from '../../../shared/i18n/useT.ts';
+import { FilterChip } from '../../../shared/ui/FilterChip.tsx';
 import { ITEM_STATS, type ItemFilter } from '../libraryModel.ts';
-import { FilterChip } from './FilterChip.tsx';
 
 interface Props { filter: ItemFilter; categories: string[]; onChange: (next: Partial<ItemFilter>) => void }
 

@@ -2,7 +2,8 @@
    The focus and counters are in draft-focus.css, the champion selector in draft-picker.css. */
 .draft { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
 .draft .stage-bar { margin: -8px 0 0; }
-.draft-origin .tab { padding: 0 14px; }
+/* On the art, so its choices share a ground of their own. */
+.draft-origin { display: inline-flex; padding: 2px; border-radius: var(--r-control); background: var(--sup-bg); }
 .draft-role { display: flex; align-items: center; gap: 10px; color: var(--text-bright); white-space: nowrap; }
 .draft-role select { min-width: 96px; font-weight: 650; }
 .draft-reset { min-height: 40px; padding: 0 10px; }

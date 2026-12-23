@@ -1,8 +1,8 @@
 // The champion list's filters: the role it is played in and its class.
 import { ROLES } from '../../../core/data/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { FilterChip } from '../../../shared/ui/FilterChip.tsx';
 import { CHAMPION_TAGS, type ChampionFilter } from '../libraryModel.ts';
-import { FilterChip } from './FilterChip.tsx';
 
 export function ChampionFilters({ filter, onChange }: { filter: ChampionFilter; onChange: (next: ChampionFilter) => void }) {
   const t = useT();

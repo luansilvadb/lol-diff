@@ -21,6 +21,9 @@
 .modal:focus-visible { outline: 0; }
 
 .picker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.picker-roles { display: flex; gap: 4px; }
+.picker-roles .filter-chip { display: grid; place-items: center; min-width: 36px; padding: 0 8px; }
+.picker-roles svg { width: 16px; height: 16px; }
 .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px 2px; }
 .picker-cell {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 0; border-radius: var(--r-control);

@@ -5,12 +5,6 @@
 .set-screen.fill { height: 100%; }
 .set-head { flex: none; display: flex; align-items: center; gap: 28px; }
 .set-tabs { display: flex; gap: 8px; font-size: 16px; }
-.set-chip {
-  position: relative; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-control);
-  background: none; color: var(--text-soft); white-space: nowrap; cursor: pointer;
-}
-.set-chip:hover { background: var(--night-2); }
-.set-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
 .set-saved { margin-left: auto; color: var(--text); font-weight: 650; }
 .set-saved > span { display: flex; align-items: center; gap: 6px; }
 .set-saved svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

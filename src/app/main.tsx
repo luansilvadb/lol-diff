@@ -6,6 +6,7 @@ import '../styles/base.css';
 import '../styles/shell.css';
 import '../styles/backdrop.css';
 import '../styles/controls.css';
+import '../styles/choices.css';
 import '../styles/motion.css';
 import '../styles/components.css';
 import '../styles/rank-badge.css';

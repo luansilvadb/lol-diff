@@ -3,8 +3,8 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { LEAVE, OPEN } from '../../../shared/ui/motion/transitions.ts';
+import { ViewChip } from '../../../shared/ui/ViewChip.tsx';
 import { SETTINGS_TABS, type SettingsTab } from '../tabs.ts';
-import { TabChip } from './TabChip.tsx';
 
 export function SettingsHeader({ tab, onTab, saved }: { tab: SettingsTab; onTab: (tab: SettingsTab) => void; saved: boolean }) {
   const t = useT();
@@ -12,7 +12,7 @@ export function SettingsHeader({ tab, onTab, saved }: { tab: SettingsTab; onTab:
     <div className="set-head">
       <h1>{t('settings.title')}</h1>
       <div className="set-tabs" role="group" aria-label={t('settings.tabs')}>
-        {SETTINGS_TABS.map((id) => <TabChip key={id} group="settings" on={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</TabChip>)}
+        {SETTINGS_TABS.map((id) => <ViewChip key={id} group="settings" active={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</ViewChip>)}
       </div>
       <span className="set-saved" role="status">
         <AnimatePresence>

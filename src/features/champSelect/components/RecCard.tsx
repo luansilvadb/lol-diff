@@ -5,7 +5,6 @@ import type { CounterPick } from '../../../core/engine/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { cascadeDelay } from '../../../shared/lib/cascade.ts';
 import { cx } from '../../../shared/lib/format.ts';
-import { ActiveLine } from '../../../shared/ui/motion/ActiveLine.tsx';
 import { EASE_OUT, GLIDE } from '../../../shared/ui/motion/transitions.ts';
 import { useGameData } from '../../database/index.ts';
 import { cardReasons, shortKey } from '../focus.ts';
@@ -33,7 +32,6 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
         </span>
       </span>
       <span className="draft-rec-why">{why.charAt(0).toUpperCase() + why.slice(1)}</span>
-      {active ? <ActiveLine group="rec" /> : null}
     </m.button>
   );
 }

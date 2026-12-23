@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { ROLES } from '../../../core/data/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { FilterChip } from '../../../shared/ui/FilterChip.tsx';
 import { RoleIcon } from '../../../shared/ui/icons.tsx';
-import { ActivePill } from '../../../shared/ui/motion/ActivePill.tsx';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
 import { SearchField } from '../../../shared/ui/SearchField.tsx';
 import { useGameData } from '../hooks/useGameData.ts';
@@ -23,12 +23,11 @@ function ChampionPicker({ onDone }: { onDone: (id: string) => void }) {
     <div>
       <div className="picker-head">
         <SearchField label={t('picker.search')} value={query} onChange={setQuery} autoFocus />
-        <div className="tabs pill-tabs">
+        <div className="picker-roles">
           {[null, ...ROLES].map((r) => (
-            <button key={r || 'any'} className={`tab ${filterRole === r ? 'active' : ''}`} title={t(r ? `role.${r}` : 'role.any')} onClick={() => setFilterRole(r)}>
-              {filterRole === r ? <ActivePill group="picker" /> : null}
+            <FilterChip key={r || 'any'} group="picker" active={filterRole === r} title={t(r ? `role.${r}` : 'role.any')} onClick={() => setFilterRole(r)}>
               {r ? <RoleIcon role={r} /> : t('role.any')}
-            </button>
+            </FilterChip>
           ))}
         </div>
       </div>

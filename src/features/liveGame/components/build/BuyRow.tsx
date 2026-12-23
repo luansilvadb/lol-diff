@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
-import { ActiveLine } from '../../../../shared/ui/motion/ActiveLine.tsx';
+import { ActivePill } from '../../../../shared/ui/motion/ActivePill.tsx';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import { reasonTexts } from '../../reasons.ts';
@@ -30,7 +30,7 @@ export function BuyRow({ step, n }: { step: BuyStep; n: number }) {
         ))}
       </div>
       <span ref={mark} className="lv-step-state num">{state}</span>
-      {step.state === 'next' ? <ActiveLine group="buy" /> : null}
+      {step.state === 'next' ? <ActivePill group="buy" radius={10} /> : null}
     </li>
   );
 }

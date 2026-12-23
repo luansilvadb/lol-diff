@@ -1,4 +1,4 @@
-/* Buttons, fields, sliders, tabs and chips. */
+/* Buttons, fields, sliders and chips. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
   border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); font-weight: 650;
@@ -17,7 +17,7 @@
    An input draws nothing around itself, so its line is a background. */
 .input { min-height: 40px; padding: 0 2px; border: 0; background: linear-gradient(var(--line), var(--line)) 0 calc(100% - 4px) / 100% 1px no-repeat; color: var(--text); }
 .input:hover { background-image: linear-gradient(var(--line-hover), var(--line-hover)); }
-.input:focus-visible { outline: none; background-image: var(--horizon); background-size: 100% 2px; }
+.input:focus-visible { outline: none; background-image: linear-gradient(var(--active), var(--active)); background-size: 100% 2px; }
 .input::placeholder { color: var(--text-soft); }
 .input:disabled { color: var(--text-soft); cursor: default; }
 
@@ -30,7 +30,7 @@ select {
 select::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); }
 select:hover::before { background: var(--line-hover); }
 select:focus-visible { outline: none; }
-select:is(:open, :focus-visible)::before { height: 2px; background: var(--horizon); }
+select:is(:open, :focus-visible)::before { height: 2px; background: var(--active); }
 select::picker-icon {
   content: ''; flex: none; width: 16px; height: 16px; background: var(--text-soft);
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>");
@@ -51,7 +51,7 @@ select option::checkmark {
 select optgroup { padding-top: 6px; background: var(--night-2); color: var(--text-soft); font-size: 12px; font-weight: 400; text-indent: 4px; }
 select optgroup option { font-size: 14px; text-indent: 0; }
 
-/* A search (shared/ui/SearchField) sits on a line, like the choices beside it: thin at rest, lit
+/* A search (shared/ui/SearchField) sits on a line, like the choices beside it: thin at rest, full
    while typing. */
 .search-field { position: relative; display: flex; flex: none; align-items: center; gap: 10px; width: 240px; height: 40px; color: var(--text-soft); cursor: text; }
 .search-field::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); transition: background-color 0.15s; }
@@ -61,7 +61,7 @@ select optgroup option { font-size: 14px; text-indent: 0; }
 .search-field svg { flex: none; width: 18px; height: 18px; transition: color 0.15s; }
 .search-field:focus-within svg { color: var(--active); }
 .search-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); appearance: none; }
-/* The lit line shows the focus here, in place of the outline. */
+/* The full line shows the focus here, in place of the outline. */
 .search-field input:focus-visible { outline: none; }
 .search-field input::placeholder { color: var(--text-soft); }
 .search-field input::-webkit-search-cancel-button {
@@ -71,15 +71,6 @@ select optgroup option { font-size: 14px; text-indent: 0; }
 .search-field input::-webkit-search-cancel-button:hover { background: var(--text); }
 
 input[type="range"] { accent-color: var(--active); cursor: pointer; }
-
-.tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-control); background: var(--sup-bg); }
-.tab {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 36px; padding: 0 12px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap;
-}
-.tab svg { width: 16px; height: 16px; }
-.tab:hover { color: var(--text); background: var(--night-2); }
-.tab.active { background: transparent; color: var(--text); font-weight: 650; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {

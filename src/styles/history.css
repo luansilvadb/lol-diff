@@ -9,10 +9,7 @@
 .hs-head { display: flex; flex: none; align-items: center; gap: 16px; min-height: 44px; }
 .hs-who { display: flex; flex-direction: column; color: var(--text-bright); }
 .hs-note { color: var(--text-soft); font-size: 12px; line-height: 16px; }
-.hs-tabs { display: flex; gap: 2px; margin-left: 8px; padding: 3px; border-radius: var(--r-control); background: rgb(var(--panel) / 0.86); }
-.hs-tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
-.hs-tabs button:hover { background: var(--night-2); color: var(--text); }
-.hs-tabs button[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 650; }
+.hs-tabs { display: flex; gap: 8px; margin-left: 8px; }
 /* A side action: no box at rest, its text ending where the strip of results below does. */
 .hs-sync { min-height: 40px; margin-right: -12px; margin-left: auto; padding: 0 12px; font-weight: 400; }
 .hs-sync svg { flex: none; width: 18px; height: 18px; color: var(--active); }
@@ -39,10 +36,6 @@
 .hs-grid { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
 .hs-panel { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 10px 8px 8px; border-radius: var(--r-panel); }
 .hs-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 6px; }
-.hs-chip { position: relative; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
-.hs-chip:hover { background: var(--night-3); }
-.hs-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
-.hs-chip .num { margin-left: 4px; color: var(--text-soft); font-weight: 400; }
 .hs-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--text-soft); }
 .hs-sort select { min-width: 140px; }
 
@@ -95,7 +88,7 @@
 @media (max-width: 1240px) {
   .hs-head { gap: 12px; }
   .hs-tabs { margin-left: 0; }
-  .hs-tabs button { padding: 0 10px; }
+  .hs-tabs { gap: 0; }
   .hs-row { grid-template-columns: 70px 44px minmax(100px, 1fr) 76px 76px auto; gap: 10px; }
   .hs-items { zoom: 0.74; }
 }

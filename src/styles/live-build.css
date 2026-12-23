@@ -7,8 +7,6 @@
   position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 12px 6px 8px;
   border-radius: var(--r-control);
 }
-.lv-step.next { background: var(--night-3); }
-.lv-step .hz { bottom: 0; left: 52px; }
 .lv-step-n { flex: none; width: 14px; color: var(--text-soft); font-size: 13px; text-align: right; }
 .lv-step-text { flex: 1; min-width: 0; }
 .lv-step-text strong { display: block; font-weight: 650; }

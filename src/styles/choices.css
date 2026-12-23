@@ -1,0 +1,17 @@
+/* A choice among a few. Of where to be (shared/ui/ViewChip, the sidebar, the stages): a thin line
+   under the chosen one. Of what to list (shared/ui/FilterChip): a ground behind it. Both slide from
+   the choice before (shared/ui/motion). */
+.hz { position: absolute; right: 12px; bottom: 4px; left: 12px; height: 2px; border-radius: 1px; background: var(--active); pointer-events: none; }
+.pill { position: absolute; z-index: -1; inset: 0; background: var(--night-3); }
+/* On its way the ground passes under the labels of the whole row, never over them. */
+.draft-origin, .draft-lanes, .hs-filters, .lib-filters, .picker-roles, .pg-views, .set-filter, .lv-order ol { isolation: isolate; }
+
+.view-chip, .filter-chip {
+  position: relative; flex: none; border: 0; background: none; color: var(--text-soft); cursor: pointer; white-space: nowrap; transition: color 0.15s;
+}
+.view-chip { min-height: 40px; padding: 0 12px; border-radius: var(--r-icon); }
+.filter-chip { min-height: 36px; padding: 0 12px; border-radius: 8px; }
+.view-chip:hover, .filter-chip:hover { color: var(--text); }
+.view-chip:is([aria-pressed='true'], [aria-selected='true']), .filter-chip[aria-pressed='true'] { color: var(--text); font-weight: 650; }
+/* How many there are of each, beside its name. */
+.view-chip .num, .filter-chip .num { color: var(--text-soft); font-weight: 400; }

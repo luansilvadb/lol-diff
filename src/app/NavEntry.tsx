@@ -1,5 +1,5 @@
-// One entry of the sidebar: its icon, which jumps when it is chosen, the lit line that slides to
-// it and the dot of a match going on elsewhere.
+// One entry of the sidebar: its icon, which jumps when it is chosen, the line that slides to it
+// and the dot of a match going on elsewhere.
 import { useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';

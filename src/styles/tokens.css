@@ -19,8 +19,11 @@
   --outline-soft: #717c87;  /* dashed empty slots, the edge of a switch */
 
   --text: #f2eddf;
-  --text-soft: #c4cad1;
-  --text-bright: #d2d9e0; /* secondary text that must read over art and art-tinted panels */
+  --text-bright: #b7bfc7; /* what explains: reasons, descriptions */
+  --text-soft: #9da6ae;   /* what labels: headings of figures, dates, hints */
+  /* The same two where the ground is not ours: straight on the art or over the game (base.css). */
+  --text-bright-art: #d2d9e0;
+  --text-soft-art: #c4cad1;
   --active: #f2eddf;     /* interaction, focus, chosen */
   --active-hover: #fffaf0;
 
@@ -44,7 +47,6 @@
   --sup-bg: rgb(var(--panel) / 0.92);
   --sup-shadow: var(--top-light), 0 18px 40px rgb(var(--shade) / 0.35);
   --float-shadow: var(--top-light), 0 12px 32px rgb(var(--shade) / 0.7);
-  --horizon: linear-gradient(90deg, transparent, var(--active), transparent);
   /* The thin line under a field, at rest and under the cursor, and between two groups. */
   --line: rgb(var(--shine) / 0.18);
   --line-hover: rgb(var(--shine) / 0.36);
@@ -74,9 +76,3 @@
 
 /* A lit surface: no border, a thin light on its top edge. */
 .sup { background: var(--sup-bg); box-shadow: var(--sup-shadow); }
-
-/* The horizon line under the active entry (its parent is position: relative). */
-.hz {
-  position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; pointer-events: none;
-  background: var(--horizon);
-}

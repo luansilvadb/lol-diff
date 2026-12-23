@@ -4,8 +4,8 @@ import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator, ViewMemory } from '../../../shared/lib/Navigator.ts';
 import { SearchField } from '../../../shared/ui/SearchField.tsx';
+import { ViewChip } from '../../../shared/ui/ViewChip.tsx';
 import { useGameData } from '../hooks/useGameData.ts';
-import { FilterChip } from './FilterChip.tsx';
 
 const SECTIONS = ['champions', 'items'] as const;
 
@@ -29,9 +29,9 @@ export function LibraryBar({ section, query, onQuery, autoFocus = false }: Props
       <h1 className="cap">{t('library.title')}</h1>
       <div className="lib-modes" role="group" aria-label={t('library.title')}>
         {SECTIONS.map((s) => (
-          <FilterChip key={s} group="library" active={s === section} onClick={() => open(s)}>
+          <ViewChip key={s} group="library" active={s === section} onClick={() => open(s)}>
             {`${t(`${s}.title`)} `}<span className="num lib-count">{String(counts[s])}</span>
-          </FilterChip>
+          </ViewChip>
         ))}
       </div>
       <SearchField label={t(`${section}.search`)} value={query} onChange={onQuery} autoFocus={autoFocus} />
