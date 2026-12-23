@@ -1,9 +1,10 @@
 /* The champion page's cards: runes, spells, skills and abilities, profile, matchups, the reasons
    for each item, stats and tips. */
 .cp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 16px; }
+.cp-two:has(> .cp-stack) { align-items: start; }
 .cp-stack { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 
-.cp-runes { display: flex; flex: 1; flex-direction: column; gap: 12px; }
+.cp-runes { display: flex; flex-direction: column; gap: 12px; }
 .cp-keystone { display: flex; align-items: center; gap: 12px; }
 .cp-keystone .rune-icon { width: 56px; height: 56px; background: transparent; box-shadow: none; }
 .cp-keystone strong { display: block; font-size: 15px; line-height: 22px; font-weight: 650; }
@@ -50,7 +51,7 @@
   display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
   border-radius: var(--r-control); background: none; font-size: 13px; line-height: 18px; text-align: center;
 }
-.cp-matchups .champ-icon { width: 52px; height: 52px; border-radius: var(--r-control); transition: transform 0.15s ease; }
+.cp-matchups .champ-icon { width: min(72px, 100%); height: auto; aspect-ratio: 1; border-radius: var(--r-control); transition: transform 0.15s ease; }
 .cp-matchups button:hover .champ-icon { transform: scale(1.06); }
 .cp-none { color: var(--text-soft); }
 

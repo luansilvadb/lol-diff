@@ -18,7 +18,7 @@
 .lib-items .lib-item strong { display: block; font-weight: 650; }
 .lib-price { color: var(--gold); }
 
-.lib-panel { display: flex; min-height: 0; flex-direction: column; gap: 16px; padding: 24px; overflow-y: auto; border-radius: var(--r-panel); }
+.lib-panel { display: flex; align-self: start; min-height: 0; max-height: 100%; flex-direction: column; gap: 16px; padding: 24px; overflow-y: auto; border-radius: var(--r-panel); }
 .lib-panel > * { flex: none; }
 .lib-panel-head { display: flex; align-items: center; gap: 16px; }
 .lib-panel-head .item-icon { width: 64px; height: 64px; border-radius: var(--r-control); }

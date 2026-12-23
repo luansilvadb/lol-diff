@@ -26,10 +26,18 @@ export function areaPath(xs: number[], ys: number[], x: Domain, y: Domain): stri
   return `${linePath(xs, ys, x, y)}L${at(xs[xs.length - 1], x)} ${high(0, y)}L${at(xs[0], x)} ${high(0, y)}Z`;
 }
 
-// Zero in the middle and room above the largest value on either side.
-export function symmetricDomain(ys: number[]): Domain {
-  const top = Math.max(1000, ...ys.map((v) => Math.abs(v))) * 1.2;
-  return [-top, top];
+// The least a small lead is measured against, and the room kept past the largest one.
+const LEAD_FLOOR = 1000;
+const LEAD_ROOM = 1.2;
+
+// Both sides to the same scale, each with the room its largest lead needs: a game only one side
+// led fills the chart. The side that led by little keeps a quarter of it, where its label goes.
+export function leadDomain(ys: number[]): Domain {
+  const up = Math.max(0, ...ys);
+  const down = Math.max(0, ...ys.map((v) => -v));
+  const larger = Math.max(LEAD_FLOOR, up, down);
+  const roomOf = (lead: number, other: number) => (lead >= other ? larger : lead && Math.max(lead, larger / 3)) * LEAD_ROOM;
+  return [0 - roomOf(down, up), roomOf(up, down)];
 }
 
 // The floor keeps a chart that has nothing to show yet from drawing fractions of a kill.

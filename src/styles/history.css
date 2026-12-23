@@ -37,12 +37,13 @@
 }
 
 .hs-grid { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
-.hs-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 8px; border-radius: var(--r-panel); }
+/* As tall as its games, up to the window; from there the list scrolls. */
+.hs-panel { display: flex; flex-direction: column; gap: 8px; align-self: start; width: 100%; min-height: 0; max-height: 100%; padding: 8px; border-radius: var(--r-panel); }
 .hs-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 8px; }
 .hs-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--text-soft); }
 .hs-sort select { min-width: 140px; }
 
-.hs-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.hs-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .hs-group { display: flex; align-items: baseline; gap: 8px; padding: 12px 12px 4px; font-size: 15px; }
 .hs-group span { color: var(--text-soft); font-weight: 400; }
 .hs-none { padding: 24px 12px; color: var(--text-soft); }

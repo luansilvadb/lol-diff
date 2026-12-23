@@ -32,8 +32,18 @@ export function goldViews(game: CompactGame | null, me: CompactPlayer | null, re
   return { items, team, duel: enough(lead) ? { lead, amounts, rival: rival.champ } : null };
 }
 
-// How far the largest lead reaches from the zero line, as a share of half the height.
+// How far the largest lead of a side reaches from the zero line to the edge.
 const REACH = 0.9;
+
+// The largest lead of the player's side and of the enemies'.
+const leads = (points: LeadPoint[]) => [Math.max(0, ...points.map(([, v]) => v)), Math.max(0, ...points.map(([, v]) => -v))];
+
+// Where the zero line sits, from the top (0) to the bottom (1): each side has the room its largest
+// lead needs, so a match only one side led fills the chart.
+export function zeroLine(points: LeadPoint[]): number {
+  const [up, down] = leads(points);
+  return up + down ? up / (up + down) : 0.5;
+}
 
 const span = (points: LeadPoint[]) => [points[0][0], Math.max(points[points.length - 1][0], points[0][0] + 1)];
 
@@ -45,9 +55,10 @@ export function across(points: LeadPoint[], index: number): number {
 
 // The area between the lead line and zero, for a viewBox of width × height.
 export function areaPath(points: LeadPoint[], width: number, height: number): string {
-  const zero = height / 2;
-  const top = Math.max(1, ...points.map(([, v]) => Math.abs(v)));
-  const line = points.map(([, v], i) => `${(across(points, i) * width).toFixed(1)} ${(zero - (v / top) * zero * REACH).toFixed(1)}`);
+  const zero = zeroLine(points) * height;
+  const [up, down] = leads(points);
+  const scale = (height * REACH) / Math.max(1, up + down);
+  const line = points.map(([, v], i) => `${(across(points, i) * width).toFixed(1)} ${(zero - v * scale).toFixed(1)}`);
   return `M0 ${zero} L${line.join(' L')} L${width} ${zero}z`;
 }
 

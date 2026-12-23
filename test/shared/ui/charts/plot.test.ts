@@ -1,7 +1,7 @@
 // Geometry of the charts that fill their box.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { areaPath, endLabelTops, fractionOf, fromZero, keyIndex, linePath, nearestIndex, symmetricDomain, timeTicks, topOf, valueTicks } from '../../../../src/shared/ui/charts/plot.ts';
+import { areaPath, endLabelTops, fractionOf, fromZero, keyIndex, leadDomain, linePath, nearestIndex, timeTicks, topOf, valueTicks } from '../../../../src/shared/ui/charts/plot.ts';
 
 test('positions are fractions of the plot', () => {
   assert.strictEqual(fractionOf(5, [0, 10]), 0.5);
@@ -16,9 +16,17 @@ test('lines and areas are drawn in a 1000 by 1000 space', () => {
   assert.strictEqual(areaPath([], [], [0, 1], [0, 1]), '');
 });
 
-test('the lead is centred on zero and counts start there', () => {
-  assert.deepStrictEqual(symmetricDomain([200, -100]), [-1200, 1200]);
-  assert.deepStrictEqual(symmetricDomain([-5000]), [-6000, 6000]);
+test('each side of the lead has the room it needs, to the same scale', () => {
+  assert.deepStrictEqual(leadDomain([0, 0]), [-1200, 1200]);
+  assert.deepStrictEqual(leadDomain([5000, -5000]), [-6000, 6000]);
+  assert.deepStrictEqual(leadDomain([0, 5000]), [0, 6000]);
+  assert.deepStrictEqual(leadDomain([-5000]), [-6000, 0]);
+  // Small leads are measured against the floor, and a side that led by little keeps its quarter.
+  assert.deepStrictEqual(leadDomain([200]), [0, 1200]);
+  assert.deepStrictEqual(leadDomain([6000, -10]), [-2400, 7200]);
+});
+
+test('counts start at zero', () => {
   assert.strictEqual(fromZero([0, 0])[1], 4 * 1.1);
   assert.strictEqual(fromZero([10])[1], 11);
   assert.strictEqual(fromZero([10], 1000)[1], 1100);

@@ -31,8 +31,8 @@ export function LeadCard({ game }: { game: PlayingGame }) {
           xTicks={[{ value: series.t[0], text: fmtMinutes(series.t[0]), edge: 'start' }, { value: series.t[series.t.length - 1], text: fmtMinutes(game.gameTime), edge: 'end' }]}
           over={(x) => (
             <>
-              <span className="lv-side-label top">{t('live.youAhead')}</span>
-              <span className="lv-side-label bottom">{t('live.theyAhead')}</span>
+              {max > 0 || min >= 0 ? <span className="lv-side-label top">{t('live.youAhead')}</span> : null}
+              {min < 0 || max <= 0 ? <span className="lv-side-label bottom">{t('live.theyAhead')}</span> : null}
               {max > 0 ? <span className="lv-peak top num">{fmtSigned(locale, max)}</span> : null}
               {min < 0 ? <span className="lv-peak bottom num" style={{ left: percent(Math.min(0.86, Math.max(0.3, fractionOf(series.t[minAt], x)))) }}>{fmtSigned(locale, min)}</span> : null}
             </>

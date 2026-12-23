@@ -1,7 +1,7 @@
 // The post-game chart's data and geometry.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { across, areaPath, goldViews, nearestIndex, type LeadPoint } from '../../../src/features/matchHistory/goldViews.ts';
+import { across, areaPath, goldViews, nearestIndex, zeroLine, type LeadPoint } from '../../../src/features/matchHistory/goldViews.ts';
 import type { HistoryEntry } from '../../../src/core/history/types.ts';
 import type { CompactGame, CompactPlayer } from '../../../src/core/matches/types.ts';
 import { fixture } from '../../helpers.ts';
@@ -34,6 +34,13 @@ const points: LeadPoint[] = [[10, 0], [20, 100], [30, -100]];
 test('the area runs across the chart, above and below the zero line', () => {
   assert.deepStrictEqual(points.map((_, i) => across(points, i)), [0, 0.5, 1]);
   assert.strictEqual(areaPath(points, 800, 100), 'M0 50 L0.0 50.0 L400.0 5.0 L800.0 95.0 L800 50z');
+});
+
+test('a match only one side led fills the chart', () => {
+  assert.strictEqual(zeroLine([[0, 0], [1, 50]]), 1);
+  assert.strictEqual(areaPath([[0, 0], [1, 50]], 100, 100), 'M0 100 L0.0 100.0 L100.0 10.0 L100 100z');
+  assert.strictEqual(zeroLine([[0, 0], [1, -50]]), 0);
+  assert.strictEqual(zeroLine([[0, 30], [1, -10]]), 0.75);
 });
 
 test('a flat match stays on the line', () => {
