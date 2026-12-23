@@ -25,11 +25,11 @@ test('the chosen chart shows while offered, else the first', () => {
 });
 
 test('with nothing picked the reading is of the last moment', () => {
-  assert.deepStrictEqual(leadReading(views, 'team', null, 'pt-BR'), { points: views.team, index: null, moment: '2:00', pair: '', value: '+2.350' });
+  assert.deepStrictEqual(leadReading(views, 'team', null, 'pt-BR'), { points: views.team, index: null, moment: '2:00', pair: '', value: '+2.350', tone: 'ahead' });
 });
 
 test('the duel also reads both amounts at the picked moment', () => {
-  assert.deepStrictEqual(leadReading(views, 'duel', 0, 'en'), { points: views.duel!.lead, index: 0, moment: '0:00', pair: '500 x 500', value: '0' });
+  assert.deepStrictEqual(leadReading(views, 'duel', 0, 'en'), { points: views.duel!.lead, index: 0, moment: '0:00', pair: '500 x 500', value: '0', tone: '' });
 });
 
 test('a point picked beyond a shorter line stays on its end', () => {

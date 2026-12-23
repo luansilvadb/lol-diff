@@ -5,7 +5,7 @@
 .view:has(> .live-screen) { padding-bottom: 24px; container: liveview / size; }
 .live-screen { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
 .live-screen > .stage-bar { margin-bottom: 0; }
-.lv-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 12px; }
+.lv-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 16px; }
 /* These two fill the height left, and the view scrolls only when the window is too short. */
 .lv-panel.enemies, .lv-panel.charts { flex: 1 1 0; min-height: 600px; }
 
@@ -44,8 +44,9 @@
 .lv-clock { display: flex; flex-direction: column; align-items: center; }
 .lv-head .lv-time { color: var(--text); font-size: 28px; line-height: 34px; }
 .lv-head .lv-lead { white-space: nowrap; }
-.lv-head .lv-lead.ahead { color: var(--gold); }
-.lv-head .lv-lead.behind { color: var(--loss); }
+/* A lead in gold has the colour of the side that has it, here and over the charts. */
+.lv-head .lv-lead.ahead, .lv-chart-head .num strong.ahead, .pg-point strong.ahead { color: var(--ally); }
+.lv-head .lv-lead.behind, .lv-chart-head .num strong.behind, .pg-point strong.behind { color: var(--enemy); }
 .lv-threat { min-width: 0; text-align: right; }
 
 /* The views, under the scoreboard. */

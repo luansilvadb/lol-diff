@@ -21,6 +21,7 @@
   --text: #f2eddf;
   --text-bright: #b7bfc7; /* what explains: reasons, descriptions */
   --text-soft: #9da6ae;   /* what labels: headings of figures, dates, hints */
+  --text-off: #9da6ae;    /* a control that cannot be used, over the art too */
   /* The same two where the ground is not ours: straight on the art or over the game (base.css). */
   --text-bright-art: #d2d9e0;
   --text-soft-art: #c4cad1;
@@ -36,8 +37,6 @@
   --chart-ally: #5d88c2;
   --chart-enemy: #be6d54;
   /* Item descriptions only, where the game itself speaks in colours. */
-  --healing: #94cda7;
-  --shield: #c0d3e8;
 
   --r-icon: 6px;
   --r-control: 10px;

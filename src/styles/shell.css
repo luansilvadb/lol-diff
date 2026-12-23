@@ -40,7 +40,8 @@ html:root {
 /* As wide as the icon above it. */
 .nav-btn .hz { right: auto; left: calc(50% - 12px); width: 24px; }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--active); }
-.view { flex: 1; min-width: 0; overflow: auto; padding: 12px 24px 24px 12px; }
+/* The room of the scrollbar is always kept, so every screen ends on the same line. */
+.view { --bar: 10px; flex: 1; min-width: 0; overflow: auto; padding: 12px calc(24px - var(--bar)) 24px 12px; scrollbar-gutter: stable; }
 
 /* The steps of the match (shared/ui/StageBar). */
 .stage-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin: -8px 0 12px; }

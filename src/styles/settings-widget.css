@@ -19,7 +19,7 @@
   background: var(--fill) border-box, linear-gradient(var(--night-3), var(--night-3)) padding-box,
     linear-gradient(var(--outline-soft), var(--outline-soft)) border-box;
 }
-.set-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -8px; border-radius: 50%; background: var(--active); }
+.set-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: calc((4px - 18px) / 2); border-radius: 50%; background: var(--active); }
 .set-range:focus-visible { outline: none; }
 .set-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--night-1), 0 0 0 5px var(--active); }
 

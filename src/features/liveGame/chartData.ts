@@ -32,10 +32,10 @@ export function matchSeries(game: PlayingGame): MatchSeries {
 }
 
 // The largest and smallest lead reached, with where it happened.
-export function extremes(lead: number[]): { max: number; min: number; minAt: number } {
+export function extremes(lead: number[]): { max: number; min: number; maxAt: number; minAt: number } {
   const max = Math.max(0, ...lead);
   const min = Math.min(0, ...lead);
-  return { max, min, minAt: Math.max(0, lead.indexOf(min)) };
+  return { max, min, maxAt: Math.max(0, lead.indexOf(max)), minAt: Math.max(0, lead.indexOf(min)) };
 }
 
 // Objectives worth a line on the chart, oldest first, inside the charted time.

@@ -62,4 +62,5 @@ button.draft-ban:hover .draft-ban-vacant { border-color: var(--active); color: v
 .draft-plan { display: flex; flex-direction: column; gap: 4px; margin-top: auto; text-shadow: var(--team-halo); }
 .draft-team.enemy .draft-plan { text-align: right; }
 .draft-plan strong { font-weight: 650; }
-.draft-plan span { color: var(--text-bright); text-wrap: balance; }
+/* Two lines even for one: the plans of both teams start level. */
+.draft-plan span { min-height: 40px; color: var(--text-bright); text-wrap: balance; }

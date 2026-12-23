@@ -3,7 +3,7 @@
 .lv-panel.runes { flex: 1 1 0; min-height: 0; }
 .lv-runes-tab { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
 .lv-runes-tab > * { min-height: 0; }
-.lv-my-runes { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 24px; }
+.lv-my-runes { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 16px; }
 /* No box of its own while the card holds everything: the blocks share the card's height. */
 .lv-runes-body { display: contents; }
 /* Too short (hooks/useWholeBlocks): the list scrolls, ending after a whole block and coming to
@@ -68,12 +68,14 @@
 .lv-apply { display: flex; align-items: center; gap: 12px; background: var(--night-1); box-shadow: 0 4px 0 8px var(--night-1); }
 .lv-apply span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 /* Over a list that scrolls, a line across the card says where it ends. */
-.lv-my-runes[data-tight] > .lv-apply { margin: 0 -24px; padding: 8px 24px 0; border-top: 1px solid var(--night-4); background: none; box-shadow: none; }
+.lv-my-runes[data-tight] > .lv-apply { margin: 0 -16px; padding: 8px 16px 0; border-top: 1px solid var(--night-4); background: none; box-shadow: none; }
 
-.lv-enemy-runes { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px 8px; }
+/* It ends with the last enemy; too short for them all, it takes the height left and scrolls. */
+.lv-enemy-runes { display: flex; flex-direction: column; gap: 8px; align-self: start; max-height: 100%; padding: 12px 8px 8px; }
+.lv-enemy-runes[data-tight] { align-self: stretch; }
 .lv-enemy-runes h2.cap { padding: 0 8px; color: var(--enemy); font-size: 15px; line-height: 22px; }
-.lv-enemy-runes ul { display: flex; flex: 1; flex-direction: column; gap: 4px; }
-.lv-enemy-runes li { display: flex; flex: 1 1 0; align-items: center; gap: 12px; padding: 4px 8px; border-radius: var(--r-control); }
+.lv-enemy-runes ul { display: flex; flex-direction: column; gap: 4px; }
+.lv-enemy-runes li { display: flex; flex: none; align-items: center; gap: 12px; padding: 12px 8px; border-radius: var(--r-control); }
 .lv-enemy-runes li.opponent { background: var(--night-3); }
 .lv-enemy-runes li > .champ-icon { border-radius: var(--r-control); }
 .lv-enemy-runes li > .rune-icon { flex: none; width: 32px; height: 32px; }

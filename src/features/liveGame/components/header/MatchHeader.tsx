@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
-import { fmtMinutes } from '../../../../shared/lib/format.ts';
+import { fmtMinutes, leadTone } from '../../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { Counter } from '../../../../shared/ui/motion/Counter.tsx';
 import { useGameData } from '../../../database/index.ts';
@@ -42,7 +42,7 @@ export function MatchHeader({ game, data: model }: { game: PlayingGame; data: Li
         <KillCount side="ally" kills={game.objectives.ally.kills} />
         <div className="lv-clock" title={t('live.goldTotals', { ally: fmtNum(locale, ally), enemy: fmtNum(locale, enemy) })}>
           <span className="lv-time cap num">{fmtMinutes(game.gameTime)}</span>
-          <span className={`lv-lead num ${diff < 0 ? 'behind' : diff > 0 ? 'ahead' : ''}`}><Counter value={diff} format={lead} /></span>
+          <span className={`lv-lead num ${leadTone(diff)}`}><Counter value={diff} format={lead} /></span>
         </div>
         <KillCount side="enemy" kills={game.objectives.enemy.kills} />
         <TeamScore objectives={game.objectives.enemy} side="enemy" />

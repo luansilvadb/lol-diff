@@ -49,7 +49,7 @@
 .cp .cp-btn:hover { background: var(--night-4); }
 .cp .cp-btn.primary { padding: 0 16px; background: var(--active); color: var(--night-0); font-weight: 650; }
 .cp .cp-btn.primary:hover { background: var(--active-hover); }
-.cp .cp-btn:disabled { background: var(--night-2); color: var(--text-soft); cursor: default; }
+.cp .cp-btn:disabled { background: var(--night-2); color: var(--text-off); cursor: default; }
 .cp .cp-btn.cp-pick { align-self: flex-start; }
 .cp-why { width: fit-content; max-width: 100%; padding: 2px 8px; margin-left: 4px; border-radius: var(--r-icon); background: rgb(var(--ink) / 0.82); color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
@@ -73,7 +73,7 @@
 .cp-start .item-icon:not(:first-child) { width: 28px; height: 28px; }
 .cp-step strong { font-weight: 650; text-wrap: balance; }
 .cp-step-why { display: flex; flex-direction: column; gap: 4px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: pretty; }
-.cp-step-parts { display: flex; flex-wrap: wrap; align-items: center; align-self: end; gap: 4px 2px; min-height: 24px; }
+.cp-step-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; min-height: 24px; }
 .cp-step-parts .item-icon { width: 24px; height: 24px; }
 .cp-step-parts .num { color: var(--gold); font-size: 13px; line-height: 18px; }
 .cp-step-parts .item-icon + .num { margin-left: 2px; }

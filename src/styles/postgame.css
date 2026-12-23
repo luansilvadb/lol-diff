@@ -1,6 +1,6 @@
 /* Post-game: the result over the champion's art, the gold chart next to the purchases and both
    teams (tables in postgame-team.css). */
-.pg-screen { display: flex; flex-direction: column; gap: 16px; min-height: calc(100% + 4px); margin-bottom: -4px; }
+.pg-screen { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 .pg-screen .stage-bar { flex: none; margin: -8px 0 0; }
 
 .pg-art { position: fixed; top: 0; right: 0; z-index: -1; width: 80%; height: 620px; overflow: hidden; pointer-events: none; }
@@ -35,7 +35,7 @@
 .pg-legend.enemy::before { background: var(--chart-enemy); }
 .pg-point { display: flex; align-items: baseline; gap: 8px; margin-left: auto; color: var(--text-soft); white-space: nowrap; }
 .pg-point strong { color: var(--text); font-size: 20px; }
-.pg-plot { position: relative; height: 146px; border-radius: var(--r-icon); }
+.pg-plot { position: relative; height: 142px; border-radius: var(--r-icon); }
 .pg-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .pg-ahead { fill: var(--chart-ally); }
 .pg-behind { fill: var(--chart-enemy); }

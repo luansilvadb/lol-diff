@@ -18,8 +18,8 @@ export function StarterStep({ starters }: { starters: Build['starters'] }) {
         {known.flatMap((s) => Array.from({ length: s.count }, (_, i) => <ItemIcon key={`${s.id}-${i}`} id={s.id} />))}
       </span>
       <strong>{t('build.begin')}</strong>
-      <span className="cp-step-why">{joinList(names, t('champion.and'))}</span>
       <span className="cp-step-parts"><span className="num">{total.toLocaleString(locale)}</span></span>
+      <span className="cp-step-why">{joinList(names, t('champion.and'))}</span>
     </li>
   );
 }

@@ -9,8 +9,8 @@ export function PerformanceFigures({ figures: f, analysis: a }: { figures: Figur
   const t = useT();
   const { locale } = useTranslator();
   const form = a.recent.games >= 5 && a.winrate !== null && a.recent.winrate !== null ? a.recent.winrate - a.winrate : null;
-  const figure = (label: string, value: string, tone = '') => (
-    <div><dt>{label}</dt><dd className={`cap ${tone}`}>{value}</dd></div>
+  const figure = (label: string, value: string, tone = '', wide = false) => (
+    <div className={wide ? 'wide' : undefined}><dt>{label}</dt><dd className={`cap ${tone}`}>{value}</dd></div>
   );
   return (
     <section className="sup hs-box hs-numbers" aria-label={t('history.figures')}>
@@ -25,9 +25,9 @@ export function PerformanceFigures({ figures: f, analysis: a }: { figures: Figur
         {figure(t('history.vpm'), a.vpm === null ? '—' : a.vpm.toLocaleString(locale))}
         {form === null ? null : figure(
           `${t('history.form')}, ${t(form >= 0 ? 'history.formUp' : 'history.formDown', { n: Math.abs(Math.round(form * 100)) })}`,
-          whole(a.recent.winrate), form >= 0 ? 'win' : 'loss')}
+          whole(a.recent.winrate), form >= 0 ? 'win' : 'loss', true)}
         {a.streak && a.streak.n >= 2 ? figure(t('player.streak'),
-          t(a.streak.win ? 'player.winsInRow' : 'player.lossesInRow', { n: a.streak.n }), a.streak.win ? 'win' : 'loss') : null}
+          t(a.streak.win ? 'player.winsInRow' : 'player.lossesInRow', { n: a.streak.n }), a.streak.win ? 'win' : 'loss', true) : null}
       </dl>
     </section>
   );

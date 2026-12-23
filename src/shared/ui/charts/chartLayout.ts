@@ -2,7 +2,7 @@
 // Kept apart from the component so the maths is plain and testable.
 
 // The colours of styles/tokens.css, by what each one draws.
-export const COLORS = { ally: 'var(--chart-ally)', enemy: 'var(--chart-enemy)', gold: 'var(--gold)', grid: 'var(--line)', axis: 'var(--text-soft)' };
+export const COLORS = { ally: 'var(--chart-ally)', enemy: 'var(--chart-enemy)', gold: 'var(--gold)', plain: 'var(--text)', volume: 'var(--outline-soft)', grid: 'var(--line)', axis: 'var(--text-soft)' };
 
 export const CHART_HEIGHT = 180;
 

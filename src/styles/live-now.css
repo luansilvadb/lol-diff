@@ -77,7 +77,7 @@
 .lv-side-label { left: 0; color: var(--text-soft); }
 .lv-side-label.top { top: 0; }
 .lv-side-label.bottom { bottom: 0; }
-.lv-peak.top { top: 2px; right: 0; }
+.lv-peak.top { top: 0; }
 .lv-peak.bottom { bottom: 2px; }
 
 @container liveview (max-height: 770px) or (max-width: 1116px) {

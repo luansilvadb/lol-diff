@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
-import { fmtFixed, fmtGold, kdaRatio } from '../../../src/shared/lib/format.ts';
+import { fmtFixed, fmtGold, kdaRatio, leadTone } from '../../../src/shared/lib/format.ts';
 
 test('a gold amount in the thousands is shortened and a negative one keeps its sign', () => {
   assert.strictEqual(fmtGold(2340, 'en-GB'), '2.3k');
@@ -30,4 +30,8 @@ test('a number given to a translation is written for the language, a string as i
   assert.strictEqual(pt('common.gold', { n: 1250 }), '1.250 de ouro');
   assert.strictEqual(en('common.gold', { n: 1250 }), en('common.gold', { n: '1,250' }));
   assert.strictEqual(pt('common.gold', { n: '1250' }), '1250 de ouro');
+});
+
+test('a lead has the class of the side it favours', () => {
+  assert.deepStrictEqual([300, 0, -1].map(leadTone), ['ahead', '', 'behind']);
 });

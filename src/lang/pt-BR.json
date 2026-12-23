@@ -911,7 +911,7 @@
   "history.lastPlayed": "Última conta usada",
   "history.lastPlayedHint": "O cliente do LoL não está conectado: estes são os dados salvos da última conta usada neste computador. Quando o cliente conectar, aparece a conta que estiver logada nele.",
   "history.syncing": "Baixando o histórico do cliente…",
-  "history.lastSync": "Sincronizado em {date} · {n} partidas salvas localmente",
+  "history.lastSync": "Sincronizado em {date}\u00a0· {n}\u00a0partidas salvas localmente",
   "history.neverSynced": "O histórico ainda não foi baixado do cliente.",
   "history.sync": "Baixar histórico completo",
   "history.syncHint": "Baixa até 200 partidas recentes do cliente e salva tudo neste computador",

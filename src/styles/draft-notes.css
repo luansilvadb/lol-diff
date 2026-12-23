@@ -14,11 +14,14 @@
 .comp-warnings { color: var(--text); font-size: 13px; }
 .comp-enemy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; }
 
-.draft-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.draft-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .draft-details h3.sub { margin: 0 0 8px; }
 .draft-details .loadout, .draft-details .team-comp, .draft-details .team-tips { margin: 0; }
 /* The window has room for the whole rune text. */
 .draft-details .loadout .rune-desc { display: block; overflow: visible; }
+/* The window is the card: what it holds sits straight on it, under smaller titles than its own. */
+.draft-details .loadout-card { padding: 0; background: none; box-shadow: none; }
+.draft-details .loadout-head h2 { font-size: 15px; line-height: 20px; }
 .draft-details-head { display: grid; gap: 8px; }
 .draft-details-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .draft-setup { display: grid; gap: 8px; }

@@ -6,6 +6,7 @@ import { useIsPresent } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useT } from '../../i18n/useT.ts';
 import { LEAVE, OPEN } from '../motion/transitions.ts';
+import { CloseButton } from '../CloseButton.tsx';
 import type { ModalSpec } from './ModalController.tsx';
 
 interface Props { modal: ModalSpec; box: RefObject<HTMLDivElement | null>; onClose: () => void }
@@ -29,7 +30,7 @@ export function ModalFrame({ modal, box, onClose }: Props) {
             <>
               <div className="spacer" />
               {modal.actions}
-              <button type="button" className="btn small ghost" onClick={onClose}>{t('common.close')}</button>
+              <CloseButton onClick={onClose} />
             </>
           )}
         </div>

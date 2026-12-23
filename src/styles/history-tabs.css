@@ -2,19 +2,24 @@
 .hs-scroll { display: flex; flex: 1 1 0; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
 .hs-scroll > * { flex: none; }
 .hs-scroll.hs-panel { flex: 0 1 auto; }
+/* Its scrollbar runs beside the cards, in the margin of the screen. */
+.hs-scroll:not(.hs-panel) { margin-right: calc(var(--bar) * -1); scrollbar-gutter: stable; }
 .hs-scroll:focus-visible { outline-offset: -2px; }
 
-.hs-perf-top { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.2fr); gap: 16px; }
+.hs-perf-top { display: grid; grid-template-columns: minmax(250px, 1.15fr) minmax(0, 2fr); gap: 16px; }
 .hs-account { display: flex; align-items: flex-start; gap: 12px; }
 .hs-account-text { display: grid; gap: 8px; min-width: 0; }
 .hs-account-text h2 { margin: 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
 .hs-account-text h2 span { color: var(--text-soft); }
-.hs-rank-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.hs-account-text > p:last-child { text-wrap: balance; }
+.hs-rank-line { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px; }
 .hs-rank-line .rank-badge { flex-wrap: wrap; white-space: normal; }
 .profile-icon { flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--night-2); }
 .profile-icon img { width: 100%; height: 100%; }
 .profile-icon.lg { width: 64px; height: 64px; }
-.hs-numbers dl { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; margin: 8px 0 0; }
+/* One set of columns: the two long ones of the second row take several. */
+.hs-numbers dl { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 16px; margin: 8px 0 0; }
+.hs-numbers dl > .wide { grid-column: span 3; }
 .hs-numbers dl > div { display: flex; flex-direction: column-reverse; }
 .hs-numbers dt { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .hs-numbers dd { margin: 0; font-size: 28px; line-height: 34px; }
@@ -27,6 +32,8 @@
 .hs-table th, .hs-table td { padding: 8px; font-weight: 400; text-align: left; }
 .hs-table thead th { position: sticky; top: 0; z-index: 1; padding-block: 0; background: var(--night-1); }
 .hs-table thead button { min-height: 40px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; color: var(--text-soft); cursor: pointer; font-size: 13px; }
+.hs-table td .hs-soft { margin-left: 8px; }
+.hs-table thead button .sort-mark { margin-left: 4px; }
 .hs-table thead th[aria-sort] button { color: var(--text); font-weight: 650; }
 .hs-table tbody tr { cursor: pointer; }
 .hs-table tbody tr:hover > * { background: var(--night-3); }
@@ -52,6 +59,5 @@
 
 @media (max-width: 1240px) {
   .hs-perf-top, .hs-two { grid-template-columns: minmax(0, 1fr); }
-  .hs-numbers dl { gap: 12px 24px; }
   .hs-table th, .hs-table td { padding-inline: 4px; }
 }

@@ -46,12 +46,12 @@
 
 .cp-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: start; }
 .cp-versus h2 { margin-bottom: 12px; }
-.cp .cp-matchups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 8px; }
+.cp .cp-matchups { display: grid; grid-template-columns: repeat(4, minmax(0, 80px)); justify-content: space-between; gap: 8px; }
 .cp .cp-matchups button {
   display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
   border-radius: var(--r-control); background: none; font-size: 13px; line-height: 18px; text-align: center;
 }
-.cp-matchups .champ-icon { width: min(72px, 100%); height: auto; aspect-ratio: 1; border-radius: var(--r-control); transition: transform 0.15s ease; }
+.cp-matchups .champ-icon { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-control); transition: transform 0.15s ease; }
 .cp-matchups button:hover .champ-icon { transform: scale(1.06); }
 .cp-none { color: var(--text-soft); }
 

@@ -1,6 +1,6 @@
 // The item gold lead over the match, with the objectives that happened along the way.
 import type { PlayingGame } from '../../../../core/live/types.ts';
-import { fmtMinutes } from '../../../../shared/lib/format.ts';
+import { fmtMinutes, leadTone } from '../../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { LeadPlot } from '../../../../shared/ui/charts/LeadPlot.tsx';
 import type { PlotCursor } from '../../../../shared/ui/charts/PlotFrame.tsx';
@@ -32,7 +32,7 @@ export function LeadChart({ game, series, cursor }: { game: PlayingGame; series:
         <h2>{t('live.chartLead')}</h2>
         <span className="lv-legend"><span><i className="square ally" />{t('live.youAhead')}</span><span><i className="square enemy" />{t('live.theyAhead')}</span></span>
         <span className="lv-reading num">
-          {near.length ? <em>{near.join(', ')}</em> : null}{fmtMinutes(xs[index])} <strong className="cap">{value(index)}</strong>
+          {near.length ? <em>{near.join(', ')}</em> : null}{fmtMinutes(xs[index])} <strong className={`cap ${leadTone(series.lead[index])}`}>{value(index)}</strong>
         </span>
       </div>
       <div className="lv-plot-box" ref={ref}>

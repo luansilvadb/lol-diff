@@ -10,8 +10,14 @@
 .btn.small { min-height: 36px; padding: 0 12px; }
 .btn.ghost { background: transparent; }
 .btn.ghost:hover { background: var(--night-3); }
-.btn:disabled, .btn.primary:disabled { background: var(--night-2); color: var(--text-soft); cursor: default; }
+.btn:disabled, .btn.primary:disabled { background: var(--night-2); color: var(--text-off); cursor: default; }
 .btn.ghost:disabled { background: transparent; }
+.btn.close { width: 40px; padding: 0; }
+/* The way back, over the art: no box at rest, its arrow on the edge of the screen. */
+.btn.back { margin-left: -12px; color: var(--text-bright); font-weight: 400; }
+
+/* The column a table is sorted by (shared/ui/SortMark). */
+.sort-mark { display: inline-block; font-size: 12px; transform: scale(0.75); }
 
 /* Fields sit on a line, thin at rest and full with the focus, in place of a box and the outline.
    An input draws nothing around itself, so its line is a background. */

@@ -1,6 +1,6 @@
 // Which charts a finished match offers, which one is on screen and, when it draws a gold lead,
 // what is read at the picked moment.
-import { fmtMinutes } from '../../shared/lib/format.ts';
+import { fmtMinutes, leadTone } from '../../shared/lib/format.ts';
 import type { GoldViews, LeadPoint } from './goldViews.ts';
 import { fmtInt, fmtLead } from './postGameText.ts';
 
@@ -30,6 +30,8 @@ export interface LeadReading {
   // Both amounts, empty outside the duel.
   pair: string;
   value: string;
+  // Which side it favours, as a class.
+  tone: string;
 }
 
 // The gold chart on screen and what it reads; null when the view draws no gold lead.
@@ -47,5 +49,6 @@ export function leadReading(views: GoldViews, view: ChartView | null, picked: nu
     moment: fmtMinutes(points[shown][0] * 60),
     pair: amounts ? `${fmtInt(amounts.mine, locale)} x ${fmtInt(amounts.theirs, locale)}` : '',
     value: fmtLead(points[shown][1], locale),
+    tone: leadTone(points[shown][1]),
   };
 }

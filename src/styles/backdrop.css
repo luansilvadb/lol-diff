@@ -16,12 +16,14 @@
 /* head: small and dark, beside the head of a dense screen. In the centred art the face is always near
    the middle and in the upper half, so at this size it falls in the room the figures leave free, over
    the results of History and clear of the cards. Every edge fades into the window. */
-.backdrop-layer.head img {
+.backdrop-layer:is(.head, .strip) img {
   --width: clamp(300px, calc(80vw / var(--zoom) - 580px), 640px);
   inset: calc(var(--width) * -0.065) auto auto calc(74% - var(--width) / 2); width: var(--width); height: calc(var(--width) * 0.5625);
   filter: saturate(0.6) brightness(0.64);
   mask:
     linear-gradient(90deg, transparent 12%, rgb(var(--shade) / 0.25) 27%, black 43%, black 57%, rgb(var(--shade) / 0.25) 75%, transparent 90%),
-    linear-gradient(black 48%, transparent 92%);
+    linear-gradient(black var(--from, 48%), transparent var(--to, 92%));
   mask-composite: intersect;
 }
+/* strip: gone before the cards, which start higher in History than in a match. */
+.backdrop-layer.strip img { --from: 34%; --to: 50%; filter: saturate(0.6) brightness(0.74); }

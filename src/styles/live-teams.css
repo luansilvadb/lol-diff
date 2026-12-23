@@ -16,7 +16,7 @@
   border-radius: var(--r-control); background: transparent; color: inherit; cursor: pointer;
 }
 .lv-sort:hover { background: var(--night-3); color: var(--text); }
-.lv-sort span { display: inline-block; font-size: 12px; transform: scale(0.75); }
+.lv-times th[aria-sort] .lv-sort { color: var(--text); font-weight: 650; }
 .lv-group > * { height: 30px; padding-bottom: 4px; vertical-align: bottom; }
 .lv-times .lv-group > * { font-weight: 650; }
 /* A team the game did not report says so in place of its totals. */

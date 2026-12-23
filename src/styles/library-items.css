@@ -10,11 +10,12 @@
 .lib-items-scroll { min-height: 0; margin-left: -8px; overflow-y: auto; }
 .lib-items-scroll .lib-heading { margin-left: 8px; }
 .lib .lib-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 2px 8px; align-content: start; }
-.lib .lib-item { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 8px; border-radius: var(--r-control); }
+.lib .lib-item { display: flex; width: 100%; min-height: 60px; align-items: flex-start; gap: 12px; padding: 8px; border-radius: var(--r-control); }
 .lib .lib-item:hover { background: var(--night-2); }
 .lib .lib-item[aria-pressed="true"] { background: var(--night-3); }
 .lib-item .item-icon:hover { box-shadow: none; }
-.lib-item > span { min-width: 0; }
+/* As tall as the icon at least: the icons of a row stay level, whatever the names take. */
+.lib-item > span { display: flex; min-width: 0; min-height: 44px; flex-direction: column; justify-content: center; }
 .lib-items .lib-item strong { display: block; font-weight: 650; }
 .lib-price { color: var(--gold); }
 

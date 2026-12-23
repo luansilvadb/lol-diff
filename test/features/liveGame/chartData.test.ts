@@ -21,8 +21,8 @@ test('the current instant closes the series and later samples are dropped', () =
 });
 
 test('the extremes always include zero', () => {
-  assert.deepStrictEqual(extremes([0, 400, -900, 100]), { max: 400, min: -900, minAt: 2 });
-  assert.deepStrictEqual(extremes([10, 20]), { max: 20, min: 0, minAt: 0 });
+  assert.deepStrictEqual(extremes([0, 400, -900, 100]), { max: 400, min: -900, maxAt: 1, minAt: 2 });
+  assert.deepStrictEqual(extremes([10, 20]), { max: 20, min: 0, maxAt: 1, minAt: 0 });
 });
 
 test('only objectives inside the charted time are marked, oldest first', () => {

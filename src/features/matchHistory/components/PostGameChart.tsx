@@ -51,6 +51,6 @@ function ChartLegend({ view, rival }: { view: ChartView; rival: string }) {
   return LEGENDS[view].map((key, i) => <span key={key} className={`pg-legend ${i ? 'enemy' : 'ally'}`}>{t(key, { champ: rival })}</span>);
 }
 
-function ChartPoint({ lead: { moment, pair, value } }: { lead: LeadReading }) {
-  return <span className="num pg-point">{moment}{pair ? <span>{pair}</span> : null}<strong className="cap">{value}</strong></span>;
+function ChartPoint({ lead: { moment, pair, value, tone } }: { lead: LeadReading }) {
+  return <span className="num pg-point">{moment}{pair ? <span>{pair}</span> : null}<strong className={`cap ${tone}`}>{value}</strong></span>;
 }

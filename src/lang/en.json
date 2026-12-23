@@ -911,7 +911,7 @@
   "history.lastPlayed": "Last played account",
   "history.lastPlayedHint": "The League client is not connected: this is the saved data of the account last played on this computer. Once the client connects, the account logged in to it is shown.",
   "history.syncing": "Downloading the history from the client…",
-  "history.lastSync": "Synced {date} · {n} games stored locally",
+  "history.lastSync": "Synced {date}\u00a0· {n}\u00a0games stored locally",
   "history.neverSynced": "The history has not been downloaded from the client yet.",
   "history.sync": "Download full history",
   "history.syncHint": "Downloads up to 200 recent games from the client and stores them locally",

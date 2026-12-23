@@ -2,6 +2,7 @@
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { SortMark } from '../../../shared/ui/SortMark.tsx';
 import { AccountService } from '../../account/index.ts';
 import { useGameData } from '../../database/index.ts';
 import { CHAMPION_COLUMNS, DEFAULT_SORT, nextSort, sortChampions, type ChampionColumn, type ChampionSort } from '../championSort.ts';
@@ -31,7 +32,7 @@ export function ChampionsTab({ onChampion }: { onChampion: (id: string) => void 
             {CHAMPION_COLUMNS.map((column) => (
               <th key={column} scope="col" aria-sort={sort.column === column ? (sort.descending ? 'descending' : 'ascending') : undefined}>
                 <button type="button" onClick={() => setSort(nextSort(sort, column))}>
-                  {t(LABELS[column])}<span aria-hidden="true">{sort.column === column ? (sort.descending ? ' ↓' : ' ↑') : ''}</span>
+                  {t(LABELS[column])}{sort.column === column ? <SortMark descending={sort.descending} /> : null}
                 </button>
               </th>
             ))}

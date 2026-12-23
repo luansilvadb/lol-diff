@@ -28,13 +28,13 @@
 .lv-figures dt { color: var(--text-soft); font-size: 13px; }
 .lv-figures dd { color: var(--text-soft); font-size: 12px; line-height: 16px; }
 .lv-figures dd.cap { color: var(--text); font-size: 20px; line-height: 26px; }
-.lv-order-skills ol { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 1px; }
+.lv-order-skills ol { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; }
 .lv-order-skills li {
   display: grid; place-items: center; height: 24px; border-radius: 4px; background: var(--night-3); font-size: 13px; font-weight: 650;
 }
 .lv-order-skills li.used { background: none; color: var(--text-soft); font-weight: 400; }
-.lv-order-skills li.ult { color: var(--gold); }
-.lv-order-skills li.used.ult { color: var(--gold-dim); }
+.lv-order-skills li.ult { box-shadow: inset 0 0 0 1px var(--text-soft); }
+.lv-order-skills li.used.ult { box-shadow: inset 0 0 0 1px var(--night-4); }
 .lv-order-skills li.now { background: var(--active); color: var(--night-0); font-weight: 650; }
 .lv-situational ul { display: flex; flex-direction: column; gap: 8px; }
 .lv-situational li { display: flex; align-items: center; gap: 12px; }
@@ -45,5 +45,6 @@
   .lv-step { gap: 8px; min-height: 54px; padding: 4px 8px; }
   .lv-step-parts .item-icon { width: 26px; height: 26px; }
   .lv-step-state { min-width: 80px; }
+  .lv-order-skills ol { gap: 2px; }
   .lv-threats ul { grid-template-columns: 1fr; }
 }

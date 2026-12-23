@@ -33,13 +33,13 @@ export function BuyOrderPanel({ build }: { build: Build }) {
             <li key={`${step.id}-${i}`} className="cp-step">
               <span className="cp-step-icon"><ItemIcon id={step.id} /></span>
               <strong>{it.name}</strong>
-              <span className="cp-step-why">
-                {reason ? t(reason.key, reason.params) : null}
-                {upgrade ? <span>{t('build.upgrade', { name: upgrade.name })}</span> : null}
-              </span>
               <span className="cp-step-parts">
                 {it.from.map((c, j) => <ItemIcon key={`${c}-${j}`} id={c} />)}
                 <span className="num">{it.gold.total.toLocaleString(locale)}</span>
+              </span>
+              <span className="cp-step-why">
+                {reason ? t(reason.key, reason.params) : null}
+                {upgrade ? <span>{t('build.upgrade', { name: upgrade.name })}</span> : null}
               </span>
             </li>
           );

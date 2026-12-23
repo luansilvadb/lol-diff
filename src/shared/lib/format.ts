@@ -12,5 +12,8 @@ export const pct = (x: number | null | undefined) => (x === null || x === undefi
 export const percent = (wins: number, games: number) => (games ? Math.round((wins / games) * 100) : 0);
 export const fmtDate = (ms: number, locale: string) => new Date(ms).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 
+// The class of a lead, which gives it the colour of the side that has it.
+export const leadTone = (v: number) => (v > 0 ? 'ahead' : v < 0 ? 'behind' : '');
+
 // Joins class names, skipping empty ones.
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');

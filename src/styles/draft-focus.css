@@ -24,7 +24,7 @@
 
 .draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
 .draft-reasons li { display: flex; align-items: baseline; gap: 8px; text-shadow: var(--focus-halo); }
-.draft-reasons strong { flex: none; width: 26px; color: var(--gold); text-align: right; }
+.draft-reasons strong { flex: none; width: 26px; color: var(--gold); }
 .draft-reasons strong.minus { color: var(--loss); }
 
 /* High enough for its three lines of text; on a narrow centre the buttons take a second row. */

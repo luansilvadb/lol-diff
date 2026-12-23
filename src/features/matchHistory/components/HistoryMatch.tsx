@@ -37,7 +37,7 @@ export function HistoryMatch({ found, onBack }: { found: FoundMatch; onBack: () 
   return (
     <div className="pg-screen hs-detail">
       <div className="hs-detail-bar">
-        <button ref={back} type="button" className="btn small" onClick={onBack}>
+        <button ref={back} type="button" className="btn small ghost back" onClick={onBack}>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2.5 4.5 7 9 11.5" /></svg>
           {t('history.back')}
         </button>

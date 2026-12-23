@@ -1,14 +1,9 @@
 /* Item and rune description markup from Data Dragon (tooltips and the item page). */
 .item-desc { font-size: 13px; line-height: 18px; color: var(--text-bright); }
 .item-desc stats { display: block; margin-bottom: 8px; }
-.item-desc attention { color: var(--text); font-weight: 650; }
-.item-desc passive, .item-desc active { color: var(--text); font-weight: 650; }
-.item-desc physicaldamage { color: var(--enemy); }
-.item-desc magicdamage, .item-desc scaleap { color: var(--ally); }
-.item-desc truedamage { color: var(--text); }
-.item-desc healing, .item-desc scalehealth { color: var(--healing); }
-.item-desc shield { color: var(--shield); }
-.item-desc keyword, .item-desc status { color: var(--text); }
+/* What counts stands out by its strength: blue and coral are the teams, not kinds of damage. */
+.item-desc :is(attention, passive, active) { color: var(--text); font-weight: 650; }
+.item-desc :is(physicaldamage, magicdamage, scaleap, truedamage, healing, scalehealth, shield, keyword, status) { color: var(--text); }
 .item-desc rules, .item-desc flavortext { display: block; margin-top: 8px; color: var(--text-soft); font-style: italic; }
 
 .item-effects { margin-top: 8px; padding: 8px; border-radius: var(--r-control); background: rgb(var(--ink) / 0.6); font-size: 12px; line-height: 16px; color: var(--text-soft); }
