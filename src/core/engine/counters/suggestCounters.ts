@@ -24,26 +24,62 @@ export interface CounterRequest {
 
 const known = (db: Db, ids: string[]) => ids.map((id) => db.byId[id]).filter((c): c is Champion => !!c);
 
+// The request resolved against the database, shared by every candidate.
+interface Draft {
+  role: Role | null;
+  enemyId: string | null;
+  enemy: Champion | null;
+  allies: Champion[];
+  // The enemies other than the lane opponent.
+  others: Champion[];
+  exclude: Set<string>;
+  pickable: Set<number> | null;
+  overrides: Overrides;
+  history: LearningEntry[] | null;
+  pool: Record<string, string[]> | null;
+  mastery: Record<number, number> | null;
+}
+
+function isCandidate(c: Champion, { exclude, enemy, pickable, role }: Draft): boolean {
+  if (exclude.has(c.id) || (enemy && c.id === enemy.id)) return false;
+  if (pickable && !pickable.has(c.key)) return false;
+  return !role || c.positions.includes(role);
+}
+
+function historyReasons(history: LearningEntry[] | null, championId: string, enemyId: string | null): Reason[] {
+  const nudge = counterNudge(history, championId, enemyId);
+  return nudge && nudge.delta ? [{ delta: nudge.delta, key: 'counter.history', params: { wins: nudge.record.wins, games: nudge.record.games } }] : [];
+}
+
+function scoreCandidate(c: Champion, draft: Draft): CounterPick {
+  const { role, enemy, overrides } = draft;
+  const base = enemy ? matchup(c, enemy, role, overrides) : blindScore(c, overrides);
+  const extra = [
+    ...teamNeeds(c, draft.allies),
+    ...enemyTeamFit(c, draft.others, overrides),
+    ...poolBonus(c, role, draft.pool, draft.mastery),
+    ...historyReasons(draft.history, c.id, draft.enemyId),
+  ];
+  const score = Math.max(0, Math.min(100, base.score + sumDeltas(extra)));
+  return { id: c.id, score, reasons: [...base.reasons, ...extra].sort((a, b) => (b.delta || 0) - (a.delta || 0)) };
+}
+
 export function suggestCounters(db: Db, req: CounterRequest): CounterPick[] {
   const { role, enemyId = null, allyIds = [], enemyIds = [], excludeIds = [], pickableIds, overrides = {}, limit = 15 } = req;
-  const enemy = enemyId ? db.byId[enemyId] || null : null;
-  const allies = known(db, allyIds);
-  const others = known(db, enemyIds.filter((id) => id !== enemyId));
-  const exclude = new Set(excludeIds);
-  const pickable = pickableIds && pickableIds.length ? new Set(pickableIds) : null;
-
-  const results: CounterPick[] = [];
-  for (const c of db.champions) {
-    if (exclude.has(c.id) || (enemy && c.id === enemy.id)) continue;
-    if (pickable && !pickable.has(c.key)) continue;
-    if (role && !c.positions.includes(role)) continue;
-    const base = enemy ? matchup(c, enemy, role, overrides) : blindScore(c, overrides);
-    const nudge = counterNudge(req.history || null, c.id, enemyId);
-    const mine: Reason[] = nudge && nudge.delta ? [{ delta: nudge.delta, key: 'counter.history', params: { wins: nudge.record.wins, games: nudge.record.games } }] : [];
-    const extra = [...teamNeeds(c, allies), ...enemyTeamFit(c, others, overrides), ...poolBonus(c, role, req.pool || null, req.mastery || null), ...mine];
-    const score = Math.max(0, Math.min(100, base.score + sumDeltas(extra)));
-    results.push({ id: c.id, score, reasons: [...base.reasons, ...extra].sort((a, b) => (b.delta || 0) - (a.delta || 0)) });
-  }
+  const draft: Draft = {
+    role,
+    enemyId,
+    enemy: enemyId ? db.byId[enemyId] || null : null,
+    allies: known(db, allyIds),
+    others: known(db, enemyIds.filter((id) => id !== enemyId)),
+    exclude: new Set(excludeIds),
+    pickable: pickableIds && pickableIds.length ? new Set(pickableIds) : null,
+    overrides,
+    history: req.history || null,
+    pool: req.pool || null,
+    mastery: req.mastery || null,
+  };
+  const results = db.champions.filter((c) => isCandidate(c, draft)).map((c) => scoreCandidate(c, draft));
   return results.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 

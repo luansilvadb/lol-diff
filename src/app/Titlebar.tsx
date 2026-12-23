@@ -9,27 +9,21 @@ import { ClientService } from '../features/client/index.ts';
 import { useMaybeGameData } from '../features/database/index.ts';
 import { LiveGameService } from '../features/liveGame/index.ts';
 import { BrandMark } from './BrandMark.tsx';
-
-// Modes other than a regular queue are named next to the phase.
-const NAMED_MODES = ['practice', 'custom'];
+import { accountText, gamePhaseText } from './titleStatus.ts';
 
 export function Titlebar() {
   const t = useT();
   const client = useStore(useService(ClientService).store);
   const { demo } = useStore(useService(LiveGameService).store);
-  const { profile: p } = useStore(useService(AccountService).store);
+  const { profile } = useStore(useService(AccountService).store);
   const data = useMaybeGameData();
-  const supported = !client.mode || client.mode.supported;
-  const phase = client.draft && client.draft.phase ? client.draft.phase : client.phase;
-  const label = demo ? t('demo.pill') : client.lcu.connected && phase && phase !== 'None' ? t(`phase.${phase}`) : '';
-  const suffix = !label ? '' : !supported ? t('mode.unsupportedShort') : client.mode && NAMED_MODES.includes(client.mode.key) ? t(`mode.${client.mode.key}`) : '';
   const labels = { minimize: t('window.minimize'), maximize: t('window.maximize'), restore: t('window.restore'), close: t('window.close') };
   return (
     <TitleBar icon={<BrandMark />} name={t('app.name')} labels={labels} frame={windowFrame}>
       <span className="title-status" id="lcu-status">{t(client.lcu.connected ? 'status.connected' : 'status.waiting')}</span>
-      <span className="title-status" id="game-phase">{suffix ? `${label} · ${suffix}` : label}</span>
+      <span className="title-status" id="game-phase">{gamePhaseText(client, demo, t)}</span>
       <span className="title-status" id="patch">{data && data.meta ? t('status.patch', { version: data.meta.version }) : ''}</span>
-      <span className="title-status" id="profile" title={t('status.profile')}>{p && p.gameName ? `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}` : ''}</span>
+      <span className="title-status" id="profile" title={t('status.profile')}>{accountText(profile)}</span>
     </TitleBar>
   );
 }

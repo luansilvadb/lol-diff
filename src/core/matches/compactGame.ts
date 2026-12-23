@@ -31,18 +31,18 @@ export function positionOf(p: RawJson): Role | null {
 
 const seconds = (d: number) => (d > 20000 ? Math.round(d / 1000) : d || 0);
 
-function playerOf(p: RawJson, who: Record<number, RawJson>, db: Db): CompactPlayer {
-  const w = who[p.participantId] || {};
-  const s = p.stats || {};
+function identityOf(who: RawJson): Pick<CompactPlayer, 'puuid' | 'name' | 'tag'> {
   return {
-    pid: p.participantId,
-    puuid: w.puuid || null,
-    name: w.gameName || w.summonerName || '',
-    tag: w.tagLine || '',
-    champ: db.byKey[p.championId] ? db.byKey[p.championId].id : null,
-    team: p.teamId,
-    pos: positionOf(p),
-    spells: [p.spell1Id, p.spell2Id],
+    puuid: who.puuid || null,
+    name: who.gameName || who.summonerName || '',
+    tag: who.tagLine || '',
+  };
+}
+
+type PlayerStats = Pick<CompactPlayer, 'keystone' | 'items' | 'k' | 'd' | 'a' | 'cs' | 'gold' | 'dmg' | 'taken' | 'vision' | 'level' | 'multi' | 'win'>;
+
+function statsOf(s: RawJson): PlayerStats {
+  return {
     keystone: s.perk0 || null,
     items: [s.item0, s.item1, s.item2, s.item3, s.item4, s.item5, s.item6].filter(Boolean),
     k: s.kills || 0,
@@ -56,6 +56,18 @@ function playerOf(p: RawJson, who: Record<number, RawJson>, db: Db): CompactPlay
     level: s.champLevel || 0,
     multi: s.largestMultiKill || 0,
     win: !!s.win,
+  };
+}
+
+function playerOf(p: RawJson, who: Record<number, RawJson>, db: Db): CompactPlayer {
+  return {
+    pid: p.participantId,
+    ...identityOf(who[p.participantId] || {}),
+    champ: db.byKey[p.championId] ? db.byKey[p.championId].id : null,
+    team: p.teamId,
+    pos: positionOf(p),
+    spells: [p.spell1Id, p.spell2Id],
+    ...statsOf(p.stats || {}),
   };
 }
 

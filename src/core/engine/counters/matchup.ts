@@ -26,39 +26,64 @@ function archetypeEdge(me: Champion, enemy: Champion): number {
   return Math.max(-2, Math.min(2, edge));
 }
 
-export function matchup(me: Champion, enemy: Champion, role: string | null, overrides: Overrides): { score: number; reasons: Reason[] } {
-  const reasons: Reason[] = [];
-  const add = (delta: number, key: string, params?: Record<string, string>) => { if (delta) reasons.push({ delta, key, params }); };
+type Add = (delta: number, key: string, params?: Record<string, string>) => void;
 
+const isRanged = (c: Champion) => c.attackType === 'RANGED';
+
+function addKnownCounters(add: Add, me: Champion, enemy: Champion, overrides: Overrides): void {
   const idx = counterList(enemy.id, overrides).indexOf(me.id);
   if (idx >= 0) add(Math.max(14, 24 - idx * 2), 'reason.knownCounter', { champ: enemy.id });
   if (counterList(me.id, overrides).includes(enemy.id)) add(-18, 'reason.counteredBy', { champ: enemy.id });
+}
 
+function addArchetypeEdge(add: Add, me: Champion, enemy: Champion): void {
   const edge = archetypeEdge(me, enemy);
   if (edge > 0) add(edge * 4, 'reason.archetypeGood');
   if (edge < 0) add(edge * 4, 'reason.archetypeBad');
+}
 
-  const meRanged = me.attackType === 'RANGED';
-  const enemyRanged = enemy.attackType === 'RANGED';
-  if (!role || LANE_ROLES.has(role)) {
-    if (meRanged && !enemyRanged) add(enemy.ratings.mobility <= 1 ? 9 : 5, 'reason.rangeAdvantage');
-    if (!meRanged && enemyRanged && me.ratings.mobility <= 1) add(-5, 'reason.rangeDisadvantage');
-  }
+function addLaneRange(add: Add, me: Champion, enemy: Champion): void {
+  if (isRanged(me) && !isRanged(enemy)) add(enemy.ratings.mobility <= 1 ? 9 : 5, 'reason.rangeAdvantage');
+  if (!isRanged(me) && isRanged(enemy) && me.ratings.mobility <= 1) add(-5, 'reason.rangeDisadvantage');
+}
 
+// My abilities against how mobile and how tough the enemy is.
+function addAbilityEdges(add: Add, me: Champion, enemy: Champion): void {
   if (enemy.ratings.mobility >= 3 && me.traits.hardCC >= 2) add(6, 'reason.ccVsMobile');
   if (enemy.ratings.mobility <= 1 && (me.traits.longRange >= 2 || me.archetypes.includes('ARTILLERY'))) add(5, 'reason.pokeImmobile');
   if ((enemy.ratings.toughness >= 3 || has(enemy, TANKY)) && (me.traits.percentHp || me.traits.trueDamage)) add(7, 'reason.percentVsTank');
-  if (has(enemy, ['ASSASSIN', 'BURST'])) {
-    if (me.ratings.toughness >= 3) add(4, 'reason.tankyVsBurst');
-    if (me.traits.untargetable) add(3, 'reason.untargetable');
-    if (me.ratings.toughness <= 1 && me.ratings.mobility <= 1) add(-5, 'reason.squishyVsAssassin');
-  }
-  if (enemy.archetypes.includes('JUGGERNAUT') && enemy.ratings.mobility <= 2 && (meRanged || me.ratings.mobility >= 3)) add(5, 'reason.kiteJuggernaut');
+}
+
+function addAgainstBurst(add: Add, me: Champion, enemy: Champion): void {
+  if (!has(enemy, ['ASSASSIN', 'BURST'])) return;
+  if (me.ratings.toughness >= 3) add(4, 'reason.tankyVsBurst');
+  if (me.traits.untargetable) add(3, 'reason.untargetable');
+  if (me.ratings.toughness <= 1 && me.ratings.mobility <= 1) add(-5, 'reason.squishyVsAssassin');
+}
+
+// Juggernauts and healers: enemies that win long fights unless kited or burst down.
+function addAgainstSustain(add: Add, me: Champion, enemy: Champion): void {
+  if (enemy.archetypes.includes('JUGGERNAUT') && enemy.ratings.mobility <= 2 && (isRanged(me) || me.ratings.mobility >= 3)) add(5, 'reason.kiteJuggernaut');
   if (enemy.traits.heal >= 2 && me.ratings.damage >= 3 && has(me, ['ASSASSIN', 'BURST'])) add(3, 'reason.burstVsHeal');
-  if (role === 'SUPPORT' || role === 'BOTTOM') {
-    if (has(enemy, ['ENCHANTER']) && has(me, ['CATCHER', 'VANGUARD'])) add(5, 'reason.engageVsEnchanter');
-    if (has(enemy, ['CATCHER', 'VANGUARD']) && (me.traits.hardCC >= 2 || has(me, ['WARDEN']))) add(3, 'reason.counterEngage');
-  }
+}
+
+function addBotLaneEngage(add: Add, me: Champion, enemy: Champion): void {
+  if (has(enemy, ['ENCHANTER']) && has(me, ['CATCHER', 'VANGUARD'])) add(5, 'reason.engageVsEnchanter');
+  if (has(enemy, ['CATCHER', 'VANGUARD']) && (me.traits.hardCC >= 2 || has(me, ['WARDEN']))) add(3, 'reason.counterEngage');
+}
+
+export function matchup(me: Champion, enemy: Champion, role: string | null, overrides: Overrides): { score: number; reasons: Reason[] } {
+  const reasons: Reason[] = [];
+  const add: Add = (delta, key, params) => { if (delta) reasons.push({ delta, key, params }); };
+
+  // The call order is the reason order, which breaks ties when counter-picks sort by delta.
+  addKnownCounters(add, me, enemy, overrides);
+  addArchetypeEdge(add, me, enemy);
+  if (!role || LANE_ROLES.has(role)) addLaneRange(add, me, enemy);
+  addAbilityEdges(add, me, enemy);
+  addAgainstBurst(add, me, enemy);
+  addAgainstSustain(add, me, enemy);
+  if (role === 'SUPPORT' || role === 'BOTTOM') addBotLaneEngage(add, me, enemy);
   return { score: Math.max(0, Math.min(100, 50 + sumDeltas(reasons))), reasons };
 }
 

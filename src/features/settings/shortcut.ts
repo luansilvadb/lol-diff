@@ -29,10 +29,15 @@ function keyName(code: string): string | null {
   return pad ? `Num${pad[1]}` : NAMED[code] ?? null;
 }
 
+// The modifiers held, in the order the accelerator writes them.
+function heldModifiers(e: KeyPress): string[] {
+  return [e.ctrlKey && 'CommandOrControl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean) as string[];
+}
+
 // A combination needs Ctrl, Alt, Shift or Win; an F key works alone. Esc gives up, and Tab or
 // Shift+Tab are never a shortcut: they are how the keyboard gets out.
 export function readShortcut(e: KeyPress): Capture {
-  const mods = [e.ctrlKey && 'CommandOrControl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean) as string[];
+  const mods = heldModifiers(e);
   if (e.key === 'Escape' && !mods.length) return { kind: 'cancel' };
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return { kind: 'leave' };
   if (MODIFIER_KEYS.includes(e.key)) return { kind: 'wait' };

@@ -25,35 +25,61 @@ const apRatio = (text: string) => Number((text.match(/\(\+ ([\d.]+)% AP\)/) || [
 // An empowered attack now and then, not every attack.
 const SOMETIMES = /next (\d+ )?basic attacks?|fully Energized|At \d+ stacks/i;
 
-// The numbers of one effect text; keys as in ItemFeatures.values.
-function valuesOf(effect: ItemEffectText): Record<string, number> {
-  const text = flatten(effect.text);
-  const out: Record<string, number> = {};
-  const spellblade = effect.name === 'Spellblade' && text.match(/deals ([\d.]+)% base AD/);
+// The readers below give null when the text says nothing of their kind: 0 is a value they read.
+
+function numberIn(text: string, pattern: RegExp): number | null {
+  const m = text.match(pattern);
+  return m ? Number(m[1]) : null;
+}
+
+function spellbladeValue(name: string, text: string): number | null {
+  const base = name === 'Spellblade' ? numberIn(text, /deals ([\d.]+)% base AD/) : null;
   // 1% AP is counted as 4% base AD: about what an AP build's ability power is to its base AD.
-  if (spellblade) out.spellblade = Number(spellblade[1]) + 4 * apRatio(text);
-  // Bonus damage of the owner's basic attacks (not against wards or structures).
-  const onHit = !spellblade && /basic attack/i.test(text) && !/turret|to wards/.test(text)
-    && text.match(/deal(?:s|ing)? ([\d.]+) (?:\(\+ [^)]*\) )?bonus (?:magic|physical|true) damage/);
-  if (onHit) out.onHit = (Number(onHit[1]) + apRatio(text)) / (SOMETIMES.test(text) ? 3 : 1);
-  const hp = text.match(/([\d.]+)% of (?:the )?target's (?:current|maximum) health/);
-  if (hp) {
-    const ticks = text.match(/every ([\d.]+) seconds over ([\d.]+) seconds/);
-    out.targetHp = Number(hp[1]) * (ticks ? Number(ticks[2]) / Number(ticks[1]) : 1);
-  }
-  // Increased damage: the percentage itself, or the total it stacks up to.
+  return base === null ? null : base + 4 * apRatio(text);
+}
+
+// Bonus damage of the owner's basic attacks (not against wards or structures).
+function onHitValue(text: string): number | null {
+  if (!/basic attack/i.test(text) || /turret|to wards/.test(text)) return null;
+  const damage = numberIn(text, /deal(?:s|ing)? ([\d.]+) (?:\(\+ [^)]*\) )?bonus (?:magic|physical|true) damage/);
+  return damage === null ? null : (damage + apRatio(text)) / (SOMETIMES.test(text) ? 3 : 1);
+}
+
+// Damage in % of the target's health; over time, all the ticks together.
+function targetHpValue(text: string): number | null {
+  const pct = numberIn(text, /([\d.]+)% of (?:the )?target's (?:current|maximum) health/);
+  if (pct === null) return null;
+  const ticks = text.match(/every ([\d.]+) seconds over ([\d.]+) seconds/);
+  return pct * (ticks ? Number(ticks[2]) / Number(ticks[1]) : 1);
+}
+
+// Increased damage: the percentage itself, or the total it stacks up to.
+function ampValue(text: string): number | null {
+  let amp: number | null = null;
   for (const sentence of text.split(/\. /)) {
     if (!/increased (\w+ )?damage|damage dealt to them by/.test(sentence)) continue;
     const pcts = [...sentence.matchAll(/([\d.]+)% (?:\(\+ [^)]*\) )?(?:[a-z' ]{0,40} )?increased (?:\w+ )?damage|total (?:increase )?of ([\d.]+)%|damage dealt to them by ([\d.]+)%/g)]
       .map((m) => Number(m[1] || m[2] || m[3]));
-    if (pcts.length) out.amp = Math.max(out.amp || 0, ...pcts);
+    if (pcts.length) amp = Math.max(amp || 0, ...pcts);
   }
+  return amp;
+}
+
+// The numbers of one effect text; keys as in ItemFeatures.values.
+function valuesOf(effect: ItemEffectText): Record<string, number> {
+  const text = flatten(effect.text);
+  const out: Record<string, number> = {};
+  const set = (key: string, value: number | null) => { if (value !== null) out[key] = value; };
+  const spellblade = spellbladeValue(effect.name, text);
+  set('spellblade', spellblade);
+  // A Spellblade's damage is not counted a second time as on-hit damage.
+  set('onHit', spellblade === null ? onHitValue(text) : null);
+  set('targetHp', targetHpValue(text));
+  set('amp', ampValue(text));
   const shred = text.match(/% (armor|magic resistance) reduction, up to ([\d.]+)%/);
-  if (shred) out[shred[1] === 'armor' ? 'armorShred' : 'mrShred'] = Number(shred[2]);
-  const pen = text.match(/([\d.]+)% resistances penetration/);
-  if (pen) out.penPct = Number(pen[1]);
-  const ap = text.match(/your ability power by ([\d.]+)%/i);
-  if (ap) out.apMult = Number(ap[1]);
+  if (shred) set(shred[1] === 'armor' ? 'armorShred' : 'mrShred', Number(shred[2]));
+  set('penPct', numberIn(text, /([\d.]+)% resistances penetration/));
+  set('apMult', numberIn(text, /your ability power by ([\d.]+)%/i));
   return out;
 }
 

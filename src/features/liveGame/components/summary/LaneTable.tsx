@@ -5,6 +5,17 @@ import { fmtNum, fmtSigned, shortKda } from '../../format.ts';
 import { laneRows } from '../../laneRows.ts';
 import { LaneCell } from './LaneCell.tsx';
 
+// Who is ahead in item gold between the two of a lane; blank while one side is empty.
+function DiffCell({ diff }: { diff: number | null }) {
+  const t = useT();
+  const { locale } = useTranslator();
+  return (
+    <td className={`diff ${diff === null || diff === 0 ? 'even' : diff > 0 ? 'ally' : 'enemy'}`}>
+      {diff === null ? '' : diff === 0 ? t('live.even') : fmtSigned(locale, diff)}
+    </td>
+  );
+}
+
 export function LaneTable({ game }: { game: PlayingGame }) {
   const t = useT();
   const { locale } = useTranslator();
@@ -29,9 +40,7 @@ export function LaneTable({ game }: { game: PlayingGame }) {
                 <td>{ally ? <LaneCell player={ally} ally me={me} /> : null}</td>
                 <td className="end">{ally ? shortKda(ally.scores) : ''}</td>
                 <td className="end">{ally ? fmtNum(locale, ally.itemGold) : ''}</td>
-                <td className={`diff ${diff === null || diff === 0 ? 'even' : diff > 0 ? 'ally' : 'enemy'}`}>
-                  {diff === null ? '' : diff === 0 ? t('live.even') : fmtSigned(locale, diff)}
-                </td>
+                <DiffCell diff={diff} />
                 <td>{enemy ? fmtNum(locale, enemy.itemGold) : ''}</td>
                 <td>{enemy ? shortKda(enemy.scores) : ''}</td>
                 <td>{enemy ? <LaneCell player={enemy} ally={false} me={false} /> : null}</td>

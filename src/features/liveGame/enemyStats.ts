@@ -26,13 +26,15 @@ export function statSummary(t: (key: string, params?: TextKey['params']) => stri
 export function enemyTips(data: GameData, stats: Record<string, number>, game: PlayingGame): string[] {
   const mine = data.champ(game.me.championId);
   const ap = !!mine && mine.damageType === 'AP';
+  // A stat none of the items gives is missing from the record.
+  const total = (key: string) => stats[key] || 0;
   const tips: string[] = [];
-  if ((stats.armor || 0) >= 60 && !ap) tips.push('enemy.tipArmor');
-  if ((stats.mr || 0) >= 50 && ap) tips.push('enemy.tipMr');
-  if ((stats.lifesteal || 0) + (stats.omnivamp || 0) >= 8 || stats.hsp) tips.push('enemy.tipHeal');
-  if ((stats.lethality || 0) >= 15) tips.push('enemy.tipLethality');
-  if ((stats.ap || 0) >= 120) tips.push('enemy.tipAp');
-  if ((stats.crit || 0) >= 40) tips.push('enemy.tipCrit');
-  if ((stats.hp || 0) >= 1200) tips.push('enemy.tipHp');
+  if (total('armor') >= 60 && !ap) tips.push('enemy.tipArmor');
+  if (total('mr') >= 50 && ap) tips.push('enemy.tipMr');
+  if (total('lifesteal') + total('omnivamp') >= 8 || stats.hsp) tips.push('enemy.tipHeal');
+  if (total('lethality') >= 15) tips.push('enemy.tipLethality');
+  if (total('ap') >= 120) tips.push('enemy.tipAp');
+  if (total('crit') >= 40) tips.push('enemy.tipCrit');
+  if (total('hp') >= 1200) tips.push('enemy.tipHp');
   return tips;
 }

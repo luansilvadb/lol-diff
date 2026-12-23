@@ -5,16 +5,23 @@ import { hasArchetype as has } from '../archetypes.ts';
 import type { Reason } from '../types.ts';
 import { counterList, TANKY, type Overrides } from './matchup.ts';
 
-export function teamNeeds(me: Champion, allies: Champion[]): Reason[] {
+const isFrontliner = (c: Champion) => has(c, TANKY) && c.ratings.toughness >= 3;
+
+// The team's mix of physical and magic damage.
+function damageMixNeeds(me: Champion, allies: Champion[]): Reason[] {
   const reasons: Reason[] = [];
-  if (!allies.length) return reasons;
   const ad = allies.filter((a) => a.damageType === 'AD').length;
   const ap = allies.length - ad;
   if (me.damageType === 'AP' && ad - ap >= 2) reasons.push({ delta: 5, key: 'reason.teamNeedsAP' });
   if (me.damageType === 'AD' && ap - ad >= 2) reasons.push({ delta: 5, key: 'reason.teamNeedsAD' });
   if (me.damageType === 'AD' && ad >= 3 && ap === 0) reasons.push({ delta: -4, key: 'reason.tooMuchAD' });
-  const frontline = allies.some((a) => has(a, TANKY) && a.ratings.toughness >= 3);
-  if (!frontline && allies.length >= 2 && has(me, TANKY) && me.ratings.toughness >= 3) reasons.push({ delta: 4, key: 'reason.needFrontline' });
+  return reasons;
+}
+
+export function teamNeeds(me: Champion, allies: Champion[]): Reason[] {
+  if (!allies.length) return [];
+  const reasons = damageMixNeeds(me, allies);
+  if (!allies.some(isFrontliner) && allies.length >= 2 && isFrontliner(me)) reasons.push({ delta: 4, key: 'reason.needFrontline' });
   const cc = allies.reduce((s, a) => s + a.traits.hardCC, 0);
   if (cc <= allies.length && me.traits.hardCC >= 2) reasons.push({ delta: 3, key: 'reason.addsCC' });
   return reasons;

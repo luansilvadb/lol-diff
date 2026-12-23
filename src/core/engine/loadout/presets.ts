@@ -1,6 +1,7 @@
 // Rune presets per build class, written with English rune names and resolved against the
 // current Data Dragon rune trees (runePages.ts), then tuned for the matchup.
 import type { Champion } from '../../data/types.ts';
+import { hasArchetype } from '../archetypes.ts';
 import { knownKeystone } from '../knowledge/champions.ts';
 import type { BuildClass, Threats } from '../types.ts';
 import { keystonePage } from './keystonePages.ts';
@@ -41,20 +42,31 @@ export function rolePreset(cls: BuildClass, role: string | null, champ: Champion
   return p;
 }
 
+const isMeleeDiver = (c: Champion | null) => c?.attackType === 'MELEE' && hasArchetype(c, ['ASSASSIN', 'DIVER']);
+
+function tuneMarksman(p: RunePreset, laner: Champion | null, t: Threats, reasons: string[]): void {
+  if (p.tree === 'Precision' && t.tanks >= 0.35) { p.rows[2] = 'Cut Down'; reasons.push('loadout.cutDown'); }
+  if (p.keystone === 'Lethal Tempo' && isMeleeDiver(laner)) { p.keystone = 'Fleet Footwork'; reasons.push('loadout.fleet'); }
+}
+
+function isMeleeIntoRanged(cls: BuildClass, role: string | null, laner: Champion | null): boolean {
+  const melee = ['bruiser', 'ap-bruiser', 'tank', 'assassin-ad'].includes(cls);
+  return laner?.attackType === 'RANGED' && melee && role !== null && ['TOP', 'MIDDLE'].includes(role);
+}
+
+// Sustain against ranged poke; only a page that already uses Resolve can take it.
+function takeSecondWind(p: RunePreset, reasons: string[]): void {
+  if (p.sub === 'Resolve') p.subRunes[0] = 'Second Wind';
+  if (p.tree === 'Resolve') p.rows[1] = 'Second Wind';
+  if (p.sub === 'Resolve' || p.tree === 'Resolve') reasons.push('loadout.secondWind');
+}
+
 // The preset tuned for the lane opponent and the enemy threats; reasons are loadout.* keys.
 export function tune(cls: BuildClass, role: string | null, laner: Champion | null, t: Threats, champ: Champion | null = null): { p: RunePreset; reasons: string[] } {
   const p = rolePreset(cls, role, champ);
   const reasons: string[] = [];
-  const melee = ['bruiser', 'ap-bruiser', 'tank', 'assassin-ad'].includes(cls);
-  if (cls === 'marksman' && p.tree === 'Precision' && t.tanks >= 0.35) { p.rows[2] = 'Cut Down'; reasons.push('loadout.cutDown'); }
-  if (cls === 'marksman' && p.keystone === 'Lethal Tempo' && laner && laner.attackType === 'MELEE' && laner.archetypes.some((a) => ['ASSASSIN', 'DIVER'].includes(a))) {
-    p.keystone = 'Fleet Footwork'; reasons.push('loadout.fleet');
-  }
-  if (laner && laner.attackType === 'RANGED' && melee && role !== null && ['TOP', 'MIDDLE'].includes(role)) {
-    if (p.sub === 'Resolve') p.subRunes[0] = 'Second Wind';
-    if (p.tree === 'Resolve') p.rows[1] = 'Second Wind';
-    if (p.sub === 'Resolve' || p.tree === 'Resolve') reasons.push('loadout.secondWind');
-  }
+  if (cls === 'marksman') tuneMarksman(p, laner, t, reasons);
+  if (isMeleeIntoRanged(cls, role, laner)) takeSecondWind(p, reasons);
   if (t.cc >= 2) { p.shards[2] = 5013; reasons.push('loadout.tenacity'); }
   return { p, reasons };
 }

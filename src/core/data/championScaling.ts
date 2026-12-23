@@ -11,18 +11,24 @@ const RATIO_CAP = 150;
 
 const lastOf = <T>(list: T[] | undefined): T | undefined => (list && list.length ? list[list.length - 1] : undefined);
 
+// The modifiers of every damage row of one ability.
+function damageModifiers(forms: RawJson[]): RawJson[] {
+  const out: RawJson[] = [];
+  for (const form of forms) for (const effect of form.effects || []) for (const row of effect.leveling || []) {
+    if (/damage/i.test(row.attribute || '')) out.push(...(row.modifiers || []));
+  }
+  return out;
+}
+
 // The highest AP and AD damage ratio (%, at maximum rank) of one ability.
 function ratios(forms: RawJson[]): { ap: number; ad: number } {
   let ap = 0;
   let ad = 0;
-  for (const form of forms) for (const effect of form.effects || []) for (const row of effect.leveling || []) {
-    if (!/damage/i.test(row.attribute || '')) continue;
-    for (const m of row.modifiers || []) {
-      const unit = String(lastOf<string>(m.units) || '').replace(/\s+/g, ' ').trim();
-      const value = Number(lastOf<number>(m.values)) || 0;
-      if (unit === '% AP') ap = Math.max(ap, value);
-      else if (unit === '% AD' || unit === '% bonus AD') ad = Math.max(ad, value);
-    }
+  for (const m of damageModifiers(forms)) {
+    const unit = String(lastOf<string>(m.units) || '').replace(/\s+/g, ' ').trim();
+    const value = Number(lastOf<number>(m.values)) || 0;
+    if (unit === '% AP') ap = Math.max(ap, value);
+    else if (unit === '% AD' || unit === '% bonus AD') ad = Math.max(ad, value);
   }
   return { ap: Math.min(RATIO_CAP, ap), ad: Math.min(RATIO_CAP, ad) };
 }

@@ -4,7 +4,8 @@ import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
 import { inLaneOrder } from '../laneOrder.ts';
-import type { DraftModel, Side, Target } from '../types.ts';
+import type { SlotFacts } from '../slotView.ts';
+import type { DraftModel, Member, Side, Target } from '../types.ts';
 import { BanRow } from './BanRow.tsx';
 import { TeamPlan } from './TeamPlan.tsx';
 import { TeamSlot } from './TeamSlot.tsx';
@@ -19,6 +20,21 @@ interface Props {
   onTarget: (target: Target) => void;
 }
 
+// What one lane's slot shows, as the draft stands.
+function laneFacts(
+  member: Member | null, index: number, { side, model, focus, opponent, target }: Omit<Props, 'composition' | 'onTarget'>,
+): Pick<SlotFacts, 'champion' | 'mine' | 'opponent' | 'target'> {
+  const mine = !!member?.isMe;
+  // In champion select the player's slot previews the champion in focus.
+  const champion = mine && model.live ? focus : member?.championId ?? null;
+  return {
+    champion,
+    mine,
+    opponent: side !== 'ally' && !!champion && champion === opponent,
+    target: target?.kind === 'pick' && target.side === side && target.index === index,
+  };
+}
+
 export function TeamColumn({ side, model, focus, opponent, composition, target, onTarget }: Props) {
   const t = useT();
   const service = useService(ChampSelectService);
@@ -28,16 +44,11 @@ export function TeamColumn({ side, model, focus, opponent, composition, target, 
     <section className={`draft-team ${side}`} aria-label={title}>
       <h2 className="cap">{title}</h2>
       {inLaneOrder(ally ? model.allies : model.enemies).map(({ role, member }, index) => {
-        const mine = !!member?.isMe;
-        // In champion select the player's slot previews the champion in focus.
-        const champion = mine && model.live ? focus : member?.championId ?? null;
+        const facts = laneFacts(member, index, { side, model, focus, opponent, target });
+        const { champion } = facts;
         const mark = model.live && !ally && champion ? () => service.setOpponent(champion) : undefined;
         const choose = model.live ? undefined : () => onTarget({ kind: 'pick', side, index });
-        return (
-          <TeamSlot key={role} side={side} role={role} index={index} live={model.live} member={member} champion={champion} mine={mine}
-            opponent={!ally && !!champion && champion === opponent} target={target?.kind === 'pick' && target.side === side && target.index === index}
-            onSelect={choose ?? mark} />
-        );
+        return <TeamSlot key={role} side={side} role={role} index={index} live={model.live} member={member} {...facts} onSelect={choose ?? mark} />;
       })}
       <BanRow side={side} bans={ally ? model.allyBans : model.enemyBans} target={target}
         onSelect={model.live ? undefined : (index) => onTarget({ kind: 'ban', side, index })} />

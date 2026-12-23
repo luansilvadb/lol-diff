@@ -10,21 +10,34 @@ const SR_MAP = '11';
 // A pair of finished boots: tagged as boots and built from Boots.
 const isBootsPair = (item: RawJson | undefined) => !!item && (item.tags || []).includes('Boots') && !!item.from;
 
+// null for what is not boots.
+function bootsCategory(item: RawJson, all: RawJson): string | null {
+  const tags: string[] = item.tags || [];
+  // Not every boots upgrade carries the Boots tag (Gunmetal Greaves).
+  if (!tags.includes('Boots')) return (item.from || []).some((f: string) => isBootsPair(all[f])) ? 'boots-upgrade' : null;
+  if (item.into) return item.from ? 'boots' : 'component';
+  return item.from ? 'boots-upgrade' : 'component';
+}
+
+function priceCategory(item: RawJson): string {
+  if (item.into) return 'component';
+  if (item.gold.total >= 2000) return 'legendary';
+  return item.gold.total >= 900 ? 'epic' : 'component';
+}
+
+// The first rule that matches wins.
 function itemCategory(item: RawJson, all: RawJson): string {
   const tags: string[] = item.tags || [];
   const name: string = item.name;
   if (tags.includes('Trinket')) return 'trinket';
   if (tags.includes('Consumable')) return 'consumable';
-  // Not every boots upgrade carries the Boots tag (Gunmetal Greaves).
-  if (!tags.includes('Boots') && (item.from || []).some((f: string) => isBootsPair(all[f]))) return 'boots-upgrade';
-  if (tags.includes('Boots')) return item.into ? (item.from ? 'boots' : 'component') : (item.from ? 'boots-upgrade' : 'component');
+  const boots = bootsCategory(item, all);
+  if (boots) return boots;
   if (/Pup|Hatchling|Seedling/.test(name)) return 'jungle';
   if (tags.includes('GoldPer') && item.gold.total <= 400) return 'support';
   if (tags.includes('Lane') || /^Doran's|^Cull$/.test(name)) return 'starter';
   if (/^Guardian's /.test(name)) return 'other';
-  if (!item.into && item.gold.total >= 2000) return 'legendary';
-  if (!item.into && item.gold.total >= 900) return 'epic';
-  return 'component';
+  return priceCategory(item);
 }
 
 function isShopItem(id: string, item: RawJson): boolean {

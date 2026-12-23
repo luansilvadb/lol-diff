@@ -2,10 +2,28 @@
 import type { Build } from '../../../../core/engine/types.ts';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
-import { useGameData } from '../../../database/index.ts';
+import { useGameData, type UiChampion } from '../../../database/index.ts';
 import { nextSkill } from '../../gameModel.ts';
 
 const KEYS = ['Q', 'W', 'E', 'R'];
+
+// The points in each ability; dashes while the game does not report them.
+function SkillPoints({ spells, levels }: { spells: UiChampion['spells']; levels: Record<string, number> | null }) {
+  const data = useGameData();
+  return (
+    <ul>
+      {KEYS.map((k) => {
+        const s = spells.find((x) => x.key === k);
+        return (
+          <li key={k} title={s?.name}>
+            {s ? <img src={data.asset(s.icon)} alt="" /> : null}
+            <span>{k} <strong className="num">{levels ? levels[k] || 0 : '–'}</strong></span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function SkillTile({ build, game }: { build: Build; game: PlayingGame }) {
   const t = useT();
@@ -26,17 +44,7 @@ export function SkillTile({ build, game }: { build: Build; game: PlayingGame }) 
         </div>
         {next ? <strong className="lv-key cap">{next.key}</strong> : null}
       </div>
-      <ul>
-        {KEYS.map((k) => {
-          const s = spells.find((x) => x.key === k);
-          return (
-            <li key={k} title={s?.name}>
-              {s ? <img src={data.asset(s.icon)} alt="" /> : null}
-              <span>{k} <strong className="num">{known ? levels[k] || 0 : '–'}</strong></span>
-            </li>
-          );
-        })}
-      </ul>
+      <SkillPoints spells={spells} levels={known ? levels : null} />
     </section>
   );
 }

@@ -6,16 +6,34 @@ import { ItemIcon, useGameData } from '../../database/index.ts';
 import type { GameBuild } from '../../liveGame/index.ts';
 import { goldFraction, type Purchase } from '../purchaseView.ts';
 
-export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Purchase }) {
+// What the line above the name says.
+function kickerKey(state: Purchase['state'], ready: boolean) {
+  if (ready) return 'overlay.canAfford';
+  return state === 'item' ? 'live.nextItem' : 'live.suggestion';
+}
+
+// The gold still missing and the price, or only the price once it can be paid.
+function Price({ ready, cost, missing }: { ready: boolean; cost: number; missing: number }) {
   const t = useT();
   const { locale } = useTranslator();
+  const num = (n: number) => n.toLocaleString(locale);
+  return (
+    <div className="w-cost num">
+      <span>{t(ready ? 'overlay.price' : 'live.missingWord')}</span>
+      <strong className="cap">{num(ready ? cost : missing)}</strong>
+      {ready ? null : <span>{t('overlay.ofPrice', { n: num(cost) })}</span>}
+    </div>
+  );
+}
+
+export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Purchase }) {
+  const t = useT();
   const data = useGameData();
   const { state, items, cost, missing } = purchase;
   const done = state === 'done';
   const ready = !done && missing === 0;
   const why = state === 'item' ? model.build.next?.reasons?.[0] : null;
   const title = state === 'item' ? data.item(items[0].id)?.name : t(done ? 'live.doneTitle' : 'live.starters');
-  const num = (n: number) => n.toLocaleString(locale);
   return (
     <div className="w-next">
       <div className="w-next-top">
@@ -23,16 +41,10 @@ export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Pu
           <div className={cx('w-art', items.length > 1 && 'many')}>{items.map((s) => <ItemIcon key={s.id} id={s.id} count={s.count} nameOnly />)}</div>
         )}
         <div className={cx('w-title', ready && 'ready')}>
-          <span>{t(ready ? 'overlay.canAfford' : state === 'item' ? 'live.nextItem' : 'live.suggestion')}</span>
+          <span>{t(kickerKey(state, ready))}</span>
           <strong>{title}</strong>
         </div>
-        {done ? null : (
-          <div className="w-cost num">
-            <span>{t(ready ? 'overlay.price' : 'live.missingWord')}</span>
-            <strong className="cap">{num(ready ? cost : missing)}</strong>
-            {ready ? null : <span>{t('overlay.ofPrice', { n: num(cost) })}</span>}
-          </div>
-        )}
+        {done ? null : <Price ready={ready} cost={cost} missing={missing} />}
       </div>
       {done ? <p className="w-note">{t('overlay.doneHint')}</p> : (
         <div className={cx('w-progress', ready && 'full')} aria-hidden="true"><i style={{ transform: `scaleX(${goldFraction(purchase)})` }} /></div>

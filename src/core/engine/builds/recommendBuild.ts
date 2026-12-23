@@ -6,45 +6,17 @@
 import type { Champion, Db, Item } from '../../data/types.ts';
 import type { TextKey } from '../../shared/json.ts';
 import { recommendLoadout } from '../loadout/recommendLoadout.ts';
-import { itemLessons } from '../history/learning.ts';
 import { applyEnemyItems, threatWeights } from '../live/enemyItems.ts';
 import { enemyDefence } from '../live/enemyProfile.ts';
 import { nextPurchase, purchaseOrder } from '../live/purchases.ts';
 import type { Build, BuildClass, BuildRequest, ItemStyle, Threats } from '../types.ts';
 import { classOf } from './classOf.ts';
-import { effectScore } from './itemEffects.ts';
 import { itemStyle } from './itemStyle.ts';
-import { baseScore, conflicts, coreBonus, lateItem, situational, WEIGHTS, type SituationalReason } from './itemScoring.ts';
+import { conflicts, lateItem, WEIGHTS } from './itemScoring.ts';
+import { scoreItems, type Scored } from './scoreItems.ts';
 import { pickBoots, pickStarters } from './starters.ts';
 import { synergy, synergyScore } from './synergy.ts';
 import { analyzeThreats, threatLines } from './threats.ts';
-
-interface Scored {
-  item: Item;
-  base: number;
-  top: string[];
-  sit: SituationalReason[];
-  learned: TextKey[];
-  sitScore: number;
-}
-
-function scoreItems(db: Db, champ: Champion, cls: ItemStyle, t: Threats, req: BuildRequest): Scored[] {
-  const lessons = itemLessons(req.history || null, { championId: req.championId, enemyId: req.enemyId || null, enemyIds: req.enemyIds || [] });
-  return db.items.filter((i) => i.category === 'legendary').map((item) => {
-    const base = baseScore(item, WEIGHTS[cls], champ);
-    const sit = situational(item, cls, t);
-    const lesson = lessons[item.id];
-    // The player's own results with this champion in similar matches nudge item values.
-    const learned = lesson && Math.abs(lesson.bonus) >= 0.1
-      ? [{ key: lesson.bonus > 0 ? 'build.historyWin' : 'build.historyLoss', params: { wins: lesson.wins, games: lesson.games } }] : [];
-    // Heal and shield power and mana regeneration mark an enchanter's item: its effects serve allies.
-    const forAllies = cls !== 'enchanter' && (item.features.stats.hsp || item.features.stats.manaRegen) ? 1.5 : 0;
-    // Crit chance is paid for and unused by a style that does not build crit.
-    const wasted = (WEIGHTS[cls].crit || 0) < 0.5 && 'crit' in item.features.stats ? 1 : 0;
-    const own = base.score + effectScore(item, cls).score + coreBonus(item, cls) + (lesson ? lesson.bonus : 0) - forAllies - wasted;
-    return { item, base: own, top: base.top, sit, learned, sitScore: sit.reduce((s, r) => s + r.v, 0) };
-  });
-}
 
 // Adds items to `chosen` up to `size`: each time the one worth the most next to what is
 // already there, never one whose passive is already in the build.
@@ -90,6 +62,28 @@ function bootsClass(cls: BuildClass, style: ItemStyle): BuildClass {
   return ['onhit', 'crit-fighter', 'ap-attacker', 'caster-ad'].includes(style) ? cls : style as BuildClass;
 }
 
+const ownedLegendaries = (db: Db, ids: number[] | null | undefined) =>
+  new Set((ids || []).filter((id) => db.itemById[id] && db.itemById[id].category === 'legendary'));
+
+// Buy order of the core: owned items first, then % penetration and multiplier items last.
+const buyOrder = (owned: Set<number>) => (a: Item, b: Item) =>
+  (Number(owned.has(b.id)) - Number(owned.has(a.id))) || (lateItem(a) - lateItem(b));
+
+// Why an item: the enemy situation, the player's history, and what it does with the rest.
+function reasonsFor(item: Item, scored: Scored | undefined, full: Item[], style: ItemStyle): TextKey[] {
+  if (!scored) return [];
+  const own = [...scored.sit, ...synergy(item, full.filter((x) => x !== item), style)].filter((r) => r.v > 0).sort((a, b) => b.v - a.v);
+  return [...own.map((r) => ({ key: r.key, ...(r.params ? { params: r.params } : {}) })), ...scored.learned];
+}
+
+// Only a request that lists the items bought (a running match) says what to buy next.
+function addNextPurchase(db: Db, build: Build, req: BuildRequest, reasonsOf: (item: Item) => TextKey[]) {
+  if (!req.ownedItems) return;
+  build.next = nextPurchase(db, build, req.ownedItems, req.gold ?? null, req.hiddenBoots || null);
+  const next = build.next && db.itemById[build.next.id];
+  if (build.next && next) build.next.reasons = build.boots && next.id === build.boots.id ? [{ key: build.boots.reason }] : reasonsOf(next);
+}
+
 export function recommendBuild(db: Db, req: BuildRequest): Build {
   const champ = db.byId[req.championId];
   if (!champ) throw new Error(`Unknown champion ${req.championId}`);
@@ -99,7 +93,7 @@ export function recommendBuild(db: Db, req: BuildRequest): Build {
   const cls = classOf(champ, role);
   const weights = threatWeights(db, req.enemyStats || null, req.enemyItems || null);
   const t = threatsOf(db, req, laner, weights);
-  const owned = new Set((req.ownedItems || []).filter((id) => db.itemById[id] && db.itemById[id].category === 'legendary'));
+  const owned = ownedLegendaries(db, req.ownedItems);
 
   // Items follow the champion's own style where its kit differs from the class.
   const style = itemStyle(champ, cls, role);
@@ -109,20 +103,14 @@ export function recommendBuild(db: Db, req: BuildRequest): Build {
   // running match the situation weighs more, so the core adapts too (not only boots).
   const have = scored.filter((s) => owned.has(s.item.id)).map((s) => s.item);
   const start = grow(scored, have, 3, t.live ? 0.6 : 0.15, style);
-  // Buy order of the core: owned items first, then % penetration and multiplier items last.
-  const core = start.slice(0, 3).sort((a, b) => (Number(owned.has(b.id)) - Number(owned.has(a.id))) || (lateItem(a) - lateItem(b)));
+  const core = start.slice(0, 3).sort(buyOrder(owned));
   const taken = [...core, ...start.slice(3)];
   const situ = pickSituational(scored, taken, style);
   // In a running match the situation counts more: a fed burst enemy pulls Maw / Edge of Night in.
   // Boots in the slot the game does not report (role quest) leave room for a sixth item.
   const size = req.hiddenBoots ? 6 : 5;
   const full = grow(scored, taken, size, t.live ? 0.6 : 0.3, style).slice(0, size);
-  // Why an item: the enemy situation, the player's history, and what it does with the rest.
-  const reasonsOf = (item: Item): TextKey[] => {
-    const s = byItem.get(item);
-    const own = s ? [...s.sit, ...synergy(item, full.filter((x) => x !== item), style)].filter((r) => r.v > 0).sort((a, b) => b.v - a.v) : [];
-    return [...own.map((r) => ({ key: r.key, ...(r.params ? { params: r.params } : {}) })), ...(s ? s.learned : [])];
-  };
+  const reasonsOf = (item: Item) => reasonsFor(item, byItem.get(item), full, style);
 
   const build: Build = {
     championId: champ.id, enemyId, role, cls, style, threats: threatLines(t, weights),
@@ -135,10 +123,6 @@ export function recommendBuild(db: Db, req: BuildRequest): Build {
     ...recommendLoadout(db, { champ, cls, role, laner, threats: t }),
   };
   build.order = purchaseOrder(build);
-  if (req.ownedItems) {
-    build.next = nextPurchase(db, build, req.ownedItems, req.gold ?? null, req.hiddenBoots || null);
-    const next = build.next && db.itemById[build.next.id];
-    if (build.next && next) build.next.reasons = build.boots && next.id === build.boots.id ? [{ key: build.boots.reason }] : reasonsOf(next);
-  }
+  addNextPurchase(db, build, req, reasonsOf);
   return build;
 }

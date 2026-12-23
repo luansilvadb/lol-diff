@@ -9,20 +9,27 @@ const APEX = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
 
 const tierOf = (tier: string | undefined) => (tier && tier !== 'NONE' ? tier : null);
 
+const divisionOf = (tier: string, division: RawJson) => (APEX.includes(tier) || division === 'NA' ? null : division);
+
+const queueEntryOf = (stats: RawJson, queueType: string): RawJson =>
+  (stats.queueMap && stats.queueMap[queueType]) || (stats.queues || []).find((q: RawJson) => q.queueType === queueType);
+
+// Not placed this season yet: fall back to where the player ended last season.
+function unplacedRank(entry: RawJson): Rank {
+  const prev = entry && tierOf(entry.previousSeasonEndTier);
+  return {
+    tier: null, wins: 0, losses: 0,
+    previous: prev ? { tier: prev, division: divisionOf(prev, entry.previousSeasonEndDivision) || null } : null,
+  };
+}
+
 export function rankFrom(stats: RawJson, queueType: string): Rank | null {
   if (!stats) return null;
-  const entry = (stats.queueMap && stats.queueMap[queueType]) || (stats.queues || []).find((q: RawJson) => q.queueType === queueType);
-  if (!entry || !tierOf(entry.tier)) {
-    // Not placed this season yet: fall back to where the player ended last season.
-    const prev = entry && tierOf(entry.previousSeasonEndTier);
-    return {
-      tier: null, wins: 0, losses: 0,
-      previous: prev ? { tier: prev, division: APEX.includes(prev) || entry.previousSeasonEndDivision === 'NA' ? null : entry.previousSeasonEndDivision || null } : null,
-    };
-  }
+  const entry = queueEntryOf(stats, queueType);
+  if (!entry || !tierOf(entry.tier)) return unplacedRank(entry);
   return {
     tier: entry.tier,
-    division: APEX.includes(entry.tier) || entry.division === 'NA' ? null : entry.division,
+    division: divisionOf(entry.tier, entry.division),
     lp: entry.leaguePoints || 0,
     wins: entry.wins || 0,
     losses: entry.losses || 0,

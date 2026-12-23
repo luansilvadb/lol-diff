@@ -24,6 +24,8 @@ function eventTeam(e: RawJson, teamOf: TeamOf): Team | null {
 
 const lookup = (map: Map<string, string | null>, name: string | undefined) => (name ? map.get(name) || map.get(baseName(name)) || null : null);
 
+export const eventListOf = (data: RawJson): RawJson => (data.events && data.events.Events) || [];
+
 export interface TeamEvents {
   ORDER: Objectives;
   CHAOS: Objectives;
@@ -31,28 +33,45 @@ export interface TeamEvents {
   feed: (Omit<FeedEvent, 'team'> & { team: Team | null })[];
 }
 
-// players: name -> champion id of everyone in the match.
-export function readEvents(data: RawJson, players: { name: string; championId: string | null }[]): TeamEvents {
+// Name -> team, under every name an event may use for a player.
+function teamsByName(data: RawJson): Map<string, string | null> {
   const teams = new Map<string, string | null>();
   for (const p of data.allPlayers || []) {
     for (const n of [p.riotId, p.riotIdGameName, p.summonerName, baseName(p.riotId)]) if (n) teams.set(n, p.team);
   }
+  return teams;
+}
+
+function championsByName(players: { name: string; championId: string | null }[]): Map<string, string | null> {
   const champs = new Map<string, string | null>();
   for (const p of players) for (const n of [p.name, baseName(p.name)]) if (n) champs.set(n, p.championId);
+  return champs;
+}
+
+function credit(objectives: Objectives, key: keyof Objectives, e: RawJson) {
+  if (key === 'dragons') objectives.dragons.push(e.DragonType || 'Fire');
+  else (objectives[key] as number) += 1;
+}
+
+function feedEntry(e: RawJson, type: keyof Objectives, team: Team | null, champs: Map<string, string | null>): TeamEvents['feed'][number] {
+  return {
+    t: Math.round(e.EventTime || 0), type, team,
+    killer: lookup(champs, e.KillerName), victim: lookup(champs, e.VictimName),
+    dragon: e.DragonType || null, stolen: e.Stolen === 'True' || e.Stolen === true,
+  };
+}
+
+// players: name -> champion id of everyone in the match.
+export function readEvents(data: RawJson, players: { name: string; championId: string | null }[]): TeamEvents {
+  const teams = teamsByName(data);
+  const champs = championsByName(players);
   const out: TeamEvents = { ORDER: emptyObjectives(), CHAOS: emptyObjectives(), feed: [] };
-  for (const e of (data.events && data.events.Events) || []) {
+  for (const e of eventListOf(data)) {
     const key = e.EventName === 'ChampionKill' ? 'kills' : OBJECTIVES[e.EventName];
     if (!key) continue;
     const team = eventTeam(e, (name) => lookup(teams, name));
-    if (team) {
-      if (key === 'dragons') out[team].dragons.push(e.DragonType || 'Fire');
-      else (out[team][key] as number) += 1;
-    }
-    out.feed.push({
-      t: Math.round(e.EventTime || 0), type: key, team,
-      killer: lookup(champs, e.KillerName), victim: lookup(champs, e.VictimName),
-      dragon: e.DragonType || null, stolen: e.Stolen === 'True' || e.Stolen === true,
-    });
+    if (team) credit(out[team], key, e);
+    out.feed.push(feedEntry(e, key, team, champs));
   }
   out.feed = out.feed.slice(-40).reverse();
   return out;
