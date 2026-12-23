@@ -1,6 +1,9 @@
-// The player against the enemy, figure by figure, each with a bar split between the two.
+// The player against the enemy, figure by figure, each with a bar split between the two, which
+// opens from the middle.
+import * as m from 'motion/react-m';
 import type { LivePlayer } from '../../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { FILL } from '../../../../shared/ui/motion/transitions.ts';
 import { useGameData } from '../../../database/index.ts';
 import { fmtDec, fmtNum, fmtRatio, shortKda } from '../../format.ts';
 import { versusRows, type VersusKey } from '../../versusRows.ts';
@@ -24,7 +27,7 @@ export function VersusList({ me, other, gameTime }: { me: LivePlayer; other: Liv
           return (
             <div key={key}>
               <dd>{format(mine)}</dd><dt>{t(LABELS[key])}</dt><dd>{format(theirs)}</dd>
-              <span className="lv-split" aria-hidden="true"><i style={{ flexGrow: share }} /><i style={{ flexGrow: 1 - share }} /></span>
+              <span className="lv-split" aria-hidden="true">{[share, 1 - share].map((part, i) => <m.i key={i} initial={{ flexGrow: 0.5 }} animate={{ flexGrow: part }} transition={FILL} />)}</span>
             </div>
           );
         })}

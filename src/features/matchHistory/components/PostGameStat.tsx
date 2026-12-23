@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Waiting } from './Waiting.tsx';
 
-interface Props { label: ReactNode; value: string | null; rival: string | null; waiting: boolean }
+interface Props { label: ReactNode; value: ReactNode; rival: string | null; waiting: boolean }
 
 export function PostGameStat({ label, value, rival, waiting }: Props) {
   // A figure nobody is going to deliver leaves no empty label behind.

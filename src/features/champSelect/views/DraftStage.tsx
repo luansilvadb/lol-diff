@@ -1,6 +1,7 @@
 // The draft on screen: both teams around the champion in focus (or the champion selector) and
 // the counter-picks below.
 import { useEffect } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
@@ -43,10 +44,7 @@ export function DraftStage({ model, source, unsupported }: { model: DraftModel; 
         <TeamColumn side="ally" composition={notes.composition.allies} {...team} />
         <div className="draft-center">
           {unsupported ? <UnsupportedNotice /> : null}
-          {picker.target ? (
-            <ChampionSelector key={targetId(picker.target)} model={model} target={picker.target} onClose={picker.close}
-              scores={Object.fromEntries(all.map((r) => [r.id, r.score]))} />
-          ) : (
+          {picker.target ? null : (
             <section className="draft-focus" aria-label={t('draft.focusLabel')}>
               {focus ? (
                 <>
@@ -56,6 +54,12 @@ export function DraftStage({ model, source, unsupported }: { model: DraftModel; 
               ) : <p>{t('draft.noResults')}</p>}
             </section>
           )}
+          <AnimatePresence>
+            {picker.target ? (
+              <ChampionSelector key={targetId(picker.target)} model={model} target={picker.target} onClose={picker.close}
+                scores={Object.fromEntries(all.map((r) => [r.id, r.score]))} />
+            ) : null}
+          </AnimatePresence>
         </div>
         <TeamColumn side="enemy" composition={notes.composition.enemies} {...team} />
       </div>

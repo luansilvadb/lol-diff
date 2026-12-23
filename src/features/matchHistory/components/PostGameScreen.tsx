@@ -7,16 +7,11 @@ import { ClientService } from '../../client/index.ts';
 import { goldViews } from '../goldViews.ts';
 import { useGameDetails } from '../hooks/useGameDetails.ts';
 import type { LatestMatch } from '../latestMatch.ts';
-import { MatchMinutes } from '../matchClock.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
 import { postGame } from '../postGameModel.ts';
 import { OpenInHistory } from './OpenInHistory.tsx';
-import { PostGameArt } from './PostGameArt.tsx';
-import { PostGameBuys } from './PostGameBuys.tsx';
-import { PostGameChart } from './PostGameChart.tsx';
-import { PostGameHead } from './PostGameHead.tsx';
+import { PostGameReport } from './PostGameReport.tsx';
 import { PostGameStatus, type Missing } from './PostGameStatus.tsx';
-import { PostGameTeam } from './PostGameTeam.tsx';
 
 export function PostGameScreen({ latest }: { latest: LatestMatch }) {
   const service = useService(MatchHistoryService);
@@ -35,16 +30,7 @@ export function PostGameScreen({ latest }: { latest: LatestMatch }) {
     <>
       <StageBar left={<PostGameStatus missing={missing} connected={connected} syncing={matches.syncing} onSync={() => { void service.refresh(); }} />}
         right={<OpenInHistory gameId={latest.game?.id ?? null} />} />
-      <PostGameArt champ={match.champ} />
-      <PostGameHead match={match} waiting={waiting} />
-      <div className="pg-middle">
-        <PostGameChart views={goldViews(game, player, latest.record)} teams={match.teams} damage={!!game?.full} waiting={waiting} />
-        <PostGameBuys record={latest.record} />
-      </div>
-      {/* The player sheet opened from a row needs the length of the match. */}
-      <MatchMinutes.Provider value={match.duration / 60}>
-        <div className="pg-teams">{match.teams.map((team) => <PostGameTeam key={String(team.ally)} team={team} waiting={waiting} />)}</div>
-      </MatchMinutes.Provider>
+      <PostGameReport match={match} views={goldViews(game, player, latest.record)} damage={!!game?.full} record={latest.record} waiting={waiting} />
     </>
   );
 }

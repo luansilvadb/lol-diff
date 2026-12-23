@@ -29,7 +29,7 @@ export function LibraryBar({ section, query, onQuery, autoFocus = false }: Props
       <h1 className="cap">{t('library.title')}</h1>
       <div className="lib-modes" role="group" aria-label={t('library.title')}>
         {SECTIONS.map((s) => (
-          <FilterChip key={s} active={s === section} onClick={() => open(s)}>
+          <FilterChip key={s} group="library" active={s === section} onClick={() => open(s)}>
             {`${t(`${s}.title`)} `}<span className="num lib-count">{String(counts[s])}</span>
           </FilterChip>
         ))}

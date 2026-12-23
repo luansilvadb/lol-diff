@@ -10,15 +10,10 @@ import type { FoundMatch } from '../chosenMatch.ts';
 import { goldViews } from '../goldViews.ts';
 import { useEscapeBack } from '../hooks/useEscapeBack.ts';
 import { useGameDetails } from '../hooks/useGameDetails.ts';
-import { MatchMinutes } from '../matchClock.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
 import { postGame } from '../postGameModel.ts';
-import { PostGameArt } from './PostGameArt.tsx';
-import { PostGameBuys } from './PostGameBuys.tsx';
-import { PostGameChart } from './PostGameChart.tsx';
-import { PostGameHead } from './PostGameHead.tsx';
+import { PostGameReport } from './PostGameReport.tsx';
 import { PostGameStatus, type Missing } from './PostGameStatus.tsx';
-import { PostGameTeam } from './PostGameTeam.tsx';
 
 export function HistoryMatch({ found, onBack }: { found: FoundMatch; onBack: () => void }) {
   const t = useT();
@@ -50,15 +45,7 @@ export function HistoryMatch({ found, onBack }: { found: FoundMatch; onBack: () 
         {found.record ? <span className="hs-soft hs-recorded">{t('history.recordedHint')}</span> : null}
       </div>
       {match ? (
-        <MatchMinutes.Provider value={match.duration / 60}>
-          <PostGameArt champ={match.champ} />
-          <PostGameHead match={match} waiting={waiting} />
-          <div className="pg-middle">
-            <PostGameChart views={goldViews(game, player, found.record)} teams={match.teams} damage={!!game?.full} waiting={waiting} />
-            <PostGameBuys record={found.record} />
-          </div>
-          <div className="pg-teams">{match.teams.map((team) => <PostGameTeam key={String(team.ally)} team={team} waiting={waiting} />)}</div>
-        </MatchMinutes.Provider>
+        <PostGameReport match={match} views={goldViews(game, player, found.record)} damage={!!game?.full} record={found.record} waiting={waiting} />
       ) : <StageEmpty title={t('history.noDetail')} />}
     </div>
   );

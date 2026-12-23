@@ -34,7 +34,7 @@ export function ChampionsView() {
       <ChampionFilters filter={filter} onChange={setFilter} />
       <div className="lib-scroll">
         <PoolCards cards={cards} onOpen={open} />
-        <ChampionGrid list={filterChampions(data.champions, filter)} filtered={filtered} onOpen={open} />
+        <ChampionGrid list={filterChampions(data.champions, filter)} filtered={filtered} replay={`${filter.role}-${filter.tag}`} onOpen={open} />
       </div>
     </div>
   );

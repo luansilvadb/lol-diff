@@ -1,7 +1,10 @@
 // The head of the suggestion card: what to buy, the gold still missing and the line that fills
 // as the gold comes in and lights up when it is all there.
 import type { ReactNode } from 'react';
+import * as m from 'motion/react-m';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { Counter } from '../../../../shared/ui/motion/Counter.tsx';
+import { FILL, POP } from '../../../../shared/ui/motion/transitions.ts';
 import { fmtNum } from '../../format.ts';
 
 interface Props {
@@ -28,14 +31,14 @@ export function PickTop({ art, kicker, title, cost, gold }: Props) {
         {cost === null ? null : missing > 0 ? (
           <div className="lv-pick-missing">
             <div>{t('live.missingLabel')}</div>
-            <div className="lv-big cap num">{fmtNum(locale, missing)}</div>
+            <div className="lv-big cap num"><Counter value={missing} format={(v) => fmtNum(locale, v)} /></div>
           </div>
-        ) : <div className="lv-pick-missing ready cap">{t('live.affordNow')}</div>}
+        ) : <m.div className="lv-pick-missing ready cap" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>{t('live.affordNow')}</m.div>}
       </div>
       {cost === null ? null : (
         <div>
           <div className={`lv-progress ${missing > 0 ? '' : 'full'}`} aria-hidden="true">
-            <i style={{ transform: `scaleX(${Math.min(1, gold / Math.max(1, cost))})` }} />
+            <m.i initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, gold / Math.max(1, cost)) }} transition={FILL} style={{ originX: 0 }} />
           </div>
           <div className="lv-gold-of num">{t('live.goldOf', { have: fmtNum(locale, Math.min(gold, cost)), cost: fmtNum(locale, cost) })}</div>
         </div>

@@ -38,7 +38,7 @@
 .cp-ratings li > span:first-child { width: 96px; }
 .cp-segments { display: grid; flex: 1; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .cp-segments > span { height: 6px; border-radius: 3px; background: #36335f; }
-.cp-segments > span.on { background: var(--text); }
+.cp-segments > span.on { background: var(--text); transform-origin: 0 50%; }
 .cp-card h3 { margin: 16px 0 8px; font-size: 14px; }
 .cp .cp-traits { display: flex; flex-wrap: wrap; gap: 6px; }
 .cp-traits li { padding: 4px 10px; border-radius: var(--r-control); background: var(--night-2); font-size: 13px; line-height: 18px; }

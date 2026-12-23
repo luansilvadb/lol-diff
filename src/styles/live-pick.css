@@ -15,7 +15,7 @@
 .lv-progress { height: 4px; border-radius: 2px; background: var(--night-3); }
 .lv-progress i {
   display: block; height: 100%; border-radius: inherit; background: var(--gold-line); transform-origin: 0 50%;
-  transition: transform 0.2s ease-out, box-shadow 0.2s;
+  transition: box-shadow 0.2s;
 }
 .lv-progress.full i { box-shadow: 0 0 12px 1px rgba(230, 189, 110, 0.65); }
 .lv-gold-of { margin-top: 8px; color: var(--text-soft); }
@@ -31,7 +31,7 @@
 .lv-option {
   /* Room for a reason of two lines without the card growing. */
   display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 6px 14px 6px 10px; border: 0;
-  border-radius: var(--r-control); background: var(--night-2); text-align: left; transition: background-color 0.15s;
+  border-radius: var(--r-control); background: var(--night-2); text-align: left; transition: background-color 0.15s, scale 0.16s ease-out;
 }
 button.lv-option { cursor: pointer; }
 button.lv-option:hover { background: var(--night-3); }

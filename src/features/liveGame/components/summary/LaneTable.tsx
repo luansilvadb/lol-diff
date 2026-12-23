@@ -1,16 +1,21 @@
 // Both teams lane against lane: KDA and item gold on each side and the gold between them.
+import { useRef } from 'react';
 import type { PlayingGame } from '../../../../core/live/types.ts';
+import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { fmtNum, fmtSigned, shortKda } from '../../format.ts';
 import { laneRows } from '../../laneRows.ts';
 import { LaneCell } from './LaneCell.tsx';
 
-// Who is ahead in item gold between the two of a lane; blank while one side is empty.
+// Who is ahead in item gold between the two of a lane; blank while one side is empty. It
+// jumps when it changes, which is when either of them buys.
 function DiffCell({ diff }: { diff: number | null }) {
   const t = useT();
   const { locale } = useTranslator();
+  const cell = useRef<HTMLTableCellElement>(null);
+  useBump(cell, diff, 1.22);
   return (
-    <td className={`diff ${diff === null || diff === 0 ? 'even' : diff > 0 ? 'ally' : 'enemy'}`}>
+    <td ref={cell} className={`diff ${diff === null || diff === 0 ? 'even' : diff > 0 ? 'ally' : 'enemy'}`}>
       {diff === null ? '' : diff === 0 ? t('live.even') : fmtSigned(locale, diff)}
     </td>
   );

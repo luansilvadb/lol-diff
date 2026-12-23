@@ -1,6 +1,7 @@
 // Damage to champions of all ten players, the player's team on the left.
 import { fmtGold } from '../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
+import { FillBar } from '../../../shared/ui/motion/FillBar.tsx';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 import type { PostTeam } from '../postGameModel.ts';
 
@@ -17,7 +18,7 @@ export function DamageBars({ teams }: { teams: PostTeam[] }) {
             <li key={p.key} className={p.me ? 'me' : ''}>
               <ChampIcon id={p.champ} size="xs" />
               <span className="pg-damage-name">{p.me ? t('draft.you') : data.champName(p.champ)}</span>
-              <span className="pg-bar"><i style={{ width: `${((p.detail?.dmg ?? 0) / most) * 100}%` }} /></span>
+              <span className="pg-bar"><FillBar share={(p.detail?.dmg ?? 0) / most} /></span>
               <span className="pg-damage-value">{fmtGold(p.detail?.dmg ?? 0, locale)}</span>
             </li>
           ))}

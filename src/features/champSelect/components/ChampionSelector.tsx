@@ -1,10 +1,14 @@
 // Chooses the champion of one slot of the draft set by hand, in place of the champion in focus.
 // Enter takes the first champion listed, Escape closes.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useIsPresent } from 'motion/react';
+import * as m from 'motion/react-m';
 import { ROLES, type Role } from '../../../core/data/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { cx } from '../../../shared/lib/format.ts';
+import { LEAVE, OPEN } from '../../../shared/ui/motion/transitions.ts';
 import { SearchField } from '../../../shared/ui/SearchField.tsx';
 import { useGameData } from '../../database/index.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
@@ -27,6 +31,10 @@ export function ChampionSelector({ model, target, scores, onClose }: Props) {
   const champions = pickerList([...data.champions], { text, role, scores: mine ? scores : null });
   const taken = takenChampions(model, current);
   const first = firstFree(champions, taken);
+  // On its way out it answers nothing any more.
+  const open = useIsPresent();
+  const list = useRef<HTMLDivElement>(null);
+  useEntrance(list, role, { items: '.draft-cell', from: 'scale(0.86)' });
   const place = (id: string | null) => {
     if (target.kind === 'ban') service.setBan(target.side, target.index, id);
     else if (target.side === 'ally') service.setAlly(target.index, id);
@@ -35,7 +43,7 @@ export function ChampionSelector({ model, target, scores, onClose }: Props) {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !open) return;
       e.preventDefault();
       onClose();
     };
@@ -43,15 +51,16 @@ export function ChampionSelector({ model, target, scores, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   });
   return (
-    <section className={cx('sup draft-picker', target.side)} aria-label={t('draft.chooseChampion')}>
+    <m.section className={cx('sup draft-picker', target.side)} aria-label={t('draft.chooseChampion')} inert={!open}
+      initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: LEAVE }} transition={OPEN}>
       <SelectorHead target={target} mine={mine} filled={!!current} onClear={() => place(null)} onClose={onClose} />
       <SearchField label={t('draft.search')} value={text} onChange={setText} autoFocus
         onKeyDown={(e) => { if (e.key === 'Enter' && first) { e.preventDefault(); place(first.id); } }} />
       <LaneFilter value={text ? null : role} onChange={(r) => { setRole(r); setText(''); }} />
-      <div className="draft-picker-list">
+      <div ref={list} className="draft-picker-list">
         <PickerGrid champions={champions} taken={taken} marked={[current, text ? first?.id ?? null : null]} scores={mine ? scores : null} onPick={place} />
         {champions.length ? null : <p>{t('draft.noMatch')}</p>}
       </div>
-    </section>
+    </m.section>
   );
 }

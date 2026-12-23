@@ -1,0 +1,37 @@
+/* The movements the style sheets make by themselves; those that follow the content are in
+   shared/ui/motion. All of them stop under prefers-reduced-motion (base.css and the end of this). */
+
+/* Tabs whose chosen one has a ground that slides (shared/ui/motion/ActivePill): it goes under the
+   labels of all of them. */
+.pill-tabs { isolation: isolate; }
+.pill-tabs > button { position: relative; }
+.pill { position: absolute; z-index: -1; inset: 0; background: var(--night-3); }
+
+/* Every button gives a little under the pointer, the wide ones less. `scale` on its own, so it
+   adds to whatever is moving the button with a transform. The choices that already answer with a
+   line or a ground sliding to them stay still, and so do the window's own buttons. */
+button { --press: 0.96; transition: scale 0.16s ease-out; }
+.hs-row, .lv-option, .set-row, .lib-item, .lib-pool-card, .hs-champ, .lv-opp-head { --press: 0.985; }
+.nav-btn, .stage, .tab, .pill-tabs > button, .lib-chip, .draft-lane, .hs-chip, .set-chip, .draft-rec, .lv-strip, .titlebar-button { --press: 1; }
+button:active:not(:disabled) { scale: var(--press); transition-duration: 0.06s; }
+
+/* The list of a dropdown drops from its field, and its arrow turns with it. */
+select::picker-icon { transition: rotate 0.2s ease-out; }
+select::picker(select) {
+  opacity: 0; translate: 0 -6px;
+  transition: opacity 0.16s ease-out, translate 0.16s ease-out, display 0.16s allow-discrete, overlay 0.16s allow-discrete;
+}
+select:open::picker(select) { opacity: 1; translate: 0 0; }
+@starting-style {
+  select:open::picker(select) { opacity: 0; translate: 0 -6px; }
+}
+
+/* What marks a chart appears once the line under it has been drawn (DrawIn). */
+.plot-dot, .plot-end, .lv-peak, .lv-marker { animation: mark-in 0.3s 0.5s ease-out backwards; }
+@keyframes mark-in { from { opacity: 0; } }
+
+/* base.css cannot reach the parts of a dropdown with its `*`. */
+@media (prefers-reduced-motion: reduce) {
+  select::picker-icon, select::picker(select) { transition: none; }
+  button { --press: 1 !important; }
+}

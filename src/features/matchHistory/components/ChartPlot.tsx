@@ -19,7 +19,8 @@ export function ChartPlot({ lead, view, label, teams, waiting, onPick }: Props) 
   const t = useT();
   if (lead) {
     const valueText = [lead.moment, lead.pair, lead.value].filter(Boolean).join(', ');
-    return <LeadChart points={lead.points} label={label} index={lead.index} valueText={valueText} onPick={onPick} />;
+    // Another chart draws itself anew.
+    return <LeadChart key={view} points={lead.points} label={label} index={lead.index} valueText={valueText} onPick={onPick} />;
   }
   if (view === 'damage') return <DamageBars teams={teams} />;
   return (

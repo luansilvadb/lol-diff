@@ -1,5 +1,8 @@
 // The widget's main block: what to buy next (or the starting items), the gold still missing, the
-// line that fills as it comes in and the main reason for the item.
+// line that fills as it comes in and the main reason for the item. Only another item moves
+// anything: this is drawn over the game, which needs the computer more.
+import { useRef } from 'react';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { cx } from '../../../shared/lib/format.ts';
 import { ItemIcon, useGameData } from '../../database/index.ts';
@@ -34,9 +37,11 @@ export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Pu
   const ready = !done && missing === 0;
   const why = state === 'item' ? model.build.next?.reasons?.[0] : null;
   const title = state === 'item' ? data.item(items[0].id)?.name : t(done ? 'live.doneTitle' : 'live.starters');
+  const top = useRef<HTMLDivElement>(null);
+  useEntrance(top, items.map((s) => s.id).join(), { first: false, from: 'translateX(-12px)' });
   return (
     <div className="w-next">
-      <div className="w-next-top">
+      <div ref={top} className="w-next-top">
         {done ? null : (
           <div className={cx('w-art', items.length > 1 && 'many')}>{items.map((s) => <ItemIcon key={s.id} id={s.id} count={s.count} nameOnly />)}</div>
         )}

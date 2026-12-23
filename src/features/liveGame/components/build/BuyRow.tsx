@@ -1,5 +1,8 @@
 // One item of the buy order: its parts (the bought ones ticked), why, and where it stands.
+import { useRef } from 'react';
+import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { ActiveLine } from '../../../../shared/ui/motion/ActiveLine.tsx';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import { reasonTexts } from '../../reasons.ts';
@@ -11,6 +14,8 @@ export function BuyRow({ step, n }: { step: BuyStep; n: number }) {
   const data = useGameData();
   const reasons = reasonTexts(t, step);
   const state = step.state === 'owned' ? t('live.bought') : step.missing > 0 ? t('live.missingN', { n: fmtNum(locale, step.missing) }) : t('live.affordShort');
+  const mark = useRef<HTMLSpanElement>(null);
+  useBump(mark, step.state, 1.2);
   return (
     <li className={`lv-step ${step.state}`} aria-current={step.state === 'next' ? 'step' : undefined}>
       <span className="lv-step-n num">{n}</span>
@@ -24,8 +29,8 @@ export function BuyRow({ step, n }: { step: BuyStep; n: number }) {
           <span key={`${p.id}-${i}`} className={p.owned ? 'owned' : ''} title={p.owned ? t('live.bought') : undefined}><ItemIcon id={p.id} size="sm" /></span>
         ))}
       </div>
-      <span className="lv-step-state num">{state}</span>
-      {step.state === 'next' ? <span className="hz" aria-hidden="true" /> : null}
+      <span ref={mark} className="lv-step-state num">{state}</span>
+      {step.state === 'next' ? <ActiveLine group="buy" /> : null}
     </li>
   );
 }

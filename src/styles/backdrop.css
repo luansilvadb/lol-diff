@@ -20,13 +20,3 @@
 .backdrop-layer.atmosphere .backdrop-veil {
   background: linear-gradient(180deg, rgba(11, 10, 28, 0.62) 0, rgba(11, 10, 28, 0.5) 24%, rgba(11, 10, 28, 0.86) 100%);
 }
-
-/* The duration matches FADE_MS (useArtLayers). */
-.backdrop-layer.in { animation: backdrop-in 0.5s ease both; }
-.backdrop-layer.out { animation: backdrop-in 0.5s ease reverse both; }
-@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-
-/* Without motion the leaving layer goes at once instead of lingering at full opacity. */
-@media (prefers-reduced-motion: reduce) {
-  .backdrop-layer.out { display: none; }
-}

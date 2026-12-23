@@ -9,9 +9,9 @@ export function ChampionFilters({ filter, onChange }: { filter: ChampionFilter; 
   const group = (key: 'role' | 'tag', values: readonly string[], label: string, all: string) => (
     <div className="lib-group" role="group" aria-label={label}>
       <span className="lib-label" aria-hidden="true">{label}</span>
-      <FilterChip active={!filter[key]} label={all} onClick={() => onChange({ ...filter, [key]: null })}>{t('tag.all')}</FilterChip>
+      <FilterChip group={key} active={!filter[key]} label={all} onClick={() => onChange({ ...filter, [key]: null })}>{t('tag.all')}</FilterChip>
       {values.map((v) => (
-        <FilterChip key={v} active={filter[key] === v} onClick={() => onChange({ ...filter, [key]: v })}>{t(`${key}.${v}`)}</FilterChip>
+        <FilterChip key={v} group={key} active={filter[key] === v} onClick={() => onChange({ ...filter, [key]: v })}>{t(`${key}.${v}`)}</FilterChip>
       ))}
     </div>
   );

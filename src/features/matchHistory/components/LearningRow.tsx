@@ -1,8 +1,10 @@
 // A match the app recorded: result, champion, lane opponent, figures and build. Opens the match;
-// the button beside it takes it out of what the engine learns from.
+// the button beside it takes it out of what the engine learns from, and the ones below close the gap.
+import * as m from 'motion/react-m';
 import type { HistoryEntry } from '../../../core/history/types.ts';
 import { queueType } from '../../../core/matches/compactGame.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
+import { GLIDE } from '../../../shared/ui/motion/transitions.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 import { whenLabel } from '../historyDates.ts';
 import { matchName, oneDecimal } from '../historyText.ts';
@@ -19,7 +21,7 @@ export function LearningRow({ game: g, onOpen, onRemove }: Props) {
   const kda = { k: g.kda.kills, d: g.kda.deaths, a: g.kda.assists };
   const minutes = Math.floor(g.duration / 60);
   return (
-    <div className="hs-learn-row">
+    <m.div className="hs-learn-row" exit={{ opacity: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' }} transition={GLIDE}>
       <button type="button" className="hs-row num" data-id={g.id} onClick={() => onOpen(g.id)}>
         <span className="hs-cell">
           <strong className={result}>{t(`history.${result}`)}</strong>
@@ -41,6 +43,6 @@ export function LearningRow({ game: g, onOpen, onRemove }: Props) {
         <ItemSlots ids={g.items} />
       </button>
       <button type="button" className="hs-remove" aria-label={t('history.remove')} title={t('history.remove')} onClick={onRemove}>×</button>
-    </div>
+    </m.div>
   );
 }

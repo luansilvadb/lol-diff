@@ -1,7 +1,9 @@
 // The lane opponent: dead or alive, level, item gold and CS against the player's, and how to
 // play against their keystone. Its head opens them in the Enemies tab.
+import * as m from 'motion/react-m';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { POP } from '../../../../shared/ui/motion/transitions.ts';
 import { ChampIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import { gist, rankName, sentences } from '../../loadingText.ts';
@@ -37,7 +39,7 @@ export function OpponentCard({ game, data: model, onOpen }: { game: PlayingGame;
           <strong className="cap">{name}</strong>
           <span>{opp.dead ? t('live.deadBack') : rank ? t('live.oppRank', { rank }) : t('draft.laneOpponent')}</span>
         </span>
-        {opp.dead ? <strong className="lv-respawn cap num">{t('live.seconds', { n: opp.respawn })}</strong> : null}
+        {opp.dead ? <m.strong className="lv-respawn cap num" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP}>{t('live.seconds', { n: opp.respawn })}</m.strong> : null}
       </button>
       <table className="lv-duel num" aria-label={t('live.youAnd', { champ: opp.championId ?? t('live.unknownChampion') })}>
         <tbody>

@@ -2,6 +2,7 @@
 // side is which is told by the position and by the labels around it, never by colour alone.
 import { useId, type ReactNode } from 'react';
 import { COLORS } from './chartLayout.ts';
+import { DrawIn } from './DrawIn.tsx';
 import { PlotFrame, percent, type PlotCursor } from './PlotFrame.tsx';
 import { areaPath, fractionOf, PLOT, symmetricDomain, topOf, valueTicks, type Domain } from './plot.ts';
 
@@ -43,8 +44,10 @@ export function LeadPlot({ xs, ys, cursor, label, valueText, xTicks, yFormat, ov
         <clipPath id={`${id}up`}><rect x={0} y={0} width={PLOT} height={zero - 2} /></clipPath>
         <clipPath id={`${id}down`}><rect x={0} y={zero + 2} width={PLOT} height={PLOT - zero} /></clipPath>
       </defs>
-      <path d={area} fill={COLORS.ally} clipPath={`url(#${id}up)`} />
-      <path d={area} fill={COLORS.enemy} clipPath={`url(#${id}down)`} />
+      <DrawIn width={PLOT} height={PLOT}>
+        <path d={area} fill={COLORS.ally} clipPath={`url(#${id}up)`} />
+        <path d={area} fill={COLORS.enemy} clipPath={`url(#${id}down)`} />
+      </DrawIn>
       <path className="plot-base" d={`M0 ${zero}H${PLOT}`} />
     </PlotFrame>
   );

@@ -1,5 +1,6 @@
 // The type chips, with how many games each leaves, and the order of the list.
 import { useT } from '../../../shared/i18n/useT.ts';
+import { ActiveLine } from '../../../shared/ui/motion/ActiveLine.tsx';
 import { QUEUE_TYPES } from '../historyModel.ts';
 import { SORT_KEYS, type MatchFilters, type MatchList } from '../matchList.ts';
 
@@ -15,7 +16,7 @@ export function MatchFilterBar({ list, filters, onFilters }: Props) {
         <button key={k} type="button" className="hs-chip" aria-pressed={filters.type === k} onClick={() => onFilters({ ...filters, type: k })}>
           {k === 'all' ? t('history.allTypes') : t(`queue.${k}`)}
           <span className="num">{k === 'all' ? list.ofChampion : list.counts[k] || 0}</span>
-          <span className="hz" aria-hidden="true" />
+          {filters.type === k ? <ActiveLine group="queue" /> : null}
         </button>
       ))}
       <label className="hs-sort">

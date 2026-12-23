@@ -1,8 +1,9 @@
 // Two sides over time from zero: the first as a solid line with a round mark, the second dashed
 // with a diamond, so they tell apart without colour. Their latest values are written at the end.
 import { COLORS } from './chartLayout.ts';
+import { DrawIn } from './DrawIn.tsx';
 import { PlotFrame, percent, type PlotCursor } from './PlotFrame.tsx';
-import { endLabelTops, fractionOf, fromZero, linePath, topOf, valueTicks, type Domain } from './plot.ts';
+import { endLabelTops, fractionOf, fromZero, linePath, PLOT, topOf, valueTicks, type Domain } from './plot.ts';
 
 interface Props {
   xs: number[];
@@ -42,8 +43,10 @@ export function SeriesPlot({ xs, first, second, step = false, floor, cursor, lab
           <span className="plot-dot second" aria-hidden="true" style={{ left, top: percent(topOf(second[index], y)) }} />
         </>
       )}>
-      <path d={linePath(xs, first, x, y, step)} fill="none" stroke={COLORS.ally} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <path d={linePath(xs, second, x, y, step)} fill="none" stroke={COLORS.enemy} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <DrawIn width={PLOT} height={PLOT}>
+        <path d={linePath(xs, first, x, y, step)} fill="none" stroke={COLORS.ally} strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path d={linePath(xs, second, x, y, step)} fill="none" stroke={COLORS.enemy} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </DrawIn>
     </PlotFrame>
   );
 }

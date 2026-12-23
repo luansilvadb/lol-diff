@@ -1,7 +1,9 @@
 // What to remember before the match, in four columns: the team plan and the best ally tip on
 // the player's side, the lane opponent's keystone and the enemy plan on the other.
+import { useRef } from 'react';
 import type { EnemyKeystone } from '../../../core/engine/runes.ts';
 import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useGameData } from '../../database/index.ts';
 import { gist, headlineTip, lowerFirst, sentences, splitTip } from '../loadingText.ts';
@@ -17,8 +19,10 @@ export function LoadingNotes({ notes, keystone }: { notes: TeamNotes; keystone: 
   const tip = headlineTip(notes.allyTips);
   const ally = tip ? splitTip(t(tip.key, tip.params), t('loading.tipTitle', { champ: String(tip.params?.champ ?? '') })) : null;
   const style = (key: string) => lowerFirst(t(`comp.style.${key}`));
+  const list = useRef<HTMLElement>(null);
+  useEntrance(list, null, { delay: 0.25 });
   return (
-    <section className="ld-notes" aria-label={t('loading.notesLabel')}>
+    <section ref={list} className="ld-notes" aria-label={t('loading.notesLabel')}>
       {allies ? (
         <LoadingNote slot={1} side="ally" title={t('loading.plan', { style: style(allies.style) })}
           body={sentences(t(allies.plan[0].key, allies.plan[0].params))} detail={() => <PlanDetail composition={notes.composition} />} />

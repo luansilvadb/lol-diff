@@ -52,7 +52,7 @@
   cursor: pointer; white-space: nowrap; transition: background-color 0.15s, color 0.15s;
 }
 .lv-tabs button:hover { background: var(--night-2); color: var(--text); }
-.lv-tabs button[aria-selected="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
+.lv-tabs button[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 650; }
 
 /* The simulated match, beside the stages. */
 .lv-demo { display: flex; align-items: center; gap: 12px; white-space: nowrap; }

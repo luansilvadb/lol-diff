@@ -8,6 +8,7 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
 import { EmptyScreen } from '../../../shared/ui/EmptyScreen.tsx';
+import { Entrance } from '../../../shared/ui/motion/Entrance.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { ClientService } from '../../client/index.ts';
@@ -72,7 +73,7 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
       <LiveTabs tab={tab} onTab={(next) => setUi({ ...ui, tab: next })} />
       {/* The player sheet opened from a player here needs the clock for CS per minute. */}
       <MatchMinutes.Provider value={latest.gameTime / 60}>
-        <div className={`lv-panel ${tab}`} role="tabpanel" id="live-panel" aria-labelledby={`live-tab-${tab}`}>{panel()}</div>
+        <Entrance replay={tab} items=".lv-card, .lv-strip" className={`lv-panel ${tab}`} role="tabpanel" id="live-panel" aria-labelledby={`live-tab-${tab}`}>{panel()}</Entrance>
       </MatchMinutes.Provider>
     </div>
   );

@@ -34,8 +34,8 @@ export function ChampionChoice({ role, pool, query, onQuery, search, onToggle }:
       </div>
       <SearchField ref={search} label={t('settings.poolSearch')} value={query} onChange={onQuery} />
       <div className="set-filter" role="group" aria-label={t('settings.poolFilter')}>
-        <TabChip on={!everyone} onClick={() => show(false)}>{t('settings.poolFromRole')}</TabChip>
-        <TabChip on={everyone} onClick={() => show(true)}>{t('settings.poolAll')}</TabChip>
+        <TabChip group="pool" on={!everyone} onClick={() => show(false)}>{t('settings.poolFromRole')}</TabChip>
+        <TabChip group="pool" on={everyone} onClick={() => show(true)}>{t('settings.poolAll')}</TabChip>
       </div>
       <div className="set-champs">
         <div className="set-champ-grid">

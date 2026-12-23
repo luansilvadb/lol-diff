@@ -5,6 +5,7 @@ import { zoomOf } from '../../lib/zoom.ts';
 import { ChartTip } from './ChartTip.tsx';
 import { Crosshair } from './Crosshair.tsx';
 import { CHART_HEIGHT, COLORS, layout, nearestX, type ChartOptions, type Series } from './chartLayout.ts';
+import { DrawIn } from './DrawIn.tsx';
 import { useWidth } from './useWidth.ts';
 
 export function LineChart({ series, ...opts }: ChartOptions & { series: Series }) {
@@ -26,7 +27,7 @@ export function LineChart({ series, ...opts }: ChartOptions & { series: Series }
               </g>
             ))}
             {l.xTicks.map((v) => <text key={`x${v}`} x={l.X(v)} y={CHART_HEIGHT - 6} textAnchor="middle" className="chart-axis">{xFmt(v)}</text>)}
-            <path d={l.path} fill="none" stroke={series.color} strokeWidth={2} strokeLinejoin="round" />
+            <DrawIn width={width} height={CHART_HEIGHT}><path d={l.path} fill="none" stroke={series.color} strokeWidth={2} strokeLinejoin="round" /></DrawIn>
             {hoverX !== null ? <Crosshair layout={l} series={series} x={hoverX} /> : null}
             <rect x={l.pad.l} y={0} width={Math.max(0, width - l.pad.l - l.pad.r)} height={CHART_HEIGHT} fill="transparent"
               onPointerMove={(e) => {

@@ -1,5 +1,7 @@
 // Who the player is: champion, name, side, rank, account level and what they took into the game.
+import { useRef } from 'react';
 import type { Rank } from '../../../core/lcu/types.ts';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RuneIcon, SummonerIcon, useGameData } from '../../database/index.ts';
 import { seasonText, tierName } from '../historyText.ts';
@@ -12,8 +14,10 @@ export function SheetCard({ player: p, ally, sheet }: { player: SheetPlayer; all
   const t = useT();
   const data = useGameData();
   const side = sideText(p.position, ally, t);
+  const card = useRef<HTMLDivElement>(null);
+  useEntrance(card, null, { items: '.ficha-who > *', from: 'translateX(-24px)', delay: 0.06 });
   return (
-    <div className="ficha-card">
+    <div ref={card} className="ficha-card">
       {p.championId ? <SheetArt championId={p.championId} /> : null}
       <span className="ficha-veil" aria-hidden="true" />
       <div className="ficha-who">

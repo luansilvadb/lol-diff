@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { ViewMemory } from '../../../shared/lib/Navigator.ts';
+import { Entrance } from '../../../shared/ui/motion/Entrance.tsx';
 import { useMaybeGameData } from '../../database/index.ts';
 import { AppTab } from '../components/AppTab.tsx';
 import { GameTab } from '../components/GameTab.tsx';
@@ -25,13 +26,13 @@ export function SettingsView({ version }: { version: string }) {
   const fill = tab === 'game' || tab === 'widget';
   return (
     <SavedContext.Provider value={flash}>
-      <div className={`set-screen ${fill ? 'fill' : ''}`}>
+      <Entrance replay={tab} items=".set-panel, .set-group, .set-widget > *" className={`set-screen ${fill ? 'fill' : ''}`}>
         <SettingsHeader tab={tab} onTab={choose} saved={saved && !saveFailed} />
         {tab === 'game' ? <GameTab onDownload={() => choose('updates')} /> : null}
         {tab === 'widget' ? <WidgetTab /> : null}
         {tab === 'app' ? <AppTab /> : null}
         {tab === 'updates' ? <UpdatesTab version={version} /> : null}
-      </div>
+      </Entrance>
     </SavedContext.Provider>
   );
 }

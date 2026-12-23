@@ -1,5 +1,8 @@
-// The portrait of a team slot, lit by what the slot is; hovering it tells what the champion does.
+// The portrait of a team slot, lit by what the slot is: it jumps when a champion takes the place,
+// and hovering it tells what the champion does.
+import { useRef } from 'react';
 import type { Brief } from '../../../core/engine/team/briefs.ts';
+import { useBump } from '../../../shared/hooks/useBump.ts';
 import { cx } from '../../../shared/lib/format.ts';
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
 import { useGameData } from '../../database/index.ts';
@@ -12,9 +15,11 @@ interface Props { id: string | null; ring: SlotView['ring']; canFill: boolean; f
 export function SlotFace({ id, ring, canFill, faded, brief }: Props) {
   const data = useGameData();
   const c = data.champ(id);
+  const face = useRef<HTMLSpanElement>(null);
+  useBump(face, id, 1.28);
   const tooltip = useTooltip(c && brief ? () => <div><h4>{c.name}</h4><BriefLine brief={brief} /></div> : null);
   return (
-    <span className={cx('draft-face', `ring-${ring}`, !c && 'vacant', faded && 'faded')} aria-hidden="true" {...tooltip}>
+    <span ref={face} className={cx('draft-face', `ring-${ring}`, !c && 'vacant', faded && 'faded')} aria-hidden="true" {...tooltip}>
       {c ? <img src={data.asset(c.icon)} alt="" /> : canFill ? <PlusGlyph size={16} /> : null}
     </span>
   );

@@ -1,6 +1,8 @@
 // The champion page: who the champion is over its art, the build against the chosen opponent,
 // the abilities, profile, matchups and tips, and then the longer detail.
+import { useRef } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
 import {
@@ -30,8 +32,13 @@ function Page({ champion: c, atBuild }: { champion: UiChampion; atBuild: boolean
   const buildStart = useScrollToBuild(atBuild && !!build);
   const matchups = builds.matchups(c.id);
   const open = (id: string) => nav.navigate('champion', { id });
+  const sheet = useRef<HTMLDivElement>(null);
+  useEntrance(sheet, null, { items: '.cp-title, .cp-intro > *', from: 'translateX(-40px)', duration: 0.6 });
+  useEntrance(sheet, null, { items: '.cp-card', delay: 0.08 });
+  // The build takes a moment more than the page.
+  useEntrance(sheet, !!build, { first: false, items: '.cp-order, .cp-stack > *' });
   return (
-    <div className="cp">
+    <div ref={sheet} className="cp">
       <ChampionArt championId={c.id} />
       <ChampionHero champion={c} record={recordFor(page.learned, c.id, choice.enemyId)} enemy={choice.enemyId} back={back.label} onBack={back.go}>
         <div ref={buildStart} className="cp-build-start">

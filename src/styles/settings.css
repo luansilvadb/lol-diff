@@ -11,7 +11,8 @@
 }
 .set-chip:hover { background: var(--night-2); }
 .set-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
-.set-saved { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ice); font-weight: 650; }
+.set-saved { margin-left: auto; color: var(--ice); font-weight: 650; }
+.set-saved > span { display: flex; align-items: center; gap: 6px; }
 .set-saved svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .set-panel { border-radius: var(--r-panel); }
@@ -37,7 +38,7 @@ button.set-row:hover { background: var(--night-2); }
 }
 .set-switch::after {
   content: ""; position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--text-soft); transition: transform 0.15s;
+  background: var(--text-soft); transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s;
 }
 [aria-checked="true"] > .set-switch { background: var(--ice); box-shadow: none; }
 [aria-checked="true"] > .set-switch::after { background: var(--night-0); transform: translateX(20px); }

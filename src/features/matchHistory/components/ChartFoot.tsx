@@ -2,6 +2,7 @@
 // them.
 import { fmtMinutes } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { ActivePill } from '../../../shared/ui/motion/ActivePill.tsx';
 import type { ChartView } from '../chartViews.ts';
 import type { LeadPoint } from '../goldViews.ts';
 
@@ -20,9 +21,10 @@ export function ChartFoot({ points, offered, view, rival, onChoose }: Props) {
     <div className="num pg-chart-foot">
       <span>{points ? fmtMinutes(points[0][0] * 60) : ''}</span>
       {offered.length > 1 ? (
-        <div className="pg-views">
+        <div className="pg-views pill-tabs">
           {offered.map((v) => (
             <button type="button" key={v} aria-pressed={v === view} onClick={() => onChoose(v)}>
+              {v === view ? <ActivePill group="chart" radius={6} /> : null}
               {t(`postgame.view.${v}`, { champ: rival })}
             </button>
           ))}

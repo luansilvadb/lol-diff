@@ -1,8 +1,9 @@
 // What to buy next, as a suggestion: the starting items before the first purchase, then the next
 // item with its reasons, the part already affordable and two other options to look at.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Build } from '../../../../core/engine/types.ts';
 import type { PlayingGame } from '../../../../core/live/types.ts';
+import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
 import type { Translator } from '../../../../shared/i18n/Translator.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { ItemIcon, useGameData, type GameData } from '../../../database/index.ts';
@@ -30,8 +31,11 @@ export function SuggestionCard({ game, data: model }: { game: PlayingGame; data:
   const { focus, others, suggested } = focusOn(advice, advice.state === 'item' ? picked : null);
   const reasons = whyLines(t, data, starting, model.build.starters, focus);
   const buy = focus?.buy && focus.missing > 0 ? focus.buy : null;
+  const card = useRef<HTMLElement>(null);
+  // Another item: what the card says about it comes in anew.
+  useEntrance(card, focus?.id ?? advice.state, { first: false, items: '.lv-pick-head > *, .lv-why > *, .lv-option', from: 'translateX(-18px)' });
   return (
-    <section className="sup lv-card lv-pick" aria-label={t('live.pickLabel')}>
+    <section ref={card} className="sup lv-card lv-pick" aria-label={t('live.pickLabel')}>
       <SuggestionHead build={model.build} starting={starting} focus={focus} suggested={suggested} gold={game.me.gold} />
       <div className="lv-why">
         {/* The two that weigh the most; hovering tells the rest. */}

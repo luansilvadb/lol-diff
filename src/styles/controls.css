@@ -2,7 +2,7 @@
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
   border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); font-weight: 650;
-  white-space: nowrap; cursor: pointer; transition: background-color 0.15s;
+  white-space: nowrap; cursor: pointer; transition: background-color 0.15s, scale 0.16s ease-out;
 }
 .btn:hover { background: var(--night-4); }
 .btn.primary { background: var(--ice); color: var(--night-0); font-weight: 700; }
@@ -79,7 +79,7 @@ input[type="range"] { accent-color: var(--ice); cursor: pointer; }
 }
 .tab svg { width: 16px; height: 16px; }
 .tab:hover { color: var(--text); background: var(--night-2); }
-.tab.active { background: var(--night-3); color: var(--text); font-weight: 650; }
+.tab.active { background: transparent; color: var(--text); font-weight: 650; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {

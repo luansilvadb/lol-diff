@@ -1,6 +1,7 @@
 // The gold lead over the match as a filled area: the player's side above the zero line, the
 // enemies' below. The mouse or the arrow keys pick a moment.
 import { useId, type KeyboardEvent } from 'react';
+import { DrawIn } from '../../../shared/ui/charts/DrawIn.tsx';
 import { across, areaPath, nearestIndex, type LeadPoint } from '../goldViews.ts';
 
 const WIDTH = 800;
@@ -38,8 +39,10 @@ export function LeadChart({ points, label, index, valueText, onPick }: Props) {
           <clipPath id={`${id}a`}><path d={`M0 0H${WIDTH}V${HEIGHT / 2 - 1}H0z`} /></clipPath>
           <clipPath id={`${id}b`}><path d={`M0 ${HEIGHT / 2 + 1}H${WIDTH}V${HEIGHT}H0z`} /></clipPath>
         </defs>
-        <path className="pg-ahead" clipPath={`url(#${id}a)`} d={area} />
-        <path className="pg-behind" clipPath={`url(#${id}b)`} d={area} />
+        <DrawIn width={WIDTH} height={HEIGHT}>
+          <path className="pg-ahead" clipPath={`url(#${id}a)`} d={area} />
+          <path className="pg-behind" clipPath={`url(#${id}b)`} d={area} />
+        </DrawIn>
         <path className="pg-zero" d={`M0 ${HEIGHT / 2}H${WIDTH}`} vectorEffect="non-scaling-stroke" />
       </svg>
       {index === null ? null : <span className="pg-cursor" style={{ left: `calc(${across(points, index) * 100}% - ${index === last ? 1 : 0}px)` }} />}

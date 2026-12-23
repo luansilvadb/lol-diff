@@ -24,5 +24,5 @@
 .set-version-text span { color: var(--text-bright); }
 .set-version-text span.set-failed { color: var(--loss); }
 .set-version-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--night-3); }
-.set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--ice); transition: width 0.2s; }
+.set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--ice); transition: width 0.4s ease-out; }
 .set-legal { margin-top: 2px; padding: 0 22px; color: var(--text-soft); font-size: 13px; line-height: 20px; text-wrap: pretty; }

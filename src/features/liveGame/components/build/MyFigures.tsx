@@ -1,6 +1,8 @@
 // The player's own figures: gold, KDA, CS and vision, and their history on this champion.
+import type { ReactNode } from 'react';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { Counter } from '../../../../shared/ui/motion/Counter.tsx';
 import { RecordChip } from '../../../matchHistory/index.ts';
 import { csPerMinute, fmtDec, fmtNum, fmtRatio, shortKda } from '../../format.ts';
 
@@ -9,11 +11,12 @@ export function MyFigures({ game, enemyId }: { game: PlayingGame; enemyId: strin
   const { locale } = useTranslator();
   const me = game.me;
   const s = me.scores;
-  const figures: [string, string, string][] = [
-    [t('live.goldInHand'), fmtNum(locale, me.gold), t('live.inItems', { n: fmtNum(locale, me.itemGold) })],
+  const rolling = (value: number) => <Counter value={value} format={(v) => fmtNum(locale, v)} />;
+  const figures: [string, ReactNode, string][] = [
+    [t('live.goldInHand'), rolling(me.gold), t('live.inItems', { n: fmtNum(locale, me.itemGold) })],
     ['K/D/A', shortKda(s), t('live.kdaRatio', { n: fmtRatio(locale, s) })],
-    [t('live.cs'), fmtNum(locale, s.creepScore), t('live.perMin', { n: fmtDec(locale, csPerMinute(s.creepScore, game.gameTime)) })],
-    [t('live.vision'), fmtNum(locale, s.wardScore), ''],
+    [t('live.cs'), rolling(s.creepScore), t('live.perMin', { n: fmtDec(locale, csPerMinute(s.creepScore, game.gameTime)) })],
+    [t('live.vision'), rolling(s.wardScore), ''],
   ];
   return (
     <section className="sup lv-card lv-figures">

@@ -1,8 +1,12 @@
-// Renders the tooltip next to the cursor, kept inside the window.
+// Renders the tooltip next to the cursor, kept inside the window. Going from one element to the
+// next it stays up and only changes what it says.
 import { useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useService, useStore } from '../../hooks/services.tsx';
 import { zoomOf } from '../../lib/zoom.ts';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
+import { OPEN } from '../motion/transitions.ts';
 import { TooltipController } from './TooltipController.ts';
 
 export function TooltipHost() {
@@ -22,8 +26,13 @@ export function TooltipHost() {
   }, [content, x, y]);
   // A tooltip that fails to draw is put away: it must not take the window with it.
   return (
-    <div id="tooltip" className="tooltip" ref={ref} hidden={!content} style={{ left: pos.left, top: pos.top }}>
-      <ErrorBoundary resetKey={content} onError={() => controller.hide()}>{content}</ErrorBoundary>
-    </div>
+    <AnimatePresence>
+      {content ? (
+        <m.div key="tooltip" id="tooltip" className="tooltip" ref={ref} style={{ left: pos.left, top: pos.top, originX: 0, originY: 0 }}
+          initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={OPEN}>
+          <ErrorBoundary resetKey={content} onError={() => controller.hide()}>{content}</ErrorBoundary>
+        </m.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

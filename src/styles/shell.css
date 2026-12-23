@@ -33,6 +33,7 @@ html:root {
   border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer;
   font-size: 12px; line-height: 16px;
 }
+.nav-icon { display: grid; }
 .nav-btn svg { width: 24px; height: 24px; }
 .nav-btn:hover { color: var(--text); background: rgba(31, 29, 63, 0.7); }
 .nav-btn[aria-current] { color: var(--text); }

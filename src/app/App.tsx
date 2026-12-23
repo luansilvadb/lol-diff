@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { mainWindow } from '../platform/index.ts';
 import { BackdropHost } from '../shared/ui/backdrop/BackdropHost.tsx';
+import { MotionRoot } from '../shared/ui/motion/MotionRoot.tsx';
 import { ModalHost } from '../shared/ui/overlays/ModalHost.tsx';
 import { ToastHost } from '../shared/ui/overlays/ToastHost.tsx';
 import { TooltipHost } from '../shared/ui/overlays/TooltipHost.tsx';
@@ -20,7 +21,7 @@ export function App({ version }: { version: string }) {
   useAutoNavigation();
   useEffect(() => { void mainWindow.show(); }, []);
   return (
-    <>
+    <MotionRoot>
       <ShellPart><BackdropHost /></ShellPart>
       <ShellPart fallback={<TitlebarFallback />}><Titlebar /></ShellPart>
       <ShellPart><UpdateBanner /></ShellPart>
@@ -31,6 +32,6 @@ export function App({ version }: { version: string }) {
       <ModalHost />
       <TooltipHost />
       <ToastHost />
-    </>
+    </MotionRoot>
   );
 }

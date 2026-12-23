@@ -1,5 +1,8 @@
 // The title of the screen, the four tabs and the note that a change was saved.
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { LEAVE, OPEN } from '../../../shared/ui/motion/transitions.ts';
 import { SETTINGS_TABS, type SettingsTab } from '../tabs.ts';
 import { TabChip } from './TabChip.tsx';
 
@@ -9,10 +12,17 @@ export function SettingsHeader({ tab, onTab, saved }: { tab: SettingsTab; onTab:
     <div className="set-head">
       <h1>{t('settings.title')}</h1>
       <div className="set-tabs" role="group" aria-label={t('settings.tabs')}>
-        {SETTINGS_TABS.map((id) => <TabChip key={id} on={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</TabChip>)}
+        {SETTINGS_TABS.map((id) => <TabChip key={id} group="settings" on={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</TabChip>)}
       </div>
       <span className="set-saved" role="status">
-        {saved ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t('settings.saved')}</> : null}
+        <AnimatePresence>
+          {saved ? (
+            <m.span key="saved" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: LEAVE }} transition={OPEN}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><m.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.08 }} /></svg>
+              {t('settings.saved')}
+            </m.span>
+          ) : null}
+        </AnimatePresence>
       </span>
     </div>
   );

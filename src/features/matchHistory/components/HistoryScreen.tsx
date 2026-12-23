@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
+import { Entrance } from '../../../shared/ui/motion/Entrance.tsx';
 import { AccountService } from '../../account/index.ts';
 import { findMatch } from '../chosenMatch.ts';
 import { championLines } from '../figures.ts';
@@ -48,7 +49,9 @@ export function HistoryScreen() {
   return (
     <div className="hs-screen">
       <HistoryHead tabs={empty ? null : <HistoryTabs tab={tab} onTab={setTab} />} />
-      {empty ? <HistoryEmpty /> : <div className="hs-body" id="history-panel" role="tabpanel" aria-labelledby={`history-tab-${tab}`}>{content()}</div>}
+      {empty ? <HistoryEmpty /> : (
+        <Entrance replay={tab} items=".hs-summary, .hs-panel, .hs-box" className="hs-body" id="history-panel" role="tabpanel" aria-labelledby={`history-tab-${tab}`}>{content()}</Entrance>
+      )}
     </div>
   );
 }

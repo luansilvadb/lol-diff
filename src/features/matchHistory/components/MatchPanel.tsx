@@ -1,4 +1,6 @@
 // The list of games with its filters; sorted by champion or type it is split under headings.
+import { useRef } from 'react';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { percent } from '../../../shared/lib/format.ts';
 import { useGameData } from '../../database/index.ts';
@@ -22,8 +24,10 @@ export function MatchPanel({ list, filters, onFilters, recorded, onOpen, focusId
   const t = useT();
   const data = useGameData();
   const place = useListPlace('history.scroll', focusId);
+  const panel = useRef<HTMLElement>(null);
+  useEntrance(panel, [filters.champ, filters.type, filters.sort].join(), { first: false, items: '.hs-row, .hs-group', duration: 0.35 });
   return (
-    <section className="sup hs-panel" aria-label={t('history.matches')}>
+    <section ref={panel} className="sup hs-panel" aria-label={t('history.matches')}>
       <MatchFilterBar list={list} filters={filters} onFilters={(next) => { place.toTop(); onFilters(next); }} />
       <div className="hs-list" ref={place.ref} onScroll={place.onScroll}>
         {list.groups.map((group, i) => (

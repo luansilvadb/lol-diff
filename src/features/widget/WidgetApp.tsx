@@ -5,6 +5,7 @@ import { windowMessages } from '../../platform/index.ts';
 import { useService } from '../../shared/hooks/services.tsx';
 import { I18nService } from '../../shared/i18n/I18nService.ts';
 import { ErrorBoundary } from '../../shared/ui/ErrorBoundary.tsx';
+import { MotionRoot } from '../../shared/ui/motion/MotionRoot.tsx';
 import { TooltipHost } from '../../shared/ui/overlays/TooltipHost.tsx';
 import { DatabaseService } from '../database/index.ts';
 import { Widget } from './components/Widget.tsx';
@@ -33,7 +34,7 @@ export function WidgetApp() {
   }, [update, language, i18n, database]);
 
   return (
-    <>
+    <MotionRoot>
       {update ? (
         // Every update the main window sends draws the widget again after an error.
         <ErrorBoundary resetKey={update} fallback={(error) => <WidgetError state={update.state} error={error} />}>
@@ -41,6 +42,6 @@ export function WidgetApp() {
         </ErrorBoundary>
       ) : <div id="widget" className="widget" />}
       <TooltipHost />
-    </>
+    </MotionRoot>
   );
 }

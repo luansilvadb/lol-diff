@@ -24,7 +24,8 @@ src/
     data/ engine/ lcu/ live/ matches/ history/ navigation/ settings/ profiles/ demo/ shared/
   platform/       the only place importing @tauri-apps/* (commands, events, storage, windows,
                   hotkeys, updater, database files)
-  shared/         ui/ (components, charts, modal/tooltip/toast, art backdrop, title bar), hooks/,
+  shared/         ui/ (components, charts, motion/ (Motion: transitions, sliding marks, entrances),
+                  modal/tooltip/toast, art backdrop, title bar), hooks/,
                   i18n/, lib/
   lang/           pt-BR.json, en.json (translation keys)
   styles/         CSS: tokens.css (colours, radii, type), shared sheets, then one or more per screen;

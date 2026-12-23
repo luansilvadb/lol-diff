@@ -5,6 +5,7 @@ import { STAGES } from '../../core/navigation/stages.ts';
 import { useService, useStore } from '../hooks/services.tsx';
 import { useT } from '../i18n/useT.ts';
 import { Navigator } from '../lib/Navigator.ts';
+import { ActiveLine } from './motion/ActiveLine.tsx';
 
 export function StageBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   const t = useT();
@@ -19,7 +20,7 @@ export function StageBar({ left, right }: { left?: ReactNode; right?: ReactNode 
             <li key={stage}>
               <button type="button" className="stage" aria-current={name === stage ? 'step' : undefined} onClick={() => nav.navigate(stage)}>
                 {t(`stage.${stage}`)}
-                {name === stage ? <span className="hz" aria-hidden="true" /> : null}
+                {name === stage ? <ActiveLine group="stage" /> : null}
               </button>
             </li>
           ))}

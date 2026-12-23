@@ -1,9 +1,11 @@
 // The match so far in charts: the gold lead with its objectives, both teams' gold and kills,
 // item gold per player and the latest events. The three time charts share one cursor.
 import { useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { matchSeries } from '../../chartData.ts';
+import { feedKeys } from '../../feedKeys.ts';
 import { EventRow } from './EventRow.tsx';
 import { LeadChart } from './LeadChart.tsx';
 import { PlayerGold } from './PlayerGold.tsx';
@@ -14,6 +16,8 @@ export function ChartsTab({ game }: { game: PlayingGame }) {
   const [index, setIndex] = useState<number | null>(null);
   const cursor = { index, onChange: setIndex };
   const series = matchSeries(game);
+  const events = game.feed.slice(0, 25);
+  const keys = feedKeys(events);
   const ready = series.t.length > 1;
   return (
     <div className="lv-charts">
@@ -34,7 +38,7 @@ export function ChartsTab({ game }: { game: PlayingGame }) {
           <h2>{t('live.feed')}</h2>
           {game.feed.length ? (
             <ol tabIndex={0} aria-label={t('live.feed')}>
-              {game.feed.slice(0, 25).map((e, i) => <EventRow key={i} event={e} mine={game.me.championId} />)}
+              <AnimatePresence initial={false}>{events.map((e, i) => <EventRow key={keys[i]} event={e} mine={game.me.championId} />)}</AnimatePresence>
             </ol>
           ) : <p className="lv-note">{t('live.feedEmpty')}</p>}
         </section>

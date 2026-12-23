@@ -1,6 +1,8 @@
 // Everything about a champion in this draft that does not fit the screen: all the reasons, the
 // setup compared with the client's, the full team plan, ally tips, briefs and more counters.
+import { useRef } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
 import { ReasonChip } from '../../../shared/ui/ReasonChip.tsx';
@@ -29,8 +31,10 @@ export function DetailsBody({ model, championId, onOpen }: Props) {
   const kit = useFocusBuild(model, championId, opponent);
   const showBuild = useShowBuild(model, opponent);
   const choose = useRecAction(model, mine, onOpen);
+  const body = useRef<HTMLDivElement>(null);
+  useEntrance(body, championId, { delay: 0.06 });
   return (
-    <div className="draft-details">
+    <div ref={body} className="draft-details">
       <DetailsHead championId={championId} enemyId={opponent} onBuild={() => showBuild(championId)} />
       {pick?.reasons.length ? (
         <section>

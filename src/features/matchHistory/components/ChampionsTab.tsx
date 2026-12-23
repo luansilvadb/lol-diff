@@ -37,7 +37,7 @@ export function ChampionsTab({ onChampion }: { onChampion: (id: string) => void 
             ))}
           </tr>
         </thead>
-        <tbody>{lines.map((line) => <ChampionLineRow key={line.id} line={line} onOpen={onChampion} />)}</tbody>
+        <tbody>{lines.map((line, i) => <ChampionLineRow key={line.id} line={line} place={i} onOpen={onChampion} />)}</tbody>
       </table>
     </div>
   );

@@ -1,4 +1,5 @@
 // The matches the app recorded itself (purchase timelines the engine learns from).
+import { AnimatePresence } from 'motion/react';
 import type { HistoryEntry } from '../../../core/history/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { percent } from '../../../shared/lib/format.ts';
@@ -45,7 +46,9 @@ export function LearningTab({ onOpen, focusId }: { onOpen: (id: string) => void;
       </div>
       <p className="hs-soft hs-pad">{t(list.length ? 'history.learnHint' : 'history.emptyHint')}</p>
       <div className="hs-list" ref={place.ref} onScroll={place.onScroll}>
-        {list.map((g) => <LearningRow key={g.id} game={g} onOpen={onOpen} onRemove={() => { void remove(g); }} />)}
+        <AnimatePresence initial={false}>
+          {list.map((g) => <LearningRow key={g.id} game={g} onOpen={onOpen} onRemove={() => { void remove(g); }} />)}
+        </AnimatePresence>
         {list.length ? null : <p className="hs-none">{t('history.empty')}</p>}
       </div>
     </section>

@@ -35,8 +35,8 @@ export function TeamsTab({ game, opponent, sort, onSort }: Props) {
                     <><td>{shortKda(totals)}</td><td>{fmtNum(locale, totals.creepScore)}</td><td>{fmtNum(locale, totals.itemGold)}</td><td colSpan={2} /></>
                   ) : <td colSpan={5} className="lv-note">{t('live.noEnemies')}</td>}
                 </tr>
-                {sortPlayers(players, sort).map((p) => (
-                  <PlayerRow key={p.name} player={p} ally={ally} gameTime={game.gameTime} maxGold={maxGold}
+                {sortPlayers(players, sort).map((p, i) => (
+                  <PlayerRow key={p.name} player={p} place={i} ally={ally} gameTime={game.gameTime} maxGold={maxGold}
                     who={p.name === game.me.name ? 'me' : p.name === opponent ? 'opponent' : ''} />
                 ))}
             </tbody>

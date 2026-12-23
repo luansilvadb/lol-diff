@@ -1,6 +1,9 @@
-// A team at one side of the screen: its five lanes in order, its bans and its plan.
+// A team at one side of the screen, which it comes in from: its five lanes in order, its bans and
+// its plan.
+import { useRef } from 'react';
 import type { Composition } from '../../../core/engine/team/composition.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
+import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
 import { inLaneOrder } from '../laneOrder.ts';
@@ -40,8 +43,10 @@ export function TeamColumn({ side, model, focus, opponent, composition, target, 
   const service = useService(ChampSelectService);
   const ally = side === 'ally';
   const title = t(ally ? 'draft.allies' : 'draft.enemies');
+  const column = useRef<HTMLElement>(null);
+  useEntrance(column, null, { from: `translateX(${ally ? -22 : 22}px)` });
   return (
-    <section className={`draft-team ${side}`} aria-label={title}>
+    <section ref={column} className={`draft-team ${side}`} aria-label={title}>
       <h2 className="cap">{title}</h2>
       {inLaneOrder(ally ? model.allies : model.enemies).map(({ role, member }, index) => {
         const facts = laneFacts(member, index, { side, model, focus, opponent, target });

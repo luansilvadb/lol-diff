@@ -1,6 +1,7 @@
 // How to play the keystone. When the suggestion is another one, the two texts are one switch
 // apart: stacked, they push the button that applies the suggestion out of the window.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { sentences } from '../../loadingText.ts';
 
@@ -15,10 +16,12 @@ export function KeystoneHowTo({ use, suggested }: Props) {
   const [picked, setPicked] = useState(false);
   const other = suggested && (picked || !use) ? suggested : null;
   const shown = other?.use ?? use;
+  const text = useRef<HTMLDivElement>(null);
+  useEntrance(text, shown, { first: false, items: ':scope > p', from: 'translateX(-12px)' });
   if (!shown) return null;
   const otherLabel = suggested ? t('live.howToSuggested', { name: suggested.name }) : '';
   return (
-    <div className={`lv-howto ${other ? 'suggested' : ''}`}>
+    <div ref={text} className={`lv-howto ${other ? 'suggested' : ''}`}>
       {use && suggested ? (
         <div className="lv-howto-pick" role="group" aria-label={t('live.howTo')}>
           <button type="button" aria-pressed={!other} onClick={() => setPicked(false)}>{t('live.howTo')}</button>

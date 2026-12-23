@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import type { BackdropArt, BackdropIntensity } from './BackdropController.ts';
 import { champArtUrls, firstThatLoads } from './champArt.ts';
 
-// The length of the fade in styles/backdrop.css.
-const FADE_MS = 500;
+// How long a layer fades in or out (BackdropHost).
+export const FADE_MS = 500;
 
 export interface ArtLayer { key: string; url: string; intensity: BackdropIntensity }
 export interface ArtLayers { current: ArtLayer | null; previous: ArtLayer | null }

@@ -12,6 +12,7 @@ export function RecStrip({ recs, focus, role, opponent, onPick }: Props) {
   const t = useT();
   const title = t(opponent ? 'draft.recommendations' : 'draft.blindPicks');
   const lane = t(`role.${role}`);
+  const shown = recs.slice(0, SHOWN_RECS);
   return (
     <section className="draft-recs" aria-label={title}>
       <div className="draft-recs-head">
@@ -20,7 +21,7 @@ export function RecStrip({ recs, focus, role, opponent, onPick }: Props) {
       </div>
       {recs.length ? (
         <div className="draft-rec-grid">
-          {recs.slice(0, SHOWN_RECS).map((r) => <RecCard key={r.id} rec={r} active={r.id === focus} onClick={() => onPick(r.id)} />)}
+          {shown.map((r, i) => <RecCard key={r.id} rec={r} place={i} count={shown.length} active={r.id === focus} onClick={() => onPick(r.id)} />)}
         </div>
       ) : <p className="draft-rec-none">{t('draft.noResults')}</p>}
     </section>

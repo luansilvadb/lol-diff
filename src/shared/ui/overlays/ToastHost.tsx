@@ -1,6 +1,9 @@
 // The notice on screen. Both live regions are always in the page, so what appears in them is
 // announced: an error at once (alert), the rest in its turn (status).
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useService, useStore } from '../../hooks/services.tsx';
+import { LEAVE, POP } from '../motion/transitions.ts';
 import { ToastController } from './ToastController.ts';
 import type { ToastKind } from './toastTime.ts';
 
@@ -13,16 +16,20 @@ const SYMBOLS: Record<ToastKind, string> = {
 
 export function ToastHost() {
   const { message, kind, detail, visible } = useStore(useService(ToastController).store);
+  // Another message is another notice: it comes in over the one leaving.
   const notice = visible ? (
-    <div className={`toast ${kind}`} title={detail || undefined}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SYMBOLS[kind]} /></svg>
+    <m.div key={message} className={`toast ${kind}`} title={detail || undefined}
+      initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, transition: LEAVE }} transition={POP}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <m.path d={SYMBOLS[kind]} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.1 }} />
+      </svg>
       <span>{message}</span>
-    </div>
+    </m.div>
   ) : null;
   return (
     <div id="toast">
-      <div role="status">{kind === 'error' ? null : notice}</div>
-      <div role="alert">{kind === 'error' ? notice : null}</div>
+      <div role="status"><AnimatePresence>{kind === 'error' ? null : notice}</AnimatePresence></div>
+      <div role="alert"><AnimatePresence>{kind === 'error' ? notice : null}</AnimatePresence></div>
     </div>
   );
 }

@@ -10,7 +10,7 @@ export function ItemFilters({ filter, categories, onChange }: Props) {
   return (
     <div className="lib-filters lib-categories">
       {[null, ...categories].map((c) => (
-        <FilterChip key={c ?? 'all'} active={filter.category === c} onClick={() => onChange({ category: c })}>
+        <FilterChip key={c ?? 'all'} group="category" active={filter.category === c} onClick={() => onChange({ category: c })}>
           {t(c ? `category.${c}` : 'category.all')}
         </FilterChip>
       ))}

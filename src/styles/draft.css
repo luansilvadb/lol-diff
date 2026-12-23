@@ -29,7 +29,7 @@ button.draft-slot { cursor: pointer; }
 
 .draft-face {
   display: grid; flex: none; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: var(--r-control);
-  outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 0.15s;
+  outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 0.15s, box-shadow 0.3s;
 }
 .draft-face img { width: 100%; height: 100%; transform: scale(1.1); }
 .draft-face.faded img { opacity: 0.55; }
@@ -48,6 +48,7 @@ button.draft-slot:focus-visible .draft-face { outline-color: var(--ice); }
 .draft-bans > span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-ban-list { display: flex; gap: 6px; }
 .draft-ban { display: block; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-icon); background: transparent; }
+.draft-ban-face { display: block; }
 button.draft-ban { cursor: pointer; }
 .draft-ban .champ-icon.banned img { filter: grayscale(0.7) brightness(1.05); }
 .draft-ban-vacant {
