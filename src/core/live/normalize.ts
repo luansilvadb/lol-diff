@@ -6,7 +6,7 @@ import type { Db, Role } from '../data/types.ts';
 import type { RosterEntry } from '../lcu/types.ts';
 import type { RawJson } from '../shared/json.ts';
 import { readEvents } from './events.ts';
-import type { LiveGame, LivePlayer, LiveRunePage, Side } from './types.ts';
+import type { LiveGame, LivePlayer, LiveRunePage, Scores, Side } from './types.ts';
 
 const POSITION: Record<string, Role> = { TOP: 'TOP', JUNGLE: 'JUNGLE', MIDDLE: 'MIDDLE', BOTTOM: 'BOTTOM', UTILITY: 'SUPPORT' };
 const STAT_KEYS = ['attackDamage', 'abilityPower', 'armor', 'magicResist', 'attackSpeed', 'abilityHaste', 'critChance', 'moveSpeed',
@@ -43,6 +43,12 @@ function runePageOf(full: RawJson): LiveRunePage | null {
 
 const itemGold = (db: Db, items: number[]) => items.reduce((s, id) => s + (db.itemById[id] ? db.itemById[id].gold.total : 0), 0);
 
+// The API can leave the scores out, whole or in part: filled here so no view has to.
+function scoresOf(raw: RawJson): Scores {
+  const s = raw || {};
+  return { kills: s.kills || 0, deaths: s.deaths || 0, assists: s.assists || 0, creepScore: s.creepScore || 0, wardScore: s.wardScore || 0 };
+}
+
 function playerOf(p: RawJson, db: Db, roster: RosterEntry[] | null): LivePlayer {
   const championId = championIdOf(p, db);
   const extra = (roster || []).find((r) => r.championId === championId && r.team === p.team);
@@ -61,7 +67,7 @@ function playerOf(p: RawJson, db: Db, roster: RosterEntry[] | null): LivePlayer 
     keystone: p.runes && p.runes.keystone ? p.runes.keystone.id : null,
     items,
     itemGold: itemGold(db, items),
-    scores: p.scores || {},
+    scores: scoresOf(p.scores),
   };
 }
 

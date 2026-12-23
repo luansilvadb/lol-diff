@@ -1,12 +1,12 @@
 // A player's recent results, champions and roles from their client match history.
+import { playerOf } from '../../../core/matches/gameRows.ts';
 import { pct, kdaText } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { BarList } from '../../../shared/ui/charts/BarList.tsx';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { ResultStrip } from '../../../shared/ui/charts/ResultStrip.tsx';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { ChampIcon, useGameData } from '../../database/index.ts';
-import { mine } from '../historyModel.ts';
 import type { PlayerSheetData } from '../MatchHistoryService.ts';
 import { StatTile } from './StatTile.tsx';
 import { TraitChips } from './TraitChips.tsx';
@@ -17,7 +17,7 @@ export function PlayerHistory({ data: p, championId }: { data: PlayerSheetData; 
   const a = p.analysis;
   if (!a || !a.games) return <p className="muted">{t(p.historyHidden ? 'player.historyHidden' : 'player.noGames')}</p>;
   const onChamp = a.byChampion.find((c) => c.key === championId);
-  const results = p.games.map((g) => mine(g, p.puuid)).filter((x) => !!x).map((x) => x.win);
+  const results = p.games.map((g) => playerOf(g, p.puuid)).filter((x) => !!x).map((x) => x.win);
   return (
     <div className="sheet-history">
       <div className="stat-tiles">
@@ -42,14 +42,14 @@ export function PlayerHistory({ data: p, championId }: { data: PlayerSheetData; 
         {a.byRole.length ? (
           <div>
             <h3 className="sub">{t('player.roles')}</h3>
-            <BarList rows={a.byRole.map((r) => ({ label: <span className="role-badge"><RoleIcon role={r.key} />{t(`role.${r.key}`)}</span>, value: r.games, color: COLORS.gold, text: `${r.games} · ${pct(r.winrate)}` }))} />
+            <BarList rows={a.byRole.map((r) => ({ label: <RoleBadge role={r.key} />, value: r.games, color: COLORS.gold, text: `${r.games} · ${pct(r.winrate)}` }))} />
           </div>
         ) : null}
       </div>
       <h3 className="sub">{t('player.lastGames')}</h3>
       <div className="mini-games">
         {p.games.slice(0, 10).map((g) => {
-          const me = mine(g, p.puuid);
+          const me = playerOf(g, p.puuid);
           if (!me) return null;
           return (
             <div key={g.id} className={`mini-game ${me.win ? 'win' : 'loss'}`}>

@@ -1,14 +1,13 @@
 // What an enemy's items give and what that means for the player's build.
 import type { PlayingGame } from '../../core/live/types.ts';
 import type { GameData } from '../database/index.ts';
-import { bought } from './gameModel.ts';
 
 export const STAT_ROWS: [string, string][] = [['ad', 'AD'], ['ap', 'AP'], ['lethality', 'stat.lethality'], ['armorPen', 'stat.armorPen'], ['magicPen', 'stat.magicPen'],
   ['crit', 'stat.crit'], ['as', 'stat.as'], ['hp', 'stat.hp'], ['armor', 'stat.armor'], ['mr', 'stat.mr'], ['lifesteal', 'stat.lifesteal'], ['omnivamp', 'stat.omnivamp'], ['hsp', 'stat.hsp']];
 
 export function itemStats(data: GameData, ids: number[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const id of bought(data, ids)) {
+  for (const id of data.bought(ids)) {
     const stats = data.item(id)?.features.stats || {};
     for (const [k, v] of Object.entries(stats)) out[k] = (out[k] || 0) + v;
   }

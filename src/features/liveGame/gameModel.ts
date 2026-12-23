@@ -19,8 +19,6 @@ export interface GameBuild {
 
 export const isPlaying = (game: { me: unknown } | null | undefined): game is PlayingGame => !!game && !!game.me;
 
-export const bought = (data: GameData, ids: number[]) => ids.filter((id) => { const it = data.item(id); return !!it && !['consumable', 'trinket'].includes(it.category); });
-
 // Nothing bought yet (a trinket does not count): time for the starting items.
 export const needsStarters = (data: GameData, game: PlayingGame) => !game.me.items.some((id) => { const it = data.item(id); return !!it && it.category !== 'trinket'; });
 export const startersCost = (data: GameData, build: Build) => build.starters.reduce((sum, s) => sum + (data.item(s.id)?.gold.total || 0) * s.count, 0);
@@ -48,17 +46,17 @@ function hiddenFinished(data: GameData, game: PlayingGame, build: Build): number
 export async function buildForGame(builds: BuildService, data: GameData, game: PlayingGame): Promise<GameBuild> {
   const role = myRole(data, game);
   const opp = laneOpponent(data, game, role);
-  const owned = bought(data, game.me.items);
+  const owned = data.bought(game.me.items);
   const key = (p: LivePlayer) => p.championId || '';
   const build = await builds.build({
     championId: game.me.championId || '',
     enemyId: opp ? opp.championId : null,
     enemyIds: game.enemies.map((e) => e.championId),
     role,
-    enemyItems: Object.fromEntries(game.enemies.map((e) => [key(e), bought(data, e.items)])),
-    enemyStats: Object.fromEntries(game.enemies.map((e) => [key(e), e.scores || {}])),
+    enemyItems: Object.fromEntries(game.enemies.map((e) => [key(e), data.bought(e.items)])),
+    enemyStats: Object.fromEntries(game.enemies.map((e) => [key(e), e.scores])),
     enemyLevels: Object.fromEntries(game.enemies.map((e) => [key(e), e.level])),
-    allyItems: Object.fromEntries(game.allies.filter((a) => a.name !== game.me.name).map((a) => [key(a), bought(data, a.items)])),
+    allyItems: Object.fromEntries(game.allies.filter((a) => a.name !== game.me.name).map((a) => [key(a), data.bought(a.items)])),
     ownedItems: game.me.items,
     hiddenBoots: game.me.hiddenBoots || null,
     gold: game.me.gold,
@@ -70,10 +68,8 @@ export async function buildForGame(builds: BuildService, data: GameData, game: P
 }
 
 // The ability to level next, from the points the player really spent (one at level 1).
-export const nextSkill = (build: Build, game: PlayingGame) => nextSkillOf(build, game.me.level, game.me.abilities || null);
+export const nextSkill = (build: Build, game: PlayingGame) => nextSkillOf(build, game.me.level, game.me.abilities);
 
 // What the build depends on besides the player's own items, level and gold: the enemies'
 // items, levels, scores and positions and the allies' items.
 export const buildInputs = (game: PlayingGame) => [game.enemies.map((e) => [e.items, e.level, e.scores, e.position]), game.allies.map((a) => a.items)];
-
-export const csPerMin = (cs: number | undefined, game: { gameTime: number }) => ((cs || 0) / Math.max(1, game.gameTime / 60)).toFixed(1);

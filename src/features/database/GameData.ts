@@ -53,6 +53,12 @@ export class GameData {
   summoner(id: number | null | undefined): UiSummoner | null { return id ? this.summonerById[id] || null : null; }
   asset(rel: string): string { return this.iconUrl(rel); }
 
+  // The items held that are part of a build: consumables and trinkets are not, and an id the
+  // database does not know cannot be shown.
+  bought(ids: number[]): number[] {
+    return ids.filter((id) => { const it = this.item(id); return !!it && !['consumable', 'trinket'].includes(it.category); });
+  }
+
   champName(id: string | null | undefined): string {
     const c = this.champ(id);
     return c ? c.name : id || '?';

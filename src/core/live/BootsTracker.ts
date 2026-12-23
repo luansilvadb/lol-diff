@@ -25,7 +25,7 @@ const WHOLE_PAIR_MIN = 900;
 export function runeBootsGranted(game: LiveGame): boolean {
   const me = game.me;
   if (!me || !me.runes || !me.runes.selectedPerkIds.includes(MAGICAL_FOOTWEAR)) return false;
-  const takedowns = (me.scores.kills || 0) + (me.scores.assists || 0);
+  const takedowns = me.scores.kills + me.scores.assists;
   return game.gameTime >= RUNE_GRANT_AT - RUNE_TAKEDOWN_BONUS * takedowns;
 }
 

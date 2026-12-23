@@ -4,8 +4,8 @@ import type { RuneGuide } from '../../../core/engine/runes.ts';
 import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { WatchLine } from '../../builds/index.ts';
 import { BriefLine } from '../../champSelect/index.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
@@ -25,7 +25,7 @@ export function RosterCard({ side, notes, me, guide }: { side: RosterSide; notes
             <div className="roster-main">
               <div className="roster-name">
                 <strong>{data.champ(p.championId) ? data.champName(p.championId) : t('draft.empty')}</strong>
-                {p.position ? <span className="role-badge"><RoleIcon role={p.position} />{t(`role.${p.position}`)}</span> : null}
+                <RoleBadge role={p.position} />
                 {p === me ? <span className="chip teal">{t('draft.you')}</span> : null}
                 <RankBadge rank={p.rank} compact />
               </div>

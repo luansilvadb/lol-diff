@@ -5,7 +5,7 @@ import { ItemIcon, useGameData } from '../../database/index.ts';
 export function ItemList({ ids }: { ids: number[] }) {
   const t = useT();
   const data = useGameData();
-  const list = (ids || []).filter((id) => { const it = data.item(id); return !!it && !['consumable', 'trinket'].includes(it.category); });
+  const list = data.bought(ids);
   if (!list.length) return <p className="muted small">{t('player.noItems')}</p>;
   return (
     <div className="item-list">

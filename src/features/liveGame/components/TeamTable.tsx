@@ -1,18 +1,17 @@
 // One team as a table: rank, level, KDA, CS and CS/min, item gold, vision and items; a player
 // opens the player sheet.
 import type { LivePlayer, PlayingGame } from '../../../core/live/types.ts';
-import { fmtGold, kdaText } from '../../../shared/lib/format.ts';
+import { csPerMin, fmtGold, kdaText } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { RoleIcon } from '../../../shared/ui/icons.tsx';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
 import { ChampIcon, ItemIcon, useGameData } from '../../database/index.ts';
 import { usePlayerSheet } from '../../matchHistory/index.ts';
-import { bought, csPerMin } from '../gameModel.ts';
 
 interface Props { list: LivePlayer[]; game: PlayingGame; ally: boolean; opp: LivePlayer | null; maxGold: number; sort: (a: LivePlayer, b: LivePlayer) => number }
 
-const sum = (list: LivePlayer[], f: (p: LivePlayer) => number | undefined) => list.reduce((s, p) => s + (f(p) || 0), 0);
+const sum = (list: LivePlayer[], f: (p: LivePlayer) => number) => list.reduce((s, p) => s + f(p), 0);
 
 export function TeamTable({ list, game, ally, opp, maxGold, sort }: Props) {
   const t = useT();
@@ -41,11 +40,11 @@ export function TeamTable({ list, game, ally, opp, maxGold, sort }: Props) {
                 <span className="pname"><strong>{data.champ(p.championId) ? data.champName(p.championId) : p.championId}</strong><span className="muted">{p.dead ? t('live.respawn', { n: p.respawn }) : p.name || ''}</span></span>
               </span>
               <span><RankBadge rank={p.rank} compact />{p.rank ? null : <span className="muted">—</span>}</span>
-              <span className="live-kda">{kdaText(s.kills || 0, s.deaths || 0, s.assists || 0)}</span>
-              <span>{String(s.creepScore || 0)}<span className="muted small">{` ${csPerMin(s.creepScore, game)}`}</span></span>
+              <span className="live-kda">{kdaText(s.kills, s.deaths, s.assists)}</span>
+              <span>{String(s.creepScore)}<span className="muted small">{` ${csPerMin(s.creepScore, game.gameTime)}`}</span></span>
               <span className="pgold"><span className="gold-text">{fmtGold(p.itemGold)}</span><i style={{ width: `${(p.itemGold / maxGold) * 100}%`, background: ally ? COLORS.ally : COLORS.enemy }} /></span>
-              <span>{String(Math.round(s.wardScore || 0))}</span>
-              <span className="pitems">{bought(data, p.items).map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} size="xs" />)}</span>
+              <span>{String(Math.round(s.wardScore))}</span>
+              <span className="pitems">{data.bought(p.items).map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} size="xs" />)}</span>
             </button>
           );
         })}

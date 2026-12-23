@@ -1,5 +1,6 @@
 // An opened game: both teams, the gold charts and, when the app recorded it, the purchase
 // timeline. Details come from the client once and are cached.
+import { playerOf } from '../../../core/matches/gameRows.ts';
 import type { CompactGame } from '../../../core/matches/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useAsync } from '../../../shared/hooks/useAsync.ts';
@@ -8,7 +9,6 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { AccountService } from '../../account/index.ts';
 import { ClientService } from '../../client/index.ts';
 import { ItemIcon } from '../../database/index.ts';
-import { mine } from '../historyModel.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
 import { GoldChart } from './GoldChart.tsx';
 import { TeamBlock } from './TeamBlock.tsx';
@@ -22,7 +22,7 @@ export function MatchDetail({ game: g }: { game: CompactGame }) {
   const { value, error } = useAsync(() => service.detail(g.id), [g.id]);
   if (value === undefined && !error) return <p className="muted small">{t('player.loading')}</p>;
   const game = value || g;
-  const me = mine(game, profile?.puuid);
+  const me = playerOf(game, profile?.puuid);
   if (!me) return <p className="muted small">{t('history.noDetail')}</p>;
   const local = history.find((h) => String(h.id) === String(game.id));
   return (

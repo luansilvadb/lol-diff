@@ -1,6 +1,6 @@
 // A past game's team gold lead per minute and, with a lane opponent, the gold of both.
 import type { CompactGame, CompactPlayer } from '../../../core/matches/types.ts';
-import { fmtGold } from '../../../shared/lib/format.ts';
+import { fmtGold, fmtGoldDiff } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { LineChart } from '../../../shared/ui/charts/LineChart.tsx';
@@ -20,7 +20,7 @@ export function GoldChart({ game, me }: { game: CompactGame; me: CompactPlayer }
       <div>
         <div className="card-kicker">{t('history.chartLead')}</div>
         <LineChart series={[{ label: t('live.goldLeadAxis'), color: COLORS.ally, points: gold.teams.map(([m, b, r]) => [m, mineFirst ? b - r : r - b]) }]}
-          diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={minutes} yFmt={(v) => `${v > 0 ? '+' : ''}${fmtGold(v)}`} height={170} />
+          diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={minutes} yFmt={fmtGoldDiff} height={170} />
       </div>
       {duel && opp ? (
         <div>

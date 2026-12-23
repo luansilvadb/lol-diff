@@ -5,12 +5,12 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import type { GameBuild } from '../gameModel.ts';
 import { TeamTable } from './TeamTable.tsx';
 
-const kdaOf = (p: LivePlayer) => ((p.scores.kills || 0) + (p.scores.assists || 0)) / Math.max(1, p.scores.deaths || 0);
+const kdaOf = (p: LivePlayer) => (p.scores.kills + p.scores.assists) / Math.max(1, p.scores.deaths);
 export const SORTS: Record<string, (a: LivePlayer, b: LivePlayer) => number> = {
   role: (a, b) => ROLES.indexOf(a.position as never) - ROLES.indexOf(b.position as never),
   gold: (a, b) => b.itemGold - a.itemGold,
   kda: (a, b) => kdaOf(b) - kdaOf(a),
-  cs: (a, b) => (b.scores.creepScore || 0) - (a.scores.creepScore || 0),
+  cs: (a, b) => b.scores.creepScore - a.scores.creepScore,
 };
 
 export function TeamsTab({ game, data, sort, onSort }: { game: PlayingGame; data: GameBuild; sort: string; onSort: (k: string) => void }) {

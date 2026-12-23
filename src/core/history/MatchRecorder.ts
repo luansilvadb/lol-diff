@@ -4,10 +4,9 @@
 import type { Db } from '../data/types.ts';
 import type { GameMode } from '../lcu/types.ts';
 import type { LiveGame, PlayingGame } from '../live/types.ts';
+import { REMAKE_SECONDS } from '../matches/types.ts';
 import type { RawJson } from '../shared/json.ts';
 import type { HistoryEntry } from './types.ts';
-
-const REMAKE_SECONDS = 300;
 
 interface Followed {
   startedAt: number;
@@ -69,8 +68,8 @@ export class MatchRecorder {
       allies: g.allies.filter((a) => a.name !== g.me.name).map((a) => ({ championId: a.championId, position: a.position || null })),
       items: g.me.items.filter(keep),
       purchases: m.purchases.filter((p) => keep(p.id)),
-      kda: { kills: g.me.scores.kills || 0, deaths: g.me.scores.deaths || 0, assists: g.me.scores.assists || 0 },
-      cs: g.me.scores.creepScore || 0,
+      kda: { kills: g.me.scores.kills, deaths: g.me.scores.deaths, assists: g.me.scores.assists },
+      cs: g.me.scores.creepScore,
       level: g.me.level,
       duration,
       win,

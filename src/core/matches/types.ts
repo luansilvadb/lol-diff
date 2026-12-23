@@ -2,6 +2,9 @@
 import type { Role } from '../data/types.ts';
 import type { Rank } from '../lcu/types.ts';
 
+// A game shorter than this was a remake: it is not recorded, analysed or learnt from.
+export const REMAKE_SECONDS = 300;
+
 export interface CompactPlayer {
   pid: number;
   puuid: string | null;

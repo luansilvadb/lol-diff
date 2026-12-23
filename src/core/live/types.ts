@@ -6,11 +6,11 @@ import type { Rank } from '../lcu/types.ts';
 export type Side = 'ally' | 'enemy';
 
 export interface Scores {
-  kills?: number;
-  deaths?: number;
-  assists?: number;
-  creepScore?: number;
-  wardScore?: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  creepScore: number;
+  wardScore: number;
 }
 
 export interface LivePlayer {

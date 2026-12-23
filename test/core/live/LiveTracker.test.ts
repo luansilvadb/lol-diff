@@ -5,10 +5,11 @@ import { fixture } from '../../helpers.ts';
 import { LiveTracker, sample } from '../../../src/core/live/LiveTracker.ts';
 import type { LiveGame } from '../../../src/core/live/types.ts';
 
+const NO_SCORES = { kills: 0, deaths: 0, assists: 0, creepScore: 0, wardScore: 0 };
 const game = (t: number, kills = 0) => fixture<LiveGame>({
   gameTime: t,
-  allies: [{ name: 'A', itemGold: 1000, scores: { creepScore: 10 } }],
-  enemies: [{ name: 'B', itemGold: 800, scores: {} }],
+  allies: [{ name: 'A', itemGold: 1000, scores: { ...NO_SCORES, creepScore: 10 } }],
+  enemies: [{ name: 'B', itemGold: 800, scores: NO_SCORES }],
   objectives: { ally: { kills }, enemy: { kills: 0 } },
 });
 

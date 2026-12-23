@@ -12,8 +12,8 @@ export function SkillCard({ build, game }: { build: Build; game: PlayingGame }) 
   const data = useGameData();
   const next = nextSkill(build, game);
   const c = data.champ(game.me.championId);
-  const levels = game.me.abilities || {};
-  const pending = game.me.level - KEYS.reduce((s, k) => s + (levels[k] || 0), 0);
+  const levels = game.me.abilities;
+  const pending = game.me.level - KEYS.reduce((s, k) => s + levels[k], 0);
   return (
     <div className="card">
       <div className="card-kicker">{t('live.nextSkill')}</div>
@@ -24,7 +24,7 @@ export function SkillCard({ build, game }: { build: Build; game: PlayingGame }) 
             <div key={k} className={`skill-now-key ${next && next.key === k ? 'next' : ''}`}>
               {spell ? <img src={data.asset(spell.icon)} alt={k} /> : null}
               <span className="skill-now-letter">{k}</span>
-              <span className="skill-now-level">{String(levels[k] || 0)}</span>
+              <span className="skill-now-level">{String(levels[k])}</span>
             </div>
           );
         })}

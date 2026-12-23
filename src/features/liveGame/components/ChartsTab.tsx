@@ -1,7 +1,7 @@
 // Charts of the match so far: gold lead with objectives marked, team gold, kills, item gold
 // per player and the kill/objective feed.
 import type { FeedEvent, PlayingGame } from '../../../core/live/types.ts';
-import { fmtGold, fmtMinutes } from '../../../shared/lib/format.ts';
+import { fmtGold, fmtGoldDiff, fmtMinutes } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { BarList } from '../../../shared/ui/charts/BarList.tsx';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
@@ -25,7 +25,7 @@ export function ChartsTab({ game }: { game: PlayingGame }) {
   const t = useT();
   const data = useGameData();
   const tl = game.timeline || [];
-  const markers = (game.feed || []).filter((e) => ['dragons', 'barons', 'heralds', 'atakhan', 'inhibs'].includes(e.type)).map((e) => ({
+  const markers = game.feed.filter((e) => ['dragons', 'barons', 'heralds', 'atakhan', 'inhibs'].includes(e.type)).map((e) => ({
     x: e.t, color: e.team === 'enemy' ? COLORS.enemy : COLORS.ally,
     label: `${fmtMinutes(e.t)} ${e.type === 'dragons' ? t(`dragon.${e.dragon}`) : t(`obj.${e.type}`)} · ${t(e.team === 'enemy' ? 'draft.enemies' : 'draft.allies')}`,
   }));
@@ -36,7 +36,7 @@ export function ChartsTab({ game }: { game: PlayingGame }) {
       <div className="card">
         <div className="card-kicker">{t('live.chartLead')}</div>
         <LineChart series={[{ label: t('live.goldLeadAxis'), color: COLORS.ally, points: tl.map((x) => [x.t, x.ally - x.enemy]) }]}
-          diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={fmtMinutes} yFmt={(v) => `${v > 0 ? '+' : ''}${fmtGold(v)}`} markers={markers} height={200} empty={empty} />
+          diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={fmtMinutes} yFmt={fmtGoldDiff} markers={markers} height={200} empty={empty} />
         <p className="muted small">{t('live.chartLeadHint')}</p>
       </div>
       <div className="chart-grid">
@@ -55,7 +55,7 @@ export function ChartsTab({ game }: { game: PlayingGame }) {
         </div>
         <div className="card">
           <div className="card-kicker">{t('live.feed')}</div>
-          {(game.feed || []).length ? <div className="feed">{game.feed.slice(0, 25).map((e, i) => <FeedRow key={i} e={e} />)}</div> : <p className="muted small">{t('live.feedEmpty')}</p>}
+          {game.feed.length ? <div className="feed">{game.feed.slice(0, 25).map((e, i) => <FeedRow key={i} e={e} />)}</div> : <p className="muted small">{t('live.feedEmpty')}</p>}
         </div>
       </div>
     </div>

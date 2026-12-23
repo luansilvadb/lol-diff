@@ -4,9 +4,10 @@ import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampionsTab } from '../components/ChampionsTab.tsx';
 import { LearningTab } from '../components/LearningTab.tsx';
-import { MatchesTab, type MatchFilters } from '../components/MatchesTab.tsx';
+import { MatchesTab } from '../components/MatchesTab.tsx';
 import { OverviewTab } from '../components/OverviewTab.tsx';
 import { ProfileCard } from '../components/ProfileCard.tsx';
+import type { MatchFilters } from '../matchList.ts';
 
 const TABS = ['overview', 'matches', 'champions', 'learning'];
 

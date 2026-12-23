@@ -35,7 +35,7 @@ export interface Summary {
 }
 
 // The player's participant: by puuid, or the only one a list entry has.
-export function playerOf(game: CompactGame, puuid: string | null): CompactPlayer | null {
+export function playerOf(game: CompactGame, puuid: string | null | undefined): CompactPlayer | null {
   return game.players.find((p) => p.puuid && p.puuid === puuid) || (game.players.length === 1 ? game.players[0] : null);
 }
 

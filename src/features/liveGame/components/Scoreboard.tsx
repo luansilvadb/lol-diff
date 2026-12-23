@@ -1,6 +1,6 @@
 // The scoreboard: kills, game time, item gold lead and both teams' objectives.
 import type { Objectives, PlayingGame } from '../../../core/live/types.ts';
-import { fmtGold, fmtMinutes } from '../../../shared/lib/format.ts';
+import { fmtGold, fmtGoldDiff, fmtMinutes } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { VersusBar } from '../../../shared/ui/charts/VersusBar.tsx';
@@ -35,7 +35,7 @@ export function Scoreboard({ game }: { game: PlayingGame }) {
         <div className="sb-side ally"><span className="sb-label">{t('draft.allies')}</span><strong className="sb-kills">{String(ally.kills)}</strong></div>
         <div className="sb-center">
           <span className="sb-time">{fmtMinutes(game.gameTime)}</span>
-          <span className={`sb-diff ${diff > 0 ? 'plus' : diff < 0 ? 'minus' : ''}`} title={t('live.goldLeadHint')}>{`${diff > 0 ? '+' : ''}${fmtGold(diff)}`}</span>
+          <span className={`sb-diff ${diff > 0 ? 'plus' : diff < 0 ? 'minus' : ''}`} title={t('live.goldLeadHint')}>{fmtGoldDiff(diff)}</span>
           <span className="sb-caption">{t(diff >= 0 ? 'live.goldLead' : 'live.goldBehind')}</span>
         </div>
         <div className="sb-side enemy"><strong className="sb-kills">{String(enemy.kills)}</strong><span className="sb-label">{t('draft.enemies')}</span></div>

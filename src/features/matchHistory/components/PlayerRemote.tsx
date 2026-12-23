@@ -3,8 +3,8 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
 import type { PlayerSheetData } from '../MatchHistoryService.ts';
 import { PlayerHistory } from './PlayerHistory.tsx';
-import type { SheetPlayer } from './PlayerSheet.tsx';
 import { ProfileIcon } from './ProfileIcon.tsx';
+import type { SheetPlayer } from '../types.ts';
 
 export function PlayerRemote({ data, player }: { data: PlayerSheetData; player: SheetPlayer }) {
   const t = useT();

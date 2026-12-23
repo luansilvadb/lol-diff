@@ -1,7 +1,7 @@
 // How the player plays with each ally; nothing when no rule applies to anyone.
 import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 
 export function TeamTipsPanel({ notes }: { notes: TeamNotes | null | undefined }) {
@@ -16,7 +16,7 @@ export function TeamTipsPanel({ notes }: { notes: TeamNotes | null | undefined }
           <div className="ally-tip" key={a.championId}>
             <ChampIcon id={a.championId} size="sm" />
             <div className="ally-tip-main">
-              <div className="ally-tip-name"><strong>{data.champName(a.championId)}</strong>{a.role ? <span className="role-badge"><RoleIcon role={a.role} />{t(`role.${a.role}`)}</span> : null}</div>
+              <div className="ally-tip-name"><strong>{data.champName(a.championId)}</strong><RoleBadge role={a.role} /></div>
               <ul className="tips">{a.tips.map((tip) => <li key={tip.key}>{t(tip.key, tip.params)}</li>)}</ul>
             </div>
           </div>

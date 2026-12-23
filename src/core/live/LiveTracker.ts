@@ -4,7 +4,7 @@ import type { LiveGame, TimelinePoint } from './types.ts';
 
 const SAMPLE_EVERY = 20;
 
-const total = <T>(list: T[], key: (p: T) => number | undefined) => list.reduce((s, p) => s + (key(p) || 0), 0);
+const total = <T>(list: T[], key: (p: T) => number) => list.reduce((s, p) => s + key(p), 0);
 
 // One point of the timeline at the snapshot's game time.
 export function sample(game: LiveGame): TimelinePoint {

@@ -2,7 +2,7 @@
 // timeline, the gold lead and the enemies' items.
 import { useState } from 'react';
 import type { HistoryEntry } from '../../../core/history/types.ts';
-import { fmtDate, fmtGold, fmtMinutes, kdaText } from '../../../shared/lib/format.ts';
+import { fmtDate, fmtGoldDiff, fmtMinutes, kdaText } from '../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { LineChart } from '../../../shared/ui/charts/LineChart.tsx';
@@ -32,7 +32,7 @@ export function LearningRow({ game: g, onRemove }: { game: HistoryEntry; onRemov
         <div className="hist-timeline">{g.purchases.map((p, i) => <div key={i} className="hist-buy"><ItemIcon id={p.id} size="sm" /><span className="muted">{fmtMinutes(p.t)}</span></div>)}</div>
         {open && g.gold && g.gold.length > 1 ? (
           <LineChart series={[{ label: t('live.goldLeadAxis'), color: COLORS.ally, points: g.gold.map(([m, a, e]) => [m, a - e]) }]}
-            diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={(v) => `${v}'`} yFmt={(v) => `${v > 0 ? '+' : ''}${fmtGold(v)}`} height={150} />
+            diverging={{ pos: COLORS.ally, neg: COLORS.enemy }} xFmt={(v) => `${v}'`} yFmt={fmtGoldDiff} height={150} />
         ) : null}
         <span className="muted">{t('history.enemies')}</span>
         <div className="hist-enemies">

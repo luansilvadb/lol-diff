@@ -1,4 +1,5 @@
 // Overview of the account's games: key figures, recent form, play style and charts.
+import { playerOf } from '../../../core/matches/gameRows.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { pct } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -6,9 +7,8 @@ import { BarList } from '../../../shared/ui/charts/BarList.tsx';
 import { COLORS } from '../../../shared/ui/charts/chartLayout.ts';
 import { LineChart } from '../../../shared/ui/charts/LineChart.tsx';
 import { ResultStrip } from '../../../shared/ui/charts/ResultStrip.tsx';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { AccountService } from '../../account/index.ts';
-import { mine } from '../historyModel.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
 import { StatTile } from './StatTile.tsx';
 import { TraitChips } from './TraitChips.tsx';
@@ -19,7 +19,7 @@ export function OverviewTab() {
   const { profile } = useStore(useService(AccountService).store);
   const a = matches.analysis;
   if (!a || !a.games) return <div className="card empty-state"><p>{t('history.noGames')}</p><p className="muted small">{t('history.noGamesHint')}</p></div>;
-  const results = matches.games.map((g) => mine(g, profile?.puuid)).filter((p) => !!p).map((p) => p.win);
+  const results = matches.games.map((g) => playerOf(g, profile?.puuid)).filter((p) => !!p).map((p) => p.win);
   const form = a.recent.games >= 5 && a.winrate !== null && a.recent.winrate !== null ? a.recent.winrate - a.winrate : null;
   return (
     <div className="tab-body">
@@ -59,7 +59,7 @@ export function OverviewTab() {
         <div className="card"><div className="card-kicker">{t('history.byType')}</div>
           <BarList rows={a.byType.map((x) => ({ label: t(`queue.${x.key}`), value: x.games, color: COLORS.gold, text: `${x.games} · ${pct(x.winrate)}` }))} /></div>
         <div className="card"><div className="card-kicker">{t('player.roles')}</div>
-          {a.byRole.length ? <BarList rows={a.byRole.map((x) => ({ label: <span className="role-badge"><RoleIcon role={x.key} />{t(`role.${x.key}`)}</span>, value: x.games, color: COLORS.gold, text: `${x.games} · ${pct(x.winrate)}` }))} />
+          {a.byRole.length ? <BarList rows={a.byRole.map((x) => ({ label: <RoleBadge role={x.key} />, value: x.games, color: COLORS.gold, text: `${x.games} · ${pct(x.winrate)}` }))} />
             : <p className="muted small">—</p>}</div>
       </div>
     </div>

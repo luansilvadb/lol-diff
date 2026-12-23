@@ -2,11 +2,10 @@
 // the app recorded itself.
 import type { Db } from '../data/types.ts';
 import type { LearningEntry } from '../engine/types.ts';
-import type { CompactGame } from './types.ts';
+import { REMAKE_SECONDS, type CompactGame } from './types.ts';
 
 // Role-based Summoner's Rift queues teach the engine; other modes play differently.
 const LEARN_QUEUES = [400, 420, 440, 480, 490, 700];
-const REMAKE_SECONDS = 300;
 
 // A full client game as a learning entry, or null when it does not teach anything (not a
 // role-based Summoner's Rift game, remake, unknown champion).

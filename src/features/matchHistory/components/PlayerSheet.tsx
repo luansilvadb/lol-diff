@@ -1,33 +1,17 @@
 // Player sheet: one player of a live or past match — what they have in this game and, from the
 // League client, their rank, recent results, champions, roles and play style.
-import type { Role } from '../../../core/data/types.ts';
-import type { Rank } from '../../../core/lcu/types.ts';
-import type { Scores } from '../../../core/live/types.ts';
 import { isDemoPuuid } from '../../../core/demo/players.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useAsync } from '../../../shared/hooks/useAsync.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { ClientService } from '../../client/index.ts';
 import { ChampIcon, RuneIcon, SummonerIcon, useGameData } from '../../database/index.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
+import type { SheetPlayer } from '../types.ts';
 import { PlayerRemote } from './PlayerRemote.tsx';
 import { PlayerThisGame } from './PlayerThisGame.tsx';
-
-export interface SheetPlayer {
-  puuid: string | null;
-  name: string;
-  championId: string | null;
-  position?: Role | null;
-  rank?: Rank | null;
-  level?: number;
-  items?: number[];
-  scores?: Scores;
-  spells?: (number | null)[];
-  keystone?: number | null;
-  itemGold?: number;
-}
 
 export function PlayerSheet({ player: p, ally }: { player: SheetPlayer; ally: boolean | null }) {
   const t = useT();
@@ -46,14 +30,14 @@ export function PlayerSheet({ player: p, ally }: { player: SheetPlayer; ally: bo
           <h2>{c ? c.name : p.championId || '?'}</h2>
           <div className="muted">{p.name || t('player.hiddenName')}</div>
           <div className="chips">
-            {p.position ? <span className="role-badge"><RoleIcon role={p.position} />{t(`role.${p.position}`)}</span> : null}
+            <RoleBadge role={p.position} />
             {ally === null ? null : <span className={`chip ${ally ? 'teal' : 'minus'}`}>{t(ally ? 'player.ally' : 'player.enemy')}</span>}
             <RankBadge rank={p.rank} />
           </div>
         </div>
-        <div className="sheet-loadout">{(p.spells || []).filter(Boolean).map((id, i) => <SummonerIcon key={i} id={id} />)}{p.keystone ? <RuneIcon id={p.keystone} /> : null}</div>
+        <div className="sheet-loadout">{p.spells.filter(Boolean).map((id, i) => <SummonerIcon key={i} id={id} />)}{p.keystone ? <RuneIcon id={p.keystone} /> : null}</div>
       </div>
-      {p.items ? <PlayerThisGame player={p} /> : null}
+      <PlayerThisGame player={p} />
       <section>
         <h3 className="sub">{t('player.history')}</h3>
         <div className="sheet-remote">

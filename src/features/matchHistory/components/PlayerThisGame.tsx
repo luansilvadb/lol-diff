@@ -2,24 +2,24 @@
 import { kdaRatio, kdaText } from '../../../shared/lib/format.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ItemList } from './ItemList.tsx';
-import type { SheetPlayer } from './PlayerSheet.tsx';
 import { StatTile } from './StatTile.tsx';
+import type { SheetPlayer } from '../types.ts';
 
 export function PlayerThisGame({ player: p }: { player: SheetPlayer }) {
   const t = useT();
-  const s = p.scores || {};
-  const [k, d, a] = [s.kills || 0, s.deaths || 0, s.assists || 0];
+  const s = p.scores;
+  const { kills: k, deaths: d, assists: a } = s;
   return (
     <section>
       <h3 className="sub">{t('player.thisGame')}</h3>
       <div className="stat-tiles">
         <StatTile label="KDA" value={kdaText(k, d, a)} sub={kdaRatio(k, d, a)} />
-        <StatTile label="CS" value={String(s.creepScore || 0)} />
+        <StatTile label="CS" value={String(s.creepScore)} />
         {p.level ? <StatTile label={t('live.level')} value={String(p.level)} /> : null}
         {typeof p.itemGold === 'number' ? <StatTile label={t('live.itemGold')} value={String(p.itemGold)} /> : null}
-        {typeof s.wardScore === 'number' ? <StatTile label={t('live.vision')} value={String(Math.round(s.wardScore))} /> : null}
+        <StatTile label={t('live.vision')} value={String(Math.round(s.wardScore))} />
       </div>
-      <ItemList ids={p.items || []} />
+      <ItemList ids={p.items} />
     </section>
   );
 }

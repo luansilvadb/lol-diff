@@ -6,4 +6,4 @@ export { RecordChip } from './components/RecordChip.tsx';
 export { StatTile } from './components/StatTile.tsx';
 export { ItemList } from './components/ItemList.tsx';
 export { usePlayerSheet } from './hooks/usePlayerSheet.tsx';
-export type { SheetPlayer } from './components/PlayerSheet.tsx';
+export type { SheetPlayer } from './types.ts';

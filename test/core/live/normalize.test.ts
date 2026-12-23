@@ -69,3 +69,15 @@ test('live client data is normalized with real positions', () => {
   assert.strictEqual(game.me.gold, 500);
   assert.deepStrictEqual(game.enemies.map((e) => [e.championId, e.position]), [['MonkeyKing', 'TOP'], ['Thresh', 'SUPPORT']]);
 });
+
+test('scores the API leaves out are zero and the reported ones are kept', () => {
+  const p = (champ, team, scores = undefined) => ({ championName: champ, rawChampionName: `game_character_displayname_${champ}`, riotId: `${champ}#1`, team, position: '', level: 1, items: [], scores });
+  const game = normalize({
+    activePlayer: { riotId: 'Jinx#1', currentGold: 500 },
+    allPlayers: [p('Jinx', 'ORDER'), p('Thresh', 'CHAOS', { kills: 3, wardScore: 12.75 })],
+    gameData: {},
+  }, db);
+
+  assert.deepStrictEqual(game.me.scores, { kills: 0, deaths: 0, assists: 0, creepScore: 0, wardScore: 0 });
+  assert.deepStrictEqual(game.enemies[0].scores, { kills: 3, deaths: 0, assists: 0, creepScore: 0, wardScore: 12.75 });
+});

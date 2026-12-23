@@ -1,11 +1,10 @@
 // One game of the list; clicking it opens the details below.
-import type { CompactGame, CompactPlayer } from '../../../core/matches/types.ts';
+import { REMAKE_SECONDS, type CompactGame, type CompactPlayer } from '../../../core/matches/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
-import { fmtDate, fmtMinutes, kdaRatio, kdaText } from '../../../shared/lib/format.ts';
+import { csPerMin, fmtDate, fmtMinutes, kdaRatio, kdaText } from '../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { RoleIcon } from '../../../shared/ui/icons.tsx';
 import { ChampIcon, ItemIcon, useGameData } from '../../database/index.ts';
-import { REMAKE_SECONDS } from '../historyModel.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
 import { MatchDetail } from './MatchDetail.tsx';
 
@@ -26,7 +25,7 @@ export function MatchRow({ game: g, player: p, open, onToggle }: Props) {
         <span className="mname"><strong>{data.champName(p.champ)}</strong><span className="muted">{`${fmtDate(g.created, locale)} · ${fmtMinutes(g.duration)}`}</span></span>
         <span className="role-badge">{p.pos ? <RoleIcon role={p.pos} /> : null}</span>
         <span className="mkda"><span className="live-kda">{kdaText(p.k, p.d, p.a)}</span><span className="muted small">{`${kdaRatio(p.k, p.d, p.a)} KDA`}</span></span>
-        <span className="muted">{`${p.cs} CS · ${(p.cs / Math.max(1, g.duration / 60)).toFixed(1)}/min`}</span>
+        <span className="muted">{`${p.cs} CS · ${csPerMin(p.cs, g.duration)}/min`}</span>
         <span className="pitems">{p.items.map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} size="xs" />)}</span>
         {recorded ? <span className="chip teal" title={t('history.recordedHint')}>{t('history.recorded')}</span> : <span />}
       </button>

@@ -2,9 +2,7 @@
 // averages, a win-rate trend, the current streak and play-style traits.
 import { groupBy, playerOf, round, rowOf, summary, type GameRow, type Group, type Summary } from './gameRows.ts';
 import { playStyle, type StyleTrait } from './playStyle.ts';
-import type { CompactGame } from './types.ts';
-
-const REMAKE = 300;
+import { REMAKE_SECONDS, type CompactGame } from './types.ts';
 
 export interface TrendPoint { id: number; created: number; win: boolean; kda: number | null; csm: number | null; winrate: number | null }
 
@@ -23,7 +21,7 @@ export function analyzeGames(games: CompactGame[] | null, puuid: string | null):
   const rows: GameRow[] = [];
   for (const g of games || []) {
     const p = playerOf(g, puuid);
-    if (p && g.duration >= REMAKE) rows.push(rowOf(g, p));
+    if (p && g.duration >= REMAKE_SECONDS) rows.push(rowOf(g, p));
   }
   const chrono = rows.slice().sort((a, b) => a.created - b.created);
   const trend = chrono.slice(-60).map((r, i, list) => {
@@ -47,5 +45,3 @@ export function analyzeGames(games: CompactGame[] | null, puuid: string | null):
     traits: playStyle(rows),
   };
 }
-
-export { playerOf };

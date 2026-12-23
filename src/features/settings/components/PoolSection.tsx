@@ -2,7 +2,7 @@
 import { ROLES } from '../../../core/data/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
+import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { AccountService } from '../../account/index.ts';
 import { ChampIcon, useChampionPicker } from '../../database/index.ts';
 import { useSaveSettings } from '../hooks/useSaveSettings.ts';
@@ -29,7 +29,7 @@ export function PoolSection() {
           };
           return (
             <div className="pool-row" key={r}>
-              <div className="role-badge"><RoleIcon role={r} />{t(`role.${r}`)}</div>
+              <RoleBadge role={r} />
               <div className="pool-champs">
                 {ids.map((id) => <ChampIcon key={id} id={id} size="sm" onClick={() => save({ pool: { ...pool, [r]: ids.filter((x) => x !== id) } })} />)}
                 <button className="btn small ghost" onClick={() => { void add(); }}>{`+ ${t('settings.add')}`}</button>

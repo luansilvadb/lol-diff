@@ -4,7 +4,7 @@ import type { PlayingGame } from '../../../core/live/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
 import { ChampIcon, ItemIcon, useGameData } from '../../database/index.ts';
-import { bought, needsStarters, nextSkill, type GameBuild } from '../../liveGame/index.ts';
+import { needsStarters, nextSkill, type GameBuild } from '../../liveGame/index.ts';
 
 export function WidgetDetails({ game, model }: { game: PlayingGame; model: GameBuild }) {
   const t = useT();
@@ -33,7 +33,7 @@ export function WidgetDetails({ game, model }: { game: PlayingGame; model: GameB
           <ChampIcon id={opp.championId} size="xs" />
           <span>{data.champName(opp.championId)}</span>
           <RankBadge rank={opp.rank} compact />
-          {bought(data, opp.items).map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} nameOnly />)}
+          {data.bought(opp.items).map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} nameOnly />)}
         </div>
       ) : null}
     </>

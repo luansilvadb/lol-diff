@@ -11,7 +11,7 @@ const db = loadDatabase();
 const id = (n: string) => db.items.find((i) => i.nameEn === n)!.id;
 const game = (t: number, items: number[], gold = 0, perks: number[] = [], scores = {}) => ({
   gameTime: t, allies: [], enemies: [],
-  me: { items, gold, scores, runes: perks.length ? { primaryStyleId: 8000, subStyleId: 8300, selectedPerkIds: perks } : null },
+  me: { items, gold, scores: { kills: 0, deaths: 0, assists: 0, creepScore: 0, wardScore: 0, ...scores }, runes: perks.length ? { primaryStyleId: 8000, subStyleId: 8300, selectedPerkIds: perks } : null },
 }) as unknown as LiveGame;
 
 test('boots once seen stay owned after the game stops listing them', () => {

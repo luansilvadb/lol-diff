@@ -2,7 +2,8 @@
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
-import { PlayerSheet, type SheetPlayer } from '../components/PlayerSheet.tsx';
+import { PlayerSheet } from '../components/PlayerSheet.tsx';
+import type { SheetPlayer } from '../types.ts';
 
 export function usePlayerSheet() {
   const modal = useService(ModalController);
