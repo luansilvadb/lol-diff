@@ -6,9 +6,8 @@ import assert from 'node:assert';
 import { sheets } from './sheets.ts';
 
 const LETTERS = [12, 13, 15, 20, 28, 44, 56];
-// The title bar is the same in all the author's apps, and the in-game widget still has its own sizes.
-const OWN = ['shared/ui/titlebar/titlebar.css', 'styles/overlay.css'];
-const screens = sheets.filter((s) => !OWN.includes(s.name));
+// The title bar is the same in all the author's apps, so it keeps its own sizes.
+const screens = sheets.filter((s) => s.name !== 'shared/ui/titlebar/titlebar.css');
 // Up to 2px are optical corrections, not spaces.
 const SPACES = [0, 1, 2, 4, 8, 12, 16, 24, 32];
 const WEIGHTS = ['400', '650', '850', 'inherit'];
@@ -24,6 +23,9 @@ const off = (property: string, allowed: number[]) => screens.flatMap((s) => [...
 
 test('every letter has a size of the scale', () => {
   assert.deepStrictEqual(off('font-size', LETTERS), []);
+  // The shorthand: the size comes before the slash.
+  const sizes = screens.flatMap((s) => [...s.css.matchAll(/(?<=[\s;{])font:\s*[^;}]*?(\d+)px\//g)].map((m) => Number(m[1])));
+  assert.deepStrictEqual(sizes.filter((n) => !LETTERS.includes(n)), []);
 });
 
 test('every gap, padding and margin is a space of the scale', () => {

@@ -42,3 +42,20 @@ test('the PNG icons have the size their names say', () => {
     assert.deepStrictEqual(pngSize(read(name)), [size, size], name);
   }
 });
+
+// A token's value; one written by its channels, rgb(var(--ink)), is given as #rrggbb too.
+function tokenColour(tokens: string, name: string): string {
+  const value = tokens.match(new RegExp(`--${name}: ([^;]+);`))?.[1] ?? '';
+  const channels = value.match(/^rgb\(var\(--(\w+)\)\)$/)?.[1];
+  if (!channels) return value;
+  return `#${tokenColour(tokens, channels).split(' ').map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+test('the icon has the colours of the window', () => {
+  const root = path.join(import.meta.dirname, '../..');
+  const tokens = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+  const colours = [...fs.readFileSync(path.join(root, 'scripts/make-icon.ps1'), 'utf8').matchAll(/'([a-z0-9-]+)' += '(#[0-9a-f]{6})'/g)];
+
+  assert.strictEqual(colours.length, 3);
+  for (const [, name, value] of colours) assert.strictEqual(tokenColour(tokens, name), value, name);
+});

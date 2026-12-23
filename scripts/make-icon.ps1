@@ -1,4 +1,4 @@
-# Draws the program icon (the split sun of src/app/BrandMark.tsx on a night-blue tile) and writes
+# Draws the program icon (the split sun of src/app/BrandMark.tsx on a tile of the window's colour) and writes
 # every file of src-tauri/icons. Each size is drawn at its own size, never scaled from a larger one.
 # Needs only WPF, which ships with Windows. Run: npm run make-icon
 $ErrorActionPreference = 'Stop'
@@ -6,9 +6,9 @@ Add-Type -AssemblyName PresentationCore, WindowsBase
 
 # The only colours of the icon, copied from the tokens of src/styles/tokens.css with these names.
 $Colors = @{
-    'night-0' = '#0b0a1c'   # window background: the tile
-    'gold'    = '#e6bd6e'   # upper half
-    'ally'    = '#8db4ff'   # lower half
+    'night-0' = '#080d13'   # window background: the tile
+    'gold'    = '#dfbc78'   # upper half
+    'ally'    = '#8bb4ea'   # lower half
 }
 
 $root = Split-Path $PSScriptRoot -Parent
