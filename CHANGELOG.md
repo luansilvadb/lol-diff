@@ -10,6 +10,8 @@ moves them into a numbered section automatically (see README → Versioning).
 ### Changed
 - The app is now called LoL Diff (was LoL Helper): window titles, installer, rune pages and item sets exported to the
   client, the app identifier and the update address (`github.com/luansilvadb/lol-diff`).
+- The local installer (`npm run dist`) is now built natively on Windows (Rust + MSVC); the Docker build was
+  removed.
 
 ## [0.15.7] - 2026-12-06
 

@@ -1,11 +1,6 @@
-# loldiff — part of LoL Diff
-
-This is a code repository. Plans, decisions, specifications and session state live in the
-knowledge repository: `../project` — start Claude sessions there.
+# loldiff — the LoL Diff code repository
 
 - Stack conventions: Tauri 2 (Rust) + React 19 + TypeScript (Vite), tests on Vitest
-- Universal rules: `../project/.claude/rules/core-*.md`
-- Code changes only within an `active` item of `../project/MASTERPLAN.md`.
 
 ## Architecture
 
@@ -39,8 +34,7 @@ src-tauri/src/
   window/         widget window, Win32 calls (show without focus, topmost, cursor), tracker thread
 src-tauri/windows/hooks.nsh   installer hooks (old Electron app uninstalled, data kept)
 test/core/        tests mirroring src/core
-scripts/          fetch-data.ts, version.cjs, release-manifests.js, docker-build.js, make-icon.ps1
-docker/build.sh   Windows installer built in the tauri-build image (cargo-xwin + NSIS)
+scripts/          fetch-data.ts, dist.ts, version.cjs, release-manifests.js, make-icon.ps1
 ```
 
 Data folder: `<install dir>\data` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
@@ -77,5 +71,5 @@ player ticks "Delete the application data"; updates keep it.
 
 - `npm test` — Vitest (needs `npm run fetch-data` once for resources/data)
 - `npm run typecheck` — tsc for src and tests; `npm run build` — tsc + vite build
-- `npm run dist` — the Windows installer through Docker (image `tauri-build`), into release/
+- `npm run dist` — the Windows installer built natively (needs Rust + MSVC), into release/
 - `npm start` — `tauri dev` (needs Rust + MSVC on Windows)

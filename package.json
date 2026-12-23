@@ -39,7 +39,7 @@
     "release:minor": "npm version minor -m \"Release v%s\"",
     "release:major": "npm version major -m \"Release v%s\"",
     "release:manifests": "node scripts/release-manifests.js",
-    "dist": "node scripts/docker-build.js"
+    "dist": "node --experimental-strip-types scripts/dist.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

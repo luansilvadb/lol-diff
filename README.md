@@ -110,8 +110,8 @@ webview; Rust handles what the webview cannot: the League client connection (its
 WebSocket use Riot's self-signed certificate), the game's Live Client Data API, the in-game widget window
 (transparent, always on top, click-through) and file access limited to the app's data folder.
 
-Requirements: Node.js 22+. To run the app from source (`npm start`) also Rust and MSVC on Windows; the
-installer can be built without them through Docker.
+Requirements: Node.js 22+. To run the app from source (`npm start`) or build the installer (`npm run dist`)
+also Rust and MSVC on Windows.
 
 ```bash
 npm install
@@ -119,12 +119,13 @@ npm run fetch-data   # downloads Data Dragon data + icons into resources/data
 npm test             # Vitest (pure logic in src/core)
 npm run typecheck    # tsc for the app and the tests
 npm start            # tauri dev (needs Rust + MSVC)
-npm run dist         # installer via Docker (image tauri-build) -> release/LoLDiff-Setup-<version>.exe
+npm run dist         # installer (needs Rust + MSVC) -> release/LoLDiff-Setup-<version>.exe
 ```
 
-`npm run dist` runs `docker/build.sh` in the `tauri-build` image (Rust, cargo-xwin, NSIS, Node) with
-named volumes for node_modules, the cargo registry, the MSVC SDK cache and the build target; the host needs
-only Docker.
+`npm run dist` downloads the bundled database when it is missing or outdated, runs the tests, runs
+`tauri build --bundles nsis` (arguments after `--` go to it) and copies the installer
+(`LoLDiff-Setup-<version>.exe`, plus its `.sig` when the build signs it) and the program (`LoL Diff.exe`)
+into `release/`.
 
 Development switches: `LOLDIFF_LIVE=1` polls the Live Client Data API without waiting for the client's
 game phase (useful with a mock server on `https://127.0.0.1:2999`); `LOLDIFF_ROSTER=<file.json>` supplies
@@ -142,7 +143,7 @@ app's data from `<dir>\LoL Helper` (a copy of `%APPDATA%\LoL Helper`).
 | `src/app/` | Window entries, service wiring, start-up, title bar, navigation |
 | `src/lang/`, `src/styles/` | Translations, CSS |
 | `src-tauri/` | Rust: LCU connection, live game, widget window, file access, Electron data migration, installer hooks |
-| `scripts/` | Data download, versioning, release manifests, Docker build, icon generation |
+| `scripts/` | Data download, versioning, release manifests, installer build, icon generation |
 
 ### Conventions
 - Code and comments in English; every user-facing text is a translation key in `src/lang`.
