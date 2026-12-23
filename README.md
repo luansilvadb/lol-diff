@@ -20,8 +20,9 @@ folder next to the program, nothing in AppData; uninstalling deletes it only whe
 application data*.
 
 The app is not code-signed, so Windows SmartScreen may warn on first launch — choose *More info → Run anyway*.
-From version 0.2.0 the app **updates itself** from GitHub Releases (banner under the title bar). Installs of the
-Electron versions (up to 0.12.x) update into the current one and keep their settings, champion pools and history.
+From version 0.16.0 the app **updates itself** from GitHub Releases (banner under the title bar). Earlier versions
+(LoL Helper) do not update into it: install this one by hand once. Installing it over an Electron version (up to
+0.12.x) keeps the settings, champion pools and history.
 
 ## Features
 
@@ -164,8 +165,9 @@ shown in *Settings → About*). Changes are recorded in [CHANGELOG.md](CHANGELOG
 3. `git push --follow-tags` — GitHub Actions checks that the tag, `package.json` and the changelog agree,
    builds the installer signed for the updater (secrets `TAURI_SIGNING_PRIVATE_KEY` and
    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) and publishes a GitHub Release with the setup,
-   `latest.json` (Tauri updater) and `latest.yml` (lets Electron installs up to 0.12.x update into it); the
-   release notes are the version's CHANGELOG section.
+   `latest.json` (Tauri updater) and `latest.yml` (the electron-updater manifest; the old LoL Helper installs
+   look for updates in the original repository, so they do not find it); the release notes are the version's
+   CHANGELOG section.
 
 ## Legal
 

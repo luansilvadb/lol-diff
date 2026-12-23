@@ -41,7 +41,7 @@ function notes(out) {
   const log = fs.readFileSync(changelogPath, 'utf8');
   const m = log.match(new RegExp(`## \\[${pkg.version.replace(/\./g, '\\.')}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|\\n\\[[^\\]]+\\]: |$)`));
   if (!m) fail(`CHANGELOG.md has no "## [${pkg.version}]" section`);
-  const body = `${m[1].trim()}\n\n**Download:** \`LoLDiff-Setup-${pkg.version}.exe\` below. Installed copies (0.2.0+) update themselves.\n`;
+  const body = `${m[1].trim()}\n\n**Download:** \`LoLDiff-Setup-${pkg.version}.exe\` below. Installed copies of LoL Diff (0.16.0+) update themselves; earlier versions (LoL Helper) need this installer once.\n`;
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   fs.writeFileSync(out, body);
   console.log(`release notes for ${pkg.version} -> ${out}`);

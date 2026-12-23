@@ -17,6 +17,8 @@ moves them into a numbered section automatically (see README → Versioning).
 - The interface, game texts and installer are now in Brazilian Portuguese, the default language; English stays available.
 - Databases downloaded by earlier versions are ignored (they lack the Portuguese texts): the bundled one is used until
   the next database update.
+- Updates are signed with this repository's own key, so earlier copies (LoL Helper) cannot update to this version:
+  install 0.16.0 by hand once.
 
 ### Removed
 - Polish. Anyone who had it saved gets Brazilian Portuguese.

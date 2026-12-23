@@ -55,7 +55,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2NzIwOTEyNDUzNzJGOTQKUldTVUx6ZEZFZ2x5Vm04VlJJUm16YnJKTWNmbXdXeFVvOVJvNVEzOGdFZEtCL3ozdWRaVENjajAK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0RUFENUNGNkYxMENFN0EKUldSNnpoQnZ6OVhxWk1KSi9wckNvNHNpLzRBeFZzNlRuck9GZkdaRDJReW1MT21Fb1J3a01iTGQK",
       "endpoints": [
         "https://github.com/luansilvadb/lol-diff/releases/latest/download/latest.json"
       ],
