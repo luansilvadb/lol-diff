@@ -46,7 +46,7 @@
 .lv-threat { min-width: 0; text-align: right; }
 
 /* The views, under the scoreboard. */
-.lv-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-control); background: rgba(20, 19, 48, 0.86); }
+.lv-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-control); background: rgb(var(--panel) / 0.86); }
 .lv-tabs button {
   min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft);
   cursor: pointer; white-space: nowrap; transition: background-color 0.15s, color 0.15s;
@@ -56,7 +56,7 @@
 
 /* The simulated match, beside the stages. */
 .lv-demo { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
-.lv-demo strong { color: var(--gold); font-weight: 650; }
+.lv-demo strong { font-weight: 650; }
 
 /* A long name gives up size before the figures beside it push the score off the middle. These
    are the sizes it falls back to; hooks/useFitName raises them while there is room. */

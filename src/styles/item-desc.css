@@ -1,17 +1,17 @@
 /* Item and rune description markup from Data Dragon (tooltips and the item page). */
-.item-desc { font-size: 13px; line-height: 19px; color: var(--text); }
+.item-desc { font-size: 13px; line-height: 19px; color: var(--text-bright); }
 .item-desc stats { display: block; margin-bottom: 8px; }
-.item-desc attention { font-weight: 700; }
-.item-desc passive, .item-desc active { color: var(--gold); font-weight: 650; }
+.item-desc attention { color: var(--text); font-weight: 700; }
+.item-desc passive, .item-desc active { color: var(--text); font-weight: 650; }
 .item-desc physicaldamage { color: var(--enemy); }
 .item-desc magicdamage, .item-desc scaleap { color: var(--ally); }
-.item-desc truedamage { color: #fff; }
-.item-desc healing, .item-desc scalehealth { color: #8fdcae; }
-.item-desc shield { color: #b8d8ff; }
-.item-desc keyword, .item-desc status { color: var(--ice); }
+.item-desc truedamage { color: var(--text); }
+.item-desc healing, .item-desc scalehealth { color: var(--healing); }
+.item-desc shield { color: var(--shield); }
+.item-desc keyword, .item-desc status { color: var(--text); }
 .item-desc rules, .item-desc flavortext { display: block; margin-top: 6px; color: var(--text-soft); font-style: italic; }
 
-.item-effects { margin-top: 8px; padding: 8px 10px; border-radius: var(--r-control); background: rgba(11, 10, 28, 0.6); font-size: 12px; line-height: 18px; color: var(--text-soft); }
+.item-effects { margin-top: 8px; padding: 8px 10px; border-radius: var(--r-control); background: rgb(var(--ink) / 0.6); font-size: 12px; line-height: 18px; color: var(--text-soft); }
 .item-effects p { margin: 4px 0 0; }
-.item-effects strong { color: var(--gold); }
+.item-effects strong { color: var(--text); }
 .item-effects-title { color: var(--text); font-weight: 650; }

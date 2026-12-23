@@ -1,8 +1,8 @@
 // Geometry of the line chart at a given pixel size: scales, axis ticks and the path.
 // Kept apart from the component so the maths is plain and testable.
 
-// The values of --chart-ally, --chart-enemy, --gold, --night-3 and --text-soft (styles/tokens.css).
-export const COLORS = { ally: '#4f82ea', enemy: '#e0694a', gold: '#e6bd6e', grid: '#2b2952', axis: '#c9c6e0' };
+// The colours of styles/tokens.css, by what each one draws.
+export const COLORS = { ally: 'var(--chart-ally)', enemy: 'var(--chart-enemy)', gold: 'var(--gold)', grid: 'var(--line)', axis: 'var(--text-soft)' };
 
 export const CHART_HEIGHT = 180;
 

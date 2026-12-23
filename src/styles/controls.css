@@ -5,18 +5,18 @@
   white-space: nowrap; cursor: pointer; transition: background-color 0.15s, scale 0.16s ease-out;
 }
 .btn:hover { background: var(--night-4); }
-.btn.primary { background: var(--ice); color: var(--night-0); font-weight: 700; }
-.btn.primary:hover { background: var(--ice-hover); }
+.btn.primary { background: var(--active); color: var(--night-0); font-weight: 700; }
+.btn.primary:hover { background: var(--active-hover); }
 .btn.small { min-height: 36px; padding: 0 12px; }
 .btn.ghost { background: transparent; }
 .btn.ghost:hover { background: var(--night-3); }
 .btn:disabled, .btn.primary:disabled { background: var(--night-2); color: var(--text-soft); cursor: default; }
 .btn.ghost:disabled { background: transparent; }
 
-/* Fields sit on a line, thin at rest and lit with the focus, in place of a box and the outline.
+/* Fields sit on a line, thin at rest and full with the focus, in place of a box and the outline.
    An input draws nothing around itself, so its line is a background. */
-.input { min-height: 40px; padding: 0 2px; border: 0; background: linear-gradient(var(--field-line), var(--field-line)) 0 calc(100% - 4px) / 100% 1px no-repeat; color: var(--text); }
-.input:hover { background-image: linear-gradient(var(--field-line-hover), var(--field-line-hover)); }
+.input { min-height: 40px; padding: 0 2px; border: 0; background: linear-gradient(var(--line), var(--line)) 0 calc(100% - 4px) / 100% 1px no-repeat; color: var(--text); }
+.input:hover { background-image: linear-gradient(var(--line-hover), var(--line-hover)); }
 .input:focus-visible { outline: none; background-image: var(--horizon); background-size: 100% 2px; }
 .input::placeholder { color: var(--text-soft); }
 .input:disabled { color: var(--text-soft); cursor: default; }
@@ -27,25 +27,25 @@ select {
   position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 2px;
   border: 0; border-radius: 0; background: none; color: var(--text); white-space: nowrap; cursor: pointer; appearance: base-select;
 }
-select::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--field-line); }
-select:hover::before { background: var(--field-line-hover); }
+select::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); }
+select:hover::before { background: var(--line-hover); }
 select:focus-visible { outline: none; }
-select:is(:open, :focus-visible)::before { height: 2px; background: var(--horizon); box-shadow: var(--horizon-glow); }
+select:is(:open, :focus-visible)::before { height: 2px; background: var(--horizon); }
 select::picker-icon {
   content: ''; flex: none; width: 16px; height: 16px; background: var(--text-soft);
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>");
 }
-select:open::picker-icon { background: var(--ice); rotate: 180deg; }
+select:open::picker-icon { background: var(--active); rotate: 180deg; }
 /* Wider than its field by the inner space, so the choices line up with the chosen one above. */
 select::picker(select) {
   min-width: calc(anchor-size(width) + 24px); max-height: 340px; margin: 4px -12px; padding: 4px; overflow-y: auto; scrollbar-width: thin; border: 0; border-radius: var(--r-control);
-  background: var(--night-2); box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 12px 32px rgba(5, 4, 16, 0.7); text-shadow: none; appearance: base-select;
+  background: var(--night-2); box-shadow: var(--float-shadow); text-shadow: none; appearance: base-select;
 }
 select option { min-height: 36px; padding: 0 10px; border-radius: 8px; background: var(--night-2); color: var(--text-soft); font-weight: 400; cursor: pointer; }
 select option:is(:hover, :focus-visible) { outline: none; background: var(--night-3); color: var(--text); }
 select option:checked { color: var(--text); font-weight: 650; }
 select option::checkmark {
-  content: ''; order: 1; width: 16px; height: 16px; margin-left: auto; background: var(--ice);
+  content: ''; order: 1; width: 16px; height: 16px; margin-left: auto; background: var(--active);
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 8.5l3 3 6-7'/></svg>");
 }
 select optgroup { padding-top: 6px; background: var(--night-2); color: var(--text-soft); font-size: 12px; font-weight: 400; text-indent: 4px; }
@@ -54,12 +54,12 @@ select optgroup option { font-size: 14px; text-indent: 0; }
 /* A search (shared/ui/SearchField) sits on a line, like the choices beside it: thin at rest, lit
    while typing. */
 .search-field { position: relative; display: flex; flex: none; align-items: center; gap: 10px; width: 240px; height: 40px; color: var(--text-soft); cursor: text; }
-.search-field::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--field-line); transition: background-color 0.15s; }
-.search-field:hover::before { background: var(--field-line-hover); }
+.search-field::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: var(--line); transition: background-color 0.15s; }
+.search-field:hover::before { background: var(--line-hover); }
 .search-field .hz { right: 0; left: 0; opacity: 0; transition: opacity 0.15s; }
 .search-field:focus-within .hz { opacity: 1; }
 .search-field svg { flex: none; width: 18px; height: 18px; transition: color 0.15s; }
-.search-field:focus-within svg { color: var(--ice); }
+.search-field:focus-within svg { color: var(--active); }
 .search-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); appearance: none; }
 /* The lit line shows the focus here, in place of the outline. */
 .search-field input:focus-visible { outline: none; }
@@ -70,7 +70,7 @@ select optgroup option { font-size: 14px; text-indent: 0; }
 }
 .search-field input::-webkit-search-cancel-button:hover { background: var(--text); }
 
-input[type="range"] { accent-color: var(--ice); cursor: pointer; }
+input[type="range"] { accent-color: var(--active); cursor: pointer; }
 
 .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-control); background: var(--sup-bg); }
 .tab {
@@ -88,9 +88,6 @@ input[type="range"] { accent-color: var(--ice); cursor: pointer; }
 }
 .chip.plus { color: var(--gold); }
 .chip.minus { color: var(--loss); }
-.chip.ad { color: var(--enemy); }
-.chip.ap { color: var(--ally); }
-.chip.teal { color: var(--ice); }
 
 /* Chips that filter a list. */
 .chip.filter { position: relative; min-height: 36px; gap: 6px; padding: 0 12px; border-radius: var(--r-control); background: var(--sup-bg); color: var(--text); cursor: pointer; font-size: 13px; }

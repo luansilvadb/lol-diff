@@ -12,7 +12,7 @@ export function CompositionPanel({ notes }: { notes: TeamNotes | null | undefine
     <section className="panel team-comp">
       <div className="panel-title">
         <h2>{t('comp.title')}</h2>
-        {allies ? <span className="chip teal">{t(`comp.style.${allies.style}`)}</span> : null}
+        {allies ? <span className="chip">{t(`comp.style.${allies.style}`)}</span> : null}
         <span className="muted small">{t('comp.hint')}</span>
       </div>
       {allies ? <ul className="tips comp-plan">{allies.plan.map((line) => <li key={line.key}>{t(line.key, line.params)}</li>)}</ul> : null}

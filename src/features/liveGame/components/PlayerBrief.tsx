@@ -17,7 +17,7 @@ export function PlayerBrief({ player: p, side, me, brief, watch }: Props) {
   const data = useGameData();
   return (
     <div className="ld-detail">
-      <h3 className={`ld-${side}`}>{p.championId ? data.champName(p.championId) : t('draft.empty')}{me ? <span className="chip teal">{t('draft.you')}</span> : null}</h3>
+      <h3 className={`ld-${side}`}>{p.championId ? data.champName(p.championId) : t('draft.empty')}{me ? <span className="chip">{t('draft.you')}</span> : null}</h3>
       <div className="ld-detail-line">
         <RoleBadge role={p.position} />
         <RankBadge rank={p.rank} />

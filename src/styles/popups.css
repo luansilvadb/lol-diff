@@ -1,14 +1,14 @@
 /* What floats over the screens: tooltip, modal (with the champion picker) and notice. */
 .tooltip {
   position: fixed; z-index: 100; max-width: 360px; padding: 12px 14px; pointer-events: none; border-radius: var(--r-control);
-  background: var(--night-2); box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 12px 32px rgba(5, 4, 16, 0.7);
+  background: var(--night-2); box-shadow: var(--float-shadow);
   font-size: 13px; line-height: 18px;
 }
 .tooltip h4 { margin-bottom: 4px; }
 .tooltip .tt-cost { margin-bottom: 6px; color: var(--gold); }
 
 /* Viewport units are not enlarged with the page: divided by --zoom (shell.css). */
-.modal-backdrop { position: fixed; inset: var(--titlebar-height) 0 0; z-index: 50; display: grid; place-items: center; background: rgba(5, 4, 16, 0.74); }
+.modal-backdrop { position: fixed; inset: var(--titlebar-height) 0 0; z-index: 50; display: grid; place-items: center; background: rgb(var(--shade) / 0.74); }
 .modal {
   display: flex; flex-direction: column; width: min(880px, calc(92vw / var(--zoom))); max-height: calc(80vh / var(--zoom));
   border-radius: var(--r-panel); background: var(--night-1); box-shadow: var(--sup-shadow);
@@ -31,8 +31,7 @@
 .toast {
   position: fixed; right: 20px; bottom: 20px; z-index: 120; display: flex; align-items: flex-start; gap: 10px; max-width: 420px;
   padding: 12px 16px; border-radius: var(--r-control); background: var(--night-3);
-  box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.2), 0 12px 32px rgba(5, 4, 16, 0.6);
+  box-shadow: var(--float-shadow);
 }
 .toast svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .toast.info svg { color: var(--text-soft); }
-.toast.error svg { color: var(--loss); }

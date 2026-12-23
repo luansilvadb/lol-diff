@@ -12,7 +12,7 @@
 /* The 16:9 art covers the band and is pushed right, the face clear of the text. */
 .lv-art {
   position: absolute; left: 9cqw; top: clamp(100cqh - 73.125cqw, 46cqh - 26.3cqw, 0px); width: 130cqw; height: 73.125cqw;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%);
+  mask-image: linear-gradient(90deg, transparent, black 24%);
 }
 .lv-art img { width: 100%; height: 100%; object-fit: cover; }
 .lv-strip.dead .lv-art img { filter: grayscale(1); }
@@ -21,7 +21,7 @@
 .lv-strip[aria-pressed="true"] .lv-shade { opacity: 0; }
 .lv-veil {
   position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(11, 10, 28, 0.94) 0, rgba(11, 10, 28, 0.82) 44%, rgba(11, 10, 28, 0.3) 64%, rgba(11, 10, 28, 0) 80%);
+  background: linear-gradient(90deg, rgb(var(--ink) / 0.94) 0, rgb(var(--ink) / 0.82) 44%, rgb(var(--ink) / 0.3) 64%, transparent 80%);
 }
 .lv-strip-text { position: absolute; top: 10px; left: 12px; }
 .lv-strip-text strong { display: block; font-size: 20px; line-height: 24px; }
@@ -29,7 +29,7 @@
 .lv-strip-text em { color: var(--enemy); font-weight: 650; }
 .lv-strip-gold {
   position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; border-radius: var(--r-icon);
-  background: rgba(11, 10, 28, 0.84); font-size: 12px;
+  background: rgb(var(--ink) / 0.84); font-size: 12px;
 }
 .lv-strip-gold strong { color: var(--gold); font-size: 15px; }
 .lv-strip .hz { bottom: 1px; }
@@ -53,7 +53,7 @@
 .lv-advice li { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: var(--r-control); background: var(--night-2); }
 .lv-advice li > .item-icon, .lv-advice li > .rune-icon, .lv-advice .lv-blank { flex: none; width: 44px; height: 44px; }
 .lv-advice strong { display: block; font-weight: 650; }
-.lv-advice small { margin-left: 8px; color: var(--ice); font-size: 12px; font-weight: 400; }
+.lv-advice small { margin-left: 8px; color: var(--text); font-size: 12px; font-weight: 400; }
 .lv-advice p { font-size: 16px; line-height: 24px; }
 
 .lv-enemy-cols { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }

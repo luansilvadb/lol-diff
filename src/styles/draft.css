@@ -33,15 +33,15 @@ button.draft-slot { cursor: pointer; }
 }
 .draft-face img { width: 100%; height: 100%; transform: scale(1.1); }
 .draft-face.faded img { opacity: 0.55; }
-.draft-face.vacant { border: 1px dashed var(--outline-soft); background: rgba(20, 19, 48, 0.5); color: var(--text-soft); }
-.draft-face.ring-mine, .draft-face.ring-target { box-shadow: 0 0 0 2px var(--ice), 0 0 22px rgba(168, 228, 255, 0.45); }
-.draft-face.ring-mine-empty { box-shadow: 0 0 0 2px rgba(168, 228, 255, 0.55); }
-.draft-face.ring-opponent { box-shadow: 0 0 0 2px var(--enemy), 0 0 22px rgba(255, 148, 120, 0.4); }
-.draft-face.ring-filled { box-shadow: 0 6px 18px rgba(5, 4, 16, 0.5); }
+.draft-face.vacant { border: 1px dashed var(--outline-soft); background: rgb(var(--panel) / 0.5); color: var(--text-soft); }
+.draft-face.ring-mine, .draft-face.ring-target { box-shadow: 0 0 0 2px var(--active); }
+.draft-face.ring-mine-empty { box-shadow: 0 0 0 2px var(--text-soft); }
+.draft-face.ring-opponent { box-shadow: 0 0 0 2px var(--enemy); }
+.draft-face.ring-filled { box-shadow: 0 6px 18px rgb(var(--shade) / 0.5); }
 /* The ring around the portrait stands for the focus of the whole slot. */
-button.draft-slot:hover .draft-face { outline-color: rgba(168, 228, 255, 0.6); }
+button.draft-slot:hover .draft-face { outline-color: var(--text-soft); }
 button.draft-slot:focus-visible { outline: none; }
-button.draft-slot:focus-visible .draft-face { outline-color: var(--ice); }
+button.draft-slot:focus-visible .draft-face { outline-color: var(--active); }
 
 .draft-bans { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .draft-team.enemy .draft-bans { align-items: flex-end; }
@@ -53,10 +53,10 @@ button.draft-ban { cursor: pointer; }
 .draft-ban .champ-icon.banned img { filter: grayscale(0.7) brightness(1.05); }
 .draft-ban-vacant {
   display: grid; place-items: center; width: 32px; height: 32px; border: 1px dashed var(--outline-soft);
-  border-radius: var(--r-icon); background: rgba(20, 19, 48, 0.5); color: var(--text-soft);
+  border-radius: var(--r-icon); background: rgb(var(--panel) / 0.5); color: var(--text-soft);
 }
-button.draft-ban:hover .draft-ban-vacant { border-color: var(--ice); color: var(--ice); }
-.draft-ban.filling { box-shadow: 0 0 0 2px var(--ice), 0 0 22px rgba(168, 228, 255, 0.45); }
+button.draft-ban:hover .draft-ban-vacant { border-color: var(--active); color: var(--active); }
+.draft-ban.filling { box-shadow: 0 0 0 2px var(--active); }
 
 .draft-plan { display: flex; flex-direction: column; gap: 4px; margin-top: auto; text-shadow: var(--team-halo); }
 .draft-team.enemy .draft-plan { text-align: right; }

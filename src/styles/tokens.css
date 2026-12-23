@@ -1,46 +1,61 @@
-/* Design tokens: night blues lit from above, gold for results, ice for interaction. */
+/* Design tokens: a cold ink, nearly neutral, under cream text, and three accents with one meaning
+   each: gold for results, blue for your team, coral for the enemies. What can be clicked, is chosen
+   or has the focus takes the cream, never a fourth colour. No other sheet writes a colour of its own
+   (test/styles). */
 :root {
-  --night-0: #0b0a1c;    /* window background */
-  --night-1: #141330;    /* panel */
-  --night-2: #1f1d3f;    /* option inside a panel */
-  --night-3: #2b2952;    /* chosen or under the cursor */
-  --night-4: #37346a;    /* hover on --night-3 */
+  /* Channels of the colours also used see-through: rgb(var(--ink) / 0.7). */
+  --ink: 8 13 19;
+  --panel: 18 24 31;
+  --shade: 2 5 9;        /* shadows and halos */
+  --shine: 203 210 217;  /* the light on a top edge */
+
+  /* The ink, one even step at a time. */
+  --night-0: rgb(var(--ink));    /* window background */
+  --night-1: rgb(var(--panel));  /* panel */
+  --night-2: #1c232a;    /* option inside a panel */
+  --night-3: #283038;    /* chosen or under the cursor */
+  --night-4: #353d46;    /* hover on --night-3 */
+  --night-5: #464f58;    /* scrollbars, the strongest step of a scale */
+  --outline-soft: #717c87;  /* dashed empty slots, the edge of a switch */
+
   --text: #f2eddf;
-  --text-soft: #c9c6e0;
-  --text-bright: #d9d5e6; /* secondary text that must read over art and art-tinted panels */
-  --gold: #e6bd6e;       /* gold, scores, victory */
-  --gold-light: #fff1cf;
-  --gold-deep: #8c6f3f;
-  --ice: #a8e4ff;        /* interaction, focus, active */
-  --ice-hover: #c9efff;
-  --ally: #8db4ff;       /* your team */
-  --enemy: #ff9478;      /* enemies */
-  --loss: #ef8fa5;
-  --chart-ally: #4f82ea;
-  --chart-enemy: #e0694a;
-  --outline-soft: #6d6a93;  /* dashed empty slots */
-  --scroll: #4a4779;
+  --text-soft: #c4cad1;
+  --text-bright: #d2d9e0; /* secondary text that must read over art and art-tinted panels */
+  --active: #f2eddf;     /* interaction, focus, chosen */
+  --active-hover: #fffaf0;
+
+  --gold: #dfbc78;       /* gold, scores, victory */
+  --gold-dim: #bd9d5e;   /* the same in bars and in what is past */
+  --ally: #8bb4ea;       /* your team */
+  --enemy: #e4937a;      /* enemies */
+  --loss: #9ea5ad;       /* a defeat steps back, it does not warn */
+  --loss-dim: #616a73;
+  --chart-ally: #5d88c2;
+  --chart-enemy: #be6d54;
+  /* Item descriptions only, where the game itself speaks in colours. */
+  --healing: #94cda7;
+  --shield: #c0d3e8;
 
   --r-icon: 6px;
   --r-control: 10px;
   --r-panel: 16px;
 
-  --sup-bg: rgba(20, 19, 48, 0.92);
-  --sup-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 18px 40px rgba(5, 4, 16, 0.35);
-  --horizon: linear-gradient(90deg, rgba(168, 228, 255, 0), var(--ice), rgba(168, 228, 255, 0));
-  --horizon-glow: 0 0 12px 1px rgba(168, 228, 255, 0.55);
-  /* The thin line under a field at rest and under the cursor. */
-  --field-line: rgba(200, 208, 255, 0.18);
-  --field-line-hover: rgba(200, 208, 255, 0.36);
-  --gold-line: linear-gradient(90deg, var(--gold-deep), var(--gold) 70%, var(--gold-light));
+  --top-light: inset 0 1px 0 rgb(var(--shine) / 0.16);
+  --sup-bg: rgb(var(--panel) / 0.92);
+  --sup-shadow: var(--top-light), 0 18px 40px rgb(var(--shade) / 0.35);
+  --float-shadow: var(--top-light), 0 12px 32px rgb(var(--shade) / 0.7);
+  --horizon: linear-gradient(90deg, transparent, var(--active), transparent);
+  /* The thin line under a field, at rest and under the cursor, and between two groups. */
+  --line: rgb(var(--shine) / 0.18);
+  --line-hover: rgb(var(--shine) / 0.36);
 
   /* Dark halos for text set straight on the art: lines, small lines and the giant titles. */
-  --text-halo: 0 1px 8px rgba(5, 4, 16, 0.9);
-  --text-halo-small: 0 0 6px rgba(5, 4, 16, 0.95), 0 1px 8px rgba(5, 4, 16, 0.9);
-  --title-halo: 0 4px 34px rgba(5, 4, 16, 0.7);
+  --text-halo: 0 1px 8px rgb(var(--shade) / 0.9);
+  --text-halo-small: 0 0 6px rgb(var(--shade) / 0.95), 0 1px 8px rgb(var(--shade) / 0.9);
+  --title-halo: 0 4px 34px rgb(var(--shade) / 0.7);
   /* The lighter ones of champion select, over its veiled art: the teams and the focus. */
-  --team-halo: 0 1px 8px rgba(5, 4, 16, 0.7);
-  --focus-halo: 0 1px 8px rgba(5, 4, 16, 0.8);
+  --team-halo: 0 1px 8px rgb(var(--shade) / 0.7);
+  --focus-halo: 0 1px 8px rgb(var(--shade) / 0.8);
 
   /* The type of secondary text: notes and reasons under a name or a figure, small headings. */
   --secondary-size: 13px;
@@ -63,5 +78,5 @@
 /* The horizon line under the active entry (its parent is position: relative). */
 .hz {
   position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; pointer-events: none;
-  background: var(--horizon); box-shadow: var(--horizon-glow);
+  background: var(--horizon);
 }

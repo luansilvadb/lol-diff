@@ -11,7 +11,7 @@
 .ally-tip-name { display: flex; align-items: center; gap: 8px; }
 .ally-tip .tips { gap: 4px; font-size: 13px; line-height: 18px; }
 .comp-plan { font-size: 13px; }
-.comp-warnings { color: var(--loss); font-size: 13px; }
+.comp-warnings { color: var(--text); font-size: 13px; }
 .comp-enemy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; }
 
 .draft-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }

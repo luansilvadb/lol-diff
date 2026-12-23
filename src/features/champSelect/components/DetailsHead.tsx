@@ -21,7 +21,7 @@ export function DetailsHead({ championId, enemyId, onBuild }: Props) {
   return (
     <div className="draft-details-head">
       <div className="draft-details-actions">
-        <span className={`chip ${c.damageType === 'AP' ? 'ap' : 'ad'}`}>{c.damageType}</span>
+        <span className="chip">{c.damageType}</span>
         <RecordChip championId={championId} enemyId={enemyId} />
         <span className="spacer" />
         <button type="button" className="btn small" onClick={onBuild}>{t('draft.showBuild')}</button>

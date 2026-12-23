@@ -6,15 +6,15 @@
 .draft-hero { position: relative; display: flex; flex-direction: column; gap: 14px; isolation: isolate; }
 .draft-hero::before {
   content: ""; position: absolute; z-index: -1; inset: -44px -24px -10px;
-  background: linear-gradient(to bottom, transparent, rgba(12, 11, 34, 0.64) 44px, rgba(12, 11, 34, 0.64));
-  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  background: linear-gradient(to bottom, transparent, rgb(var(--ink) / 0.64) 44px, rgb(var(--ink) / 0.64));
+  mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
 }
 
 .draft-title { display: flex; align-items: flex-end; gap: 20px; }
 .draft-title-name { flex: 1; min-width: 0; }
 .draft-title h1 {
   font-size: clamp(54px, 5.3vw, 96px); line-height: 1; letter-spacing: -0.01em; text-transform: uppercase;
-  text-shadow: 0 4px 30px rgba(5, 4, 16, 0.7);
+  text-shadow: 0 4px 30px rgb(var(--shade) / 0.7);
 }
 .draft-title h1.long { font-size: clamp(46px, 4.4vw, 80px); }
 .draft-title p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--focus-halo); }
@@ -25,7 +25,7 @@
 .draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; padding: 0; list-style: none; }
 .draft-reasons li { display: flex; align-items: baseline; gap: 10px; text-shadow: var(--focus-halo); }
 .draft-reasons strong { flex: none; width: 26px; color: var(--gold); text-align: right; }
-.draft-reasons strong.minus { color: var(--enemy); }
+.draft-reasons strong.minus { color: var(--loss); }
 
 /* 68px high with its three lines of text; on a narrow centre the buttons take a second row. */
 .draft-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 16px; border-radius: var(--r-panel); }
@@ -34,18 +34,18 @@
 .draft-kit-runes strong { display: block; font-weight: 650; }
 .draft-kit-runes span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-details-open {
-  display: block; padding: 0; border: 0; background: none; color: var(--ice); cursor: pointer;
+  display: block; padding: 0; border: 0; background: none; color: var(--active); cursor: pointer;
   font-size: var(--secondary-size); line-height: var(--secondary-line); text-decoration: underline; text-underline-offset: 3px;
 }
 /* The whole block opens the details. */
 .draft-details-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-control); }
 .draft-details-open:focus-visible { outline: none; }
-.draft-details-open:focus-visible::after { outline: 2px solid var(--ice); outline-offset: 3px; }
-.draft-kit-runes:hover .draft-details-open { color: var(--ice-hover); }
+.draft-details-open:focus-visible::after { outline: 2px solid var(--active); outline-offset: 3px; }
+.draft-kit-runes:hover .draft-details-open { color: var(--active-hover); }
 .draft-kit-icons { display: flex; gap: 4px; }
 .draft-kit-icons .item-icon { width: 32px; height: 32px; }
 /* The stack size sits on light item art. */
-.draft-kit-icons .item-icon .count, .draft-starters .item-icon .count { right: 0; padding: 0 3px; border-radius: 6px 0 0 0; background: rgba(5, 4, 16, 0.85); }
+.draft-kit-icons .item-icon .count, .draft-starters .item-icon .count { right: 0; padding: 0 3px; border-radius: 6px 0 0 0; background: rgb(var(--shade) / 0.85); }
 .draft-kit-gap { width: 2px; }
 .draft-kit-actions { display: flex; gap: 8px; margin-left: auto; }
 .draft-kit-actions .btn { padding: 0 12px; }
@@ -62,7 +62,7 @@
 .draft-rec-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--rec-space); }
 .draft-rec {
   position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px var(--rec-space) 16px;
-  border: 0; border-radius: var(--r-panel); background: rgba(20, 19, 48, 0.9); box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16);
+  border: 0; border-radius: var(--r-panel); background: rgb(var(--panel) / 0.9); box-shadow: var(--top-light);
   cursor: pointer; text-align: left; transition: background-color 0.2s ease; container-type: inline-size;
 }
 /* Over its neighbours, so the lit line passes in front of them on its way. */

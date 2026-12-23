@@ -10,7 +10,7 @@ export function PlanDetail({ composition }: { composition: TeamNotes['compositio
     <div className="ld-detail">
       {allies ? (
         <>
-          <h3 className="ld-ally">{t('comp.title')}<span className="chip teal">{t(`comp.style.${allies.style}`)}</span></h3>
+          <h3 className="ld-ally">{t('comp.title')}<span className="chip">{t(`comp.style.${allies.style}`)}</span></h3>
           <p className="muted small">{t('comp.hint')}</p>
           <ul className="tips">{allies.plan.map((line) => <li key={line.key}>{t(line.key, line.params)}</li>)}</ul>
           {allies.warnings.length ? (

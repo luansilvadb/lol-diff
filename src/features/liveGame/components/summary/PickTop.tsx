@@ -37,7 +37,7 @@ export function PickTop({ art, kicker, title, cost, gold }: Props) {
       </div>
       {cost === null ? null : (
         <div>
-          <div className={`lv-progress ${missing > 0 ? '' : 'full'}`} aria-hidden="true">
+          <div className="lv-progress" aria-hidden="true">
             <m.i initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, gold / Math.max(1, cost)) }} transition={FILL} style={{ originX: 0 }} />
           </div>
           <div className="lv-gold-of num">{t('live.goldOf', { have: fmtNum(locale, Math.min(gold, cost)), cost: fmtNum(locale, cost) })}</div>

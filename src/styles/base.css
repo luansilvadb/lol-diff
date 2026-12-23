@@ -1,6 +1,6 @@
 /* Document defaults: type, scrollbars, focus, the text styles and motion preferences. Shared by
    the main window and the widget (which keeps its background transparent, overlay.css). */
-* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--night-5) transparent; }
 html, body { margin: 0; height: 100%; }
 /* On html only: a body background would paint over the art behind the window (backdrop.css). */
 html { background: var(--night-0); }
@@ -16,12 +16,12 @@ h2 { font-size: 16px; line-height: 22px; }
 h3 { font-size: 15px; line-height: 20px; }
 h4 { font-size: 14px; line-height: 20px; }
 p { margin: 0; }
-a { color: var(--ice); }
+a { color: var(--active); }
 button, input, select { font: inherit; color: inherit; }
 img { display: block; }
 
 /* Everything the keyboard reaches. */
-:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 3px; }
 
 /* Display titles, small titles and figures. */
 .disp { font-variation-settings: 'FLAR' 100, 'VOLM' 100, 'slnt' -12; font-weight: 850; }

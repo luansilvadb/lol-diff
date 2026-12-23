@@ -9,13 +9,13 @@
 .hs-head { display: flex; flex: none; align-items: center; gap: 16px; min-height: 44px; }
 .hs-who { display: flex; flex-direction: column; color: var(--text-bright); }
 .hs-note { color: var(--text-soft); font-size: 12px; line-height: 16px; }
-.hs-tabs { display: flex; gap: 2px; margin-left: 8px; padding: 3px; border-radius: var(--r-control); background: rgba(20, 19, 48, 0.86); }
+.hs-tabs { display: flex; gap: 2px; margin-left: 8px; padding: 3px; border-radius: var(--r-control); background: rgb(var(--panel) / 0.86); }
 .hs-tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
 .hs-tabs button:hover { background: var(--night-2); color: var(--text); }
 .hs-tabs button[aria-selected="true"] { background: transparent; color: var(--text); font-weight: 650; }
 /* A side action: no box at rest, its text ending where the strip of results below does. */
 .hs-sync { min-height: 40px; margin-right: -12px; margin-left: auto; padding: 0 12px; font-weight: 400; }
-.hs-sync svg { flex: none; width: 18px; height: 18px; color: var(--ice); }
+.hs-sync svg { flex: none; width: 18px; height: 18px; color: var(--active); }
 .hs-sync:disabled { opacity: 0.7; }
 .hs-sync:disabled svg { color: inherit; }
 
@@ -31,9 +31,9 @@
 .result-bars.few { justify-content: flex-start; }
 .result-bars > span { display: flex; flex: 1; flex-direction: column; max-width: 44px; }
 .result-bars > span.loss { justify-content: flex-end; }
-.result-bars i { height: 50%; border-radius: 4px 4px 0 0; background: #c99f52; transform-origin: 50% 100%; }
-.result-bars .loss i { border-radius: 0 0 4px 4px; background: #c65f77; transform-origin: 50% 0; }
-.result-bars::after { content: ""; position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: rgba(242, 237, 223, 0.55); pointer-events: none; }
+.result-bars i { height: 50%; border-radius: 4px 4px 0 0; background: var(--gold-dim); transform-origin: 50% 100%; }
+.result-bars .loss i { border-radius: 0 0 4px 4px; background: var(--loss-dim); transform-origin: 50% 0; }
+.result-bars::after { content: ""; position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: var(--text-soft); pointer-events: none; }
 .hs-legend { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .hs-grid { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
@@ -64,7 +64,7 @@
 .hs-face { display: block; }
 .hs-face .champ-icon { width: 44px; height: 44px; border-radius: var(--r-control); }
 /* Recorded by the app: its purchases are known. */
-.hs-mark { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--ice); vertical-align: middle; }
+.hs-mark { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--text); vertical-align: middle; }
 .hs-items { display: flex; gap: 3px; }
 .hs-items > * { flex: none; width: 28px; height: 28px; }
 .hs-items .item-icon { width: 28px; height: 28px; cursor: inherit; }
@@ -76,7 +76,7 @@
 .hs-champs { flex: none; padding: 14px 10px 12px; }
 .hs-champs .hs-box-head { margin: 0 8px 8px; }
 .hs-champs h2 { margin: 0; }
-.hs-link { margin-left: auto; padding: 0; border: 0; border-radius: var(--r-icon); background: none; color: var(--ice); cursor: pointer; font-size: 13px; }
+.hs-link { margin-left: auto; padding: 0; border: 0; border-radius: var(--r-icon); background: none; color: var(--active); cursor: pointer; font-size: 13px; }
 .hs-champ { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-control); background: transparent; text-align: left; cursor: pointer; }
 .hs-champ:hover, .hs-champ[aria-pressed="true"] { background: var(--night-3); }
 .hs-champ .hs-cell { flex: 1; }

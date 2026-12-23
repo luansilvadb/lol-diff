@@ -22,7 +22,7 @@ export function PerformanceCharts({ analysis: a }: { analysis: Analysis }) {
         </section>
         <section className="sup hs-box" aria-label={t('history.chartKda')}>
           <h2>{t('history.chartKda')}</h2>
-          <LineChart series={{ label: 'KDA', color: COLORS.ally, points: a.trend.map((x, i) => [i + 1, x.kda || 0]) }} yMin={0} xFmt={(v) => `#${v}`}
+          <LineChart series={{ label: 'KDA', color: COLORS.gold, points: a.trend.map((x, i) => [i + 1, x.kda || 0]) }} yMin={0} xFmt={(v) => `#${v}`}
             yFmt={(v) => v.toLocaleString(locale)} />
         </section>
       </div>

@@ -33,9 +33,9 @@ h3.sub { margin: 14px 0 8px; font-size: var(--secondary-size); line-height: var(
 /* The quantity has its own dark plate: a shadow alone is unreadable over a bright icon. */
 .item-icon .count {
   position: absolute; right: 0; bottom: 0; padding: 0 3px; font-size: 12px; line-height: 16px;
-  border-radius: var(--r-icon) 0 var(--r-icon) 0; background: rgba(5, 4, 16, 0.85);
+  border-radius: var(--r-icon) 0 var(--r-icon) 0; background: rgb(var(--shade) / 0.85);
 }
-.item-icon:hover { box-shadow: 0 0 0 1px var(--ice); }
+.item-icon:hover { box-shadow: 0 0 0 1px var(--active); }
 
 .role-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--text-soft); font-size: 12px; }
 .role-badge svg { width: 14px; height: 14px; }

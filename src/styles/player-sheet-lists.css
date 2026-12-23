@@ -21,13 +21,12 @@
 .ficha-games li > .ficha-ago { color: var(--text-soft); text-align: right; white-space: nowrap; }
 
 .ficha-notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px 28px; border-radius: var(--r-control); background: var(--night-2); text-align: center; }
-.ficha-notice svg { color: var(--ice); }
+.ficha-notice svg { color: var(--text); }
 .ficha-notice p { font-size: 16px; line-height: 24px; text-wrap: pretty; }
 /* Alone under this game's figures, it takes the room of the three blocks it replaces. */
 .ficha-body > .ficha-notice { flex: 1; }
 .ficha-own { display: flex; flex-direction: column; }
 .ficha-own .ficha-notice { flex: 1; }
-.ficha-own .btn { color: var(--ice); }
 
 /* Short windows: tighter rows, so the sheet still fits without scrolling. */
 @media (max-height: 760px) {

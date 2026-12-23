@@ -35,9 +35,9 @@ html:root {
 }
 .nav-icon { display: grid; }
 .nav-btn svg { width: 24px; height: 24px; }
-.nav-btn:hover { color: var(--text); background: rgba(31, 29, 63, 0.7); }
+.nav-btn:hover { color: var(--text); background: rgb(var(--panel) / 0.7); }
 .nav-btn[aria-current] { color: var(--text); }
-.nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--ice); box-shadow: var(--horizon-glow); }
+.nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--active); }
 .view { flex: 1; min-width: 0; overflow: auto; padding: 14px 28px 24px 12px; }
 
 /* The steps of the match (shared/ui/StageBar). */

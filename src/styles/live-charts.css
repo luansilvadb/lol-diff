@@ -19,7 +19,7 @@ i.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var
 i.dot.enemy { border-radius: 0; background: var(--chart-enemy); transform: rotate(45deg); }
 .lv-plot-box { display: flex; flex: 1; flex-direction: column; gap: 4px; min-height: 0; }
 
-.lv-marker { position: absolute; bottom: 0; width: 0; border-left: 1px dashed rgba(242, 237, 223, 0.55); }
+.lv-marker { position: absolute; bottom: 0; width: 0; border-left: 1px dashed var(--text-soft); }
 .lv-marker > span {
   position: absolute; top: -8px; display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; white-space: nowrap;
 }

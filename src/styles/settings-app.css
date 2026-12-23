@@ -12,7 +12,7 @@
 .set-demo .set-art { inset: auto; top: -12px; right: 153px; width: 424px; height: 238px; }
 .set-demo-veil {
   position: absolute; inset: 0;
-  background: linear-gradient(270deg, var(--night-1) 164px, rgba(20, 19, 48, 0.12) 232px, rgba(20, 19, 48, 0.12) 430px, var(--night-1) 566px);
+  background: linear-gradient(270deg, var(--night-1) 164px, rgb(var(--panel) / 0.12) 232px, rgb(var(--panel) / 0.12) 430px, var(--night-1) 566px);
 }
 .set-demo p { position: relative; max-width: min(400px, 100% - 420px); text-wrap: pretty; }
 .set-demo-actions { position: relative; flex: none; display: flex; gap: 8px; }
@@ -22,7 +22,7 @@
 .set-version-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .set-version-text strong { display: block; font-size: 28px; line-height: 34px; }
 .set-version-text span { color: var(--text-bright); }
-.set-version-text span.set-failed { color: var(--loss); }
+.set-version-text span.set-failed { color: var(--text); }
 .set-version-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--night-3); }
-.set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--ice); transition: width 0.4s ease-out; }
+.set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--active); transition: width 0.4s ease-out; }
 .set-legal { margin-top: 2px; padding: 0 22px; color: var(--text-soft); font-size: 13px; line-height: 20px; text-wrap: pretty; }

@@ -52,7 +52,7 @@ export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Pu
         {done ? null : <Price ready={ready} cost={cost} missing={missing} />}
       </div>
       {done ? <p className="w-note">{t('overlay.doneHint')}</p> : (
-        <div className={cx('w-progress', ready && 'full')} aria-hidden="true"><i style={{ transform: `scaleX(${goldFraction(purchase)})` }} /></div>
+        <div className="w-progress" aria-hidden="true"><i style={{ transform: `scaleX(${goldFraction(purchase)})` }} /></div>
       )}
       {why ? <p className="w-note">{t(why.key, why.params)}</p> : null}
     </div>

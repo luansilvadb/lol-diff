@@ -18,7 +18,7 @@
 .cp-spells h2 { font-size: 15px; line-height: 21px; }
 .cp-spells-main span { color: var(--text-soft); }
 .cp-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--gold); }
-.cp-verdict.sameKeystone { color: var(--ice); }
+.cp-verdict.sameKeystone { color: var(--text); }
 .cp-verdict.differs { color: var(--loss); }
 .cp-own-spell { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
 .cp-own-spell .item-icon { width: 24px; height: 24px; }
@@ -37,7 +37,7 @@
 .cp-ratings li { display: flex; align-items: center; gap: 12px; }
 .cp-ratings li > span:first-child { width: 96px; }
 .cp-segments { display: grid; flex: 1; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.cp-segments > span { height: 6px; border-radius: 3px; background: #36335f; }
+.cp-segments > span { height: 6px; border-radius: 3px; background: var(--night-4); }
 .cp-segments > span.on { background: var(--text); transform-origin: 0 50%; }
 .cp-card h3 { margin: 16px 0 8px; font-size: 14px; }
 .cp .cp-traits { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -62,7 +62,7 @@
 .cp-gold { color: var(--gold); }
 .cp-reason p { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
-.cp-level { display: flex; align-items: center; gap: 12px; margin-left: auto; color: var(--gold); }
+.cp-level { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .cp-level input { width: 220px; }
 .cp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin: 12px 0 0; }
 .cp-stats dt { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }

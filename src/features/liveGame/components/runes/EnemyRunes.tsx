@@ -21,7 +21,7 @@ export function EnemyRunes({ enemies, opponent }: { enemies: EnemyKeystone[]; op
               <RuneIcon id={e.keystone} />
               <div className="lv-rune-text">
                 <strong>{`${data.champName(e.championId)}, ${data.rune(e.keystone)?.name ?? ''}`}</strong>
-                {e.championId === opponent ? <small className="ice">{t('live.yourOpponentShort')}</small> : null}
+                {e.championId === opponent ? <small className="lit">{t('live.yourOpponentShort')}</small> : null}
                 {e.predicted ? <small title={t('rune.typicalHint')}>{t('rune.typical')}</small> : null}
                 {e.watch ? <p>{sentences(t(e.watch))}</p> : null}
               </div>

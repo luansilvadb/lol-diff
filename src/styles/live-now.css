@@ -7,7 +7,7 @@
 .lv-skill-head > div { flex: 1; min-width: 0; }
 .lv-skill-head span { display: block; color: var(--text-soft); }
 .lv-skill .lv-skill-head h2 { font-size: 20px; line-height: 26px; }
-.lv-key { color: var(--ice); font-size: clamp(44px, 5.4vh, 60px); line-height: 1; }
+.lv-key { color: var(--text); font-size: clamp(44px, 5.4vh, 60px); line-height: 1; }
 .lv-skill ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .lv-skill li { display: flex; align-items: center; gap: 8px; }
 .lv-skill li img { width: 28px; height: 28px; border-radius: var(--r-icon); }

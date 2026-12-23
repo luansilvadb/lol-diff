@@ -8,8 +8,8 @@
 .pg-art-shade {
   position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, var(--night-0) 0, rgba(11, 10, 28, 0.7) 22%, rgba(11, 10, 28, 0) 46%, rgba(11, 10, 28, 0) 80%, rgba(11, 10, 28, 0.5) 100%),
-    linear-gradient(180deg, rgba(11, 10, 28, 0.82) 0, rgba(11, 10, 28, 0.5) 14%, rgba(11, 10, 28, 0) 28%, rgba(11, 10, 28, 0.3) 60%, var(--night-0) 100%);
+    linear-gradient(90deg, var(--night-0) 0, rgb(var(--ink) / 0.7) 22%, transparent 46%, transparent 80%, rgb(var(--ink) / 0.5) 100%),
+    linear-gradient(180deg, rgb(var(--ink) / 0.82) 0, rgb(var(--ink) / 0.5) 14%, transparent 28%, rgb(var(--ink) / 0.3) 60%, var(--night-0) 100%);
 }
 
 .pg-result { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 22px; }
@@ -40,7 +40,7 @@
 .pg-ahead { fill: var(--chart-ally); }
 .pg-behind { fill: var(--chart-enemy); }
 .pg-zero { stroke: var(--text-soft); stroke-width: 1; }
-.pg-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ice); pointer-events: none; }
+.pg-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--active); pointer-events: none; }
 .pg-no-chart { display: grid; place-items: center; color: var(--text-soft); text-align: center; }
 .pg-no-chart .pg-wait { width: 100%; height: 100%; }
 .pg-chart-foot { display: flex; justify-content: space-between; align-items: center; min-height: 16px; color: var(--text-soft); font-size: 12px; line-height: 16px; }

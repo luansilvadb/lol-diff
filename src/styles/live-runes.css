@@ -24,14 +24,14 @@
 .lv-keystone > div { flex: 1; min-width: 0; }
 .lv-keystone strong { display: block; font-size: 28px; line-height: 34px; }
 .lv-keystone div span { display: block; color: var(--text-bright); }
-.lv-keystone em, .lv-shards em { display: block; color: var(--ice); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
-.lv-verdict { color: var(--ice); font-weight: 650; text-align: right; }
+.lv-keystone em, .lv-shards em { display: block; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
+.lv-verdict { color: var(--text); font-weight: 650; text-align: right; }
 .lv-howto h4 { font-weight: 650; }
 .lv-howto p { font-size: 16px; line-height: 22px; }
-.lv-howto.suggested h4 { color: var(--ice); }
+.lv-howto.suggested h4 { color: var(--text); }
 /* With another keystone suggested, the heading is the switch between the two texts. */
 .lv-howto-pick { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px 2px; }
-.lv-howto-pick button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ice); cursor: pointer; }
+.lv-howto-pick button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--active); cursor: pointer; }
 .lv-howto-pick button:hover { background: var(--night-2); }
 .lv-howto-pick button[aria-pressed="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
 .lv-my-runes ul.lv-runes { display: flex; flex-direction: column; gap: 2px; }
@@ -46,7 +46,7 @@
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   color: var(--text-bright); font-size: 13px; line-height: 17px;
 }
-.lv-suggested { flex: none; color: var(--ice); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
+.lv-suggested { flex: none; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
 .lv-suggested strong { color: var(--text); }
 /* One row: a suggestion under a shard wraps in its column instead of taking a second row. */
 .lv-my-runes ul.lv-shards { display: flex; gap: 6px 20px; }
@@ -79,7 +79,7 @@
 .lv-enemy-runes li > .rune-icon { flex: none; width: 32px; height: 32px; }
 .lv-enemy-runes strong { font-weight: 650; }
 .lv-enemy-runes small { margin-left: 8px; color: var(--text-soft); font-size: 12px; }
-.lv-enemy-runes small.ice { color: var(--ice); }
+.lv-enemy-runes small.lit { color: var(--text); }
 .lv-enemy-runes p { color: var(--text-bright); }
 /* Without enemies the note sits in the middle of the card, as the charts' waiting note does. */
 .lv-enemy-runes p.lv-note { display: grid; flex: 1; place-items: center; padding: 0 10px; color: var(--text-soft); text-align: center; }

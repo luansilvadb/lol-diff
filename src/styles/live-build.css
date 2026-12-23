@@ -34,10 +34,10 @@
 .lv-order-skills li {
   display: grid; place-items: center; height: 24px; border-radius: 4px; background: var(--night-3); font-size: 13px; font-weight: 700;
 }
-.lv-order-skills li.used { background: none; color: #9c98c4; font-weight: 400; }
+.lv-order-skills li.used { background: none; color: var(--text-soft); font-weight: 400; }
 .lv-order-skills li.ult { color: var(--gold); }
-.lv-order-skills li.used.ult { color: #b59660; }
-.lv-order-skills li.now { background: var(--ice); color: var(--night-0); font-weight: 800; }
+.lv-order-skills li.used.ult { color: var(--gold-dim); }
+.lv-order-skills li.now { background: var(--active); color: var(--night-0); font-weight: 800; }
 .lv-situational { flex: 1; }
 .lv-situational ul { display: flex; flex-direction: column; gap: 8px; }
 .lv-situational li { display: flex; align-items: center; gap: 12px; }

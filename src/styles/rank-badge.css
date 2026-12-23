@@ -6,13 +6,13 @@
 .rank-badge strong { color: var(--tier); }
 .rank-badge .rank-wr, .rank-badge.unranked { color: var(--text-soft); }
 .rank-badge .rank-prev { color: var(--tier); }
-.tier-iron { --tier: #b3a49d; }
-.tier-bronze { --tier: #d49a6e; }
+.tier-iron { --tier: #b6a7a0; }
+.tier-bronze { --tier: #d69d71; }
 .tier-silver { --tier: #b8c4cc; }
-.tier-gold { --tier: #e6b94f; }
-.tier-platinum { --tier: #4fc1b3; }
-.tier-emerald { --tier: #4fd08f; }
-.tier-diamond { --tier: #93abff; }
-.tier-master { --tier: #d08bf5; }
-.tier-grandmaster { --tier: #ff8077; }
-.tier-challenger { --tier: #f6d77f; }
+.tier-gold { --tier: #dabc7b; }
+.tier-platinum { --tier: #62beb2; }
+.tier-emerald { --tier: #82c69e; }
+.tier-diamond { --tier: #9badea; }
+.tier-master { --tier: #c19cd5; }
+.tier-grandmaster { --tier: #df968e; }
+.tier-challenger { --tier: #e7cf8c; }

@@ -15,19 +15,19 @@
 .ld-art-shade, .ld-art-cut { position: absolute; inset: 0; }
 .ld-art-shade {
   background:
-    linear-gradient(90deg, rgba(11, 10, 28, 0.9) 0, rgba(11, 10, 28, 0.2) 16%, rgba(11, 10, 28, 0) 30%, rgba(11, 10, 28, 0) 80%, rgba(11, 10, 28, 0.6) 100%),
+    linear-gradient(90deg, rgb(var(--ink) / 0.9) 0, rgb(var(--ink) / 0.2) 16%, transparent 30%, transparent 80%, rgb(var(--ink) / 0.6) 100%),
     /* Measured from the bottom, where the texts sit: in a short window they rise over the art. */
-    linear-gradient(180deg, rgba(11, 10, 28, 0.86) 0, rgba(11, 10, 28, 0.6) 11%, rgba(11, 10, 28, 0.05) min(24%, 100% - 590px),
-      rgba(11, 10, 28, 0.12) calc(100% - 560px), rgba(11, 10, 28, 0.74) calc(100% - 440px), rgba(11, 10, 28, 0.9) calc(100% - 380px), var(--night-0) calc(100% - 190px));
+    linear-gradient(180deg, rgb(var(--ink) / 0.86) 0, rgb(var(--ink) / 0.6) 11%, rgb(var(--ink) / 0.05) min(24%, 100% - 590px),
+      rgb(var(--ink) / 0.12) calc(100% - 560px), rgb(var(--ink) / 0.74) calc(100% - 440px), rgb(var(--ink) / 0.9) calc(100% - 380px), var(--night-0) calc(100% - 190px));
 }
 .ld-art-cut {
   clip-path: polygon(calc(58% - 1.5px) 0, calc(58% + 1.5px) 0, calc(42% + 1.5px) 100%, calc(42% - 1.5px) 100%);
-  background: linear-gradient(180deg, rgba(168, 228, 255, 0) 6%, var(--ice) 26%, rgba(168, 228, 255, 0) 58%);
+  background: linear-gradient(180deg, transparent 6%, var(--text) 26%, transparent 58%);
 }
 
 .ld-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 40px; }
 .ld-hero > div:last-child { text-align: right; }
-.ld-hero h1, .ld-hero h2 { font-size: clamp(60px, 6.2vw, 104px); line-height: 1; text-transform: uppercase; text-shadow: 0 0 22px rgba(5, 4, 16, 0.75), 0 4px 30px rgba(5, 4, 16, 0.7); }
+.ld-hero h1, .ld-hero h2 { font-size: clamp(60px, 6.2vw, 104px); line-height: 1; text-transform: uppercase; text-shadow: 0 0 22px rgb(var(--shade) / 0.75), 0 4px 30px rgb(var(--shade) / 0.7); }
 .ld-hero h1.long, .ld-hero h2.long { font-size: clamp(44px, 4.6vw, 76px); }
 .ld-hero p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--text-halo); }
 
@@ -45,7 +45,7 @@
 .ld-note.more h3 button::after { content: ""; position: absolute; inset: -6px -8px; border-radius: var(--r-control); }
 .ld-note.more h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ld-note.more h3 button:focus-visible { outline: 0; }
-.ld-note.more h3 button:focus-visible::after { outline: 2px solid var(--ice); }
+.ld-note.more h3 button:focus-visible::after { outline: 2px solid var(--active); }
 /* The chip keeps its own hover title above the stretched button. */
 .ld-note .chip { position: relative; z-index: 1; }
 
@@ -59,7 +59,7 @@
 .ld-name { padding: 0; border: 0; background: none; font-size: 15px; font-weight: 650; line-height: 20px; text-align: left; cursor: pointer; }
 .ld-name::after { content: ""; position: absolute; inset: -6px; border-radius: var(--r-control); }
 .ld-name:focus-visible { outline: 0; }
-.ld-name:focus-visible::after { outline: 2px solid var(--ice); }
+.ld-name:focus-visible::after { outline: 2px solid var(--active); }
 .ld-player.ally .ld-name { color: var(--ally); }
 .ld-player.enemy .ld-name { color: var(--enemy); }
 .ld-player:hover .ld-name { text-decoration: underline; text-underline-offset: 3px; }

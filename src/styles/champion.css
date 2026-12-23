@@ -9,14 +9,14 @@
 .cp-art-shade {
   position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, var(--night-0) 0, rgba(11, 10, 28, 0.7) 22%, rgba(11, 10, 28, 0) 46%, rgba(11, 10, 28, 0) 82%, rgba(11, 10, 28, 0.5) 100%),
-    linear-gradient(180deg, rgba(11, 10, 28, 0.7) 0, rgba(11, 10, 28, 0.2) 14%, rgba(11, 10, 28, 0) 30%, rgba(11, 10, 28, 0.3) 62%, var(--night-0) 100%);
+    linear-gradient(90deg, var(--night-0) 0, rgb(var(--ink) / 0.7) 22%, transparent 46%, transparent 82%, rgb(var(--ink) / 0.5) 100%),
+    linear-gradient(180deg, rgb(var(--ink) / 0.7) 0, rgb(var(--ink) / 0.2) 14%, transparent 30%, rgb(var(--ink) / 0.3) 62%, var(--night-0) 100%);
 }
 /* The title bar's text is small and the art behind it can be nearly white: at this strength it
    keeps over 4.5:1 on any art. */
 .cp-art-top {
   position: fixed; top: 0; right: 0; left: 0; z-index: -1; height: calc(var(--titlebar-height) * 2); pointer-events: none;
-  background: linear-gradient(180deg, rgba(11, 10, 28, 0.82) 50%, rgba(11, 10, 28, 0) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink) / 0.82) 50%, transparent 100%);
 }
 
 .cp .cp-back {
@@ -33,7 +33,7 @@
    whatever the art, they read. */
 .cp-title::before, .cp-intro::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(11, 10, 28, 0.74) 70%, rgba(11, 10, 28, 0) 100%);
+  background: radial-gradient(closest-side, rgb(var(--ink) / 0.74) 70%, transparent 100%);
 }
 .cp-title::before { inset: -20% -16%; }
 .cp-intro::before { inset: -70% -36%; }
@@ -47,11 +47,11 @@
 .cp-field select { min-width: 110px; font-weight: 650; }
 .cp .cp-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); font-weight: 650; }
 .cp .cp-btn:hover { background: var(--night-4); }
-.cp .cp-btn.primary { padding: 0 18px; background: var(--ice); color: var(--night-0); font-weight: 700; }
-.cp .cp-btn.primary:hover { background: var(--ice-hover); }
+.cp .cp-btn.primary { padding: 0 18px; background: var(--active); color: var(--night-0); font-weight: 700; }
+.cp .cp-btn.primary:hover { background: var(--active-hover); }
 .cp .cp-btn:disabled { background: var(--night-2); color: var(--text-soft); cursor: default; }
 .cp .cp-btn.cp-pick { align-self: flex-start; }
-.cp-why { width: fit-content; max-width: 100%; padding: 2px 8px; margin-left: 4px; border-radius: var(--r-icon); background: rgba(11, 10, 28, 0.82); color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+.cp-why { width: fit-content; max-width: 100%; padding: 2px 8px; margin-left: 4px; border-radius: var(--r-icon); background: rgb(var(--ink) / 0.82); color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .cp-card { min-width: 0; padding: 18px 22px 20px; border-radius: var(--r-panel); }
 .cp-card h2 { font-size: 20px; line-height: 26px; }
