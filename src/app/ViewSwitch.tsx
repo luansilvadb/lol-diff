@@ -7,9 +7,9 @@ import { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
 import { BuildView } from '../features/builds/index.ts';
 import { DraftView } from '../features/champSelect/index.ts';
 import { ClientService } from '../features/client/index.ts';
-import { ChampionsView, ChampionView, ItemsView, useMaybeGameData } from '../features/database/index.ts';
-import { LiveView } from '../features/liveGame/index.ts';
-import { HistoryView } from '../features/matchHistory/index.ts';
+import { ChampionsView, ChampionView, ItemsView, useMaybeGameData, useReturnTrail } from '../features/database/index.ts';
+import { LiveView, LoadingView } from '../features/liveGame/index.ts';
+import { HistoryView, PostGameView } from '../features/matchHistory/index.ts';
 import { SettingsView } from '../features/settings/index.ts';
 
 export function ViewSwitch({ version }: { version: string }) {
@@ -18,6 +18,8 @@ export function ViewSwitch({ version }: { version: string }) {
   const client = useStore(useService(ClientService).store);
   const data = useMaybeGameData();
   const ref = useRef<HTMLElement>(null);
+  // The champion page and the build route need to know the screens behind them.
+  useReturnTrail();
   const name = data ? route.name : 'settings';
   const unsupported = !!client.mode && !client.mode.supported && client.phase !== 'None';
   useEffect(() => {
@@ -27,7 +29,9 @@ export function ViewSwitch({ version }: { version: string }) {
   return (
     <main id="view" className="view" ref={ref}>
       {name === 'draft' ? <DraftView unsupported={unsupported} /> : null}
+      {name === 'loading' ? <LoadingView unsupported={unsupported} /> : null}
       {name === 'live' ? <LiveView unsupported={unsupported} /> : null}
+      {name === 'postgame' ? <PostGameView /> : null}
       {name === 'history' ? <HistoryView /> : null}
       {name === 'build' ? <BuildView /> : null}
       {name === 'champions' ? <ChampionsView /> : null}

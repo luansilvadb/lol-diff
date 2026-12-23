@@ -1,8 +1,10 @@
 // Entry of the in-game widget window: its own small set of services (language, database for
 // names and icons, tooltip); everything else comes from the main window.
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/commissioner/full.css';
+import '../styles/tokens.css';
 import '../styles/base.css';
-import '../styles/components.css';
+import '../styles/rank-badge.css';
 import '../styles/overlay.css';
 import { DatabaseService } from '../features/database/index.ts';
 import { WidgetApp } from '../features/widget/index.ts';

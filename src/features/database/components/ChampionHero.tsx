@@ -1,36 +1,44 @@
-// The champion page header: splash art, name, tags, positions and the way to its build.
+// The top of the champion page, over the art: the way back, the name, what the champion is and
+// how the player has done with it.
+import type { ReactNode } from 'react';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RoleIcon } from '../../../shared/ui/icons.tsx';
+import { kitLine, recordLine } from '../championText.ts';
+import type { ChampionRecord } from '../record.ts';
 import type { UiChampion } from '../types.ts';
-import { ChampIcon } from './ChampIcon.tsx';
 
-interface Props { champion: UiChampion; onBack: () => void; onBuild: () => void }
+interface Props {
+  champion: UiChampion;
+  record: ChampionRecord;
+  enemy: string | null;
+  back: string;
+  onBack: () => void;
+  children: ReactNode;
+}
 
-export function ChampionHero({ champion: c, onBack, onBuild }: Props) {
+export function ChampionHero({ champion: c, record, enemy, back, onBack, children }: Props) {
   const t = useT();
-  const splash = `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${c.id}_0.jpg`;
   return (
-    <div className="hero">
-      <div className="hero-bg" style={{ backgroundImage: `url('${splash}')` }} />
-      <div className="hero-content">
-        <button className="btn small ghost" onClick={onBack}>{`‹ ${t('champion.back')}`}</button>
-        <div className="hero-main">
-          <ChampIcon id={c.id} size="lg" />
-          <div>
-            <h1>{c.name}</h1>
-            <div className="hero-title">{c.title}</div>
-            <div className="chips">
-              {c.tags.map((g) => <span key={g} className="chip">{t(`tag.${g}`)}</span>)}
-              <span className={`chip ${c.damageType === 'AP' ? 'ap' : 'ad'}`}>{c.damageType}</span>
-              <span className="chip">{t(`attack.${c.attackType}`)}</span>
-              {c.positions.map((p) => <span key={p} className="chip teal"><RoleIcon role={p} />{t(`role.${p}`)}</span>)}
-            </div>
+    <>
+      <button type="button" className="cp-back" onClick={onBack}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M11 4L6 9l5 5" />
+        </svg>
+        {back}
+      </button>
+      <section className="cp-hero" aria-label={c.name}>
+        <div>
+          <h1 className="disp cp-title">{c.name}</h1>
+          <div className="cp-intro">
+            <p className="cp-epithet">{c.title}</p>
+            <p className="cp-about">{kitLine(c, t)}</p>
+            <p className="cp-about">
+              {t('champion.history', { record: recordLine(record.games, record.wins, t) })}
+              {enemy ? ` ${t('champion.historyVs', { enemy, record: recordLine(record.vsGames, record.vsWins, t) })}` : null}
+            </p>
           </div>
-          <div className="spacer" />
-          <button className="btn primary" onClick={onBuild}>{t('champion.showBuild')}</button>
         </div>
-        <p className="hero-blurb">{c.blurb}</p>
-      </div>
-    </div>
+        {children}
+      </section>
+    </>
   );
 }

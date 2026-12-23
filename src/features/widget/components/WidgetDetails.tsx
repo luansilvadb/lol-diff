@@ -1,13 +1,14 @@
 // The widget's lower rows: what to buy right now, the buy order, the next skill and the lane
 // opponent with their rank and items.
 import type { PlayingGame } from '../../../core/live/types.ts';
-import { useT } from '../../../shared/i18n/useT.ts';
+import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
 import { ChampIcon, ItemIcon, useGameData } from '../../database/index.ts';
 import { needsStarters, nextSkill, type GameBuild } from '../../liveGame/index.ts';
 
 export function WidgetDetails({ game, model }: { game: PlayingGame; model: GameBuild }) {
   const t = useT();
+  const { locale } = useTranslator();
   const data = useGameData();
   const { build, opp, fullIds } = model;
   const owned = new Set(model.owned);
@@ -19,7 +20,7 @@ export function WidgetDetails({ game, model }: { game: PlayingGame; model: GameB
   return (
     <>
       {buy && next && next.buy ? (
-        <div className="w-buy"><span>{t('live.buyNow')}</span><ItemIcon id={buy.id} nameOnly /><strong>{buy.name}</strong><span className="gold-text">{String(next.buy.cost)}</span></div>
+        <div className="w-buy"><span>{t('live.buyNow')}</span><ItemIcon id={buy.id} nameOnly /><strong>{buy.name}</strong><span className="gold-text">{next.buy.cost.toLocaleString(locale)}</span></div>
       ) : null}
       <div className="w-strip">{fullIds.map((id, i) => <div key={`${id}-${i}`} className={owned.has(id) ? 'owned' : ''}><ItemIcon id={id} nameOnly /></div>)}</div>
       {skill && champ ? (

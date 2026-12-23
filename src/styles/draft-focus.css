@@ -1,0 +1,80 @@
+/* Champion select: the champion in focus, the runes strip and the counter-picks. */
+.draft-center { position: relative; display: flex; flex-direction: column; justify-self: center; width: 100%; max-width: 860px; min-width: 0; }
+.draft-focus { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; gap: 14px; }
+/* A soft veil behind the name and reasons: the art can be bright there, above all while the
+   screen scrolls over it. */
+.draft-hero { position: relative; display: flex; flex-direction: column; gap: 14px; isolation: isolate; }
+.draft-hero::before {
+  content: ""; position: absolute; z-index: -1; inset: -44px -24px -10px;
+  background: linear-gradient(to bottom, transparent, rgba(12, 11, 34, 0.64) 44px, rgba(12, 11, 34, 0.64));
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.draft-title { display: flex; align-items: flex-end; gap: 20px; }
+.draft-title-name { flex: 1; min-width: 0; }
+.draft-title h1 {
+  font-size: clamp(54px, 5.3vw, 96px); line-height: 1; letter-spacing: -0.01em; text-transform: uppercase;
+  text-shadow: 0 4px 30px rgba(5, 4, 16, 0.7);
+}
+.draft-title h1.long { font-size: clamp(46px, 4.4vw, 80px); }
+.draft-title p { margin-top: 6px; color: var(--bright); font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-score { flex: none; text-align: right; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-score strong { display: block; color: var(--gold); font-size: 52px; line-height: 50px; }
+.draft-score span { display: block; margin-top: 6px; color: var(--bright); font-size: 13px; line-height: 18px; }
+
+.draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; padding: 0; list-style: none; }
+.draft-reasons li { display: flex; align-items: baseline; gap: 10px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-reasons strong { flex: none; width: 26px; color: var(--gold); text-align: right; }
+.draft-reasons strong.minus { color: var(--enemy); }
+
+/* 68px high with its three lines of text; on a narrow centre the buttons take a second row. */
+.draft-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 16px; border-radius: var(--r-panel); }
+.draft-kit-runes { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; }
+.draft-kit-runes .rune-icon.lg { width: 44px; height: 44px; background: transparent; box-shadow: none; }
+.draft-kit-runes strong { display: block; font-weight: 650; }
+.draft-kit-runes span { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.draft-details-open {
+  display: block; padding: 0; border: 0; background: none; color: var(--ice); cursor: pointer;
+  font-size: 13px; line-height: 18px; text-decoration: underline; text-underline-offset: 3px;
+}
+/* The whole block opens the details. */
+.draft-details-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-control); }
+.draft-details-open:focus-visible { outline: none; }
+.draft-details-open:focus-visible::after { outline: 2px solid var(--ice); outline-offset: 3px; }
+.draft-kit-runes:hover .draft-details-open { color: var(--ice-hover); }
+.draft-kit-icons { display: flex; gap: 4px; }
+.draft-kit-icons .item-icon { width: 32px; height: 32px; }
+/* The stack size sits on light item art. */
+.draft-kit-icons .item-icon .count, .draft-starters .item-icon .count { right: 0; padding: 0 3px; border-radius: 6px 0 0 0; background: rgba(5, 4, 16, 0.85); }
+.draft-kit-gap { width: 2px; }
+.draft-kit-actions { display: flex; gap: 8px; margin-left: auto; }
+.draft-kit-actions .btn { padding: 0 12px; }
+.draft-kit-actions .btn.primary { padding: 0 14px; }
+
+.draft-recs { display: flex; flex-direction: column; gap: 10px; }
+.draft-recs-head { display: flex; align-items: baseline; gap: 12px; }
+.draft-recs-head span { color: var(--text-soft); font-size: 13px; }
+.draft-rec-none { min-height: 118px; color: var(--text-soft); }
+.draft-rec-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.draft-rec {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 12px 16px;
+  border: 0; border-radius: var(--r-panel); background: rgba(20, 19, 48, 0.9); box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16);
+  cursor: pointer; text-align: left; transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.draft-rec:hover { transform: translateY(-3px); }
+.draft-rec[aria-pressed='true'] { background: var(--night-3); }
+.draft-rec-head { display: flex; align-items: center; gap: 10px; }
+.draft-rec-head .draft-portrait { width: 44px; height: 44px; }
+.draft-rec-id { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 8px; min-width: 0; }
+.draft-rec-name { font-size: 15px; font-weight: 650; }
+.draft-rec-score { font-size: 22px; line-height: 24px; }
+.draft-rec[aria-pressed='true'] .draft-rec-score { color: var(--gold); }
+.draft-rec-why { min-height: 36px; color: var(--bright); font-size: 13px; line-height: 18px; text-wrap: balance; }
+.draft-rec .hz { right: 18px; bottom: 6px; left: 18px; }
+.draft-portrait { display: block; flex: none; overflow: hidden; border-radius: var(--r-control); }
+.draft-portrait img { width: 100%; height: 100%; transform: scale(1.1); }
+
+@media (max-width: 1240px) {
+  .draft-rec-name { flex-basis: 100%; font-size: 13px; }
+  .draft-rec-head .draft-portrait { zoom: 0.82; }
+}

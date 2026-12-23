@@ -1,7 +1,9 @@
-// The main window: title bar, update banner, sidebar with the current view, and the modal,
-// tooltip and toast layers. The window is shown once the first frame is rendered.
+// The main window: the champion art behind everything, title bar, update banner, sidebar with
+// the current view, and the modal, tooltip and toast layers. The window is shown once the first
+// frame is rendered.
 import { useEffect } from 'react';
 import { mainWindow } from '../platform/index.ts';
+import { BackdropHost } from '../shared/ui/backdrop/BackdropHost.tsx';
 import { ModalHost } from '../shared/ui/overlays/ModalHost.tsx';
 import { ToastHost } from '../shared/ui/overlays/ToastHost.tsx';
 import { TooltipHost } from '../shared/ui/overlays/TooltipHost.tsx';
@@ -16,8 +18,9 @@ export function App({ version }: { version: string }) {
   useEffect(() => { void mainWindow.show(); }, []);
   return (
     <>
+      <BackdropHost />
       <Titlebar />
-      <UpdateBanner version={version} />
+      <UpdateBanner />
       <div className="shell">
         <Sidebar />
         <ViewSwitch version={version} />

@@ -1,0 +1,8 @@
+/* The strip under the title bar once an update is downloaded (features/appUpdate). It lines up
+   with the view under it (shell.css). */
+.update-banner {
+  display: flex; align-items: center; gap: 12px; margin: 0 28px 4px 96px; padding: 4px 8px 4px 16px;
+  border-radius: var(--r-control); font-size: 13px; line-height: 18px;
+}
+.update-banner-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ice); box-shadow: var(--horizon-glow); }
+.update-banner-text { flex: 1; min-width: 0; }

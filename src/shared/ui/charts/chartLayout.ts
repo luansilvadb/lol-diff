@@ -1,7 +1,8 @@
 // Geometry of a line chart at a given pixel size: scales, axis ticks, paths and direct labels.
 // Kept apart from the component so the maths is plain and testable.
 
-export const COLORS = { ally: '#0fa496', enemy: '#e84057', gold: '#c8aa6e', grid: '#1e2d42', axis: '#8a8f9c' };
+// The values of --chart-ally, --chart-enemy, --gold, --night-3 and --text-soft (styles/tokens.css).
+export const COLORS = { ally: '#4f82ea', enemy: '#e0694a', gold: '#e6bd6e', grid: '#2b2952', axis: '#c9c6e0' };
 
 export interface Series { label: string; color: string; points: [number, number][]; step?: boolean; dashed?: boolean }
 export interface Marker { x: number; color: string; label: string }

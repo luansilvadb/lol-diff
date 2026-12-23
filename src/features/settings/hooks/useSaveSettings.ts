@@ -1,16 +1,15 @@
 // Saves a settings change and says so.
+import { useContext } from 'react';
 import type { SettingsData } from '../../../core/settings/defaults.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
-import { useT } from '../../../shared/i18n/useT.ts';
-import { ToastController } from '../../../shared/ui/overlays/ToastController.ts';
 import { SettingsService } from '../SettingsService.ts';
+import { SavedContext } from './savedContext.ts';
 
 export function useSaveSettings() {
-  const t = useT();
   const settings = useService(SettingsService);
-  const toast = useService(ToastController);
+  const flash = useContext(SavedContext);
   return (patch: Partial<SettingsData>) => {
     settings.set(patch);
-    toast.show(t('settings.saved'), { ms: 1500 });
+    flash();
   };
 }

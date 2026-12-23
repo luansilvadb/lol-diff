@@ -1,0 +1,55 @@
+/* History: performance, champions table, recorded matches and the bar of an opened match. */
+.hs-scroll { display: flex; flex: 1 1 0; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+.hs-scroll > * { flex: none; }
+.hs-scroll:focus-visible { outline-offset: -2px; }
+
+.hs-perf-top { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.2fr); gap: 16px; }
+.hs-account { display: flex; align-items: flex-start; gap: 14px; }
+.hs-account-text { display: grid; gap: 6px; min-width: 0; }
+.hs-account-text h2 { margin: 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.hs-account-text h2 span { color: var(--text-soft); }
+.hs-rank-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.hs-rank-line .rank-badge { flex-wrap: wrap; white-space: normal; }
+.profile-icon { flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--night-2); }
+.profile-icon img { width: 100%; height: 100%; }
+.profile-icon.lg { width: 64px; height: 64px; }
+.hs-numbers dl { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 40px; margin: 8px 0 0; }
+.hs-numbers dl > div { display: flex; flex-direction: column-reverse; }
+.hs-numbers dt { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.hs-numbers dd { margin: 0; font-size: 28px; line-height: 36px; }
+.hs-scroll .result-bars { height: 56px; margin-top: 8px; }
+.hs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hs-two p { margin-top: 8px; font-size: 12px; line-height: 16px; }
+
+.hs-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.hs-table th, .hs-table td { padding: 6px 8px; font-weight: 400; text-align: left; }
+.hs-table thead th { position: sticky; top: 0; z-index: 1; padding-block: 0; background: var(--night-1); }
+.hs-table thead button { min-height: 40px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; color: var(--text-soft); cursor: pointer; font-size: 13px; }
+.hs-table thead th[aria-sort] button { color: var(--text); font-weight: 650; }
+.hs-table tbody tr { cursor: pointer; }
+.hs-table tbody tr:hover > * { background: var(--night-3); }
+.hs-table tbody tr > :first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
+.hs-table tbody tr > :last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.hs-table tbody button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; text-align: left; font-size: 15px; font-weight: 650; cursor: pointer; }
+.hs-table .hs-face .champ-icon { width: 32px; height: 32px; border-radius: var(--r-icon); }
+
+.hs-learning { flex: 1 1 0; }
+.hs-learning .hs-box-head { align-items: center; padding: 4px 14px 0; }
+.hs-learning .hs-box-head .btn { margin-left: auto; }
+.hs-pad { padding: 0 14px; font-size: 13px; line-height: 18px; }
+.hs-learn-row { display: flex; align-items: center; gap: 4px; }
+.hs-learn-row .hs-row { flex: 1; min-width: 0; }
+.hs-remove { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer; font-size: 18px; }
+.hs-remove:hover { background: var(--night-3); color: var(--text); }
+
+/* An opened match is drawn as the post-game screen (postgame.css), under its own bar. */
+.hs-detail .win { color: var(--gold); }
+.hs-detail .loss { color: var(--loss); }
+.hs-detail-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 42px; margin-top: -8px; }
+.hs-recorded { margin-left: auto; font-size: 13px; text-shadow: 0 0 6px rgba(5, 4, 16, 0.95), 0 1px 8px rgba(5, 4, 16, 0.9); }
+
+@media (max-width: 1240px) {
+  .hs-perf-top, .hs-two { grid-template-columns: minmax(0, 1fr); }
+  .hs-numbers dl { gap: 12px 28px; }
+  .hs-table th, .hs-table td { padding-inline: 5px; }
+}

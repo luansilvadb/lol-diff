@@ -8,7 +8,7 @@ export function Crosshair({ layout: l, series, x, diverging }: { layout: Layout;
       {series.map((s) => {
         const v = valueAt(s, x);
         return v === null ? null
-          : <circle key={s.label} cx={l.X(x)} cy={l.Y(v)} r={4} fill={diverging ? COLORS.gold : s.color} stroke="#010a13" strokeWidth={2} />;
+          : <circle key={s.label} cx={l.X(x)} cy={l.Y(v)} r={4} fill={diverging ? COLORS.gold : s.color} stroke="#141330" strokeWidth={2} />;
       })}
     </>
   );

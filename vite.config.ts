@@ -12,6 +12,8 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
+    // The app's CSP does not allow data: fonts, so no font subset may be inlined as base64.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     // One desktop bundle loaded from disk; splitting it would not make it faster.
     chunkSizeWarningLimit: 2000,
     rollupOptions: { input: { main: 'index.html', overlay: 'overlay.html' } },

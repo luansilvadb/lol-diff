@@ -8,7 +8,8 @@ import { PLAYERS, type GamePosition } from './scenario.ts';
 
 const POSITION: Record<GamePosition, Role> = { TOP: 'TOP', JUNGLE: 'JUNGLE', MIDDLE: 'MIDDLE', BOTTOM: 'BOTTOM', UTILITY: 'SUPPORT' };
 const LANE: Record<GamePosition, string> = { TOP: 'TOP', JUNGLE: 'JUNGLE', MIDDLE: 'MIDDLE', BOTTOM: 'BOTTOM', UTILITY: 'BOTTOM' };
-const OTHERS = ['Ahri', 'Garen', 'LeeSin', 'Jinx', 'Thresh', 'Darius', 'Vi', 'Zed', 'Caitlyn', 'Lulu', 'Syndra', 'Ezreal', 'Sett', 'Lux', 'Yasuo'];
+// The champions the invented players also played recently.
+export const OTHERS = ['Ahri', 'Garen', 'LeeSin', 'Jinx', 'Thresh', 'Darius', 'Vi', 'Zed', 'Caitlyn', 'Lulu', 'Syndra', 'Ezreal', 'Sett', 'Lux', 'Yasuo'];
 
 export const isDemoPuuid = (puuid: string | null | undefined) => !!puuid && puuid.startsWith('demo-');
 

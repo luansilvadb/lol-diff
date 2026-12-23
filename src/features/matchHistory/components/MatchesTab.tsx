@@ -1,47 +1,41 @@
-// Every game of the account, filtered by type (and champion), sorted and grouped.
+// The screen History opens on: the figures, the list of games and, beside it, the champions and
+// the play style.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
-import { percent } from '../../../shared/lib/format.ts';
-import { useT } from '../../../shared/i18n/useT.ts';
 import { AccountService } from '../../account/index.ts';
-import { ChampIcon, useGameData } from '../../database/index.ts';
-import { QUEUE_TYPES } from '../historyModel.ts';
+import { useGameData } from '../../database/index.ts';
+import { championLines } from '../figures.ts';
+import { accountRows, buildMatchList, type MatchFilters } from '../matchList.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
-import { buildMatchList, SORT_KEYS, type MatchFilters } from '../matchList.ts';
-import { MatchRow } from './MatchRow.tsx';
+import { ChampionsAside } from './ChampionsAside.tsx';
+import { HistorySummary } from './HistorySummary.tsx';
+import { MatchPanel } from './MatchPanel.tsx';
+import { StyleAside } from './StyleAside.tsx';
 
-export function MatchesTab({ ui, setUi }: { ui: MatchFilters; setUi: (ui: MatchFilters) => void }) {
-  const t = useT();
+interface Props {
+  filters: MatchFilters;
+  onFilters: (filters: MatchFilters) => void;
+  onOpen: (id: string) => void;
+  onAllChampions: () => void;
+  focusId: string | null;
+}
+
+export function MatchesTab({ filters, onFilters, onOpen, onAllChampions, focusId }: Props) {
   const data = useGameData();
-  const { matches } = useStore(useService(MatchHistoryService).store);
-  const { profile } = useStore(useService(AccountService).store);
-  const { total, counts, shown, wins, groups } = buildMatchList(matches.games, profile?.puuid, ui, (id) => data.champName(id));
-  if (!total) return <div className="card empty-state"><p>{t('history.noGames')}</p><p className="muted small">{t('history.noGamesHint')}</p></div>;
-  const toggle = (id: number) => setUi({ ...ui, open: ui.open.includes(id) ? ui.open.filter((x) => x !== id) : [...ui.open, id] });
+  const { matches, history } = useStore(useService(MatchHistoryService).store);
+  const puuid = useStore(useService(AccountService).store).profile?.puuid;
+  const list = buildMatchList(matches.games, puuid, filters, (id) => data.champName(id));
   return (
-    <div className="tab-body">
-      <div className="filters">
-        <div className="chips">
-          {['all', ...QUEUE_TYPES.filter((k) => counts[k])].map((k) => (
-            <button key={k} className={`chip filter ${ui.type === k ? 'active' : ''}`} onClick={() => setUi({ ...ui, type: k })}>
-              {k === 'all' ? t('history.allTypes') : t(`queue.${k}`)}<span className="muted">{String(k === 'all' ? total : counts[k])}</span>
-            </button>
-          ))}
-        </div>
-        <div className="spacer" />
-        {ui.champ ? <button className="chip filter active" onClick={() => setUi({ ...ui, champ: null })}><ChampIcon id={ui.champ} size="xs" />{data.champName(ui.champ)}{' ×'}</button> : null}
-        <label className="muted small sort-label">{t('history.sortBy')}
-          <select className="select" value={ui.sort} onChange={(e) => setUi({ ...ui, sort: e.target.value })}>
-            {SORT_KEYS.map((k) => <option key={k} value={k}>{t(`history.sort.${k}`)}</option>)}
-          </select>
-        </label>
+    <>
+      <HistorySummary rows={list.rows} />
+      <div className="hs-grid">
+        <MatchPanel list={list} filters={filters} onFilters={onFilters} onOpen={onOpen} focusId={focusId}
+          recorded={new Set(history.map((h) => String(h.id)))} />
+        <aside className="hs-aside">
+          <ChampionsAside lines={championLines(accountRows(matches.games, puuid))} chosen={filters.champ}
+            onChoose={(champ) => onFilters({ ...filters, champ })} onAll={onAllChampions} />
+          <StyleAside traits={matches.analysis?.traits ?? []} />
+        </aside>
       </div>
-      <p className="muted small">{t('history.listSummary', { games: shown, wins, losses: shown - wins, pct: percent(wins, shown) })}</p>
-      {groups.map((gr, i) => (
-        <div className="match-group" key={gr.key || i}>
-          {gr.key ? <h3 className="sub">{ui.sort === 'type' ? t(`queue.${gr.key}`) : data.champName(gr.key)}<span className="muted">{` · ${gr.rows.length} · ${percent(gr.wins, gr.rows.length)}%`}</span></h3> : null}
-          <div className="hist-list">{gr.rows.map((r) => <MatchRow key={r.g.id} game={r.g} player={r.p} open={ui.open.includes(r.g.id)} onToggle={() => toggle(r.g.id)} />)}</div>
-        </div>
-      ))}
-    </div>
+    </>
   );
 }

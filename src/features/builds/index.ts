@@ -1,9 +1,16 @@
-// Builds: the recommendation engine in the app's context, exports to the client, the Build
-// view and the loadout panels (runes, spells, skills) the Draft and Match views reuse.
+// Builds: the recommendation engine in the app's context, exports to the client, the build
+// sections of the champion page, the build route and the loadout panels (runes, spells, skills)
+// the Draft view reuses.
 export { BuildService, type BuildTarget } from './BuildService.ts';
 export { ExportService } from './ExportService.ts';
 export { BuildView } from './views/BuildView.tsx';
-export { BuildOrder } from './components/BuildOrder.tsx';
+export { BuildActions } from './components/BuildActions.tsx';
+export { BuyOrderPanel } from './components/BuyOrderPanel.tsx';
+export { ItemReasons } from './components/ItemReasons.tsx';
+export { RunesCard } from './components/RunesCard.tsx';
+export { SpellsCard } from './components/SpellsCard.tsx';
+export { SkillsCard } from './components/SkillsCard.tsx';
 export { LoadoutPanels } from './components/LoadoutPanels.tsx';
-export { SkillsPanel } from './components/SkillsPanel.tsx';
 export { WatchLine } from './components/WatchLine.tsx';
+export { useChampionBuild } from './hooks/useChampionBuild.ts';
+export { useExports } from './hooks/useExports.ts';

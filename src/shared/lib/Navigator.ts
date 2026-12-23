@@ -1,16 +1,29 @@
 // The current view of the main window. Views are named; the app shell renders the one in the
 // store (app/ViewSwitch) and features navigate by name.
+import { isStage, type Stage } from '../../core/navigation/stages.ts';
 import { Store } from './Store.ts';
 
-export type ViewName = 'draft' | 'live' | 'history' | 'build' | 'champions' | 'champion' | 'items' | 'settings';
-export const NAV_VIEWS: ViewName[] = ['draft', 'live', 'history', 'build', 'champions', 'items', 'settings'];
+export type LibraryName = 'champions' | 'items';
+export type ViewName = Stage | LibraryName | 'history' | 'build' | 'champion' | 'settings';
+// The entries of the sidebar; each one gathers several views.
+export type SectionName = 'now' | 'history' | 'library' | 'settings';
+
+export function sectionOf(view: ViewName): SectionName {
+  if (isStage(view)) return 'now';
+  return view === 'history' || view === 'settings' ? view : 'library';
+}
 
 export interface Route { name: ViewName; params: Record<string, string> }
 
 export class Navigator {
   readonly store = new Store<Route>({ name: 'draft', params: {} });
+  // Where the "Now" and Library sections were last left, so the sidebar returns there.
+  lastStage: Stage = 'draft';
+  lastLibrary: LibraryName = 'champions';
 
   navigate(name: ViewName, params: Record<string, string> = {}) {
+    if (isStage(name)) this.lastStage = name;
+    if (name === 'champions' || name === 'items') this.lastLibrary = name;
     this.store.set({ name, params });
   }
 

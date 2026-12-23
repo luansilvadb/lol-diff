@@ -1,96 +1,76 @@
-/* Runes, summoner spells, skill order, live match and the app update banner */
-body { display: flex; flex-direction: column; }
-.shell { flex: 1; min-height: 0; height: auto; }
+/* In game: the screen, its scoreboard and tabs, and the pieces its tabs share. Each tab has its
+   own file (live-*.css). Sizes follow the approved prototype; container queries on the view
+   tighten them when the window is short or narrow. They measure the view's content box: 786px
+   tall in a 1360x860 window. */
+.view:has(> .live-screen) { padding-bottom: 20px; container: liveview / size; }
+.live-screen { --bright: #d9d5e6; display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+.live-screen > .stage-bar { margin-bottom: 0; }
+.lv-panel { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; }
+/* These two fill the height left, and the view scrolls only when the window is too short. */
+.lv-panel.enemies, .lv-panel.charts { flex: 1 1 0; min-height: 600px; }
 
-.update-banner {
-  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 16px; font-size: 13px;
-  background: linear-gradient(90deg, rgba(10, 200, 185, 0.18), rgba(200, 170, 110, 0.12)); border-bottom: 1px solid rgba(10, 200, 185, 0.4); color: var(--gold-hi);
+.lv-card { min-width: 0; border-radius: var(--r-panel); }
+.lv-card h2 { font-size: 14px; line-height: 20px; }
+.lv-card ul, .lv-card ol, .lv-card dl, .lv-card dd { margin: 0; padding: 0; list-style: none; }
+.lv-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lv-card-head > span:last-child { color: var(--text-soft); font-size: 13px; }
+.lv-note { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.lv-blank { display: block; flex: none; }
+.live-screen .rune-icon:not(.shard) { background: transparent; }
+
+/* Scoreboard. It keeps its height, two lines to a block: the champion and the figures beside it
+   are never cut, and what else does not fit ends in an ellipsis, the tooltips having it all. */
+.lv-head { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 24px; }
+.lv-head strong { display: block; font-weight: 650; }
+.lv-head span { display: block; color: var(--bright); font-size: 13px; line-height: 18px; }
+.lv-me { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.lv-me div, .lv-side, .lv-threat { white-space: nowrap; }
+.lv-side > *, .lv-threat > * { overflow: hidden; text-overflow: ellipsis; }
+/* The threat note keeps its words up to this width; the objectives give way to it. */
+.lv-head .lv-threat > * { max-width: 250px; margin-left: auto; }
+.lv-me h1 { flex: none; font-size: 44px; line-height: 46px; text-transform: uppercase; white-space: nowrap; }
+.lv-me h1.long { font-size: 34px; }
+.lv-me h1.xlong { font-size: 26px; }
+/* A grid, so that what narrows is the two teams' lists of objectives. */
+.lv-score { display: grid; grid-template-columns: minmax(0, max-content) repeat(3, max-content) minmax(0, max-content); align-items: center; gap: 22px; }
+.lv-side { min-width: 0; max-width: 210px; }
+.lv-side.ally { text-align: right; }
+.lv-side.ally strong, .lv-kills.ally { color: var(--ally); }
+.lv-side.enemy strong, .lv-kills.enemy { color: var(--enemy); }
+.lv-head .lv-kills { font-size: 40px; line-height: 44px; }
+.lv-clock { display: flex; flex-direction: column; align-items: center; }
+.lv-head .lv-time { color: var(--text); font-size: 28px; line-height: 30px; }
+.lv-head .lv-lead { white-space: nowrap; }
+.lv-head .lv-lead.ahead { color: var(--gold); }
+.lv-head .lv-lead.behind { color: var(--loss); }
+.lv-threat { min-width: 0; text-align: right; }
+
+/* The views, under the scoreboard. */
+.lv-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-control); background: rgba(20, 19, 48, 0.86); }
+.lv-tabs button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft);
+  cursor: pointer; white-space: nowrap; transition: background-color 0.15s, color 0.15s;
 }
-.update-banner[hidden] { display: none; }
+.lv-tabs button:hover { background: var(--night-2); color: var(--text); }
+.lv-tabs button[aria-selected="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
 
-/* Loadout */
-.loadout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
-.loadout-side { display: grid; gap: 14px; align-content: start; }
-.rune-page { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-bottom: 10px; }
-.rune-col { display: grid; gap: 10px; align-content: start; }
-.tree-head { display: flex; align-items: center; gap: 8px; color: var(--gold); text-transform: uppercase; font-size: 12px; letter-spacing: 0.06em; }
-.tree-head img { width: 22px; height: 22px; }
-.keystone { display: flex; align-items: center; gap: 12px; }
-.keystone strong { color: var(--gold-hi); font-size: 15px; }
-.rune-row, .shards { display: grid; gap: 8px; }
-.rune-cell { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.rune-text { display: grid; gap: 2px; min-width: 0; }
-.rune-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 11px; line-height: 1.35; }
-/* Rune guide: keystone tip, enemy keystones (rune panel, Enemies tab, loading screen) */
-.rune-tip { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text); }
-.rune-tip-label { color: var(--gold); font-weight: 700; margin-right: 6px; }
-.rune-watch-list { display: grid; gap: 8px; margin-bottom: 10px; }
-.rune-watch { display: flex; gap: 8px; align-items: flex-start; }
-.rune-watch-main { display: grid; gap: 2px; min-width: 0; font-size: 12px; line-height: 1.35; }
-.rune-watch-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rune-watch-name strong { color: var(--gold-hi); }
-.rune-watch-text { color: var(--muted); }
-.enemy-keystone { display: grid; gap: 8px; }
-.rune-icon { width: 34px; height: 34px; border-radius: 50%; background: var(--bg-0); border: 1px solid var(--gold-dim); flex: none; display: grid; place-items: center; overflow: hidden; }
-.rune-icon img { width: 100%; height: 100%; }
-.rune-icon.lg { width: 56px; height: 56px; border: 2px solid var(--gold); }
-.rune-icon.sm { width: 24px; height: 24px; }
-.rune-icon.shard img { width: 70%; height: 70%; }
+/* The simulated match, beside the stages. */
+.lv-demo { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.lv-demo strong { color: var(--gold); font-weight: 650; }
+.demo-cta { display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
 
-.skill-max { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
-.skill-max .arrow { color: var(--gold-dim); font-size: 20px; }
-.skill-key { position: relative; width: 40px; height: 40px; border: 1px solid var(--gold-dim); }
-.skill-key img { width: 100%; height: 100%; }
-.skill-key span { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: var(--bg-0); border: 1px solid var(--gold-dim); color: var(--gold-hi); }
-.skill-grid { display: grid; gap: 3px; overflow-x: auto; }
-.skill-row { display: grid; grid-template-columns: 22px repeat(18, minmax(18px, 1fr)); gap: 3px; }
-.skill-label { color: var(--gold); font-weight: 700; font-size: 12px; display: grid; place-items: center; }
-.skill-cell { height: 20px; background: var(--bg-0); border: 1px solid var(--line); font-size: 10px; display: grid; place-items: center; color: var(--bg-0); }
-.skill-cell.on { background: linear-gradient(180deg, #0a5f66, #063a40); border-color: var(--teal); color: var(--gold-hi); }
-.skill-cell.done { opacity: 0.45; }
-.skill-cell.next { outline: 2px solid var(--gold-hi); outline-offset: 1px; opacity: 1; }
-.live > .build-section { margin-bottom: 14px; }
-.skill-cell.on.ult { background: linear-gradient(180deg, #785a28, #463714); border-color: var(--gold); }
+/* Shared with the History view's charts and the loading screen's cards. */
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.team-card { padding: 12px; }
 
-/* Live match */
-.empty-state { padding: 30px; text-align: center; display: grid; gap: 8px; }
-.live-gold { font-size: 18px; font-weight: 700; }
-.live-threats { margin-top: 10px; }
-.owned-wrap { position: relative; }
-.owned-wrap.owned::after { content: "✓"; position: absolute; right: -4px; top: -6px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: var(--green); color: #fff; }
-.owned-wrap.owned .item-icon { border-color: var(--green); }
-.next-body { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
-.next-body h3 { margin-bottom: 4px; }
-.next-body .chip { margin-top: 6px; }
-.next-parts { display: flex; gap: 6px; margin-top: 10px; }
-.next-part.owned .item-icon { border-color: var(--green); opacity: 0.6; }
-.buy-now { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 8px; border: 1px solid rgba(63, 178, 127, 0.45);
-  border-radius: var(--radius); background: rgba(63, 178, 127, 0.08); }
-.buy-now strong { color: var(--gold-hi); }
-.enemy-title { color: var(--red); margin-bottom: 10px; }
-.ally-title { color: var(--teal); margin-bottom: 10px; }
-.live-kda { color: var(--gold-hi); font-variant-numeric: tabular-nums; }
-.live-items { gap: 4px; }
-.live-loadout { display: flex; align-items: center; gap: 3px; }
-.live-loadout .item-icon { width: 24px; height: 24px; }
-.live-loadout .rune-icon { margin-left: 4px; }
-.starters { margin: 10px 0 8px; }
-.loadout-current { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-0); }
-.loadout-current.match { border-color: rgba(63, 178, 127, 0.45); }
-.loadout-current.differs { border-color: rgba(232, 64, 87, 0.45); }
-.loadout-current strong { color: var(--gold-hi); }
-.loadout-current .chip { margin-left: auto; }
-.spell-slot { position: relative; }
-.spell-slot .item-icon { width: 30px; height: 30px; }
-.spell-slot kbd { position: absolute; right: -4px; bottom: -4px; font: 700 9px var(--font); padding: 0 3px; background: var(--bg-0); border: 1px solid var(--gold-dim); color: var(--gold-hi); }
-.sit-item { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: var(--radius); margin: 0 8px 8px 0; flex-wrap: wrap; }
-
-/* Loading screen: both teams with briefs before the game reports data */
-.roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-.roster-list { display: grid; gap: 6px; }
-.roster-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; }
-.roster-row.me { border-color: rgba(10, 200, 185, 0.5); background: linear-gradient(90deg, rgba(10, 200, 185, 0.12), transparent); }
-.roster-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.roster-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.roster-name strong { color: var(--gold-hi); }
-
+/* A long name gives up size before the figures beside it push the score off the middle. */
+@container liveview (max-width: 1400px) {
+  .lv-me h1.long { font-size: 28px; }
+  .lv-me h1.xlong { font-size: 24px; }
+}
+@container liveview (max-width: 1116px) {
+  .lv-head, .lv-score { gap: 14px; }
+  .lv-side { max-width: 190px; }
+  .lv-me h1.long { font-size: 22px; }
+  .lv-me h1.xlong { font-size: 20px; }
+}

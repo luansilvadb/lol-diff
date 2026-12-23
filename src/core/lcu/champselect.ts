@@ -1,6 +1,7 @@
 // Converts the raw /lol-champ-select/v1/session payload into a compact draft state
 // (teams, positions, bans, current action) keyed by Data Dragon champion ids.
 import type { Db, Role } from '../data/types.ts';
+import { inferRoles } from '../engine/roles.ts';
 import type { RawJson } from '../shared/json.ts';
 import type { Draft, DraftMember } from './types.ts';
 
@@ -8,6 +9,17 @@ const POSITION: Record<string, Role> = { top: 'TOP', jungle: 'JUNGLE', middle: '
 
 // The draft without the inferred roles and rune page (LcuWatcher adds those).
 export type SessionDraft = Omit<Draft, 'enemyRoles' | 'allyRoles' | 'myRunes'>;
+
+// The lane of every ally. The player holds the one the client assigned or, without it, the one
+// chosen in Draft; the others share what is left, so nobody is deduced into the player's lane.
+export function allyRoles(db: Db, team: DraftMember[], chosen: Role | null): Record<number, Role> {
+  const mine = team.find((m) => m.isMe)?.role || chosen;
+  return inferRoles(db, team.map((m) => ({
+    cellId: m.cellId,
+    championId: m.championId || m.hoverId,
+    role: m.isMe ? mine : m.role === mine ? null : m.role,
+  })));
+}
 
 export function normalizeSession(session: RawJson, db: Db): SessionDraft | null {
   if (!session || !session.myTeam) return null;
@@ -24,12 +36,17 @@ export function normalizeSession(session: RawJson, db: Db): SessionDraft | null 
     locked: actions.some((a) => a.actorCellId === m.cellId && a.type === 'pick' && a.completed),
   });
 
-  const bans = actions.filter((a) => a.type === 'ban' && a.completed && a.championId).map((a) => idOf(a.championId))
-    .filter((id): id is string => !!id);
-  for (const id of [...((session.bans || {}).myTeamBans || []), ...((session.bans || {}).theirTeamBans || [])]) {
-    const champ = idOf(id);
-    if (champ && !bans.includes(champ)) bans.push(champ);
-  }
+  // Each team's bans: from the ban actions (by isAllyAction, or by the actor's cell without it)
+  // and from the session's own lists.
+  const myCells = new Set<number>(session.myTeam.map((m: RawJson) => m.cellId));
+  const banActions = actions.filter((a) => a.type === 'ban' && a.completed && a.championId);
+  const unique = (ids: (string | null)[]) => [...new Set(ids.filter((id): id is string => !!id))];
+  const bansOf = (mine: boolean, listed: number[] = []) => unique([
+    ...banActions.filter((a) => (a.isAllyAction ?? myCells.has(a.actorCellId)) === mine).map((a) => a.championId),
+    ...listed,
+  ].map(idOf));
+  const myTeamBans = bansOf(true, session.bans?.myTeamBans);
+  const theirTeamBans = bansOf(false, session.bans?.theirTeamBans);
   const current = actions.find((a) => a.isInProgress && a.actorCellId === session.localPlayerCellId);
 
   return {
@@ -37,7 +54,9 @@ export function normalizeSession(session: RawJson, db: Db): SessionDraft | null 
     phase: session.timer ? session.timer.phase : null,
     myTeam: session.myTeam.map((m: RawJson) => member(m, true)),
     theirTeam: (session.theirTeam || []).map((m: RawJson) => member(m, false)),
-    bans,
+    bans: unique([...myTeamBans, ...theirTeamBans]),
+    myTeamBans,
+    theirTeamBans,
     myAction: current ? { id: current.id, type: current.type } : null,
   };
 }

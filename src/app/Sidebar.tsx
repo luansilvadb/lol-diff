@@ -1,21 +1,40 @@
-// The navigation sidebar; the champion page belongs to Champions.
+// The navigation sidebar: Now, History, Library and, at the bottom, Settings. "Now" leads to
+// the step of the match going on and carries a dot when that happens while the player is
+// elsewhere.
+import { activity, nowStage } from '../core/navigation/stages.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
 import { useT } from '../shared/i18n/useT.ts';
-import { NAV_VIEWS, Navigator } from '../shared/lib/Navigator.ts';
+import { Navigator, sectionOf, type SectionName } from '../shared/lib/Navigator.ts';
 import { NavIcon } from '../shared/ui/icons.tsx';
+import { useMatchSignals } from './useMatchSignals.ts';
 
 export function Sidebar() {
   const t = useT();
   const nav = useService(Navigator);
   const { name } = useStore(nav.store);
-  const active = name === 'champion' ? 'champions' : name;
+  const signals = useMatchSignals();
+  const active = sectionOf(name);
+  const pending = active === 'now' ? null : activity(signals);
+  const entry = (section: SectionName, open: () => void) => (
+    <button type="button" className="nav-btn" data-section={section} aria-current={active === section ? 'page' : undefined} onClick={open}>
+      <NavIcon name={section} />
+      <span>{t(`nav.${section}`)}</span>
+      {section === 'now' && pending ? (
+        <>
+          <span className="nav-dot" aria-hidden="true" />
+          <span className="sr-only">{t(pending === 'draft' ? 'nav.pendingDraft' : 'nav.pendingMatch')}</span>
+        </>
+      ) : null}
+      {active === section ? <span className="hz" aria-hidden="true" /> : null}
+    </button>
+  );
   return (
-    <nav className="sidebar" id="nav">
-      {NAV_VIEWS.map((v) => (
-        <button key={v} className={`nav-btn ${active === v ? 'active' : ''}`} data-view={v} onClick={() => nav.navigate(v)}>
-          <NavIcon name={v} /><span>{t(`nav.${v}`)}</span>
-        </button>
-      ))}
+    <nav className="sidebar" id="nav" aria-label={t('nav.main')}>
+      {entry('now', () => nav.navigate(nowStage(signals, nav.lastStage)))}
+      {entry('history', () => nav.navigate('history'))}
+      {entry('library', () => nav.navigate(nav.lastLibrary))}
+      <div className="spacer" />
+      {entry('settings', () => nav.navigate('settings'))}
     </nav>
   );
 }

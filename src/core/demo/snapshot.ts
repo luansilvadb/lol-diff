@@ -64,7 +64,7 @@ export function snapshot(db: Db, t: number): RawJson {
       riotId: me.riotId, summonerName: me.summonerName, currentGold: Math.floor((t * 7.3) % 2700),
       championStats: { attackDamage: 53 + lvl * 3, abilityPower: Math.round(30 + t / 7), armor: 21 + lvl * 4.2, magicResist: 30 + lvl * 1.3, attackSpeed: 0.67 + lvl * 0.01, abilityHaste: 15 + Math.floor(t / 300) * 5, moveSpeed: 345, maxHealth: 590 + lvl * 96 },
       abilities: Object.fromEntries(Object.entries(levels).map(([k, v]) => [k, { abilityLevel: v }])),
-      fullRunes: { primaryRuneTree: { id: 8100 }, secondaryRuneTree: { id: 8200 }, generalRunes: [8112, 8139, 8138, 8135, 8226, 8210].map((id) => ({ id })), statRunes: [5008, 5008, 5001].map((id) => ({ id })) },
+      fullRunes: { primaryRuneTree: { id: 8100 }, secondaryRuneTree: { id: 8200 }, generalRunes: [8112, 8139, 8140, 8135, 8226, 8210].map((id) => ({ id })), statRunes: [5008, 5008, 5001].map((id) => ({ id })) },
     },
     allPlayers: players,
     events: { Events: [{ EventName: 'GameStart', EventTime: 0 }, ...evs] },

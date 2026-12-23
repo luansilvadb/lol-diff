@@ -8,6 +8,7 @@ import { AccountService } from '../features/account/index.ts';
 import { ClientService } from '../features/client/index.ts';
 import { useMaybeGameData } from '../features/database/index.ts';
 import { LiveGameService } from '../features/liveGame/index.ts';
+import { BrandMark } from './BrandMark.tsx';
 
 // Modes other than a regular queue are named next to the phase.
 const NAMED_MODES = ['practice', 'custom'];
@@ -24,11 +25,11 @@ export function Titlebar() {
   const suffix = !label ? '' : !supported ? t('mode.unsupportedShort') : client.mode && NAMED_MODES.includes(client.mode.key) ? t(`mode.${client.mode.key}`) : '';
   const labels = { minimize: t('window.minimize'), maximize: t('window.maximize'), restore: t('window.restore'), close: t('window.close') };
   return (
-    <TitleBar icon={<span className="brand-hex" />} name={t('app.name')} labels={labels} frame={windowFrame}>
-      <span className={`status-pill ${client.lcu.connected ? 'on' : ''}`} id="lcu-status"><i /><span>{t(client.lcu.connected ? 'status.connected' : 'status.waiting')}</span></span>
-      <span className="phase-pill" id="game-phase">{suffix ? `${label} · ${suffix}` : label}</span>
-      <span className="patch-pill" id="patch">{data && data.meta ? t('status.patch', { version: data.meta.version }) : ''}</span>
-      <span className="profile-pill" id="profile" title={t('status.profile')}>{p && p.gameName ? `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}` : ''}</span>
+    <TitleBar icon={<BrandMark />} name={t('app.name')} labels={labels} frame={windowFrame}>
+      <span className="title-status" id="lcu-status">{t(client.lcu.connected ? 'status.connected' : 'status.waiting')}</span>
+      <span className="title-status" id="game-phase">{suffix ? `${label} · ${suffix}` : label}</span>
+      <span className="title-status" id="patch">{data && data.meta ? t('status.patch', { version: data.meta.version }) : ''}</span>
+      <span className="title-status" id="profile" title={t('status.profile')}>{p && p.gameName ? `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}` : ''}</span>
     </TitleBar>
   );
 }

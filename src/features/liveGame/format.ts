@@ -1,0 +1,28 @@
+// Numbers and names as the in-game screen writes them: whole gold with the locale's separators.
+import type { Scores } from '../../core/live/types.ts';
+
+export const fmtNum = (locale: string, v: number) => Math.round(v).toLocaleString(locale);
+
+// A lead or a gap: the sign tells which side it favours without relying on colour.
+export function fmtSigned(locale: string, v: number): string {
+  const n = Math.round(v);
+  if (n > 0) return `+${fmtNum(locale, n)}`;
+  return n < 0 ? `−${fmtNum(locale, -n)}` : '0';
+}
+
+export const fmtDec = (locale: string, v: number) => v.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export const shortKda = (s: Pick<Scores, 'kills' | 'deaths' | 'assists'>) => `${s.kills}/${s.deaths}/${s.assists}`;
+
+export const fmtRatio = (locale: string, s: Pick<Scores, 'kills' | 'deaths' | 'assists'>) =>
+  ((s.kills + s.assists) / Math.max(1, s.deaths)).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const csPerMinute = (cs: number, seconds: number) => cs / Math.max(1, seconds / 60);
+
+// "Name#TAG" without the tag, which tells players nothing during a match.
+export const gameName = (riotId: string) => riotId.split('#')[0];
+
+// Data Dragon short descriptions as one plain line: what comes before the first blank line.
+export const firstParagraph = (html: string) => plainText(html.split(/<br\s*\/?>\s*<br\s*\/?>/i)[0]);
+
+export const plainText = (html: string) => html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();

@@ -1,0 +1,66 @@
+/* Settings, "Your game": the pool per role and the Flash key beside the champions to pick. */
+.set-game {
+  flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: minmax(0, 1fr); gap: 20px;
+}
+.set-col { min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.set-pool { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px 12px 12px; }
+.set-pool-head { flex: none; padding: 0 8px; }
+.set-pool-head .set-h2 { margin-bottom: 4px; }
+.set-lanes { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.set-lane {
+  flex: none; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 8px;
+  min-height: 68px; padding: 8px; border-radius: var(--r-control);
+}
+.set-lane.on { background: var(--night-3); }
+.set-lane-name { min-height: 48px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; text-align: left; cursor: pointer; }
+.set-lane-name strong { display: block; font-size: 15px; font-weight: 650; }
+.set-lane-champs { display: flex; flex-wrap: wrap; gap: 8px; }
+/* At the smallest window height the five roles still fit without scrolling. */
+@media (max-height: 760px) { .set-lane { min-height: 60px; padding-block: 6px; } }
+
+/* A champion of the pool: the cross over it says the click takes it out. */
+.set-out { position: relative; display: block; padding: 0; border: 0; border-radius: var(--r-control); background: none; cursor: pointer; }
+.set-out .champ-icon { border-radius: var(--r-control); }
+.set-out-x {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-control);
+  background: rgba(11, 10, 28, 0.72); opacity: 0; transition: opacity 0.15s;
+}
+.set-out:hover .set-out-x, .set-out:focus-visible .set-out-x { opacity: 1; }
+.set-add {
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px dashed var(--outline-soft);
+  border-radius: var(--r-control); background: none; color: var(--text-soft); cursor: pointer;
+}
+.set-add:hover { border-color: var(--ice); color: var(--ice); }
+.set-nodata { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 20px; }
+
+.set-flash { flex: none; display: flex; align-items: center; gap: 16px; padding: 14px 20px; }
+.set-flash img { flex: none; width: 44px; height: 44px; border-radius: var(--r-control); }
+.set-flash > div:not(.set-flash-keys) { flex: 1; min-width: 0; }
+.set-flash-keys { flex: none; display: flex; gap: 8px; }
+.set-key {
+  display: grid; place-items: center; width: 56px; height: 48px; border: 0; border-radius: var(--r-control);
+  background: var(--night-3); box-shadow: inset 0 -3px 0 rgba(5, 4, 16, 0.4); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.set-key[aria-pressed="true"] { background: var(--ice); color: var(--night-0); }
+.set-account { flex: none; padding: 0 20px; }
+
+.set-choose { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 0; }
+.set-choose-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.set-search { flex: none; width: 100%; }
+.set-filter { flex: none; display: flex; gap: 2px; margin-left: -12px; }
+.set-champs { flex: 1 1 0; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 2px 0 12px; }
+.set-champ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 2px; }
+.set-champ {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px 6px; border: 0;
+  border-radius: var(--r-control); background: none; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer;
+}
+.set-champ:hover { background: var(--night-3); }
+.set-champ-art { position: relative; display: block; }
+.set-champ .champ-icon { width: 60px; height: 60px; border-radius: var(--r-control); }
+.set-champ[aria-pressed="true"] .champ-icon { box-shadow: 0 0 0 2px var(--ice); }
+.set-check {
+  position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--ice); color: var(--night-0);
+}
+.set-nomatch { margin: 12px 8px; color: var(--set-bright); }

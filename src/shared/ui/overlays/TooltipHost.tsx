@@ -1,6 +1,7 @@
 // Renders the tooltip next to the cursor, kept inside the window.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useService, useStore } from '../../hooks/services.tsx';
+import { zoomOf } from '../../lib/zoom.ts';
 import { TooltipController } from './TooltipController.ts';
 
 export function TooltipHost() {
@@ -10,9 +11,11 @@ export function TooltipHost() {
   useLayoutEffect(() => {
     const tip = ref.current;
     if (!tip || !content) return;
+    // The cursor and the window are measured in window pixels, the tooltip in its own.
+    const zoom = zoomOf(tip);
     setPos({
-      left: Math.min(x + 16, window.innerWidth - tip.offsetWidth - 10),
-      top: Math.min(y + 16, window.innerHeight - tip.offsetHeight - 10),
+      left: Math.min(x / zoom + 16, window.innerWidth / zoom - tip.offsetWidth - 10),
+      top: Math.min(y / zoom + 16, window.innerHeight / zoom - tip.offsetHeight - 10),
     });
   }, [content, x, y]);
   return <div id="tooltip" className="tooltip" ref={ref} hidden={!content} style={{ left: pos.left, top: pos.top }}>{content}</div>;

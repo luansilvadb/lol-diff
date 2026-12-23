@@ -1,0 +1,99 @@
+/* History: the head with the rank and the views, the figures with the strip of results, the list
+   of games and the champions beside it. The other views are in history-tabs.css. */
+.hs-screen { display: flex; flex-direction: column; gap: 22px; height: 100%; min-height: 520px; }
+.hs-screen .win { color: var(--gold); }
+.hs-screen .loss { color: var(--loss); }
+.hs-screen .remake, .hs-soft { color: var(--text-soft); }
+.hs-body { display: flex; flex: 1 1 0; flex-direction: column; gap: 22px; min-height: 0; }
+
+.hs-head { display: flex; flex: none; align-items: center; gap: 16px; min-height: 44px; }
+.hs-who { display: flex; flex-direction: column; color: #d9d5e6; }
+.hs-note { color: var(--text-soft); font-size: 12px; line-height: 16px; }
+.hs-tabs { display: flex; gap: 2px; margin-left: 8px; padding: 3px; border-radius: var(--r-control); background: rgba(20, 19, 48, 0.86); }
+.hs-tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
+.hs-tabs button:hover { background: var(--night-2); color: var(--text); }
+.hs-tabs button[aria-selected="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
+.hs-sync { margin-left: auto; }
+
+.hs-summary { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 56px; }
+.hs-figures { display: flex; align-items: flex-end; gap: 40px; margin: 0; }
+.hs-figures > div { display: flex; flex-direction: column-reverse; }
+.hs-figures dt { color: #d9d5e6; }
+.hs-figures dd { margin: 0; font-size: 32px; line-height: 40px; }
+.hs-figures .hs-lead dd { color: var(--gold); font-size: 64px; line-height: 62px; }
+
+/* Results around a line (components/ResultBars): wins above, losses below. */
+.result-bars { position: relative; display: flex; justify-content: space-between; gap: 6px; height: 72px; }
+.result-bars.few { justify-content: flex-start; }
+.result-bars > span { display: flex; flex: 1; flex-direction: column; max-width: 44px; }
+.result-bars > span.loss { justify-content: flex-end; }
+.result-bars i { height: 50%; border-radius: 4px 4px 0 0; background: #c99f52; }
+.result-bars .loss i { border-radius: 0 0 4px 4px; background: #c65f77; }
+.result-bars::after { content: ""; position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: rgba(242, 237, 223, 0.55); }
+.hs-legend { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; color: #d9d5e6; font-size: 13px; line-height: 18px; }
+
+.hs-grid { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
+.hs-panel { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 10px 8px 8px; border-radius: var(--r-panel); }
+.hs-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 6px; }
+.hs-chip { position: relative; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
+.hs-chip:hover { background: var(--night-3); }
+.hs-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
+.hs-chip .num { margin-left: 4px; color: var(--text-soft); font-weight: 400; }
+.hs-chip .hz { opacity: 0; }
+.hs-chip[aria-pressed="true"] .hz { opacity: 1; }
+.hs-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--text-soft); }
+.hs-sort select { min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-control); background: var(--night-2); color: var(--text); cursor: pointer; }
+
+.hs-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.hs-group { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px 4px; font-size: 14px; }
+.hs-group span { color: var(--text-soft); font-weight: 400; }
+.hs-none { padding: 24px 14px; color: var(--text-soft); }
+.hs-row {
+  display: grid; grid-template-columns: 86px 44px minmax(110px, 1.5fr) minmax(84px, 1fr) minmax(84px, 1fr) auto; align-items: center; gap: 14px;
+  width: 100%; padding: 8px 14px; border: 0; border-radius: var(--r-control); background: transparent; text-align: left; cursor: pointer;
+  transition: background-color 0.15s;
+}
+.hs-row:hover { background: var(--night-3); }
+.hs-row:focus-visible { outline-offset: -2px; }
+.hs-cell { display: block; min-width: 0; }
+.hs-cell strong { display: block; font-weight: 650; }
+.hs-cell > span { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.hs-row .hs-cell + .hs-face + .hs-cell strong, .hs-row .hs-cell + .hs-cell strong, .hs-champ .hs-cell strong { font-size: 15px; }
+.hs-face { display: block; }
+.hs-face .champ-icon { width: 44px; height: 44px; border-radius: var(--r-control); }
+/* Recorded by the app: its purchases are known. */
+.hs-mark { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--ice); vertical-align: middle; }
+.hs-items { display: flex; gap: 3px; }
+.hs-items > * { flex: none; width: 28px; height: 28px; }
+.hs-items .item-icon { width: 28px; height: 28px; cursor: inherit; }
+
+.hs-aside { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.hs-box { min-width: 0; padding: 14px 18px 16px; border-radius: var(--r-panel); }
+.hs-box h2 { margin-bottom: 6px; }
+.hs-box-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.hs-champs { flex: none; padding: 14px 10px 12px; }
+.hs-champs .hs-box-head { margin: 0 8px 8px; }
+.hs-champs h2 { margin: 0; }
+.hs-link { margin-left: auto; padding: 0; border: 0; border-radius: var(--r-icon); background: none; color: var(--ice); cursor: pointer; font-size: 13px; }
+.hs-champ { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-control); background: transparent; text-align: left; cursor: pointer; }
+.hs-champ:hover, .hs-champ[aria-pressed="true"] { background: var(--night-3); }
+.hs-champ .hs-cell { flex: 1; }
+.hs-rate { font-size: 20px; }
+.hs-style { min-height: 0; overflow-y: auto; }
+.hs-style p { color: #d9d5e6; text-wrap: pretty; }
+.hs-style p + p { margin-top: 6px; }
+
+/* Short windows: the champions give up some air so the play style fits without scrolling. */
+@media (max-height: 760px) {
+  .hs-aside { gap: 12px; }
+  .hs-champs { padding-block: 12px 8px; }
+  .hs-champ { padding-block: 4px; }
+}
+
+@media (max-width: 1240px) {
+  .hs-head { gap: 12px; }
+  .hs-tabs { margin-left: 0; }
+  .hs-tabs button { padding: 0 10px; }
+  .hs-row { grid-template-columns: 70px 44px minmax(100px, 1fr) 76px 76px auto; gap: 10px; }
+  .hs-items { zoom: 0.74; }
+}

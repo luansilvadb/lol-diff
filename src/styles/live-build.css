@@ -1,0 +1,52 @@
+/* In game, Build tab: the buy order beside the player's figures, skill order and options. */
+.lv-build { display: grid; flex: 1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+.lv-order { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 16px; }
+.lv-order > .lv-card-head { padding: 0 6px; }
+.lv-order ol { display: flex; flex-direction: column; gap: 4px; }
+.lv-step {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 12px 6px 8px;
+  border-radius: var(--r-control);
+}
+.lv-step.next { background: var(--night-3); }
+.lv-step .hz { bottom: 0; left: 52px; }
+.lv-step-n { flex: none; width: 14px; color: var(--text-soft); font-size: 13px; text-align: right; }
+.lv-step-text { flex: 1; min-width: 0; }
+.lv-step-text strong { display: block; font-weight: 650; }
+.lv-step-text span { display: block; color: var(--bright); font-size: 13px; line-height: 18px; }
+.lv-step-parts { display: flex; gap: 4px; }
+.lv-step-parts > span { position: relative; }
+.lv-step-parts .owned::after {
+  content: "✓"; position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--gold); color: var(--night-0); font-size: 12px; font-weight: 700;
+}
+.lv-step-state { flex: none; min-width: 92px; color: var(--text-soft); font-size: 13px; text-align: right; white-space: nowrap; }
+.lv-step.next .lv-step-state { color: var(--gold); font-weight: 700; }
+.lv-threats { margin-top: auto; padding: 6px 6px 0; }
+.lv-threats h3 { margin-bottom: 6px; color: var(--text-soft); font-size: 14px; }
+.lv-threats ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; color: var(--bright); font-size: 13px; line-height: 18px; }
+
+.lv-figures, .lv-order-skills, .lv-situational { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 16px; }
+.lv-figures dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lv-figures dt { color: var(--text-soft); font-size: 13px; }
+.lv-figures dd { color: var(--text-soft); font-size: 12px; line-height: 16px; }
+.lv-figures dd.cap { color: var(--text); font-size: 22px; line-height: 28px; }
+.lv-order-skills ol { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 1px; }
+.lv-order-skills li {
+  display: grid; place-items: center; height: 24px; border-radius: 4px; background: var(--night-3); font-size: 13px; font-weight: 700;
+}
+.lv-order-skills li.used { background: none; color: #9c98c4; font-weight: 400; }
+.lv-order-skills li.ult { color: var(--gold); }
+.lv-order-skills li.used.ult { color: #b59660; }
+.lv-order-skills li.now { background: var(--ice); color: var(--night-0); font-weight: 800; }
+.lv-situational { flex: 1; }
+.lv-situational ul { display: flex; flex-direction: column; gap: 8px; }
+.lv-situational li { display: flex; align-items: center; gap: 12px; }
+.lv-situational li > span:last-child { flex: none; color: var(--text-soft); font-size: 13px; white-space: nowrap; }
+
+@container liveview (max-width: 1116px) {
+  .lv-build { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 12px; }
+  .lv-step { gap: 8px; min-height: 54px; padding: 4px 8px 4px 6px; }
+  .lv-step-parts .item-icon { width: 26px; height: 26px; }
+  .lv-step-state { min-width: 80px; }
+  .lv-threats ul { grid-template-columns: 1fr; }
+}

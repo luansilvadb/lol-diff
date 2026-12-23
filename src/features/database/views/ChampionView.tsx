@@ -1,64 +1,68 @@
-// Champion detail: profile, stats by level, abilities, tips and matchups.
+// The champion page: who the champion is over its art, the build against the chosen opponent,
+// the abilities, profile, matchups and tips, and then the longer detail.
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
-import { BuildService } from '../../builds/index.ts';
-import { Ability } from '../components/Ability.tsx';
+import {
+  BuildActions, BuildService, BuyOrderPanel, ItemReasons, LoadoutPanels, RunesCard, SkillsCard, SpellsCard, useChampionBuild,
+} from '../../builds/index.ts';
+import { AbilityList } from '../components/AbilityList.tsx';
+import { ChampionArt } from '../components/ChampionArt.tsx';
 import { ChampionHero } from '../components/ChampionHero.tsx';
+import { ChampionLore } from '../components/ChampionLore.tsx';
+import { ChampionProfile } from '../components/ChampionProfile.tsx';
 import { ChampionStats } from '../components/ChampionStats.tsx';
-import { MatchupList } from '../components/MatchupList.tsx';
+import { ChampionTips } from '../components/ChampionTips.tsx';
+import { Matchups } from '../components/Matchups.tsx';
+import { useBack } from '../hooks/useBack.ts';
 import { useGameData } from '../hooks/useGameData.ts';
+import { useScrollToBuild } from '../hooks/useScrollToBuild.ts';
+import { recordFor } from '../record.ts';
+import type { UiChampion } from '../types.ts';
 
-const TRAITS = ['hardCC', 'slow', 'dash', 'heal', 'shield', 'stealth', 'untargetable', 'percentHp', 'trueDamage', 'execute', 'longRange'];
-
-function Tips({ title, list }: { title: string; list: string[] }) {
-  if (!list || !list.length) return null;
-  return <div><h3 className="sub">{title}</h3><ul className="tips">{list.map((x, i) => <li key={i}>{x}</li>)}</ul></div>;
-}
-
-export function ChampionView({ id }: { id: string }) {
+function Page({ champion: c, atBuild }: { champion: UiChampion; atBuild: boolean }) {
   const t = useT();
-  const data = useGameData();
   const nav = useService(Navigator);
   const builds = useService(BuildService);
-  const c = data.champ(id);
-  if (!c) return null;
+  const back = useBack();
+  const page = useChampionBuild(c.id, c.positions);
+  const { build, choice } = page;
+  const buildStart = useScrollToBuild(atBuild && !!build);
   const matchups = builds.matchups(c.id);
-  const openBuild = () => { builds.setTarget({ championId: c.id, enemyId: null, role: c.positions[0] }); nav.navigate('build'); };
+  const open = (id: string) => nav.navigate('champion', { id });
   return (
-    <>
-      <ChampionHero champion={c} onBack={() => nav.navigate('champions')} onBuild={openBuild} />
-      <div className="champ-layout">
-        <div className="champ-col">
-          <ChampionStats stats={c.stats} />
-          <section className="panel">
-            <h2>{t('champion.ratings')}</h2>
-            <div className="ratings">
-              {Object.entries(c.ratings).map(([k, v]) => (
-                <div className="rating" key={k}><span className="muted">{t(`rating.${k}`)}</span><div className="bar gold"><i style={{ width: `${(v / 3) * 100}%` }} /></div></div>
-              ))}
-            </div>
-            <h3 className="sub">{t('champion.traits')}</h3>
-            <div className="chips">
-              {TRAITS.filter((k) => c.traits[k] > 0).map((k) => <span key={k} className="chip">{`${t(`trait.${k}`)}${c.traits[k] > 1 ? ` ×${c.traits[k]}` : ''}`}</span>)}
-            </div>
-          </section>
-          <section className="panel">
-            <MatchupList title={t('champion.strongAgainst')} ids={matchups.strong} />
-            <MatchupList title={t('champion.weakAgainst')} ids={matchups.weak} />
-          </section>
+    <div className="cp">
+      <ChampionArt championId={c.id} />
+      <ChampionHero champion={c} record={recordFor(page.learned, c.id, choice.enemyId)} enemy={choice.enemyId} back={back.label} onBack={back.go}>
+        <div ref={buildStart} className="cp-build-start">
+          <BuildActions choice={choice} choose={page.choose} build={build} connected={page.connected} inChampSelect={page.inChampSelect} />
         </div>
-        <div className="champ-col wide">
-          <section className="panel">
-            <h2>{t('champion.abilities')}</h2>
-            <div className="abilities">
-              <Ability hotkey="P" ability={c.passive} />
-              {c.spells.map((s) => <Ability key={s.key} hotkey={s.key} ability={s} />)}
-            </div>
-          </section>
-          <section className="panel"><Tips title={t('champion.allyTips')} list={c.allytips} /><Tips title={t('champion.enemyTips')} list={c.enemytips} /></section>
+      </ChampionHero>
+      {build ? <BuyOrderPanel build={build} /> : <p className="sup cp-card cp-loading" role="status">{t('common.loading')}</p>}
+      <div className="cp-two">
+        <div className="cp-stack">
+          {build ? <RunesCard build={build} current={page.current?.runes} /> : null}
+          {build ? <SpellsCard build={build} current={page.current?.spells} /> : null}
         </div>
+        <SkillsCard build={build}><AbilityList champion={c} /></SkillsCard>
       </div>
-    </>
+      <div className="cp-two">
+        <ChampionProfile champion={c} />
+        <Matchups strong={matchups.strong} weak={matchups.weak} onOpen={open} />
+      </div>
+      <ChampionTips champion={c} />
+      {build ? <ItemReasons build={build} /> : null}
+      {build ? <LoadoutPanels build={build} parts={['runes']} current={page.current} guide={page.guide} apply={false} /> : null}
+      <ChampionStats stats={c.stats} />
+      <ChampionLore champion={c} />
+    </div>
   );
+}
+
+// atBuild: opened through the build route, so the page starts at the build.
+export function ChampionView({ id, atBuild = false }: { id: string; atBuild?: boolean }) {
+  const champion = useGameData().champ(id);
+  if (!champion) return null;
+  // One page per champion: nothing of the previous one is left in it.
+  return <Page key={champion.id} champion={champion} atBuild={atBuild} />;
 }

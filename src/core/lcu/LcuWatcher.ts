@@ -4,7 +4,7 @@
 import type { Db, Role } from '../data/types.ts';
 import { inferRoles } from '../engine/roles.ts';
 import type { RawJson } from '../shared/json.ts';
-import { normalizeSession } from './champselect.ts';
+import { allyRoles, normalizeSession } from './champselect.ts';
 import { modeOf } from './queues.ts';
 import { fetchRoster, withMyPosition } from './roster.ts';
 import type { ClientRunePage, Draft, GameMode, LcuConnection, LcuEvent, LcuStatus, RosterEntry } from './types.ts';
@@ -128,10 +128,13 @@ export class LcuWatcher {
     this.send('lcu:roster', this.roster);
   }
 
-  // The player chose their role in Draft; a roster without their position takes it.
+  // The player chose their role in Draft; a roster without their position takes it, and the
+  // champion select deduces the allies around it again.
   setMyRole(role: Role | null) {
     this.myRole = role || null;
     if (this.clientRoster) this.setRoster(this.clientRoster);
+    const db = this.options.getDb();
+    if (db && this.draft) this.setDraft({ ...this.draft, allyRoles: allyRoles(db, this.draft.myTeam, this.myRole) });
   }
 
   private async refreshSession(session: RawJson) {
@@ -146,7 +149,7 @@ export class LcuWatcher {
     this.setDraft({
       ...base,
       enemyRoles: inferRoles(db, base.theirTeam.map((m) => ({ cellId: m.cellId, championId: m.championId, role: m.role }))),
-      allyRoles: inferRoles(db, base.myTeam.map((m) => ({ cellId: m.cellId, championId: m.championId || m.hoverId, role: m.role }))),
+      allyRoles: allyRoles(db, base.myTeam, this.myRole),
       myRunes: pageOf(this.runePage),
     });
   }

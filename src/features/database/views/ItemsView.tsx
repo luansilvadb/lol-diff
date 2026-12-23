@@ -1,57 +1,33 @@
-// Item database: grid filtered by category and stat, with a detail panel.
+// Item database: the list filtered by category and stat, beside the panel of the chosen item.
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
-import { useT } from '../../../shared/i18n/useT.ts';
+import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { ItemDetail } from '../components/ItemDetail.tsx';
-import { ItemIcon } from '../components/ItemIcon.tsx';
+import { ItemFilters } from '../components/ItemFilters.tsx';
+import { ItemList } from '../components/ItemList.tsx';
+import { LibraryBar } from '../components/LibraryBar.tsx';
 import { useGameData } from '../hooks/useGameData.ts';
+import { filterItems, itemCategories, type ItemFilter } from '../libraryModel.ts';
 
-const CATEGORIES = ['legendary', 'boots', 'boots-upgrade', 'epic', 'component', 'starter', 'support', 'jungle', 'consumable', 'trinket'];
-const STATS = ['ad', 'ap', 'as', 'crit', 'armor', 'mr', 'hp', 'haste', 'lethality', 'armorPen', 'magicPen', 'lifesteal', 'omnivamp', 'mana', 'hsp', 'msPct'];
-
-interface Filters { query: string; category: string | null; stat: string | null; selected: number | null }
+type State = ItemFilter & { selected: number | null };
 
 export function ItemsView() {
-  const t = useT();
+  const { locale } = useTranslator();
   const data = useGameData();
-  const [f, setF] = useViewState<Filters>('items.filters', { query: '', category: 'legendary', stat: null, selected: null });
-  const q = f.query.toLowerCase();
-  const list = data.items.filter((i) => (!f.category || i.category === f.category)
-    && (!f.stat || i.features.stats[f.stat] || (f.stat === 'magicPen' && i.features.stats.magicPenFlat))
-    && (!q || i.name.toLowerCase().includes(q) || i.nameEn.toLowerCase().includes(q)));
+  const [state, setState] = useViewState<State>('items.filters', { query: '', category: 'legendary', stat: null, selected: null });
+  const list = filterItems(data.items, state, locale);
+  const select = (selected: number) => setState({ ...state, selected });
+  // Until the player chooses, the panel shows the first item of the list.
+  const item = data.item(state.selected) ?? list[0] ?? null;
   return (
-    <>
-      <div className="view-head">
-        <h1>{t('items.title')}</h1>
-        <span className="muted">{t('items.count', { n: list.length })}</span>
-        <div className="spacer" />
-        <input className="input search" placeholder={t('items.search')} value={f.query} onChange={(e) => setF({ ...f, query: e.target.value })} />
+    <div className="lib">
+      <LibraryBar section="items" query={state.query} onQuery={(query) => setState({ ...state, query })} />
+      <ItemFilters filter={state} categories={itemCategories(data.items)} onChange={(next) => setState({ ...state, ...next })} />
+      <div className="lib-items-layout">
+        <ItemList list={list} selected={item?.id ?? null} heading={!!state.query.trim() || !!state.stat} onSelect={select} />
+        <aside className="sup lib-panel" aria-live="polite">
+          <ItemDetail item={item} onSelect={select} />
+        </aside>
       </div>
-      <div className="filters">
-        <div className="tabs wrap">
-          {[null, ...CATEGORIES].map((c) => (
-            <button key={c || 'all'} className={`tab ${f.category === c ? 'active' : ''}`} onClick={() => setF({ ...f, category: c })}>{t(c ? `category.${c}` : 'category.all')}</button>
-          ))}
-        </div>
-      </div>
-      <div className="filters">
-        <span className="muted">{t('items.statFilter')}</span>
-        <div className="chips">
-          {STATS.map((s) => (
-            <button key={s} className={`chip filter ${f.stat === s ? 'teal' : ''}`} onClick={() => setF({ ...f, stat: f.stat === s ? null : s })}>{t(`stat.${s}`)}</button>
-          ))}
-        </div>
-      </div>
-      <div className="items-layout">
-        <div className="item-grid">
-          {list.map((i) => (
-            <button key={i.id} className={`item-card ${f.selected === i.id ? 'active' : ''}`} onClick={() => setF({ ...f, selected: i.id })}>
-              <ItemIcon id={i.id} />
-              <div><div className="item-card-name">{i.name}</div><div className="gold-text">{String(i.gold.total)}</div></div>
-            </button>
-          ))}
-        </div>
-        <aside className="panel gold item-detail"><ItemDetail item={data.item(f.selected)} onSelect={(id) => setF({ ...f, selected: id })} /></aside>
-      </div>
-    </>
+    </div>
   );
 }

@@ -1,0 +1,77 @@
+/* Pre-game: the player's lane over both champions' art, what to remember and both teams lane by
+   lane, while the match loads. */
+.ld-screen { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+/* The bar keeps the same place as on the other steps (the view's padding is 14px). */
+.ld-screen .stage-bar { flex: none; margin: -8px 0 0; }
+/* The art shows here; on short windows it gives way so that everything still fits. */
+.ld-space { flex: 1; min-height: clamp(0px, 100vh - 668px, 190px); }
+
+/* Both champions behind the window, split by a slanted line of light. */
+.ld-art { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--night-0); pointer-events: none; }
+.ld-art img { position: absolute; top: 0; bottom: 0; height: 100%; object-fit: cover; }
+.ld-art-mine { left: 0; width: 100%; object-position: 50% 0; }
+.ld-art.split .ld-art-mine { width: 62%; }
+.ld-art-theirs { right: 0; width: 62%; object-position: 48% 0; filter: brightness(0.86); clip-path: polygon(32.3% 0, 100% 0, 100% 100%, 6.5% 100%); }
+.ld-art-shade, .ld-art-cut { position: absolute; inset: 0; }
+.ld-art-shade {
+  background:
+    linear-gradient(90deg, rgba(11, 10, 28, 0.9) 0, rgba(11, 10, 28, 0.2) 16%, rgba(11, 10, 28, 0) 30%, rgba(11, 10, 28, 0) 80%, rgba(11, 10, 28, 0.6) 100%),
+    /* Measured from the bottom, where the texts sit: in a short window they rise over the art. */
+    linear-gradient(180deg, rgba(11, 10, 28, 0.86) 0, rgba(11, 10, 28, 0.6) 11%, rgba(11, 10, 28, 0.05) min(24%, 100% - 590px),
+      rgba(11, 10, 28, 0.12) calc(100% - 560px), rgba(11, 10, 28, 0.74) calc(100% - 440px), rgba(11, 10, 28, 0.9) calc(100% - 380px), var(--night-0) calc(100% - 190px));
+}
+.ld-art-cut {
+  clip-path: polygon(calc(58% - 1.5px) 0, calc(58% + 1.5px) 0, calc(42% + 1.5px) 100%, calc(42% - 1.5px) 100%);
+  background: linear-gradient(180deg, rgba(168, 228, 255, 0) 6%, var(--ice) 26%, rgba(168, 228, 255, 0) 58%);
+}
+
+.ld-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 40px; }
+.ld-hero > div:last-child { text-align: right; }
+.ld-hero h1, .ld-hero h2 { font-size: clamp(60px, 6.2vw, 104px); line-height: 1; text-transform: uppercase; text-shadow: 0 0 22px rgba(5, 4, 16, 0.75), 0 4px 30px rgba(5, 4, 16, 0.7); }
+.ld-hero h1.long, .ld-hero h2.long { font-size: clamp(44px, 4.6vw, 76px); }
+.ld-hero p { margin-top: 6px; color: #d9d5e6; font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.9); }
+
+.ld-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+/* Without a known account there is no plan nor tips, only this line in their place. */
+.ld-no-notes { color: var(--text-soft); }
+.ld-note { position: relative; grid-row: 1; min-width: 0; border-radius: var(--r-icon); }
+.ld-note h3 { margin-bottom: 4px; line-height: 21px; }
+.ld-note.ally h3 { color: var(--ally); }
+.ld-note.enemy h3 { color: var(--enemy); }
+.ld-note h3 button { padding: 0; border: 0; background: none; color: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
+.ld-note h3 .chip { margin-left: 8px; vertical-align: 1px; font-weight: 400; font-variation-settings: normal; }
+.ld-note p { color: #d9d5e6; text-wrap: pretty; }
+/* With more to tell, the whole block opens it (the button stretches over it). */
+.ld-note.more h3 button::after { content: ""; position: absolute; inset: -6px -8px; border-radius: var(--r-control); }
+.ld-note.more h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ld-note.more h3 button:focus-visible { outline: 0; }
+.ld-note.more h3 button:focus-visible::after { outline: 2px solid var(--ice); }
+/* The chip keeps its own hover title above the stretched button. */
+.ld-note .chip { position: relative; z-index: 1; }
+
+.ld-board { display: grid; grid-template-columns: repeat(var(--lanes, 5), minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 4px; padding: 8px; border-radius: var(--r-panel); }
+.ld-lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: 12px; min-width: 0; padding: 12px 12px 14px; border-radius: var(--r-control); }
+.ld-lane.mine { background: var(--night-3); }
+.ld-lane h3 { color: var(--text-soft); font-size: 13px; font-weight: 400; font-variation-settings: normal; line-height: 18px; }
+.ld-player { position: relative; display: flex; align-items: flex-start; gap: 10px; border-radius: var(--r-icon); }
+.ld-player .champ-icon { width: 44px; height: 44px; border-radius: var(--r-control); }
+.ld-text { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
+.ld-name { padding: 0; border: 0; background: none; font-size: 15px; font-weight: 650; line-height: 20px; text-align: left; cursor: pointer; }
+.ld-name::after { content: ""; position: absolute; inset: -6px; border-radius: var(--r-control); }
+.ld-name:focus-visible { outline: 0; }
+.ld-name:focus-visible::after { outline: 2px solid var(--ice); }
+.ld-player.ally .ld-name { color: var(--ally); }
+.ld-player.enemy .ld-name { color: var(--enemy); }
+.ld-player:hover .ld-name { text-decoration: underline; text-underline-offset: 3px; }
+.ld-small { color: var(--text-soft); font-size: 12px; line-height: 16px; }
+.ld-brief { margin-top: 4px; color: #d9d5e6; font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.ld-vacant { align-items: center; }
+
+/* The full details, in the modal and in the tooltip. */
+.ld-detail { display: grid; gap: 8px; min-width: 0; }
+.ld-detail h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ld-detail h3.ld-ally { color: var(--ally); }
+.ld-detail h3.ld-enemy { color: var(--enemy); }
+.ld-detail-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ld-tip { display: flex; align-items: flex-start; gap: 10px; }
+.ld-tip h4 { display: flex; align-items: center; gap: 8px; }

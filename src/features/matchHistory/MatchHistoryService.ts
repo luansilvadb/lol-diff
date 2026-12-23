@@ -1,5 +1,6 @@
 // The account's history: matches the app recorded (with purchase timelines) and every game
-// from the client's match history, cached per profile. The engine learns from both.
+// from the client's match history, cached per profile. The engine learns from both. It also tells
+// which match has just ended, until the client lists it.
 import * as demo from '../../core/demo/index.ts';
 import type { LearningEntry } from '../../core/engine/types.ts';
 import { History } from '../../core/history/History.ts';
@@ -13,14 +14,18 @@ import type { Storage } from '../../core/shared/storage.ts';
 import { Store } from '../../shared/lib/Store.ts';
 import type { ClientService } from '../client/index.ts';
 import type { DatabaseService } from '../database/index.ts';
+import { ownData, type EndedMatch } from './endedMatch.ts';
+import { accountRows } from './matchList.ts';
+import { MatchWait } from './MatchWait.ts';
 
 export interface MatchesState { games: CompactGame[]; analysis: Analysis | null; lastSync: string | null; syncing: boolean }
 export interface PlayerSheetData extends PlayerProfile { analysis: Analysis }
 
 export class MatchHistoryService {
-  readonly store = new Store<{ history: HistoryEntry[]; matches: MatchesState }>({
-    history: [], matches: { games: [], analysis: null, lastSync: null, syncing: false },
+  readonly store = new Store<{ history: HistoryEntry[]; matches: MatchesState; ended: EndedMatch | null }>({
+    history: [], matches: { games: [], analysis: null, lastSync: null, syncing: false }, ended: null,
   });
+  private readonly wait: MatchWait;
   private readonly history: History;
   private readonly matches: MatchStore;
   private readonly players = new PlayerLookup();
@@ -29,11 +34,19 @@ export class MatchHistoryService {
   constructor(storage: Storage, private readonly client: ClientService, private readonly database: DatabaseService) {
     this.history = new History(storage);
     this.matches = new MatchStore(storage);
+    this.wait = new MatchWait(client, {
+      refresh: () => { void this.refresh(); },
+      arrived: (ended) => !!ownData(ended, accountRows(this.matches.list(), this.puuid), this.history.list()).row,
+      changed: (ended) => this.store.set({ ended }),
+    });
+    client.onPhase((phase) => this.wait.onPhase(phase));
   }
 
   // Switches to the account's profile folder; a history saved before profiles existed moves
   // to the first profile.
   async useProfile(dir: string, puuid: string) {
+    // Another account's match is not the one this account is waiting for.
+    if (this.puuid && this.puuid !== puuid) this.wait.clear();
     this.puuid = puuid;
     await this.history.use(dir, '');
     await this.matches.use(dir);
@@ -46,6 +59,7 @@ export class MatchHistoryService {
       history: this.history.list(),
       matches: { games: [...games], analysis: this.puuid ? analyzeGames(games, this.puuid) : null, lastSync: this.matches.lastSync, syncing },
     });
+    this.wait.settle();
   }
 
   // Everything the engine learns from: the app's own records plus the client's history.
@@ -85,7 +99,11 @@ export class MatchHistoryService {
     return this.players.fetch(this.client.lcu, db.db, puuid);
   }
 
-  record(entry: HistoryEntry) { if (this.history.add(entry)) this.publish(); }
+  record(entry: HistoryEntry) {
+    if (!this.history.add(entry)) return;
+    this.wait.recorded(entry.id);
+    this.publish();
+  }
   remove(id: string) { this.history.remove(id); this.publish(); }
   clear() { this.history.clear(); this.publish(); }
 }

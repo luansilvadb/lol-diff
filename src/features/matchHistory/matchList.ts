@@ -1,20 +1,24 @@
-// The list of the Matches tab: the account's row of each game, counted per game type, filtered,
-// sorted and grouped. The champion names come from the caller, so no database is needed here.
+// The list of the matches: the account's row of each game, filtered by champion and type, counted
+// per type, sorted and grouped. The champion names come from the caller, so no database is needed.
 import { playerOf } from '../../core/matches/gameRows.ts';
 import type { CompactGame, CompactPlayer } from '../../core/matches/types.ts';
 import { QUEUE_TYPES } from './historyModel.ts';
 
-export interface MatchFilters { type: string; champ: string | null; sort: string; open: number[] }
+export interface MatchFilters { type: string; champ: string | null; sort: string }
 export interface MatchRowData { g: CompactGame; p: CompactPlayer }
 export interface MatchGroup { key: string | null; rows: MatchRowData[]; wins: number }
 export interface MatchList {
-  // Every game with a known participant, whatever the filters; `shown` is what they leave.
+  // Every game with a known participant, whatever the filters.
   total: number;
+  // What the champion filter leaves, in all and per type: the figures of the type chips.
+  ofChampion: number;
   counts: Record<string, number>;
-  shown: number;
-  wins: number;
+  // What both filters leave, sorted, and the same split into groups.
+  rows: MatchRowData[];
   groups: MatchGroup[];
 }
+
+export const DEFAULT_FILTERS: MatchFilters = { type: 'all', champ: null, sort: 'new' };
 
 // In the order the selector shows them.
 export const SORT_KEYS = ['new', 'old', 'kda', 'long', 'champion', 'type'] as const;
@@ -37,7 +41,7 @@ function comparators(champName: ChampName): Record<SortKey, Compare> {
   };
 }
 
-function accountRows(games: CompactGame[], puuid: string | null | undefined): MatchRowData[] {
+export function accountRows(games: CompactGame[], puuid: string | null | undefined): MatchRowData[] {
   return games.map((g) => ({ g, p: playerOf(g, puuid) })).filter((r): r is MatchRowData => !!r.p);
 }
 
@@ -59,11 +63,13 @@ function groupRows(rows: MatchRowData[], sort: string): MatchGroup[] {
 }
 
 export function buildMatchList(games: CompactGame[], puuid: string | null | undefined, filters: MatchFilters, champName: ChampName): MatchList {
-  const rows = accountRows(games, puuid);
+  const all = accountRows(games, puuid);
+  const ofChampion = filters.champ ? all.filter((r) => r.p.champ === filters.champ) : all;
   const compare = comparators(champName);
-  // filter() copies, so sorting never reorders the games held by the store.
-  const list = rows
-    .filter((r) => (filters.type === 'all' || r.g.type === filters.type) && (!filters.champ || r.p.champ === filters.champ))
+  // filter() and slice() copy, so sorting never reorders the games held by the store.
+  const rows = ofChampion
+    .filter((r) => filters.type === 'all' || r.g.type === filters.type)
+    .slice()
     .sort(compare[filters.sort as SortKey] || compare.new);
-  return { total: rows.length, counts: countByType(rows), shown: list.length, wins: winsOf(list), groups: groupRows(list, filters.sort) };
+  return { total: all.length, ofChampion: ofChampion.length, counts: countByType(ofChampion), rows, groups: groupRows(rows, filters.sort) };
 }

@@ -1,0 +1,71 @@
+/* Design tokens: night blues lit from above, gold for results, ice for interaction. */
+:root {
+  --night-0: #0b0a1c;    /* window background */
+  --night-1: #141330;    /* panel */
+  --night-2: #1f1d3f;    /* option inside a panel */
+  --night-3: #2b2952;    /* chosen or under the cursor */
+  --night-4: #37346a;    /* hover on --night-3 */
+  --text: #f2eddf;
+  --text-soft: #c9c6e0;
+  --gold: #e6bd6e;       /* gold, scores, victory */
+  --gold-light: #fff1cf;
+  --gold-deep: #8c6f3f;
+  --ice: #a8e4ff;        /* interaction, focus, active */
+  --ice-hover: #c9efff;
+  --ally: #8db4ff;       /* your team */
+  --enemy: #ff9478;      /* enemies */
+  --loss: #ef8fa5;
+  --chart-ally: #4f82ea;
+  --chart-enemy: #e0694a;
+  --outline-soft: #6d6a93;  /* dashed empty slots */
+  --scroll: #4a4779;
+
+  --r-icon: 6px;
+  --r-control: 10px;
+  --r-panel: 16px;
+
+  --sup-bg: rgba(20, 19, 48, 0.92);
+  --sup-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 18px 40px rgba(5, 4, 16, 0.35);
+  --horizon: linear-gradient(90deg, rgba(168, 228, 255, 0), var(--ice), rgba(168, 228, 255, 0));
+  --horizon-glow: 0 0 12px 1px rgba(168, 228, 255, 0.55);
+  --gold-line: linear-gradient(90deg, var(--gold-deep), var(--gold) 70%, var(--gold-light));
+
+  --font: 'Commissioner Variable', 'Segoe UI', system-ui, sans-serif;
+  /* How much the main window enlarges its content (large windows, below). */
+  --zoom: 1;
+  color-scheme: dark;
+}
+
+/* The same query as the mockups: from 1700×1032 the whole window grows 1.2 times. */
+@media (min-width: 1700px) and (min-height: 1032px) {
+  :root { --zoom: 1.2; }
+}
+
+/* Former variable names, for the screens not redrawn yet. Delete this block with them. */
+:root {
+  --bg-0: var(--night-0);
+  --bg-1: var(--night-1);
+  --bg-2: var(--night-2);
+  --bg-3: var(--night-3);
+  --line: var(--night-3);
+  --line-gold: var(--night-3);
+  --gold-hi: var(--text);
+  --gold-dim: var(--gold-deep);
+  --teal: var(--ice);
+  --blue: var(--chart-ally);
+  --muted: var(--text-soft);
+  --green: var(--gold);
+  --red: var(--loss);
+  --ad: var(--enemy);
+  --ap: var(--ally);
+  --radius: var(--r-control);
+}
+
+/* A lit surface: no border, a thin light on its top edge. */
+.sup { background: var(--sup-bg); box-shadow: var(--sup-shadow); }
+
+/* The horizon line under the active entry (its parent is position: relative). */
+.hz {
+  position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; pointer-events: none;
+  background: var(--horizon); box-shadow: var(--horizon-glow);
+}

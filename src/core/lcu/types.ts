@@ -69,7 +69,10 @@ export interface Draft {
   phase: string | null;
   myTeam: DraftMember[];
   theirTeam: DraftMember[];
+  // Every banned champion once, and the same list per team.
   bans: string[];
+  myTeamBans: string[];
+  theirTeamBans: string[];
   myAction: { id: number; type: string } | null;
   enemyRoles: Record<number, Role>;
   allyRoles: Record<number, Role>;

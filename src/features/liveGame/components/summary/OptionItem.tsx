@@ -1,0 +1,31 @@
+// One of the other options: the item, why in a line and the gold it still takes. With onPick it
+// takes the card's place.
+import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { ItemIcon, useGameData } from '../../../database/index.ts';
+import { fmtNum } from '../../format.ts';
+import { reasonTexts, shortReason } from '../../reasons.ts';
+import type { Option } from '../../types.ts';
+
+export function OptionItem({ option, onPick }: { option: Option; onPick?: () => void }) {
+  const t = useT();
+  const { locale } = useTranslator();
+  const data = useGameData();
+  const reasons = reasonTexts(t, option);
+  const body = (
+    <>
+      <ItemIcon id={option.id} />
+      <span className="lv-option-text">
+        <strong>{data.item(option.id)?.name}</strong>
+        {/* Whole on hover, with whatever else speaks for the item. */}
+        <span>{shortReason(t, option)}</span>
+      </span>
+      <span className="lv-option-cost num">
+        {option.missing > 0 ? <>{t('live.missingWord')}<strong className="cap">{fmtNum(locale, option.missing)}</strong></> : <strong className="cap">{t('live.affordShort')}</strong>}
+      </span>
+    </>
+  );
+  const title = reasons.join('\n') || undefined;
+  return onPick
+    ? <button type="button" className="lv-option" title={title} onClick={onPick}>{body}</button>
+    : <div className="lv-option" title={title}>{body}</div>;
+}

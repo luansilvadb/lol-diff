@@ -1,9 +1,11 @@
 // What an enemy's items give and what that means for the player's build.
 import type { PlayingGame } from '../../core/live/types.ts';
+import type { TextKey } from '../../core/shared/json.ts';
 import type { GameData } from '../database/index.ts';
 
-export const STAT_ROWS: [string, string][] = [['ad', 'AD'], ['ap', 'AP'], ['lethality', 'stat.lethality'], ['armorPen', 'stat.armorPen'], ['magicPen', 'stat.magicPen'],
-  ['crit', 'stat.crit'], ['as', 'stat.as'], ['hp', 'stat.hp'], ['armor', 'stat.armor'], ['mr', 'stat.mr'], ['lifesteal', 'stat.lifesteal'], ['omnivamp', 'stat.omnivamp'], ['hsp', 'stat.hsp']];
+// The stats worth naming, in the order they are listed.
+const STAT_KEYS = ['ad', 'ap', 'lethality', 'armorPen', 'magicPen', 'crit', 'as', 'hp', 'armor', 'mr', 'lifesteal', 'omnivamp', 'hsp'];
+const PERCENT = new Set(['armorPen', 'magicPen', 'crit', 'as', 'lifesteal', 'omnivamp', 'hsp']);
 
 export function itemStats(data: GameData, ids: number[]): Record<string, number> {
   const out: Record<string, number> = {};
@@ -12,6 +14,13 @@ export function itemStats(data: GameData, ids: number[]): Record<string, number>
     for (const [k, v] of Object.entries(stats)) out[k] = (out[k] || 0) + v;
   }
   return out;
+}
+
+// "115 attack damage, 33 lethality and 250 health"; empty without any of the listed stats.
+export function statSummary(t: (key: string, params?: TextKey['params']) => string, stats: Record<string, number>): string {
+  const parts = STAT_KEYS.filter((k) => stats[k]).map((k) => t(PERCENT.has(k) ? 'live.statPct' : 'live.statOf', { n: Math.round(stats[k]), stat: t(`stat.${k}`).toLocaleLowerCase() }));
+  if (parts.length < 2) return parts[0] ?? '';
+  return t('live.and', { a: parts.slice(0, -1).join(', '), b: parts[parts.length - 1] });
 }
 
 export function enemyTips(data: GameData, stats: Record<string, number>, game: PlayingGame): string[] {

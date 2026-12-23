@@ -1,0 +1,32 @@
+/* The champion art behind the whole window (shared/ui/backdrop). */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.backdrop-layer { position: absolute; inset: 0; overflow: hidden; background: var(--night-0); }
+.backdrop-layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.backdrop-veil { position: absolute; inset: 0; }
+
+/* stage: sharp art, dark at the edges where the screens keep their columns. */
+.backdrop-layer.stage .backdrop-veil {
+  background:
+    linear-gradient(90deg, rgba(11, 10, 28, 0.94) 0, rgba(11, 10, 28, 0.72) 20%, rgba(11, 10, 28, 0) 40%,
+      rgba(11, 10, 28, 0) 62%, rgba(11, 10, 28, 0.8) 82%, rgba(11, 10, 28, 0.94) 100%),
+    linear-gradient(180deg, rgba(11, 10, 28, 0.88) 0, rgba(11, 10, 28, 0.7) 11%, rgba(11, 10, 28, 0.1) 25%,
+      rgba(11, 10, 28, 0.1) 32%, rgba(11, 10, 28, 0.84) 65%, var(--night-0) 92%);
+}
+
+/* atmosphere: blurred and dark; the image overflows so the blur has no pale edge. */
+.backdrop-layer.atmosphere img {
+  inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); filter: blur(30px) saturate(1.25) brightness(0.72);
+}
+.backdrop-layer.atmosphere .backdrop-veil {
+  background: linear-gradient(180deg, rgba(11, 10, 28, 0.62) 0, rgba(11, 10, 28, 0.5) 24%, rgba(11, 10, 28, 0.86) 100%);
+}
+
+/* The duration matches FADE_MS (useArtLayers). */
+.backdrop-layer.in { animation: backdrop-in 0.5s ease both; }
+.backdrop-layer.out { animation: backdrop-in 0.5s ease reverse both; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Without motion the leaving layer goes at once instead of lingering at full opacity. */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-layer.out { display: none; }
+}

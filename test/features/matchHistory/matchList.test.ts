@@ -1,4 +1,4 @@
-// The Matches tab's list without React or the database: names come from a small table.
+// The list of matches without React or the database: names come from a small table.
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { buildMatchList, SORT_KEYS, type MatchFilters } from '../../../src/features/matchHistory/matchList.ts';
@@ -14,10 +14,11 @@ const game = (id, { type = 'solo', created = id, duration = 1800, champ = 'a1', 
   fixture<CompactGame>({ id, type, created, duration, players: [{ puuid: 'me', champ, win, k, d, a }] });
 
 const list = (games: CompactGame[], filters: Partial<MatchFilters> = {}) =>
-  buildMatchList(games, 'me', { type: 'all', champ: null, sort: 'new', open: [], ...filters }, champName);
+  buildMatchList(games, 'me', { type: 'all', champ: null, sort: 'new', ...filters }, champName);
 
 const ids = (result: ReturnType<typeof list>) => result.groups.flatMap((group) => group.rows.map((r) => r.g.id));
 const grouped = (result: ReturnType<typeof list>) => result.groups.map((group) => [group.key, group.rows.map((r) => r.g.id), group.wins]);
+const winsOf = (result: ReturnType<typeof list>) => result.rows.filter((r) => r.p.win).length;
 
 const mixed = [
   game(1, { type: 'aram', champ: 'a1', win: true }),
@@ -36,16 +37,18 @@ test('a game where the account cannot be identified is left out of the total and
   const strangers = fixture<CompactGame>({ id: 9, type: 'aram', created: 9, duration: 1800, players: [{ puuid: 'x' }, { puuid: 'y' }] });
   const result = list([game(1), strangers]);
   assert.strictEqual(result.total, 1);
-  assert.strictEqual(result.shown, 1);
+  assert.strictEqual(result.rows.length, 1);
   assert.deepStrictEqual(result.counts, { solo: 1 });
   assert.deepStrictEqual(ids(result), [1]);
 });
 
-test('the total and the counts per type ignore the filters', () => {
+test('the total ignores the filters and the counts per type follow only the champion', () => {
   const result = list(mixed, { type: 'aram', champ: 'a1' });
   assert.strictEqual(result.total, 6);
-  assert.deepStrictEqual(result.counts, { aram: 2, solo: 3, flex: 1 });
-  assert.strictEqual(result.shown, 2);
+  assert.strictEqual(result.ofChampion, 3);
+  assert.deepStrictEqual(result.counts, { aram: 2, solo: 1 });
+  assert.strictEqual(result.rows.length, 2);
+  assert.deepStrictEqual(list(mixed, { type: 'aram' }).counts, { aram: 2, solo: 3, flex: 1 });
 });
 
 test('the type and champion filters apply alone and together', () => {
@@ -53,8 +56,8 @@ test('the type and champion filters apply alone and together', () => {
   assert.deepStrictEqual(ids(list(mixed, { champ: 'a1' })), [6, 4, 1]);
   const both = list(mixed, { type: 'solo', champ: 'a1' });
   assert.deepStrictEqual(ids(both), [4]);
-  assert.strictEqual(both.shown, 1);
-  assert.strictEqual(both.wins, 1);
+  assert.strictEqual(both.rows.length, 1);
+  assert.strictEqual(winsOf(both), 1);
 });
 
 test('new, old, kda and long order the games in one group without a key', () => {
@@ -91,11 +94,11 @@ test('type follows the display order of the types, newest first, and groups with
     ['flex', [3], 1],
     ['aram', [6, 1], 1],
   ]);
-  assert.strictEqual(result.wins, 3);
+  assert.strictEqual(winsOf(result), 3);
 });
 
 test('an empty list has no groups', () => {
-  assert.deepStrictEqual(list([]), { total: 0, counts: {}, shown: 0, wins: 0, groups: [] });
+  assert.deepStrictEqual(list([]), { total: 0, ofChampion: 0, counts: {}, rows: [], groups: [] });
   const filteredOut = list(mixed, { type: 'arena', sort: 'type' });
   assert.deepStrictEqual(filteredOut.groups, []);
   assert.strictEqual(filteredOut.total, 6);

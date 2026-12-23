@@ -1,40 +1,52 @@
-// One team on the loading screen: roles, ranks, champion briefs and, for enemies, the keystone
-// to watch out for.
-import type { RuneGuide } from '../../../core/engine/runes.ts';
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+// One player in a lane column: champion, name in the team's colour, rank and the champion in a
+// line. Hover previews the full brief; click or Enter opens it.
+import type { Role } from '../../../core/data/types.ts';
+import type { EnemyKeystone } from '../../../core/engine/runes.ts';
+import type { Brief } from '../../../core/engine/team/briefs.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
+import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
-import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
-import { WatchLine } from '../../builds/index.ts';
-import { BriefLine } from '../../champSelect/index.ts';
+import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
+import { TooltipController } from '../../../shared/ui/overlays/TooltipController.ts';
+import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
+import { rankName, shortBrief } from '../loadingText.ts';
+import { PlayerBrief } from './PlayerBrief.tsx';
 
-export interface RosterSide { players: RosterEntry[]; title: string; ally: boolean }
+interface Props {
+  player: RosterEntry;
+  side: 'ally' | 'enemy';
+  me: boolean;
+  // The role of the column the player sits in; a different own role is written out.
+  column: Role | null;
+  brief: Brief | null;
+  watch: EnemyKeystone | null;
+}
 
-export function RosterCard({ side, notes, me, guide }: { side: RosterSide; notes: TeamNotes; me: RosterEntry | null; guide: RuneGuide }) {
+export function RosterCard({ player: p, side, me, column, brief, watch }: Props) {
   const t = useT();
   const data = useGameData();
+  const modal = useService(ModalController);
+  const tooltip = useService(TooltipController);
+  const detail = () => <PlayerBrief player={p} side={side} me={me} brief={brief} watch={watch} />;
+  const preview = useTooltip(detail);
+  const open = () => {
+    tooltip.hide();
+    modal.open({ title: t('loading.details'), body: detail() });
+  };
+  const rank = rankName(p.rank, t);
+  const own = column && p.position !== column ? (p.position ? t(`role.${p.position}`) : t('loading.unknownRole')) : '';
   return (
-    <section className={`card team-card ${side.ally ? 'ally' : 'enemy'}`}>
-      <div className="team-head"><h2 className={side.ally ? 'ally-title' : 'enemy-title'}>{side.title}</h2></div>
-      <div className="roster-list">
-        {side.players.map((p, i) => (
-          <div key={p.puuid || i} className={`roster-row ${p === me ? 'me' : ''}`}>
-            <ChampIcon id={p.championId} size="sm" />
-            <div className="roster-main">
-              <div className="roster-name">
-                <strong>{data.champ(p.championId) ? data.champName(p.championId) : t('draft.empty')}</strong>
-                <RoleBadge role={p.position} />
-                {p === me ? <span className="chip teal">{t('draft.you')}</span> : null}
-                <RankBadge rank={p.rank} compact />
-              </div>
-              <BriefLine brief={p.championId ? notes.briefs[p.championId] : null} />
-              {side.ally ? null : <WatchLine entry={guide.enemies.find((e) => e.championId === p.championId)} />}
-            </div>
-          </div>
-        ))}
+    <div className={`ld-player ${side}`} {...preview}>
+      <ChampIcon id={p.championId} />
+      <div className="ld-text">
+        <button type="button" className="ld-name" onClick={open} aria-haspopup="dialog">
+          {me ? t('draft.you') : p.championId ? data.champName(p.championId) : t('draft.empty')}
+        </button>
+        {rank ? <span className="ld-small">{rank}</span> : null}
+        {own ? <span className="ld-small">{own}</span> : null}
+        <span className="ld-brief">{shortBrief(brief, t)}</span>
       </div>
-    </section>
+    </div>
   );
 }

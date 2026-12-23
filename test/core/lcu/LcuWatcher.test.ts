@@ -1,5 +1,5 @@
 // Game mode gating, match roster with ranks and its merge into live data (needs `npm run fetch-data`).
-import { test } from 'vitest';
+import { test, vi } from 'vitest';
 import assert from 'node:assert';
 import { loadDatabase } from '../../helpers.ts';
 import { LcuWatcher } from '../../../src/core/lcu/LcuWatcher.ts';
@@ -19,4 +19,24 @@ test('the watcher roster takes the role the player chooses in Draft later', () =
 
   assert.strictEqual(watcher.roster[0].position, 'JUNGLE');
   assert.deepStrictEqual(sent.at(-1), ['lcu:roster', watcher.roster]);
+});
+
+test('the watcher draft keeps the chosen lane for the player, also after they change it', async () => {
+  const sent = [];
+  let emit = (_event) => {};
+  const none = () => Promise.reject(new Error('not answered'));
+  const lcu = { start() {}, onStatus() {}, onEvent(fn) { emit = fn; }, get: none, request: none };
+  const watcher = new LcuWatcher({ lcu, getDb: () => db, send: (channel, payload) => sent.push([channel, payload]) });
+  watcher.setMyRole('MIDDLE');
+  const myTeam = [{ cellId: 0, championId: Number(db.byId.Annie.key) }, { cellId: 1, championId: 0 }];
+
+  emit({ uri: '/lol-champ-select/v1/session', eventType: 'Update', data: { gameId: 1, localPlayerCellId: 1, myTeam, theirTeam: [], actions: [] } });
+  await vi.waitFor(() => assert.ok(watcher.draft));
+
+  assert.deepStrictEqual([watcher.draft.allyRoles[1], watcher.draft.allyRoles[0] !== 'MIDDLE'], ['MIDDLE', true]);
+
+  watcher.setMyRole('SUPPORT');
+
+  assert.deepStrictEqual([watcher.draft.allyRoles[0], watcher.draft.allyRoles[1]], ['MIDDLE', 'SUPPORT']);
+  assert.deepStrictEqual(sent.at(-1), ['lcu:draft', watcher.draft]);
 });

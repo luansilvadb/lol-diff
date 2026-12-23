@@ -1,52 +1,34 @@
-// Settings: general, simulated match, widget, database, about, champion pool.
-import { useService, useStore } from '../../../shared/hooks/services.tsx';
-import { useT } from '../../../shared/i18n/useT.ts';
-import { Navigator } from '../../../shared/lib/Navigator.ts';
-import { ToastController } from '../../../shared/ui/overlays/ToastController.ts';
-import { UpdateSection } from '../../appUpdate/index.ts';
+// Settings, in four tabs: your game, the widget, the application and the updates.
+import { useState } from 'react';
+import { useService } from '../../../shared/hooks/services.tsx';
+import { ViewMemory } from '../../../shared/lib/Navigator.ts';
 import { useMaybeGameData } from '../../database/index.ts';
-import { LiveGameService } from '../../liveGame/index.ts';
-import { DatabaseSection } from '../components/DatabaseSection.tsx';
-import { GeneralSection } from '../components/GeneralSection.tsx';
-import { OverlaySection } from '../components/OverlaySection.tsx';
-import { PoolSection } from '../components/PoolSection.tsx';
-import { SettingRow } from '../components/SettingRow.tsx';
+import { AppTab } from '../components/AppTab.tsx';
+import { GameTab } from '../components/GameTab.tsx';
+import { SettingsHeader } from '../components/SettingsHeader.tsx';
+import { UpdatesTab } from '../components/UpdatesTab.tsx';
+import { WidgetTab } from '../components/WidgetTab.tsx';
+import { SavedContext } from '../hooks/savedContext.ts';
+import { useSavedFlash } from '../hooks/useSavedFlash.ts';
+import { openingTab, TAB_MEMORY, type SettingsTab } from '../tabs.ts';
 
 export function SettingsView({ version }: { version: string }) {
-  const t = useT();
-  const live = useService(LiveGameService);
-  const { demo } = useStore(live.store);
-  const toast = useService(ToastController);
-  const nav = useService(Navigator);
   const data = useMaybeGameData();
-  const setDemo = (on: boolean) => {
-    if (!on) { live.stopDemo(); return; }
-    if (live.startDemo()) nav.navigate('live');
-    else toast.show(t('demo.busy'), { error: true });
-  };
+  const memory = useService(ViewMemory);
+  const [tab, setTab] = useState(() => openingTab(!!data, memory.get<SettingsTab>(TAB_MEMORY, 'game')));
+  const { saved, flash } = useSavedFlash();
+  const choose = (next: SettingsTab) => { memory.set(TAB_MEMORY, next); setTab(next); };
+  // These two fill the window and scroll inside; the others are as tall as their content.
+  const fill = tab === 'game' || tab === 'widget';
   return (
-    <>
-      <div className="view-head"><h1>{t('settings.title')}</h1></div>
-      <div className="settings-grid">
-        <div className="champ-col">
-          <GeneralSection />
-          <section className="panel">
-            <h2>{t('demo.title')}</h2>
-            <p className="muted small">{t('demo.startHint')}</p>
-            <SettingRow label={t('demo.toggle')}><input type="checkbox" className="toggle" checked={demo} onChange={(e) => setDemo(e.target.checked)} /></SettingRow>
-          </section>
-          <OverlaySection />
-          <DatabaseSection />
-          <section className="panel">
-            <h2>{t('settings.about')}</h2>
-            <p>{`${t('app.name')} — ${t('settings.version', { version })}`}</p>
-            <h3 className="sub">{t('appUpdate.title')}</h3>
-            <UpdateSection version={version} />
-            <p className="muted small disclaimer">{t('settings.disclaimer')}</p>
-          </section>
-        </div>
-        <div className="champ-col">{data ? <PoolSection /> : null}</div>
+    <SavedContext.Provider value={flash}>
+      <div className={`set-screen ${fill ? 'fill' : ''}`}>
+        <SettingsHeader tab={tab} onTab={choose} saved={saved} />
+        {tab === 'game' ? <GameTab onDownload={() => choose('updates')} /> : null}
+        {tab === 'widget' ? <WidgetTab /> : null}
+        {tab === 'app' ? <AppTab /> : null}
+        {tab === 'updates' ? <UpdatesTab version={version} /> : null}
       </div>
-    </>
+    </SavedContext.Provider>
   );
 }

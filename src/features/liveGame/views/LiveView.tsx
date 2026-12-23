@@ -1,25 +1,31 @@
-// In-game view laid out like a phone app: a scoreboard and tabs — what to do now, the enemies
-// in detail, both teams as a table, charts and runes. Before the game reports data it shows
-// the loading screen; without a match, the way to a simulated one.
+// In-game view: the scoreboard and tabs — the match at a glance, the build, the enemies, both
+// teams as a table, charts and runes. While the game loads it points to the loading screen;
+// without a match, to a simulated one.
+import { isLoading } from '../../../core/navigation/stages.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
-import { AccountService } from '../../account/index.ts';
-import { LoadoutPanels } from '../../builds/index.ts';
+import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
+import { StageBar } from '../../../shared/ui/StageBar.tsx';
+import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { ClientService } from '../../client/index.ts';
-import { ChartsTab } from '../components/ChartsTab.tsx';
+import { BuildTab } from '../components/build/BuildTab.tsx';
+import { ChartsTab } from '../components/charts/ChartsTab.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
-import { EnemiesTab } from '../components/EnemiesTab.tsx';
-import { LiveHead } from '../components/LiveHead.tsx';
-import { LoadingScreen } from '../components/LoadingScreen.tsx';
-import { NowTab } from '../components/NowTab.tsx';
-import { Scoreboard } from '../components/Scoreboard.tsx';
-import { TeamsTab } from '../components/TeamsTab.tsx';
+import { EnemiesTab } from '../components/enemies/EnemiesTab.tsx';
+import { DemoStrip } from '../components/header/DemoStrip.tsx';
+import { LiveTabs, TABS } from '../components/header/LiveTabs.tsx';
+import { MatchHeader } from '../components/header/MatchHeader.tsx';
+import { RunesTab } from '../components/runes/RunesTab.tsx';
+import { SummaryTab } from '../components/summary/SummaryTab.tsx';
+import { TeamsTab } from '../components/teams/TeamsTab.tsx';
+import { isPlaying } from '../gameModel.ts';
 import { useLiveMatch } from '../hooks/useLiveMatch.ts';
 import { LiveGameService } from '../LiveGameService.ts';
+import type { LiveUi } from '../types.ts';
 
-const TABS = ['now', 'enemies', 'teams', 'charts', 'runes'];
+const DEFAULT_UI: LiveUi = { tab: 'now', focus: null, sort: 'role' };
 
 export function LiveView({ unsupported }: { unsupported: boolean }) {
   const t = useT();
@@ -27,29 +33,43 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
   const nav = useService(Navigator);
   const { game, demo } = useStore(live.store);
   const client = useStore(useService(ClientService).store);
-  const { profile } = useStore(useService(AccountService).store);
-  const [ui, setUi] = useViewState('live.ui', { tab: 'now', focus: null as string | null, sort: 'role' });
-  const shown = useLiveMatch(game, ui.tab === 'charts');
+  const [ui, setUi] = useViewState<LiveUi>('live.ui', DEFAULT_UI);
+  const tab = TABS.includes(ui.tab) ? ui.tab : 'now';
+  const shown = useLiveMatch(game, tab === 'charts');
+  const playing = isPlaying(game);
+  useBackdrop(playing ? game.me.championId : null, 'atmosphere');
 
   if (!shown) {
-    const loading = client.phase === 'InProgress' && !unsupported && !demo && !!(client.roster && client.roster.length);
-    if (loading && client.roster) return <LoadingScreen roster={client.roster} puuid={profile ? profile.puuid : null} />;
-    return <EmptyState unsupported={unsupported} onDemo={() => { if (live.startDemo()) nav.navigate('live'); }} />;
+    const loading = isLoading({ phase: client.phase, supported: !unsupported, draft: false, playing, demo });
+    return (
+      <>
+        <StageBar />
+        {/* With game data the build takes a moment: better nothing than "no match" flashing. */}
+        {playing ? null : loading ? (
+          <StageEmpty title={t('live.stillLoading')}>
+            <button className="btn primary" onClick={() => nav.navigate('loading')}>{t('live.seeLoading')}</button>
+          </StageEmpty>
+        ) : <EmptyState unsupported={unsupported} onDemo={() => { if (live.startDemo()) nav.navigate('live'); }} />}
+      </>
+    );
   }
-  const { game: g, data } = shown;
-  const tab = {
-    now: <NowTab game={g} data={data} onOpponent={() => data.opp && setUi({ ...ui, tab: 'enemies', focus: data.opp.name })} />,
-    enemies: <EnemiesTab game={g} data={data} focus={ui.focus} onFocus={(focus) => setUi({ ...ui, focus })} />,
-    teams: <TeamsTab game={g} data={data} sort={ui.sort} onSort={(sort) => setUi({ ...ui, sort })} />,
-    charts: <ChartsTab game={g} />,
-    runes: <div className="tab-body"><LoadoutPanels build={data.build} inChampSelect={false} current={{ runes: g.me.runes, spells: g.me.spells }} parts={['runes', 'spells']} guide={data.guide} /></div>,
-  }[ui.tab];
+  const { game: snapshot, data } = shown;
+  // The scoreboard keeps the running clock while the charts redraw less often.
+  const latest = playing ? game : snapshot;
+  const panel = () => {
+    if (tab === 'build') return <BuildTab game={snapshot} data={data} />;
+    if (tab === 'enemies') return <EnemiesTab game={snapshot} data={data} focus={ui.focus} onFocus={(focus) => setUi({ ...ui, focus })} />;
+    if (tab === 'teams') return <TeamsTab game={snapshot} opponent={data.opp?.name ?? null} sort={ui.sort} onSort={(sort) => setUi({ ...ui, sort })} />;
+    if (tab === 'charts') return <ChartsTab game={snapshot} />;
+    if (tab === 'runes') return <RunesTab game={snapshot} data={data} />;
+    return <SummaryTab game={snapshot} data={data} onOpponent={() => setUi({ ...ui, tab: 'enemies', focus: data.opp?.name ?? null })} />;
+  };
   return (
-    <div className="live">
-      <LiveHead game={g} data={data} onStopDemo={() => live.stopDemo()} />
-      <Scoreboard game={g} />
-      <nav className="segmented">{TABS.map((k) => <button key={k} className={`seg ${ui.tab === k ? 'active' : ''}`} onClick={() => setUi({ ...ui, tab: k })}>{t(`live.tab.${k}`)}</button>)}</nav>
-      {tab}
+    <div className="live-screen">
+      <StageBar right={latest.demo ? <DemoStrip onStop={() => live.stopDemo()} /> : null} />
+      <MatchHeader game={latest} data={data} />
+      <LiveTabs tab={tab} onTab={(next) => setUi({ ...ui, tab: next })} />
+      <div className={`lv-panel ${tab}`} role="tabpanel" id="live-panel" aria-labelledby={`live-tab-${tab}`}>{panel()}</div>
     </div>
   );
 }

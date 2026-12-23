@@ -1,0 +1,32 @@
+// Every enemy's keystone and how to play against it, the lane opponent first.
+import type { EnemyKeystone } from '../../../../core/engine/runes.ts';
+import { useT } from '../../../../shared/i18n/useT.ts';
+import { ChampIcon, RuneIcon, useGameData } from '../../../database/index.ts';
+import { sentences } from '../../loadingText.ts';
+
+export function EnemyRunes({ enemies, opponent }: { enemies: EnemyKeystone[]; opponent: string | null }) {
+  const t = useT();
+  const data = useGameData();
+  const list = enemies.filter((e) => e.keystone).sort((a, b) => Number(b.championId === opponent) - Number(a.championId === opponent));
+  return (
+    <section className="sup lv-card lv-enemy-runes">
+      <h2 className="cap">{t('live.enemyRunes')}</h2>
+      {list.length ? (
+        <ul>
+          {list.map((e) => (
+            <li key={e.championId} className={e.championId === opponent ? 'opponent' : ''}>
+              <ChampIcon id={e.championId} />
+              <RuneIcon id={e.keystone} />
+              <div className="lv-rune-text">
+                <strong>{`${data.champName(e.championId)}, ${data.rune(e.keystone)?.name ?? ''}`}</strong>
+                {e.championId === opponent ? <small className="ice">{t('live.yourOpponentShort')}</small> : null}
+                {e.predicted ? <small title={t('rune.typicalHint')}>{t('rune.typical')}</small> : null}
+                {e.watch ? <p>{sentences(t(e.watch))}</p> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="lv-note">{t('live.noEnemies')}</p>}
+    </section>
+  );
+}

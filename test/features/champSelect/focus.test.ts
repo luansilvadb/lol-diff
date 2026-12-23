@@ -1,0 +1,50 @@
+import { test } from 'vitest';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { CounterPick, Reason } from '../../../src/core/engine/types.ts';
+import { cardReasons, focusOf, hasLongName, headlineReasons, shortKey } from '../../../src/features/champSelect/focus.ts';
+import { fixture } from '../../helpers.ts';
+
+const picks = (...ids: string[]) => fixture<CounterPick[]>(ids.map((id) => ({ id })));
+const reason = (key: string, delta: number): Reason => ({ key, delta });
+const keys = (list: Reason[]) => list.map((r) => r.key);
+
+test('the focus is the own champion, else the clicked counter, else the first', () => {
+  const list = picks('Zed', 'Lux');
+
+  assert.deepStrictEqual([focusOf('Ahri', 'Lux', list), focusOf(null, 'Lux', list), focusOf(null, 'Yasuo', list), focusOf(null, null, [])], ['Ahri', 'Lux', 'Zed', null]);
+});
+
+test('a weak point outside the four strongest reasons takes the fourth place', () => {
+  const reasons = [reason('a', 9), reason('b', 8), reason('c', 5), reason('d', 4), reason('e', 2), reason('f', -6)];
+
+  assert.deepStrictEqual(keys(headlineReasons(reasons)), ['a', 'b', 'c', 'f']);
+  assert.deepStrictEqual(keys(headlineReasons(reasons.slice(0, 5))), ['a', 'b', 'c', 'd']);
+});
+
+test('a counter card shows its best point and the worst weak one, or the next best', () => {
+  assert.deepStrictEqual(keys(cardReasons([reason('a', 9), reason('b', 5), reason('c', -6), reason('d', -8)])), ['a', 'd']);
+  assert.deepStrictEqual(keys(cardReasons([reason('a', 9), reason('b', 5), reason('c', -2)])), ['a', 'b']);
+  assert.deepStrictEqual(cardReasons([]), []);
+});
+
+test('the history reason has a short form for each side', () => {
+  assert.deepStrictEqual(
+    [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.addsCC', 1))],
+    ['draft.short.historyGood', 'draft.short.historyBad', 'draft.short.addsCC'],
+  );
+});
+
+test('every reason of the engine has a short form in both languages', () => {
+  for (const lang of ['pt-BR', 'en']) {
+    const dictionary: Record<string, string> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, `../../../src/lang/${lang}.json`), 'utf8'));
+    const missing = Object.keys(dictionary).filter((k) => k.startsWith('reason.') && !dictionary[shortKey({ key: k })]);
+
+    assert.deepStrictEqual(missing, [], lang);
+  }
+});
+
+test('only a name with a very long word needs smaller type', () => {
+  assert.deepStrictEqual([hasLongName('Fiddlesticks'), hasLongName('Aurelion Sol'), hasLongName('Ahri')], [true, false, false]);
+});

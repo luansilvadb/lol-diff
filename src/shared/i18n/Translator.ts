@@ -1,5 +1,6 @@
 // Translation keys -> texts. Params are interpolated as {name}; the {champ} and {enemy} params
-// hold a champion id and are rendered as the champion's localized name.
+// hold a champion id and are rendered as the champion's localized name. Numbers are written with
+// the language's separators; anything already formatted comes as a string and stays as it is.
 import en from '../../lang/en.json';
 import ptBR from '../../lang/pt-BR.json';
 
@@ -30,7 +31,8 @@ export class Translator {
     return text.replace(/\{(\w+)\}/g, (m, name: string) => {
       if (!(name in params)) return m;
       const value = params[name];
-      return name === 'champ' || name === 'enemy' ? this.champName(String(value)) : String(value);
+      if (name === 'champ' || name === 'enemy') return this.champName(String(value));
+      return typeof value === 'number' ? value.toLocaleString(this.locale) : String(value);
     });
   };
 

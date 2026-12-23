@@ -1,13 +1,12 @@
 // Line icons of the sidebar and the position glyphs (lane highlighted on a 3-lane map square).
 // The paths are constants of this file, never user data.
+// The sidebar's sections (SectionName).
+const stroke = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
 const NAV: Record<string, string> = {
-  draft: '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/>',
-  live: '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 20L14 10M14 10l2-6 4 4-6 2M6 14l4 4M3 21l2-2"/><circle cx="18" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  build: '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z M9 12l2 2 4-4"/>',
-  champions: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-  history: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 7v5l3 2"/>',
-  items: '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M5 8h14l-1.5 12h-11zM9 8V6a3 3 0 016 0v2"/>',
-  settings: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  now: `<path ${stroke} d="M3 16h18M6 16a6 6 0 0 1 12 0M12 4v2.5M4.8 8.2l1.7 1.6M19.2 8.2l-1.7 1.6M8 20h8"/>`,
+  history: `<path ${stroke} d="M4 12a8 8 0 1 0 2.6-5.9M4 4.5V8h3.5M12 8v4.4l3 1.8"/>`,
+  library: `<path ${stroke} d="M5 4h4v16H5zM11 4h3v16h-3zM16.5 5.2l3-.8 3 14.6-3 .8z"/>`,
+  settings: `<path ${stroke} d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle ${stroke} cx="15" cy="7" r="2"/><circle ${stroke} cx="9" cy="17" r="2"/>`,
 };
 
 const ROLE: Record<string, string> = {
@@ -19,7 +18,7 @@ const ROLE: Record<string, string> = {
 };
 const NO_ROLE = '<circle cx="12" cy="12" r="6" fill="currentColor" opacity=".4"/>';
 
-const Svg = ({ paths }: { paths: string }) => <svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: paths }} />;
+const Svg = ({ paths }: { paths: string }) => <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: paths }} />;
 
 export const NavIcon = ({ name }: { name: string }) => <Svg paths={NAV[name] || ''} />;
 export const RoleIcon = ({ role }: { role: string | null | undefined }) => <Svg paths={(role && ROLE[role]) || NO_ROLE} />;

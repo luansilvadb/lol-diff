@@ -2,22 +2,23 @@
 // spells compared with them.
 import type { Build } from '../../../core/engine/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { SummonerIcon } from '../../database/index.ts';
+import { joinList, SummonerIcon, useGameData } from '../../database/index.ts';
 import { useExports } from '../hooks/useExports.ts';
-import { spellVerdict, VERDICT_CHIP } from '../verdicts.ts';
+import { spellVerdict } from '../verdicts.ts';
 
 interface Props { build: Build; inChampSelect: boolean; current?: (number | null)[] | null }
 
 export function SpellsPanel({ build, inChampSelect, current }: Props) {
   const t = useT();
+  const data = useGameData();
   const exports = useExports();
   const v = current !== undefined ? spellVerdict(build.spells.ids, current) : null;
   return (
-    <section className="panel build-section">
-      <div className="panel-title">
-        <h2>{t('loadout.spells')}</h2>
-        <div className="spacer" />
-        <button className="btn small" disabled={!inChampSelect} title={inChampSelect ? undefined : t('loadout.needChampSelect')} onClick={() => { void exports.spells(build); }}>
+    <section className="sup loadout-card">
+      <div className="loadout-head">
+        <h2 className="cap">{t('loadout.spells')}</h2>
+        <button type="button" className="btn small" disabled={!inChampSelect} title={inChampSelect ? undefined : t('loadout.needChampSelect')}
+          onClick={() => { void exports.spells(build); }}>
           {t('loadout.exportSpells')}
         </button>
       </div>
@@ -25,12 +26,15 @@ export function SpellsPanel({ build, inChampSelect, current }: Props) {
         <div className={`loadout-current ${v}`}>
           <span className="muted">{t('loadout.yourSpells')}</span>
           {current.map((id, i) => <span key={i} className="spell-slot"><SummonerIcon id={id} /><kbd>{i ? 'F' : 'D'}</kbd></span>)}
-          <span className={`chip ${VERDICT_CHIP[v]}`}>{t(`loadout.${v}`)}</span>
+          <span className="loadout-verdict">{t(`loadout.${v}`)}</span>
         </div>
       ) : null}
-      <div className="build-strip">
+      <div className="loadout-spells">
         {build.spells.ids.map((id) => <SummonerIcon key={id} id={id} />)}
-        <span className="chip">{t(build.spells.reason)}</span>
+        <div>
+          <strong>{joinList(build.spells.ids.map((id) => data.summoner(id)?.name || '').filter(Boolean), t('champion.and'))}</strong>
+          <span>{t(build.spells.reason)}</span>
+        </div>
       </div>
     </section>
   );

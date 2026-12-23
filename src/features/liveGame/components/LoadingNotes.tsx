@@ -1,0 +1,39 @@
+// What to remember before the match, in four columns: the team plan and the best ally tip on
+// the player's side, the lane opponent's keystone and the enemy plan on the other.
+import type { EnemyKeystone } from '../../../core/engine/runes.ts';
+import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import { useT } from '../../../shared/i18n/useT.ts';
+import { useGameData } from '../../database/index.ts';
+import { gist, headlineTip, lowerFirst, sentences, splitTip } from '../loadingText.ts';
+import { KeystoneDetail } from './KeystoneDetail.tsx';
+import { LoadingNote } from './LoadingNote.tsx';
+import { PlanDetail } from './PlanDetail.tsx';
+import { TipsDetail } from './TipsDetail.tsx';
+
+export function LoadingNotes({ notes, keystone }: { notes: TeamNotes; keystone: EnemyKeystone | null }) {
+  const t = useT();
+  const data = useGameData();
+  const { allies, enemies } = notes.composition;
+  const tip = headlineTip(notes.allyTips);
+  const ally = tip ? splitTip(t(tip.key, tip.params), t('loading.tipTitle', { champ: String(tip.params?.champ ?? '') })) : null;
+  const style = (key: string) => lowerFirst(t(`comp.style.${key}`));
+  return (
+    <section className="ld-notes" aria-label={t('loading.notesLabel')}>
+      {allies ? (
+        <LoadingNote slot={1} side="ally" title={t('loading.plan', { style: style(allies.style) })}
+          body={sentences(t(allies.plan[0].key, allies.plan[0].params))} detail={() => <PlanDetail composition={notes.composition} />} />
+      ) : null}
+      {ally ? <LoadingNote slot={2} side="ally" title={ally.title} body={ally.body} detail={() => <TipsDetail allies={notes.allyTips} />} /> : null}
+      {keystone ? (
+        <LoadingNote slot={3} side="enemy" title={t('loading.keystone', { champ: keystone.championId, rune: data.rune(keystone.keystone)?.name ?? '' })}
+          body={keystone.watch ? gist(t(keystone.watch)) : t('loading.noWatch')}
+          tag={keystone.predicted ? <span className="chip" title={t('rune.typicalHint')}>{t('rune.typical')}</span> : null}
+          detail={() => <KeystoneDetail entry={keystone} />} />
+      ) : null}
+      {enemies ? (
+        <LoadingNote slot={4} side="enemy" title={t('loading.enemyPlan', { style: style(enemies.style) })}
+          body={sentences(t(enemies.enemyLine.key, enemies.enemyLine.params))} />
+      ) : null}
+    </section>
+  );
+}

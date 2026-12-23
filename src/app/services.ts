@@ -4,6 +4,7 @@ import { TauriLcuConnection, TauriStorage, UpdaterAdapter, isPackaged, type DevO
 import { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
 import { Navigator, ViewMemory } from '../shared/lib/Navigator.ts';
+import { BackdropController } from '../shared/ui/backdrop/BackdropController.ts';
 import { ModalController } from '../shared/ui/overlays/ModalController.tsx';
 import { ToastController } from '../shared/ui/overlays/ToastController.ts';
 import { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
@@ -24,6 +25,7 @@ export function createServices(dev: DevOptions): ServiceRegistry {
   const i18n = r.add(I18nService, new I18nService());
   r.add(Navigator, new Navigator());
   r.add(ViewMemory, new ViewMemory());
+  r.add(BackdropController, new BackdropController());
   r.add(TooltipController, new TooltipController());
   r.add(ModalController, new ModalController());
   r.add(ToastController, new ToastController());

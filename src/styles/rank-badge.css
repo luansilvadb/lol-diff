@@ -1,0 +1,18 @@
+/* Ranked tier badge, shared by the main window and the widget. */
+.rank-badge {
+  --tier: var(--text-soft); display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: var(--r-icon);
+  background: color-mix(in srgb, var(--tier) 16%, var(--night-1)); font-size: 12px; white-space: nowrap;
+}
+.rank-badge strong { color: var(--tier); }
+.rank-badge .rank-wr, .rank-badge.unranked { color: var(--text-soft); }
+.rank-badge .rank-prev { color: var(--tier); }
+.tier-iron { --tier: #b3a49d; }
+.tier-bronze { --tier: #d49a6e; }
+.tier-silver { --tier: #b8c4cc; }
+.tier-gold { --tier: #e6b94f; }
+.tier-platinum { --tier: #4fc1b3; }
+.tier-emerald { --tier: #4fd08f; }
+.tier-diamond { --tier: #93abff; }
+.tier-master { --tier: #d08bf5; }
+.tier-grandmaster { --tier: #ff8077; }
+.tier-challenger { --tier: #f6d77f; }

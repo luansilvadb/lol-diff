@@ -1,0 +1,79 @@
+/* The champion page's cards: runes, spells, skills and abilities, profile, matchups, the reasons
+   for each item, stats and tips. */
+.cp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 16px; }
+.cp-stack { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+
+.cp-runes { display: flex; flex: 1; flex-direction: column; gap: 14px; }
+.cp-keystone { display: flex; align-items: center; gap: 14px; }
+.cp-keystone .rune-icon { width: 56px; height: 56px; background: transparent; box-shadow: none; }
+.cp-keystone strong { display: block; font-size: 16px; line-height: 22px; font-weight: 650; }
+.cp-keystone span { color: var(--text-soft); }
+.cp .cp-runes ul { display: flex; flex-direction: column; gap: 8px; }
+.cp-runes li { display: flex; align-items: center; gap: 12px; }
+.cp-runes li .rune-icon { width: 30px; height: 30px; background: transparent; box-shadow: none; }
+
+.cp-spells { display: flex; flex-direction: column; gap: 12px; padding: 16px 22px 18px; }
+.cp-spells-main { display: flex; align-items: center; gap: 12px; }
+.cp-spells-main .item-icon { width: 40px; height: 40px; }
+.cp-spells h2 { font-size: 15px; line-height: 21px; }
+.cp-spells-main span { color: var(--text-soft); }
+.cp-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--gold); }
+.cp-verdict.sameKeystone { color: var(--ice); }
+.cp-verdict.differs { color: var(--loss); }
+.cp-own-spell { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.cp-own-spell .item-icon { width: 24px; height: 24px; }
+
+.cp-skills { display: flex; flex-direction: column; gap: 16px; }
+.cp .cp-abilities { display: flex; flex-direction: column; gap: 14px; }
+.cp-ability { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+.cp-ability > img { width: 44px; height: 44px; border-radius: var(--r-icon); }
+.cp-ability strong { font-size: 15px; font-weight: 650; }
+.cp-ability .num { color: var(--text-soft); font-size: 13px; }
+.cp-ability p { margin-top: 2px; color: #d9d5e6; text-wrap: pretty; }
+
+.cp-card > h2 { margin-bottom: 12px; }
+.cp-runes > h2, .cp-skills > h2 { margin-bottom: 0; }
+.cp .cp-ratings { display: flex; flex-direction: column; gap: 10px; }
+.cp-ratings li { display: flex; align-items: center; gap: 12px; }
+.cp-ratings li > span:first-child { width: 96px; }
+.cp-segments { display: grid; flex: 1; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.cp-segments > span { height: 6px; border-radius: 3px; background: #36335f; }
+.cp-segments > span.on { background: var(--text); }
+.cp-card h3 { margin: 16px 0 8px; font-size: 14px; }
+.cp .cp-traits { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-traits li { padding: 4px 10px; border-radius: var(--r-control); background: var(--night-2); font-size: 13px; line-height: 18px; }
+
+.cp-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-content: start; }
+.cp-versus h2 { margin-bottom: 12px; }
+.cp .cp-matchups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; }
+.cp .cp-matchups button {
+  display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
+  border-radius: var(--r-control); background: none; font-size: 13px; line-height: 18px; text-align: center;
+}
+.cp-matchups .champ-icon { width: 52px; height: 52px; border-radius: var(--r-control); transition: transform 0.15s ease; }
+.cp-matchups button:hover .champ-icon { transform: scale(1.06); }
+.cp-none { color: var(--text-soft); }
+
+.cp-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.cp-reasons h3 { margin-top: 0; }
+.cp .cp-reasons ul { display: flex; flex-direction: column; gap: 12px; }
+.cp-reason { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+.cp-reason strong { font-weight: 650; }
+.cp-gold { color: var(--gold); }
+.cp-reason p { color: #d9d5e6; font-size: 13px; line-height: 18px; }
+
+.cp-level { display: flex; align-items: center; gap: 12px; margin-left: auto; color: var(--gold); }
+.cp-level input { width: 220px; }
+.cp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin: 12px 0 0; }
+.cp-stats dt { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.cp-stats dd { margin: 0; font-weight: 650; }
+.cp-card > .cp-head h2 { margin: 0; }
+
+.cp-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; padding: 10px 22px 0; }
+.cp-tips h2 { margin-bottom: 8px; font-size: 16px; line-height: 22px; }
+.cp-tips-ally h2 { color: var(--ally); }
+.cp-tips-enemy h2 { color: var(--enemy); }
+.cp-tips p { margin: 0 0 8px; color: #d9d5e6; text-wrap: pretty; }
+.cp-lore { padding: 0 22px; }
+.cp-lore h2 { margin-bottom: 8px; font-size: 16px; line-height: 22px; }
+.cp-lore p { margin: 0; color: #d9d5e6; text-wrap: pretty; }

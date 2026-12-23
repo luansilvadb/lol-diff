@@ -1,0 +1,44 @@
+/* Post-game: the two team tables. */
+.pg-teams { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pg-team { padding: 12px 14px 14px; }
+.pg-team-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; padding: 0 8px 4px; }
+.pg-team-head span { color: var(--text-soft); font-size: 13px; }
+.pg-team.ally h2 { color: var(--ally); }
+.pg-team.enemy h2 { color: var(--enemy); }
+
+.pg-team table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.pg-team th, .pg-team td { padding: 3px 8px; font-weight: 400; text-align: left; }
+.pg-team td { white-space: nowrap; }
+.pg-team th.r, .pg-team td.r { text-align: right; }
+.pg-team thead th { color: var(--text-soft); font-size: 13px; }
+.pg-col-kda { width: 70px; }
+.pg-col-cs { width: 58px; }
+.pg-col-gold { width: 82px; }
+.pg-col-items { width: 215px; }
+.pg-team tbody tr { height: 32px; }
+.pg-team .pg-note td { color: var(--text-soft); font-size: 13px; white-space: normal; }
+.pg-team tbody tr[class] { cursor: default; }
+.pg-team tbody tr:hover > * { background: var(--night-2); }
+.pg-team tbody tr.me > * { background: var(--night-3); }
+.pg-team tbody tr > :first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
+.pg-team tbody tr > :last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.pg-team tbody tr.me .pg-who { font-weight: 650; }
+.pg-who { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: left; line-height: 16px; }
+button.pg-who { cursor: pointer; }
+.pg-team tbody tr:has(button) { cursor: pointer; }
+.pg-who span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pg-who .champ-icon { width: 26px; height: 26px; }
+.pg-items { display: flex; gap: 2px; }
+.pg-items .item-icon { width: 24px; height: 24px; }
+
+/* Narrow windows: tighter columns and smaller items, so seven of them still fit. */
+@media (max-width: 1250px) {
+  .pg-team { padding-inline: 8px; }
+  .pg-team th, .pg-team td { padding-inline: 4px; }
+  .pg-team-head { padding-inline: 4px; }
+  .pg-col-kda { width: 60px; }
+  .pg-col-cs { width: 36px; }
+  .pg-col-gold { width: 54px; }
+  .pg-col-items { width: 162px; }
+  .pg-items .item-icon { width: 20px; height: 20px; }
+}

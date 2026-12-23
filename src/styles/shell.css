@@ -1,0 +1,59 @@
+/* The window: title bar, update banner, sidebar, the view and the strips on top of it. */
+
+/* Large windows grow as a whole (--zoom, tokens.css). The window buttons keep Windows' size,
+   their glyphs being drawn on the screen's pixels. */
+body { display: flex; flex-direction: column; zoom: var(--zoom); }
+.titlebar-controls { zoom: calc(1 / var(--zoom)); }
+
+/* Title bar: layout in shared/ui/titlebar/titlebar.css, the app's look here. */
+html:root {
+  --titlebar-height: 40px;
+  --titlebar-bg: transparent;
+  --titlebar-line: transparent;
+  --titlebar-text: var(--text);
+  --titlebar-button: var(--text-soft);
+  --titlebar-button-hover: var(--night-3);
+  --titlebar-button-hover-text: var(--text);
+  --titlebar-button-press: var(--night-2);
+  --window-border: var(--night-3);
+}
+.titlebar { padding-left: 18px; border-bottom: 0; }
+.titlebar .titlebar-name {
+  font: 650 13px/16px var(--font); font-variation-settings: 'FLAR' 60, 'VOLM' 40; letter-spacing: 0; text-transform: none;
+}
+.titlebar .titlebar-brand { gap: 12px; }
+.titlebar .titlebar-extra { gap: 12px; margin-left: 12px; font-size: 12px; line-height: 16px; color: var(--text-soft); white-space: nowrap; }
+.title-status:empty { display: none; }
+
+/* Layout */
+.shell { flex: 1; display: flex; min-height: 0; }
+.sidebar { width: 84px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 14px 8px 18px; }
+.nav-btn {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 14px;
+  border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer;
+  font-size: 12px; line-height: 16px;
+}
+.nav-btn svg { width: 24px; height: 24px; }
+.nav-btn:hover { color: var(--text); background: rgba(31, 29, 63, 0.7); }
+.nav-btn[aria-current] { color: var(--text); }
+.nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--ice); box-shadow: var(--horizon-glow); }
+.view { flex: 1; min-width: 0; overflow: auto; padding: 14px 28px 24px 12px; }
+.view-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+
+/* The steps of the match (shared/ui/StageBar). */
+.stage-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin: -8px 0 14px; }
+.stage-left, .stage-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.stage-left { justify-self: start; }
+.stage-right { justify-self: end; }
+.stages { display: flex; gap: 36px; margin: 0; padding: 0; list-style: none; }
+.stage {
+  position: relative; min-height: 42px; padding: 8px 4px 14px; border: 0; border-radius: var(--r-icon);
+  background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap;
+}
+.stage:hover, .stage[aria-current] { color: var(--text); }
+.stage[aria-current] { font-weight: 650; }
+.stage .hz { left: -10px; right: -10px; }
+@media (max-width: 1250px) { .stages { gap: 24px; } }
+
+/* Windows 10: the drawn window border stays one screen line wide (titlebar.css). */
+:root[data-window-border='drawn'] body::after { zoom: calc(1 / var(--zoom)); }

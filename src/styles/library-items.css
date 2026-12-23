@@ -1,0 +1,47 @@
+/* The Library's items: category row, list and the panel of the chosen item. */
+.lib-categories { justify-content: flex-start; }
+.lib-stat { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--text-soft); }
+.lib-select {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: var(--night-2);
+  color: var(--text); cursor: pointer;
+}
+.lib-select option { background: var(--night-2); color: var(--text); }
+
+.lib-items-layout {
+  display: grid; flex: 1 1 0; min-height: 0; padding-bottom: 24px; gap: 20px;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, calc(27vw / var(--zoom)), 380px); grid-template-rows: minmax(0, 1fr);
+}
+.lib-items-scroll { min-height: 0; margin-left: -8px; overflow-y: auto; }
+.lib-items-scroll .lib-heading { margin-left: 8px; }
+.lib .lib-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 2px 6px; align-content: start; }
+.lib .lib-item { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 8px; border-radius: var(--r-control); }
+.lib .lib-item:hover { background: var(--night-2); }
+.lib .lib-item[aria-pressed="true"] { background: var(--night-3); }
+.lib-item .item-icon:hover { box-shadow: none; }
+.lib-item > span { min-width: 0; }
+.lib-items .lib-item strong { display: block; font-weight: 650; }
+.lib-price { color: var(--gold); }
+
+.lib-panel { display: flex; min-height: 0; flex-direction: column; gap: 18px; padding: 20px 22px; overflow-y: auto; border-radius: var(--r-panel); }
+.lib-panel > * { flex: none; }
+.lib-panel-head { display: flex; align-items: center; gap: 16px; }
+.lib-panel-head .item-icon { width: 64px; height: 64px; border-radius: var(--r-control); }
+.lib-panel-head h2 { font-size: 22px; line-height: 27px; }
+.lib-panel-gold { display: block; color: var(--gold); font-size: 20px; line-height: 26px; }
+.lib-panel-sell { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+/* The panel reads at the page's size, with the description's colours. */
+.lib-panel .item-desc { color: #d9d5e6; font-size: 14px; line-height: 21px; }
+.lib-panel-plain { color: var(--text-soft); }
+.lib .lib-panel-stats { display: flex; flex-direction: column; gap: 4px; }
+.lib-panel-stats attention { color: var(--text); font-weight: 650; }
+.lib-panel-text { display: flex; flex-direction: column; gap: 10px; }
+.lib-panel .item-desc passive, .lib-panel .item-desc active { color: var(--text); }
+.lib-panel h3 { margin: 0 0 6px; font-size: 14px; }
+/* The exact effects read as one more group of the panel. */
+.lib-panel .item-effects { margin: 0; padding: 0; background: none; color: #d9d5e6; font-size: 13px; line-height: 19px; }
+.lib-panel .item-effects-title { font-size: 14px; line-height: 20px; }
+.lib-panel .item-effects strong { color: var(--text); }
+.lib .lib-path { margin: 0 -8px; }
+.lib .lib-path .lib-item { min-height: 48px; padding: 6px 8px; }
+.lib-path .item-icon { width: 36px; height: 36px; }
+.lib-path .lib-item > span:nth-child(2) { flex: 1; }

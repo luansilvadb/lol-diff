@@ -1,16 +1,21 @@
-// The banner under the title bar once an update is downloaded; the download itself stays quiet
+// The strip under the title bar once an update is downloaded; the download itself stays quiet
 // (Settings shows its progress).
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
+import { useT } from '../../../shared/i18n/useT.ts';
 import { AppUpdateService } from '../AppUpdateService.ts';
-import { UpdateActions, useUpdateText } from './UpdateActions.tsx';
+import { UpdateActions } from './UpdateActions.tsx';
+import { updateStatus } from './updateStatus.ts';
 
-export function UpdateBanner({ version }: { version: string }) {
+export function UpdateBanner() {
+  const t = useT();
   const update = useStore(useService(AppUpdateService).store);
-  const text = useUpdateText();
-  const show = update.state === 'downloaded';
+  if (update.state !== 'downloaded') return null;
+  const status = updateStatus(update);
   return (
-    <div id="update-banner" className="update-banner" hidden={!show}>
-      {show ? <><span>{text(update, version)}</span><UpdateActions update={update} /></> : null}
+    <div id="update-banner" className="sup update-banner" role="status">
+      <span className="update-banner-dot" aria-hidden="true" />
+      <span className="update-banner-text">{t(status.key, status.params)}</span>
+      <UpdateActions small />
     </div>
   );
 }

@@ -1,40 +1,52 @@
-// The draft set by hand (no client, or to plan ahead) and the player's chosen role, which is
-// also their position in modes without assigned roles.
-import type { Role } from '../../core/data/types.ts';
+// What the player sets on the champion select screen: the draft by hand (no client, or to
+// plan ahead), their role (also their position in modes without assigned roles), the origin
+// shown and the counter they clicked.
+import { ROLES, type Role } from '../../core/data/types.ts';
 import { Store } from '../../shared/lib/Store.ts';
 import type { ClientService } from '../client/index.ts';
+import type { DraftState, Side, Source } from './types.ts';
 
-export interface ManualDraft {
-  myTeam: (string | null)[];
-  theirTeam: (string | null)[];
-  myRole: Role;
-  // The enemy the player marked as lane opponent.
-  opponent: string | null;
-}
-
-const empty = () => Array<string | null>(5).fill(null);
+const empty = () => Array<string | null>(ROLES.length).fill(null);
+const put = (list: (string | null)[], i: number, id: string | null) => list.map((x, j) => (j === i ? id : x));
+const cleared = () => ({ myTeam: empty(), theirTeam: empty(), myBans: empty(), theirBans: empty(), opponent: null, preview: null });
 
 export class ChampSelectService {
-  readonly store = new Store<ManualDraft>({ myTeam: empty(), theirTeam: empty(), myRole: 'MIDDLE', opponent: null });
+  readonly store = new Store<DraftState>({ ...cleared(), myRole: 'MIDDLE', source: null });
+  private selection: number | null = null;
 
   constructor(private readonly client: ClientService) {}
 
-  init() { this.client.setMyRole(this.store.get().myRole); }
+  init() {
+    this.client.setMyRole(this.store.get().myRole);
+    this.client.store.subscribe(() => this.follow());
+    this.follow();
+  }
+
+  // A champion select starting or ending hands the choice of origin back to the client and
+  // forgets the clicked counter and the marked opponent: they belong to that select alone.
+  private follow() {
+    const selection = this.client.store.get().draft?.gameId ?? null;
+    if (selection === this.selection) return;
+    this.selection = selection;
+    this.store.set({ source: null, preview: null, opponent: null });
+  }
 
   setRole(role: Role) {
     this.store.set({ myRole: role, opponent: null });
     this.client.setMyRole(role);
   }
 
-  setAlly(i: number, id: string | null) {
-    this.store.set((s) => ({ myTeam: s.myTeam.map((x, j) => (j === i ? id : x)) }));
-  }
+  setAlly(i: number, id: string | null) { this.store.set((s) => ({ myTeam: put(s.myTeam, i, id) })); }
 
-  setEnemy(i: number, id: string | null) {
-    this.store.set((s) => ({ theirTeam: s.theirTeam.map((x, j) => (j === i ? id : x)), opponent: id ? null : s.opponent }));
+  setEnemy(i: number, id: string | null) { this.store.set((s) => ({ theirTeam: put(s.theirTeam, i, id) })); }
+
+  setBan(side: Side, i: number, id: string | null) {
+    this.store.set((s) => (side === 'ally' ? { myBans: put(s.myBans, i, id) } : { theirBans: put(s.theirBans, i, id) }));
   }
 
   setOpponent(id: string | null) { this.store.set({ opponent: id }); }
+  setPreview(preview: string | null) { this.store.set({ preview }); }
+  setSource(source: Source | null) { this.store.set({ source }); }
 
-  reset() { this.store.set({ myTeam: empty(), theirTeam: empty(), opponent: null }); }
+  reset() { this.store.set(cleared()); }
 }

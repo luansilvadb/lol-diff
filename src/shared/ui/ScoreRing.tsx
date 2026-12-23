@@ -6,11 +6,11 @@ export function ScoreRing({ score }: { score: number }) {
   const t = useT();
   const r = 20;
   const len = 2 * Math.PI * r;
-  const color = score >= 75 ? 'var(--teal)' : score >= 55 ? 'var(--gold)' : 'var(--red)';
+  const color = score >= 75 ? 'var(--gold)' : score >= 55 ? 'var(--text-soft)' : 'var(--loss)';
   return (
     <div className="score" title={t('draft.score')}>
       <svg viewBox="0 0 46 46">
-        <circle cx="23" cy="23" r={r} fill="none" stroke="#15263f" strokeWidth="4" />
+        <circle cx="23" cy="23" r={r} fill="none" stroke="var(--night-3)" strokeWidth="4" />
         <circle cx="23" cy="23" r={r} fill="none" stroke={color} strokeWidth="4" strokeDasharray={`${(score / 100) * len} ${len}`} strokeLinecap="round" />
       </svg>
       <span>{String(score)}</span>

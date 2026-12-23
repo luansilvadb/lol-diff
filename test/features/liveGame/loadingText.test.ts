@@ -1,0 +1,63 @@
+// The loading screen's short texts.
+import { test } from 'vitest';
+import assert from 'node:assert';
+import { gist, headlineTip, lowerFirst, rankName, sentences, shortBrief, splitTip } from '../../../src/features/liveGame/loadingText.ts';
+import { ALLY_RULES, type AllyTip } from '../../../src/core/engine/team/allyTips.ts';
+import en from '../../../src/lang/en.json';
+import pt from '../../../src/lang/pt-BR.json';
+
+const say = (key: string) => (pt as Record<string, string>)[key] ?? key;
+
+test('dashes become sentences', () => {
+  assert.strictEqual(sentences('Play around X — reach them first.'), 'Play around X. Reach them first.');
+  assert.strictEqual(sentences('one line'), 'One line.');
+  assert.strictEqual(lowerFirst('Pick-offs'), 'pick-offs');
+});
+
+test('a tip splits into title and what to do', () => {
+  assert.deepStrictEqual(splitTip('X ganks well — keep the wave near', 'With X'), { title: 'X ganks well', body: 'Keep the wave near.' });
+  assert.deepStrictEqual(splitTip('Stay close', 'With X'), { title: 'With X', body: 'Stay close.' });
+});
+
+test('a keystone warning keeps its first clause', () => {
+  assert.strictEqual(gist('o burst dispara no terceiro acerto — recue antes; guarde o escudo.'), 'O burst dispara no terceiro acerto. Recue antes.');
+});
+
+test('a champion in a line: two traits when both fit, else the first', () => {
+  const brief = (...traits: string[]) => ({ key: 'brief.class.ASSASSIN', traits: traits.map((t) => `brief.trait.${t}`) });
+  const words = (key: string) => ({
+    'brief.class.ASSASSIN': 'Assassino — explode um alvo', 'brief.trait.cc': 'muito controle', 'brief.trait.mobile': 'muita mobilidade',
+    'brief.trait.hard': 'exige muita mecânica e prática (difícil)',
+  } as Record<string, string>)[key] ?? say(key);
+  assert.strictEqual(shortBrief(brief('cc', 'mobile'), words), 'Assassino. Muito controle, muita mobilidade.');
+  assert.strictEqual(shortBrief(brief('cc', 'hard'), words), 'Assassino. Muito controle.');
+  assert.strictEqual(shortBrief(brief(), words), 'Assassino. Mata rápido um alvo frágil e sai.');
+  assert.strictEqual(shortBrief(null, words), '');
+});
+
+test('a curated brief keeps its first clause', () => {
+  assert.strictEqual(shortBrief({ key: 'brief.champ.X', traits: [] }, () => 'Faz isto — e depois aquilo'), 'Faz isto.');
+});
+
+test('every brief class has its short line in both languages', () => {
+  const classes = Object.keys(pt).filter((k) => k.startsWith('brief.class.'));
+  assert.ok(classes.length > 0);
+  for (const key of classes) {
+    const short = key.replace('brief.class.', 'loading.class.');
+    assert.ok(short in pt, short);
+    assert.ok(short in en, short);
+  }
+});
+
+test('the tip to show first is the highest ranked rule among all allies', () => {
+  const [top, next] = [ALLY_RULES[0][0], ALLY_RULES[1][0]];
+  const ally = (...keys: string[]): AllyTip => ({ championId: 'X', role: null, tips: keys.map((key) => ({ key })) });
+  assert.strictEqual(headlineTip([ally(next), ally(top)])?.key, top);
+  assert.strictEqual(headlineTip([ally()]), null);
+});
+
+test('rank names', () => {
+  assert.strictEqual(rankName(null, say), '');
+  assert.strictEqual(rankName({ tier: null, division: null, wins: 0, losses: 0 }, say), say('rank.unranked'));
+  assert.strictEqual(rankName({ tier: 'EMERALD', division: 'III', wins: 1, losses: 1 }, say), `${say('rank.EMERALD')} III`);
+});

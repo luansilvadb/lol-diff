@@ -20,7 +20,7 @@ pub fn create(app: &AppHandle, webview_data: &Path) -> Result<()> {
         .shadow(native_frame())
         .visible(false)
         .center()
-        .background_color(Color(1, 10, 19, 255))
+        .background_color(Color(11, 10, 28, 255))
         .data_directory(webview_data.to_path_buf())
         .build()?;
     Ok(())

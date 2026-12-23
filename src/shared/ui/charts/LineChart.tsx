@@ -1,6 +1,7 @@
 // Line chart drawn at the container's real pixel width (redrawn on resize), with a crosshair
 // tooltip listing every series. Series colours carry identity only; values use text colours.
 import { useId, useState, type ReactNode } from 'react';
+import { zoomOf } from '../../lib/zoom.ts';
 import { ChartTip } from './ChartTip.tsx';
 import { Crosshair } from './Crosshair.tsx';
 import { COLORS, directLabels, layout, nearestX, type ChartOptions, type Series } from './chartLayout.ts';
@@ -57,7 +58,10 @@ export function LineChart({ series, title, empty, ...opts }: Props) {
             {!div && series.length > 1 ? directLabels(series, l, yFmt).map((lab, i) => <text key={`l${i}`} x={lab.x} y={lab.y} className="chart-direct">{lab.text}</text>) : null}
             {hoverX !== null ? <Crosshair layout={l} series={series} x={hoverX} diverging={!!div} /> : null}
             <rect x={l.pad.l} y={0} width={Math.max(0, width - l.pad.l - l.pad.r)} height={height} fill="transparent"
-              onPointerMove={(e) => setHoverX(nearestX(l, e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left))}
+              onPointerMove={(e) => {
+                const svg = e.currentTarget.ownerSVGElement!;
+                setHoverX(nearestX(l, (e.clientX - svg.getBoundingClientRect().left) / zoomOf(svg)));
+              }}
               onPointerLeave={() => setHoverX(null)} />
           </svg>
         ) : null}

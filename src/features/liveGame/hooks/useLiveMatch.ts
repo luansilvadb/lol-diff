@@ -2,22 +2,20 @@
 // snapshot (so hovering a chart is not interrupted), and the build is recomputed only when
 // items, gold (by 100), levels or scores change.
 import { useEffect, useRef, useState } from 'react';
-import type { RuneGuide } from '../../../core/engine/runes.ts';
 import type { LiveGame, PlayingGame } from '../../../core/live/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { BuildService } from '../../builds/index.ts';
 import { useGameData } from '../../database/index.ts';
-import { buildForGame, buildInputs, isPlaying, type GameBuild } from '../gameModel.ts';
-
-export type LiveData = GameBuild & { guide: RuneGuide };
+import { buildForGame, buildInputs, isPlaying } from '../gameModel.ts';
+import type { LiveData } from '../types.ts';
 
 function viewKey(g: PlayingGame, charts: boolean) {
-  return JSON.stringify([g.me.items, g.me.level, g.me.gold, g.me.abilities, [...g.enemies, ...g.allies].map((e) => [e.items, e.level, e.scores, e.dead, e.respawn, e.position, e.rank]),
+  return JSON.stringify([g.me.items, g.me.level, g.me.gold, g.me.abilities, g.me.runes, g.me.spells, [...g.enemies, ...g.allies].map((e) => [e.items, e.level, e.scores, e.dead, e.respawn, e.position, e.rank]),
     // The charts redraw less often, so hovering them is not interrupted every poll.
     g.objectives, (g.timeline || []).length, Math.floor(g.gameTime / (charts ? 20 : 1))]);
 }
 
-const buildKey = (g: PlayingGame) => JSON.stringify([g.me.items, g.me.hiddenBoots, g.me.level, Math.floor(g.me.gold / 100), buildInputs(g)]);
+const buildKey = (g: PlayingGame) => JSON.stringify([g.me.items, g.me.hiddenBoots, g.me.level, Math.floor(g.me.gold / 100), g.me.runes?.selectedPerkIds[0], buildInputs(g)]);
 
 export function useLiveMatch(game: LiveGame | null, charts: boolean): { game: PlayingGame; data: LiveData } | null {
   const builds = useService(BuildService);
@@ -34,8 +32,10 @@ export function useLiveMatch(game: LiveGame | null, charts: boolean): { game: Pl
     keys.current.build = bk;
     let current = true;
     void buildForGame(builds, data, game).then((model) => {
+      // How to use both keystones: the suggested one and the one the player took.
+      const keystones = [model.build.runes?.selectedPerkIds[0], game.me.runes?.selectedPerkIds[0]];
       const guide = builds.runes({
-        keystones: model.build.runes ? [model.build.runes.selectedPerkIds[0]] : [],
+        keystones: keystones.filter((id): id is number => !!id),
         enemies: game.enemies.map((e) => ({ championId: e.championId, role: e.position, keystone: e.keystone })),
       });
       if (current) setShown({ game, data: { ...model, guide } });
