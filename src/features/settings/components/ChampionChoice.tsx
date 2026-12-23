@@ -3,6 +3,7 @@
 import { useState, type RefObject } from 'react';
 import type { Role } from '../../../core/data/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { SearchField } from '../../../shared/ui/SearchField.tsx';
 import { useGameData } from '../../database/index.ts';
 import { poolChoices } from '../pool.ts';
 import { ChampionCell } from './ChampionCell.tsx';
@@ -31,8 +32,7 @@ export function ChampionChoice({ role, pool, query, onQuery, search, onToggle }:
         <h2 className="set-h2">{title}</h2>
         <span className="set-note">{t('settings.poolPick')}</span>
       </div>
-      <input ref={search} type="search" className="input set-search" aria-label={t('settings.poolSearch')} placeholder={t('settings.poolSearch')}
-        value={query} onChange={(e) => onQuery(e.target.value)} />
+      <SearchField ref={search} label={t('settings.poolSearch')} value={query} onChange={onQuery} />
       <div className="set-filter" role="group" aria-label={t('settings.poolFilter')}>
         <TabChip on={!everyone} onClick={() => show(false)}>{t('settings.poolFromRole')}</TabChip>
         <TabChip on={everyone} onClick={() => show(true)}>{t('settings.poolAll')}</TabChip>

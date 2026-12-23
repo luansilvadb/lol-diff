@@ -11,11 +11,7 @@
 .lib .lib-chip:hover { background: var(--night-2); }
 .lib .lib-chip[aria-pressed="true"] { color: var(--text); font-weight: 650; }
 .lib-count { color: var(--text-soft); font-size: 13px; font-weight: 400; }
-.lib-search {
-  width: 280px; min-height: 44px; margin-left: auto; padding: 0 14px; border: 0; border-radius: var(--r-control);
-  background: var(--night-2); color: var(--text); color-scheme: dark;
-}
-.lib-search::placeholder { color: var(--text-soft); }
+.lib-head .search-field { margin-left: auto; }
 
 .lib-filters { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -12px; }
 .lib-group { display: contents; }

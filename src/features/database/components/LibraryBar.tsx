@@ -3,6 +3,7 @@
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator, ViewMemory } from '../../../shared/lib/Navigator.ts';
+import { SearchField } from '../../../shared/ui/SearchField.tsx';
 import { useGameData } from '../hooks/useGameData.ts';
 import { FilterChip } from './FilterChip.tsx';
 
@@ -33,8 +34,7 @@ export function LibraryBar({ section, query, onQuery, autoFocus = false }: Props
           </FilterChip>
         ))}
       </div>
-      <input type="search" className="lib-search" aria-label={t(`${section}.search`)} placeholder={t(`${section}.search`)}
-        value={query} autoFocus={autoFocus} onChange={(e) => onQuery(e.target.value)} />
+      <SearchField label={t(`${section}.search`)} value={query} onChange={onQuery} autoFocus={autoFocus} />
     </header>
   );
 }

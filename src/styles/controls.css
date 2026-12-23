@@ -18,10 +18,25 @@
 .select option { background: var(--night-2); color: var(--text); }
 .input::placeholder { color: var(--text-soft); }
 .input:disabled, .select:disabled { color: var(--text-soft); cursor: default; }
-.input.search {
-  min-width: 240px; padding-left: 38px;
-  background: var(--night-3) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c9c6e0' stroke-width='1.7' stroke-linecap='round'><circle cx='7' cy='7' r='5'/><path d='M11 11l4 4'/></svg>") no-repeat 13px center;
+
+/* A search (shared/ui/SearchField) sits on a line, like the choices beside it: thin at rest, lit
+   while typing. */
+.search-field { position: relative; display: flex; flex: none; align-items: center; gap: 10px; width: 240px; height: 40px; color: var(--text-soft); cursor: text; }
+.search-field::before { content: ''; position: absolute; right: 0; bottom: 4px; left: 0; height: 1px; background: rgba(200, 208, 255, 0.18); transition: background-color 0.15s; }
+.search-field:hover::before { background: rgba(200, 208, 255, 0.36); }
+.search-field .hz { right: 0; left: 0; opacity: 0; transition: opacity 0.15s; }
+.search-field:focus-within .hz { opacity: 1; }
+.search-field svg { flex: none; width: 18px; height: 18px; transition: color 0.15s; }
+.search-field:focus-within svg { color: var(--ice); }
+.search-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); appearance: none; }
+/* The lit line shows the focus here, in place of the outline. */
+.search-field input:focus-visible { outline: none; }
+.search-field input::placeholder { color: var(--text-soft); }
+.search-field input::-webkit-search-cancel-button {
+  width: 16px; height: 16px; margin: 0; background: var(--text-soft); appearance: none; cursor: pointer;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'><path d='M4 4l8 8M12 4l-8 8'/></svg>");
 }
+.search-field input::-webkit-search-cancel-button:hover { background: var(--text); }
 
 input[type="range"] { accent-color: var(--ice); cursor: pointer; }
 

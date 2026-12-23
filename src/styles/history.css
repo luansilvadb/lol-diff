@@ -13,7 +13,11 @@
 .hs-tabs button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
 .hs-tabs button:hover { background: var(--night-2); color: var(--text); }
 .hs-tabs button[aria-selected="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
-.hs-sync { margin-left: auto; }
+/* A side action: no box at rest, its text ending where the strip of results below does. */
+.hs-sync { min-height: 40px; margin-right: -12px; margin-left: auto; padding: 0 12px; font-weight: 400; }
+.hs-sync svg { flex: none; width: 18px; height: 18px; color: var(--ice); }
+.hs-sync:disabled { opacity: 0.7; }
+.hs-sync:disabled svg { color: inherit; }
 
 .hs-summary { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 56px; }
 .hs-figures { display: flex; align-items: flex-end; gap: 40px; margin: 0; }

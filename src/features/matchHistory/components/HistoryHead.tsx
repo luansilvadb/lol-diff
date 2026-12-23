@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { DownloadIcon } from '../../../shared/ui/icons.tsx';
 import { AccountService } from '../../account/index.ts';
 import { ClientService } from '../../client/index.ts';
 import { headlineRank } from '../historyText.ts';
@@ -26,9 +27,9 @@ export function HistoryHead({ tabs }: { tabs: ReactNode }) {
         </div>
       ) : null}
       {tabs}
-      <button type="button" className="btn hs-sync" disabled={!connected || matches.syncing}
+      <button type="button" className="btn ghost hs-sync" disabled={!connected || matches.syncing}
         title={connected ? t('history.syncHint') : t('history.needClient')} onClick={() => { void service.refresh({ deep: true }); }}>
-        {t('history.sync')}
+        <DownloadIcon />{t('history.sync')}
       </button>
     </header>
   );

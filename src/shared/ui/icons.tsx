@@ -1,4 +1,5 @@
-// Line icons of the sidebar and the position glyphs (lane highlighted on a 3-lane map square).
+// Line icons of the sidebar, the search and the download, and the position glyphs (lane
+// highlighted on a 3-lane map square).
 // The paths are constants of this file, never user data.
 // The sidebar's sections (SectionName).
 const stroke = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
@@ -8,6 +9,8 @@ const NAV: Record<string, string> = {
   library: `<path ${stroke} d="M5 4h4v16H5zM11 4h3v16h-3zM16.5 5.2l3-.8 3 14.6-3 .8z"/>`,
   settings: `<path ${stroke} d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle ${stroke} cx="15" cy="7" r="2"/><circle ${stroke} cx="9" cy="17" r="2"/>`,
 };
+const SEARCH = `<circle ${stroke} cx="10.5" cy="10.5" r="6"/><path ${stroke} d="M15 15l5 5"/>`;
+const DOWNLOAD = `<path ${stroke} d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>`;
 
 const ROLE: Record<string, string> = {
   TOP: '<path fill="currentColor" d="M3 3h13l-4 4H7v5l-4 4z" opacity=".95"/><path fill="currentColor" opacity=".3" d="M21 21H8l4-4h5v-5l4-4z"/>',
@@ -21,4 +24,6 @@ const NO_ROLE = '<circle cx="12" cy="12" r="6" fill="currentColor" opacity=".4"/
 const Svg = ({ paths }: { paths: string }) => <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: paths }} />;
 
 export const NavIcon = ({ name }: { name: string }) => <Svg paths={NAV[name] || ''} />;
+export const SearchIcon = () => <Svg paths={SEARCH} />;
+export const DownloadIcon = () => <Svg paths={DOWNLOAD} />;
 export const RoleIcon = ({ role }: { role: string | null | undefined }) => <Svg paths={(role && ROLE[role]) || NO_ROLE} />;
