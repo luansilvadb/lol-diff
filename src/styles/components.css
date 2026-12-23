@@ -5,6 +5,10 @@
 .empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px; text-align: center; }
 .empty-state h2 { font-size: 20px; line-height: 26px; }
 .empty-state > p { max-width: 62ch; }
+/* A screen with nothing else (shared/ui/EmptyScreen): the note in the middle of the room left. */
+.empty-screen { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+.empty-screen > .stage-bar { flex: none; margin: -8px 0 0; }
+.empty-fill { position: relative; display: grid; flex: 1; place-content: center; }
 /* The window when the app could not start: nothing else is on screen. */
 .start-failed { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; font-size: 16px; text-align: center; }
 

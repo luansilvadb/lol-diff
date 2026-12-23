@@ -16,7 +16,6 @@
 .input, .select { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); }
 .select { cursor: pointer; }
 .select option { background: var(--night-2); color: var(--text); }
-.select.small { min-height: 36px; padding: 0 10px; }
 .input::placeholder { color: var(--text-soft); }
 .input:disabled, .select:disabled { color: var(--text-soft); cursor: default; }
 .input.search {

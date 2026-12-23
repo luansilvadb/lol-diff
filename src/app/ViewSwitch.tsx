@@ -1,5 +1,6 @@
 // The current view inside the scrolling main area.
 import { useEffect, useRef } from 'react';
+import { isStage } from '../core/navigation/stages.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
 import { Navigator, shownView } from '../shared/lib/Navigator.ts';
 import { ErrorBoundary } from '../shared/ui/ErrorBoundary.tsx';
@@ -30,7 +31,7 @@ export function ViewSwitch({ version }: { version: string }) {
   return (
     <main id="view" className="view" ref={ref}>
       {/* A failing screen leaves the shell working; navigating (a new route) clears the error. */}
-      <ErrorBoundary resetKey={route} fallback={(error, retry) => <ScreenError error={error} retry={retry} />}>
+      <ErrorBoundary resetKey={route} fallback={(error, retry) => <ScreenError error={error} retry={retry} stage={isStage(name)} />}>
         {name === 'draft' ? <DraftView unsupported={unsupported} /> : null}
         {name === 'loading' ? <LoadingView unsupported={unsupported} /> : null}
         {name === 'live' ? <LiveView unsupported={unsupported} /> : null}

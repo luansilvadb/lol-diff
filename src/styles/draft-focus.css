@@ -17,13 +17,13 @@
   text-shadow: 0 4px 30px rgba(5, 4, 16, 0.7);
 }
 .draft-title h1.long { font-size: clamp(46px, 4.4vw, 80px); }
-.draft-title p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
-.draft-score { flex: none; text-align: right; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-title p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--focus-halo); }
+.draft-score { flex: none; text-align: right; text-shadow: var(--focus-halo); }
 .draft-score strong { display: block; color: var(--gold); font-size: 52px; line-height: 50px; }
 .draft-score span { display: block; margin-top: 6px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; padding: 0; list-style: none; }
-.draft-reasons li { display: flex; align-items: baseline; gap: 10px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-reasons li { display: flex; align-items: baseline; gap: 10px; text-shadow: var(--focus-halo); }
 .draft-reasons strong { flex: none; width: 26px; color: var(--gold); text-align: right; }
 .draft-reasons strong.minus { color: var(--enemy); }
 
@@ -51,40 +51,35 @@
 .draft-kit-actions .btn { padding: 0 12px; }
 .draft-kit-actions .btn.primary { padding: 0 14px; }
 
-.draft-recs { display: flex; flex-direction: column; gap: 10px; }
+/* Six cards beside each other. The space between and inside them follows the row's width (8px up
+   to 1046px of row, 12px from 1236px); what a card holds follows the card's own, so that only a
+   really long name is cut: in cqi of the card's inside, the smallest look up to 152px, the full one
+   from 172px, in step between the two. */
+.draft-recs { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; --rec-space: clamp(8px, calc(8px + (100cqi - 1046px) / 47.5), 12px); }
 .draft-recs-head { display: flex; align-items: baseline; gap: 12px; }
 .draft-recs-head span { color: var(--text-soft); font-size: 13px; }
 .draft-rec-none { min-height: 118px; color: var(--text-soft); }
-.draft-rec-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.draft-rec-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--rec-space); }
 .draft-rec {
-  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 12px 16px;
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px var(--rec-space) 16px;
   border: 0; border-radius: var(--r-panel); background: rgba(20, 19, 48, 0.9); box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16);
-  cursor: pointer; text-align: left; transition: transform 0.2s ease, background-color 0.2s ease;
+  cursor: pointer; text-align: left; transition: transform 0.2s ease, background-color 0.2s ease; container-type: inline-size;
 }
 .draft-rec:hover { transform: translateY(-3px); }
 .draft-rec[aria-pressed='true'] { background: var(--night-3); }
-.draft-rec-head { display: flex; align-items: center; gap: 10px; }
-.draft-rec-head .draft-portrait { width: 44px; height: 44px; }
+.draft-rec-head { display: flex; align-items: center; gap: clamp(6px, calc(6px + (100cqi - 152px) * 0.2), 10px); }
+.draft-rec-head .draft-portrait {
+  --portrait: clamp(30px, calc(30px + (100cqi - 152px) * 0.7), 44px);
+  width: var(--portrait); height: var(--portrait);
+}
 /* The score keeps its place at the right: a name too long for what is left is cut (and whole in
    its hint). */
-.draft-rec-id { display: flex; flex: 1; align-items: baseline; justify-content: space-between; column-gap: 8px; min-width: 0; }
-.draft-rec-name { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-.draft-rec-name.long { font-size: 13px; }
-.draft-rec-score { flex: none; font-size: 22px; line-height: 24px; }
+.draft-rec-id { display: flex; flex: 1; align-items: baseline; justify-content: space-between; column-gap: clamp(4px, calc(4px + (100cqi - 152px) * 0.2), 8px); min-width: 0; }
+.draft-rec-name { min-width: 0; overflow: hidden; font-size: clamp(13px, calc(13px + (100cqi - 152px) * 0.1), 15px); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.draft-rec-name.long { font-size: clamp(12px, calc(12px + (100cqi - 152px) * 0.05), 13px); }
+.draft-rec-score { flex: none; font-size: clamp(18px, calc(18px + (100cqi - 152px) * 0.2), 22px); line-height: 24px; }
 .draft-rec[aria-pressed='true'] .draft-rec-score { color: var(--gold); }
 .draft-rec-why { min-height: 36px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: balance; }
 .draft-rec .hz { right: 18px; bottom: 6px; left: 18px; }
 .draft-portrait { display: block; flex: none; overflow: hidden; border-radius: var(--r-control); }
 .draft-portrait img { width: 100%; height: 100%; transform: scale(1.1); }
-
-/* Six narrow cards: everything beside the name gives it room. */
-@media (max-width: 1240px) {
-  .draft-rec-grid { gap: 8px; }
-  .draft-rec { padding-inline: 8px; }
-  .draft-rec-head { gap: 6px; }
-  .draft-rec-head .draft-portrait { width: 30px; height: 30px; }
-  .draft-rec-id { column-gap: 4px; }
-  .draft-rec-name { font-size: 13px; }
-  .draft-rec-name.long { font-size: 12px; }
-  .draft-rec-score { font-size: 18px; }
-}

@@ -6,7 +6,6 @@
 .draft-role { display: flex; align-items: center; gap: 10px; color: var(--text-bright); white-space: nowrap; }
 .draft-role .select { min-height: 40px; padding: 0 10px; font-weight: 650; }
 .draft-reset { min-height: 40px; padding: 0 10px; }
-.draft-empty { flex: 1; display: grid; place-content: center; }
 
 .draft-grid {
   flex: 1 0 auto; display: grid; gap: 28px;
@@ -22,7 +21,7 @@
 }
 button.draft-slot { cursor: pointer; }
 .draft-team.enemy .draft-slot { flex-direction: row-reverse; text-align: right; }
-.draft-slot-text { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.7); }
+.draft-slot-text { display: flex; flex-direction: column; min-width: 0; text-shadow: var(--team-halo); }
 .draft-slot-text strong { font-size: 15px; font-weight: 650; }
 .draft-slot-text span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-slot-text .tone-soft { color: var(--text-soft); }
@@ -58,7 +57,7 @@ button.draft-ban { cursor: pointer; }
 button.draft-ban:hover .draft-ban-vacant { border-color: var(--ice); color: var(--ice); }
 .draft-ban.filling { box-shadow: 0 0 0 2px var(--ice), 0 0 22px rgba(168, 228, 255, 0.45); }
 
-.draft-plan { display: flex; flex-direction: column; gap: 4px; margin-top: auto; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.7); }
+.draft-plan { display: flex; flex-direction: column; gap: 4px; margin-top: auto; text-shadow: var(--team-halo); }
 .draft-team.enemy .draft-plan { text-align: right; }
 .draft-plan strong { font-weight: 650; }
 .draft-plan span { color: var(--text-bright); text-wrap: balance; }

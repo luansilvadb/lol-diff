@@ -10,10 +10,8 @@ export function LiveEmpty() {
   const service = useService(ChampSelectService);
   const { lcu } = useStore(useService(ClientService).store);
   return (
-    <div className="draft-empty">
-      <StageEmpty title={t(lcu.connected ? 'draft.liveEmpty' : 'draft.liveClosed')} hint={t(lcu.connected ? 'draft.liveEmptyHint' : 'draft.liveClosedHint')}>
-        <button type="button" className="btn primary" onClick={() => service.setSource('manual')}>{t('draft.useManual')}</button>
-      </StageEmpty>
-    </div>
+    <StageEmpty title={t(lcu.connected ? 'draft.liveEmpty' : 'draft.liveClosed')} hint={t(lcu.connected ? 'draft.liveEmptyHint' : 'draft.liveClosedHint')}>
+      <button type="button" className="btn primary" onClick={() => service.setSource('manual')}>{t('draft.useManual')}</button>
+    </StageEmpty>
   );
 }

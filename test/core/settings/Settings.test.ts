@@ -59,7 +59,7 @@ test('a saved language the app does not have becomes the default, other settings
     const saved = {
       ...DEFAULTS, language, leagueDir: 'D:\\Games\\League of Legends', pool: { TOP: ['Garen'] }, counterOverrides: { Zed: ['Lissandra'] },
       alwaysOnTop: true, autoOpenDraft: false, autoOpenLive: false, flashOnD: false, profilesMigrated: true,
-      overlay: { enabled: false, opacity: 0.5, scale: 1.2, bounds: { x: 10, y: 20 }, toggleKey: 'Alt+H' },
+      overlay: { enabled: false, opacity: 0.8, scale: 1.2, bounds: { x: 10, y: 20 }, toggleKey: 'Alt+H' },
     };
     const storage = nodeStorage(tempDir());
     await storage.write('settings.json', JSON.stringify(saved));

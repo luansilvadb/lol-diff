@@ -22,10 +22,6 @@ export class Translator {
     this.champName = champName;
   }
 
-  withChampionNames(champName: (id: string) => string): Translator {
-    return new Translator(this.lang, champName);
-  }
-
   t = (key: string, params: Params = {}): string => {
     const text = this.dict[key] ?? en[key as keyof typeof en] ?? key;
     return text.replace(/\{(\w+)\}/g, (m, name: string) => {

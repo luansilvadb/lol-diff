@@ -2,6 +2,7 @@
 // focus, the counter-picks for the player's role and what to take into the match.
 import { useEffect } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
+import { EmptyScreen } from '../../../shared/ui/EmptyScreen.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { ClientService } from '../../client/index.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
@@ -19,10 +20,9 @@ export function DraftView({ unsupported }: { unsupported: boolean }) {
   useEffect(() => () => { if (!client.store.get().draft) service.setSource(null); }, [service, client]);
   if (model) return <DraftStage key={source} model={model} source={source} unsupported={unsupported} />;
   return (
-    <div className="draft">
-      <StageBar left={<DraftOrigin source={source} />} />
+    <EmptyScreen bar={<StageBar left={<DraftOrigin source={source} />} />}>
       {unsupported ? <UnsupportedNotice /> : null}
       <LiveEmpty />
-    </div>
+    </EmptyScreen>
   );
 }

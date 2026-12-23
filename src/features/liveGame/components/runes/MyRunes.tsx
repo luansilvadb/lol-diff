@@ -8,6 +8,7 @@ import { cx } from '../../../../shared/lib/format.ts';
 import { useExports } from '../../../builds/index.ts';
 import { ClientService } from '../../../client/index.ts';
 import { RuneIcon, useGameData } from '../../../database/index.ts';
+import { useWholeBlocks } from '../../hooks/useWholeBlocks.ts';
 import { comparePage } from '../../runeCompare.ts';
 import type { LiveData } from '../../types.ts';
 import { KeystoneHowTo } from './KeystoneHowTo.tsx';
@@ -23,6 +24,7 @@ export function MyRunes({ game, data: model }: { game: PlayingGame; data: LiveDa
   const data = useGameData();
   const exports = useExports();
   const connected = useStore(useService(ClientService).store).lcu.connected;
+  const card = useWholeBlocks<HTMLElement>();
   const { build, guide } = model;
   const rec = build.runes;
   if (!rec) return null;
@@ -38,21 +40,24 @@ export function MyRunes({ game, data: model }: { game: PlayingGame; data: LiveDa
   const name = data.rune(keystone.id)?.name ?? '';
   const verdict = !read ? t('live.runesUnread') : differences === 0 ? t('loadout.match') : t(differences === 1 ? 'live.runeDiffOne' : 'live.runeDiff', { n: differences });
   return (
-    <section className="sup lv-card lv-my-runes" title={rec.reasons.map((k) => t(k)).join('\n') || undefined}>
-      <h2 className="cap">{t('live.yourRunes')}</h2>
-      <div className="lv-keystone">
-        <RuneIcon id={keystone.id} />
-        <div>
-          <strong className={cx('cap', name.length >= LONG_NAME && 'long')}>{name}</strong>
-          <span>{t('live.runeTrees', { main: data.rune(page.primaryStyleId)?.name ?? '', sub: data.rune(page.subStyleId)?.name ?? '' })}</span>
-          {keystone.suggestion === null ? null : <em>{t('live.suggestedShard', { name: suggestedName })}</em>}
-          <TreeSuggestion trees={shown.trees} />
+    <section ref={card} className="sup lv-card lv-my-runes" title={rec.reasons.map((k) => t(k)).join('\n') || undefined}>
+      {/* Everything but the button, which stays on screen when a short window makes this scroll. */}
+      <div className="lv-runes-body" data-scroll>
+        <h2 className="cap">{t('live.yourRunes')}</h2>
+        <div className="lv-keystone">
+          <RuneIcon id={keystone.id} />
+          <div>
+            <strong className={cx('cap', name.length >= LONG_NAME && 'long')}>{name}</strong>
+            <span>{t('live.runeTrees', { main: data.rune(page.primaryStyleId)?.name ?? '', sub: data.rune(page.subStyleId)?.name ?? '' })}</span>
+            {keystone.suggestion === null ? null : <em>{t('live.suggestedShard', { name: suggestedName })}</em>}
+            <TreeSuggestion trees={shown.trees} />
+          </div>
+          <span className="lv-verdict">{verdict}</span>
         </div>
-        <span className="lv-verdict">{verdict}</span>
+        <KeystoneHowTo use={tip?.use ?? null} suggested={suggestedTip ? { name: suggestedName, use: suggestedTip.use } : null} />
+        <RuneRows runes={shown.runes} shards={shown.shards} />
+        <SpellsRow spells={build.spells} current={game.me.spells} />
       </div>
-      <KeystoneHowTo use={tip?.use ?? null} suggested={suggestedTip ? { name: suggestedName, use: suggestedTip.use } : null} />
-      <RuneRows runes={shown.runes} shards={shown.shards} />
-      <SpellsRow spells={build.spells} current={game.me.spells} />
       <div className="lv-apply">
         <button type="button" className="btn" disabled={!connected} onClick={() => { void exports.runes(build); }}>{t('live.applyRunes')}</button>
         <span>{t(connected ? 'live.applyNote' : 'build.needClient')}</span>

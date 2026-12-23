@@ -4,6 +4,7 @@
 import { DATA_LOCALES, DEFAULT_LANGUAGE } from '../data/locales.ts';
 import { joinPath, queueWrite, readJson, type Storage } from '../shared/storage.ts';
 import { DEFAULTS, PROFILE_KEYS, type ProfileSettings, type SettingsData } from './defaults.ts';
+import { savedOpacity } from './opacity.ts';
 
 const pick = <T extends object>(obj: T, keys: readonly string[]): Partial<ProfileSettings> =>
   Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, (obj as Record<string, unknown>)[k]]));
@@ -29,7 +30,10 @@ export class Settings {
 
   async load(): Promise<this> {
     const saved = await readJson<Partial<SettingsData> | null>(this.storage, this.file, null);
-    if (saved) this.data = { ...DEFAULTS, ...saved, language: knownLanguage(saved.language), overlay: { ...DEFAULTS.overlay, ...(saved.overlay || {}) } };
+    if (saved) {
+      const overlay = { ...DEFAULTS.overlay, ...(saved.overlay || {}) };
+      this.data = { ...DEFAULTS, ...saved, language: knownLanguage(saved.language), overlay: { ...overlay, opacity: savedOpacity(overlay.opacity) } };
+    }
     return this;
   }
 

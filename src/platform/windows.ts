@@ -1,7 +1,6 @@
 // Window actions: the frameless main window (its title bar adapter is windowFrame.ts), and the
 // widget window (drawn by Rust: shown without focus, click-through outside move mode, dragged by Rust in it).
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { openUrl } from '@tauri-apps/plugin-opener';
 import { commands } from './commands.ts';
 
 export const mainWindow = {
@@ -19,8 +18,3 @@ export const widgetWindow = {
   scale: (scale: number) => commands.overlayScale(scale),
   reload: () => commands.overlayReload(),
 };
-
-// Only https links leave the app, in the default browser.
-export function openExternal(url: string) {
-  if (/^https:\/\//.test(url)) void openUrl(url);
-}

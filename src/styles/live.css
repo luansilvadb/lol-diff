@@ -58,10 +58,6 @@
 .lv-demo { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .lv-demo strong { color: var(--gold); font-weight: 650; }
 
-/* Without a match the empty state sits where Pre-game's does (loading.css). */
-.live-empty { display: flex; flex-direction: column; gap: 18px; }
-.live-empty > .stage-bar { margin: -8px 0 0; }
-
 /* A long name gives up size before the figures beside it push the score off the middle. These
    are the sizes it falls back to; hooks/useFitName raises them while there is room. */
 @container liveview (max-width: 1400px) {

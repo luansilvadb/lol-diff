@@ -2,17 +2,19 @@
 import type { EnemyKeystone } from '../../../../core/engine/runes.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { ChampIcon, RuneIcon, useGameData } from '../../../database/index.ts';
+import { useWholeBlocks } from '../../hooks/useWholeBlocks.ts';
 import { sentences } from '../../loadingText.ts';
 
 export function EnemyRunes({ enemies, opponent }: { enemies: EnemyKeystone[]; opponent: string | null }) {
   const t = useT();
   const data = useGameData();
+  const card = useWholeBlocks<HTMLElement>();
   const list = enemies.filter((e) => e.keystone).sort((a, b) => Number(b.championId === opponent) - Number(a.championId === opponent));
   return (
-    <section className="sup lv-card lv-enemy-runes">
+    <section ref={card} className="sup lv-card lv-enemy-runes">
       <h2 className="cap">{t('live.enemyRunes')}</h2>
       {list.length ? (
-        <ul>
+        <ul data-scroll>
           {list.map((e) => (
             <li key={e.championId} className={e.championId === opponent ? 'opponent' : ''}>
               <ChampIcon id={e.championId} />

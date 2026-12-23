@@ -8,8 +8,11 @@ import { ModalHost } from '../shared/ui/overlays/ModalHost.tsx';
 import { ToastHost } from '../shared/ui/overlays/ToastHost.tsx';
 import { TooltipHost } from '../shared/ui/overlays/TooltipHost.tsx';
 import { UpdateBanner } from '../features/appUpdate/index.ts';
+import { ShellPart } from './ShellPart.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { SidebarFallback } from './SidebarFallback.tsx';
 import { Titlebar } from './Titlebar.tsx';
+import { TitlebarFallback } from './TitlebarFallback.tsx';
 import { useAutoNavigation } from './useAutoNavigation.ts';
 import { ViewSwitch } from './ViewSwitch.tsx';
 
@@ -18,11 +21,11 @@ export function App({ version }: { version: string }) {
   useEffect(() => { void mainWindow.show(); }, []);
   return (
     <>
-      <BackdropHost />
-      <Titlebar />
-      <UpdateBanner />
+      <ShellPart><BackdropHost /></ShellPart>
+      <ShellPart fallback={<TitlebarFallback />}><Titlebar /></ShellPart>
+      <ShellPart><UpdateBanner /></ShellPart>
       <div className="shell">
-        <Sidebar />
+        <ShellPart fallback={<SidebarFallback />}><Sidebar /></ShellPart>
         <ViewSwitch version={version} />
       </div>
       <ModalHost />

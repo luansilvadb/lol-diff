@@ -1,6 +1,23 @@
-/* In game, Runes tab: the player's page against the suggestion, beside the enemies' keystones. */
-.lv-runes-tab { display: grid; flex: 1; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+/* In game, Runes tab: the player's page against the suggestion, beside the enemies' keystones. It
+   takes the height left, never more: a card too short for its content scrolls inside itself. */
+.lv-panel.runes { flex: 1 1 0; min-height: 0; }
+.lv-runes-tab { display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; min-height: 0; }
+.lv-runes-tab > * { min-height: 0; }
 .lv-my-runes { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 20px 14px; }
+/* No box of its own while the card holds everything: the blocks share the card's height. */
+.lv-runes-body { display: contents; }
+/* Too short (hooks/useWholeBlocks): the list scrolls, ending after a whole block and coming to
+   rest only on one. */
+.lv-runes-tab [data-tight] > [data-scroll] {
+  position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory;
+}
+.lv-runes-tab [data-tight] > [data-scroll] > *, .lv-runes-tab [data-tight] > [data-scroll] li { flex-shrink: 0; scroll-snap-align: end; }
+/* The room around the blocks is for their highlights and switches, which reach past them. */
+.lv-runes-tab [data-tight] > .lv-runes-body { justify-content: space-between; gap: inherit; margin: 0 -10px; padding: 0 10px; }
+/* The key letters hang 3px below the spells: inside the block, the end of the list shows them. */
+.lv-runes-tab [data-tight] .lv-spells { padding-bottom: 3px; }
+/* Three shards that differ do not fit one row here, and a list that scrolls has room for two. */
+.lv-runes-tab [data-tight] ul.lv-shards { flex-wrap: wrap; }
 .lv-my-runes h2.cap { color: var(--ally); font-size: 16px; line-height: 22px; }
 .lv-keystone { display: flex; align-items: center; gap: 16px; }
 .lv-keystone > .rune-icon { flex: none; width: 64px; height: 64px; }
@@ -46,13 +63,12 @@
 .lv-spells > div { flex: 1; min-width: 0; }
 .lv-spells strong { display: block; font-weight: 650; line-height: 18px; }
 .lv-spells div span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
-/* In the window whatever the card holds: a page too long for it scrolls behind the button.
-   -20px is the view's bottom padding, so nothing shows under the button either. */
-.lv-apply {
-  position: sticky; bottom: -20px; z-index: 1; display: flex; align-items: center; gap: 14px;
-  margin: -4px -8px -12px; padding: 4px 8px 12px; background: var(--night-1);
-}
+/* A solid strip under the button, 8px wider on the sides, 4px above and 12px below. Drawn as a
+   shadow so that it never counts as content the card cannot hold. */
+.lv-apply { display: flex; align-items: center; gap: 14px; background: var(--night-1); box-shadow: 0 4px 0 8px var(--night-1); }
 .lv-apply span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+/* Over a list that scrolls, a line across the card says where it ends. */
+.lv-my-runes[data-tight] > .lv-apply { margin: 0 -20px; padding: 10px 20px 0; border-top: 1px solid var(--night-4); background: none; box-shadow: none; }
 
 .lv-enemy-runes { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px 10px; }
 .lv-enemy-runes h2.cap { padding: 0 10px; color: var(--enemy); font-size: 16px; line-height: 22px; }

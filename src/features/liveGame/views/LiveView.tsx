@@ -7,6 +7,7 @@ import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
+import { EmptyScreen } from '../../../shared/ui/EmptyScreen.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { ClientService } from '../../client/index.ts';
@@ -43,15 +44,14 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
   if (!shown) {
     const loading = isLoading({ phase: client.phase, supported: !unsupported, draft: false, playing, demo });
     return (
-      <div className="live-empty">
-        <StageBar />
+      <EmptyScreen bar={<StageBar />}>
         {/* With game data the build takes a moment: better nothing than "no match" flashing. */}
         {playing ? null : loading ? (
           <StageEmpty title={t('live.stillLoading')}>
             <button className="btn primary" onClick={() => nav.navigate('loading')}>{t('live.seeLoading')}</button>
           </StageEmpty>
         ) : <EmptyState unsupported={unsupported} onDemo={() => { if (live.startDemo()) nav.navigate('live'); }} />}
-      </div>
+      </EmptyScreen>
     );
   }
   const { game: snapshot, data } = shown;

@@ -1,9 +1,5 @@
-// Where the app runs: inside Tauri or in a plain browser (vite dev server for UI work, where
-// the native side is missing), plus the development switches read by Rust.
-import { isTauri } from '@tauri-apps/api/core';
+// How the app was built and started: packaged or not, plus the development switches read by Rust.
 import { commands, type DevOptions } from './commands.ts';
-
-export const insideTauri = () => isTauri();
 
 // A release build without the debug switches; development builds report `import.meta.env.DEV`.
 export const isPackaged = () => !import.meta.env.DEV;

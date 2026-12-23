@@ -3,6 +3,7 @@ import { isLoading } from '../../../core/navigation/stages.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
+import { EmptyScreen } from '../../../shared/ui/EmptyScreen.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { AccountService } from '../../account/index.ts';
@@ -19,11 +20,13 @@ export function LoadingView({ unsupported }: { unsupported: boolean }) {
   const { profile } = useStore(useService(AccountService).store);
   const playing = isPlaying(game);
 
-  const content = () => {
-    if (isLoading({ phase, supported: !unsupported, draft: false, playing, demo })) {
-      if (roster && roster.length) return <LoadingScreen roster={roster} puuid={profile ? profile.puuid : null} />;
-      return <StageEmpty title={t('loading.teams')} />;
-    }
+  const loading = isLoading({ phase, supported: !unsupported, draft: false, playing, demo });
+  if (loading && roster && roster.length) {
+    return <div className="ld-screen"><StageBar /><LoadingScreen roster={roster} puuid={profile ? profile.puuid : null} /></div>;
+  }
+
+  const note = () => {
+    if (loading) return <StageEmpty title={t('loading.teams')} />;
     if (playing && !demo) {
       return (
         <StageEmpty title={t('loading.started')}>
@@ -33,5 +36,5 @@ export function LoadingView({ unsupported }: { unsupported: boolean }) {
     }
     return <StageEmpty title={t(unsupported ? 'mode.unsupported' : 'loading.empty')} hint={t(unsupported ? 'mode.unsupportedHint' : 'loading.emptyHint')} />;
   };
-  return <div className="ld-screen"><StageBar />{content()}</div>;
+  return <EmptyScreen bar={<StageBar />}>{note()}</EmptyScreen>;
 }

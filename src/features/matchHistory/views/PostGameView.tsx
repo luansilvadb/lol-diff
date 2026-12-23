@@ -2,6 +2,7 @@
 // none to show.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { EmptyScreen } from '../../../shared/ui/EmptyScreen.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { AccountService } from '../../account/index.ts';
@@ -19,24 +20,23 @@ export function PostGameView() {
   const latest = latestMatch(matches.games, history, profile?.puuid, phase, Date.now(), ended);
   const { game, record, pending, noSummary } = latest;
 
-  const content = () => {
+  const note = () => {
     // Just ended and the app did not follow it: nothing of it to draw yet.
     if (pending && !record) {
       return (
-        <>
-          <StageBar />
-          <StageEmpty title={t('postgame.pending')} hint={t(lcu.connected ? 'postgame.pendingHint' : 'player.offline')}>
-            <button className="btn" disabled={!lcu.connected || matches.syncing} onClick={() => { void service.refresh(); }}>
-              {t(matches.syncing ? 'history.syncing' : 'postgame.sync')}
-            </button>
-          </StageEmpty>
-        </>
+        <StageEmpty title={t('postgame.pending')} hint={t(lcu.connected ? 'postgame.pendingHint' : 'player.offline')}>
+          <button className="btn" disabled={!lcu.connected || matches.syncing} onClick={() => { void service.refresh(); }}>
+            {t(matches.syncing ? 'history.syncing' : 'postgame.sync')}
+          </button>
+        </StageEmpty>
       );
     }
-    if (noSummary) return <><StageBar /><StageEmpty title={t('postgame.noSummary')} hint={t('postgame.noSummaryHint')} /></>;
-    if (!game && !record) return <><StageBar /><StageEmpty title={t('postgame.empty')} hint={t('postgame.emptyHint')} /></>;
-    // Keyed: a newer match must not keep the previous one's chart choice or details.
-    return <PostGameScreen key={String(game?.id ?? record?.id)} latest={latest} />;
+    if (noSummary) return <StageEmpty title={t('postgame.noSummary')} hint={t('postgame.noSummaryHint')} />;
+    if (!game && !record) return <StageEmpty title={t('postgame.empty')} hint={t('postgame.emptyHint')} />;
+    return null;
   };
-  return <div className="pg-screen">{content()}</div>;
+  const nothing = note();
+  if (nothing) return <EmptyScreen bar={<StageBar />}>{nothing}</EmptyScreen>;
+  // Keyed: a newer match must not keep the previous one's chart choice or details.
+  return <div className="pg-screen"><PostGameScreen key={String(game?.id ?? record?.id)} latest={latest} /></div>;
 }
