@@ -723,8 +723,8 @@
   "rune.watch.UnsealedSpellbook": "Their summoner spells change during the game — check what they have before an all-in instead of relying on what they had in lane.",
   "rune.use.FirstStrike": "Hitting a champion first gives you extra damage for a few seconds and gold for the damage you deal. Start trades with your longest-range poke.",
   "rune.watch.FirstStrike": "They profit from opening the trade — do not walk into their poke range; make them start fights in reach of your answer.",
-  "rune.use.PressTheAttack": "Three consecutive attacks on a champion deal bonus damage and make the target take more damage. Proc it on the priority target, then burst it with your team.",
-  "rune.watch.PressTheAttack": "After three hits in a row you take more damage from everyone — break the chain by stepping out of their range.",
+  "rune.use.PressTheAttack": "Three consecutive attacks on a champion deal bonus damage and increase your damage until you leave combat. Proc it early in the fight and keep hitting.",
+  "rune.watch.PressTheAttack": "After three hits in a row they deal more damage until they leave combat. Break the chain by stepping out of their range, or end the trade.",
   "rune.use.LethalTempo": "Attacking champions stacks attack speed; at full stacks your attacks deal bonus damage. Keep attacking in longer fights and build stacks before committing.",
   "rune.watch.LethalTempo": "They get stronger the longer the fight lasts — burst them or disengage early instead of taking long trades.",
   "rune.use.FleetFootwork": "Moving and attacking charges energy; the charged attack heals you and gives a burst of movement speed. Heal in lane with it or use the speed to kite and escape.",
@@ -741,8 +741,8 @@
   "rune.watch.SummonAery": "They win short poke trades — do not stand in their range taking free hits; force longer fights or an all-in.",
   "rune.use.ArcaneComet": "Damaging a champion with an ability calls a comet to that spot. Land slows or immobilizing spells first so it hits, and poke from long range.",
   "rune.watch.ArcaneComet": "The comet lands with a delay where their spell hit you — keep moving after being hit, and dodging their skillshots stops it too.",
-  "rune.use.PhaseRush": "Hitting a champion with 3 separate attacks or abilities within a few seconds gives a burst of movement speed. Use it to chase, kite or escape after a quick combo.",
-  "rune.watch.PhaseRush": "After three hits they speed away or back in — do not count on catching them after their combo; keep your crowd control for when the speed ends.",
+  "rune.use.PhaseRush": "Dealing damage equal to 25% of a champion's maximum health gives a burst of movement speed and slow resist. Land your strongest combo, then use the speed to chase or get out before they answer.",
+  "rune.watch.PhaseRush": "After a strong combo they speed up and resist slows. Do not count on slows to catch them; save a stun or a root.",
   "rune.use.DeathfireTouch": "Your abilities set champions on fire, dealing damage over time. Keep landing spells in longer trades so the burn keeps ticking.",
   "rune.watch.DeathfireTouch": "Their spells leave a burn that keeps hurting after the trade — back off earlier than usual and count the burn in when you are low."
 }

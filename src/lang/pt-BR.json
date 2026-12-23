@@ -723,8 +723,8 @@
   "rune.watch.UnsealedSpellbook": "Os feitiços inimigos mudam durante a partida — confira o que está disponível antes de um all-in em vez de confiar no que havia na rota.",
   "rune.use.FirstStrike": "Ser o primeiro a atingir um campeão dá dano adicional por alguns segundos e ouro pelo dano causado. Comece as trocas com seu poke de maior alcance.",
   "rune.watch.FirstStrike": "O inimigo lucra ao abrir a troca — não entre no alcance do poke; force o começo das lutas onde você consegue responder.",
-  "rune.use.PressTheAttack": "Três ataques consecutivos em um campeão causam dano adicional e fazem o alvo sofrer mais dano. Ative no alvo prioritário e depois exploda esse alvo com o time.",
-  "rune.watch.PressTheAttack": "Depois de três acertos seguidos, você sofre mais dano de todos — quebre a sequência saindo do alcance.",
+  "rune.use.PressTheAttack": "Três ataques consecutivos em um campeão causam dano adicional e aumentam o seu dano até você sair de combate. Ative cedo na luta e continue batendo.",
+  "rune.watch.PressTheAttack": "Depois de três acertos seguidos, o inimigo causa mais dano até sair de combate. Quebre a sequência saindo do alcance ou encerre a troca.",
   "rune.use.LethalTempo": "Atacar campeões acumula velocidade de ataque; com os acúmulos no máximo, seus ataques causam dano adicional. Siga atacando em lutas longas e junte acúmulos antes de ir com tudo.",
   "rune.watch.LethalTempo": "O inimigo fica mais forte quanto mais a luta dura — exploda rápido ou faça disengage cedo em vez de trocas longas.",
   "rune.use.FleetFootwork": "Mover-se e atacar carrega energia; o ataque carregado cura você e dá um surto de velocidade de movimento. Use-o para se curar na rota ou aproveite a velocidade para kitar e escapar.",
@@ -741,8 +741,8 @@
   "rune.watch.SummonAery": "O inimigo ganha as trocas curtas de poke — não fique no alcance levando dano de graça; force lutas mais longas ou um all-in.",
   "rune.use.ArcaneComet": "Causar dano a um campeão com uma habilidade chama um cometa naquele ponto. Aplique lentidão ou imobilização antes para garantir o acerto e faça poke de longe.",
   "rune.watch.ArcaneComet": "O cometa cai com atraso onde a habilidade inimiga acertou você — continue se movendo depois de ser atingido; desviar das skillshots também evita o cometa.",
-  "rune.use.PhaseRush": "Acertar um campeão com 3 ataques ou habilidades separados em poucos segundos dá um surto de velocidade de movimento. Use para perseguir, kitar ou fugir depois de um combo rápido.",
-  "rune.watch.PhaseRush": "Depois de três acertos, o inimigo foge ou avança muito rápido — não espere conseguir alcançar depois do combo; guarde seu controle de grupo para quando a velocidade acabar.",
+  "rune.use.PhaseRush": "Causar dano igual a 25% da vida máxima de um campeão dá um surto de velocidade de movimento e resistência a lentidão. Solte seu combo mais forte e use a velocidade para perseguir ou sair antes da resposta.",
+  "rune.watch.PhaseRush": "Depois de um combo forte, o inimigo acelera e resiste a lentidão. Não conte com lentidão para alcançá-lo; guarde um atordoamento ou enraizamento.",
   "rune.use.DeathfireTouch": "Suas habilidades incendeiam campeões, causando dano ao longo do tempo. Continue acertando habilidades em trocas longas para a queimadura continuar ativa.",
   "rune.watch.DeathfireTouch": "As habilidades inimigas deixam uma queimadura que continua machucando depois da troca — recue mais cedo que o normal e leve isso em conta quando estiver com pouca vida."
 }
