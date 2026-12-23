@@ -76,7 +76,7 @@
 .draft-rec-id { display: flex; flex: 1; align-items: baseline; justify-content: space-between; column-gap: clamp(4px, calc(4px + (100cqi - 152px) * 0.2), 8px); min-width: 0; }
 .draft-rec-name { min-width: 0; overflow: hidden; font-size: clamp(13px, calc(13px + (100cqi - 152px) * 0.1), 15px); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .draft-rec-name.long { font-size: clamp(12px, calc(12px + (100cqi - 152px) * 0.05), 13px); }
-.draft-rec-score { flex: none; font-size: clamp(18px, calc(18px + (100cqi - 152px) * 0.2), 22px); line-height: 24px; }
+.draft-rec-score { flex: none; font-size: 20px; line-height: 24px; }
 .draft-rec[aria-pressed='true'] .draft-rec-score { color: var(--gold); }
 .draft-rec-why { min-height: 36px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: balance; }
 .draft-portrait { display: block; flex: none; overflow: hidden; border-radius: var(--r-control); }

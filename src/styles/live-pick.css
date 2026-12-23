@@ -17,7 +17,7 @@
 .lv-gold-of { margin-top: 8px; color: var(--text-soft); }
 
 .lv-why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
-.lv-why ul { display: flex; flex-direction: column; gap: 8px; font-size: clamp(15px, 1.9vh, 19px); line-height: 1.4; }
+.lv-why ul { display: flex; flex-direction: column; gap: 8px; font-size: 20px; line-height: 26px; }
 .lv-buy { display: flex; align-items: center; gap: 12px; }
 .lv-buy span:first-child { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-buy strong { font-weight: 650; }
@@ -45,7 +45,7 @@ button.lv-option:hover { background: var(--night-3); }
   .lv-pick .lv-pick-name h2 { font-size: clamp(30px, min(4.2vh, 2.9vw), 42px); }
   .lv-big { font-size: clamp(48px, 7vh, 76px); line-height: 1.1; }
   .lv-gold-of { margin-top: 8px; }
-  .lv-why ul { gap: 4px; font-size: clamp(15px, 1.9vh, 18px); line-height: 1.35; }
+  .lv-why ul { gap: 4px; font-size: 15px; line-height: 20px; }
   .lv-others h3 { margin-bottom: 8px; }
   .lv-option { min-height: 56px; }
   .lv-option .item-icon { width: 40px; height: 40px; }

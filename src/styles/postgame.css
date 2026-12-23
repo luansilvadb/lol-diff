@@ -9,7 +9,7 @@
   position: absolute; inset: 0;
   background:
     linear-gradient(90deg, var(--night-0) 0, rgb(var(--ink) / 0.7) 22%, transparent 46%, transparent 80%, rgb(var(--ink) / 0.5) 100%),
-    linear-gradient(180deg, rgb(var(--ink) / 0.82) 0, rgb(var(--ink) / 0.5) 14%, transparent 28%, rgb(var(--ink) / 0.3) 60%, var(--night-0) 100%);
+    linear-gradient(180deg, rgb(var(--ink) / 0.88) 0, rgb(var(--ink) / 0.72) 13%, transparent 30%, rgb(var(--ink) / 0.3) 60%, var(--night-0) 100%);
 }
 
 .pg-result { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 24px; }

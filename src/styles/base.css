@@ -16,6 +16,8 @@ h2 { font-size: 15px; line-height: 22px; }
 h3 { font-size: 15px; line-height: 20px; }
 h4 { font-size: 15px; line-height: 20px; }
 p { margin: 0; }
+/* The browser's own bold is a fourth weight. */
+strong, b { font-weight: 650; }
 a { color: var(--active); }
 button, input, select { font: inherit; color: inherit; }
 img { display: block; }
