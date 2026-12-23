@@ -14,7 +14,8 @@ export function findMatch(id: string | null, games: CompactGame[], history: Hist
 }
 
 // Outside Summoner's Rift the client still reports lanes for the players, which would give a role
-// and a lane opponent to a mode that has neither.
+// and a lane opponent to a mode that has neither. hooks/useGameDetails applies it for both match
+// screens.
 export function withoutRoles(game: CompactGame): CompactGame {
   if (RIFT.includes(game.type)) return game;
   return { ...game, players: game.players.map((p) => ({ ...p, pos: null })) };

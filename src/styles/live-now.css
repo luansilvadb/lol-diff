@@ -29,7 +29,7 @@
 .lv-duel td { width: 25%; padding: 2px 0; font-size: 17px; font-weight: 650; }
 .lv-duel td:last-child { color: var(--enemy); text-align: right; }
 .lv-duel th { color: var(--text-soft); font-size: 13px; font-weight: 400; text-align: center; }
-.lv-opp p { color: var(--bright); }
+.lv-opp p { color: var(--text-bright); }
 .lv-opp.unknown { justify-content: center; gap: 10px; }
 .lv-opp.unknown h2 { font-size: 20px; line-height: 26px; }
 .lv-opp.unknown .btn { align-self: flex-start; }
@@ -89,5 +89,5 @@
   .lv-portrait .champ-icon { width: 48px; height: 48px; }
   .lv-respawn { font-size: 44px; }
   .lv-duel td { font-size: 16px; }
-  .lv-opp p { font-size: 13px; line-height: 18px; }
+  .lv-opp p { font-size: var(--secondary-size); line-height: var(--secondary-line); }
 }

@@ -1,5 +1,4 @@
-/* The shared charts (shared/ui/charts): the fill-the-box plots, line chart, bar list, versus
-   bar, result strip. */
+/* The shared charts (shared/ui/charts): the fill-the-box plots, line chart and bar list. */
 .plot { position: relative; flex: 1 1 0; min-height: 0; }
 .plot-area, .plot-over { position: absolute; top: 0; bottom: 0; }
 .plot-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -28,14 +27,9 @@
 .plot-dot.second { border-radius: 0; background: var(--chart-enemy); transform: rotate(45deg); }
 
 .chart-figure { display: grid; gap: 6px; min-width: 0; margin: 0; }
-.chart-figure figcaption { font-size: 12px; color: var(--text-soft); }
 .chart { position: relative; width: 100%; min-width: 0; overflow-x: clip; }
 .chart svg { display: block; overflow: visible; }
 .chart-axis { fill: var(--text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
-.chart-direct { fill: var(--text); font-size: 12px; font-weight: 650; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; }
-.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .chart-tip {
   position: absolute; z-index: 3; min-width: 130px; padding: 8px 10px; pointer-events: none; border-radius: var(--r-control);
   background: var(--night-3); box-shadow: 0 10px 28px rgba(5, 4, 16, 0.7); font-size: 12px; line-height: 16px;
@@ -46,7 +40,6 @@
 .chart-tip-row i { width: 10px; height: 10px; border-radius: 3px; }
 .chart-tip-row strong { font-variant-numeric: tabular-nums; }
 .chart-tip-row span { color: var(--text-soft); }
-.chart-tip-note { margin-top: 4px; color: var(--gold); }
 .chart-empty { padding: 24px; text-align: center; border-radius: var(--r-control); background: var(--night-2); }
 
 .bar-list { display: grid; gap: 6px; }
@@ -55,17 +48,3 @@
 .bar-track { height: 8px; border-radius: 0 4px 4px 0; background: var(--night-2); }
 .bar-track i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
 .bar-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bar-champ { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-
-.versus-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
-.versus-bar strong { font-variant-numeric: tabular-nums; }
-.vb-a, .vb-b { display: inline-flex; gap: 6px; color: var(--text-soft); white-space: nowrap; }
-.vb-a strong, .vb-b strong { color: var(--text); }
-.vb-track { display: flex; gap: 2px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--night-3); }
-.vb-fill-a { background: var(--chart-ally); }
-.vb-fill-b { background: var(--chart-enemy); }
-
-.result-strip { display: flex; flex-wrap: wrap; gap: 3px; }
-.result-strip i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-icon); color: var(--night-0); font-size: 12px; font-style: normal; font-weight: 700; }
-.result-strip i.w { background: var(--gold); }
-.result-strip i.l { background: var(--loss); }

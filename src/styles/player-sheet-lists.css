@@ -12,11 +12,11 @@
 .ficha-face { display: block; flex: none; }
 .ficha-face .champ-icon { width: 28px; height: 28px; }
 .ficha-games .ficha-face .champ-icon { width: 24px; height: 24px; }
-.ficha-traits { color: #d9d5e6; }
+.ficha-traits { color: var(--text-bright); }
 .ficha-games { font-size: 13px; }
 .ficha-games li { display: grid; grid-template-columns: 24px 52px minmax(0, 1fr) 56px 50px 58px; align-items: center; gap: 8px; min-height: 29px; }
 .ficha-games strong { font-weight: 650; }
-.ficha-games li > span { color: #d9d5e6; }
+.ficha-games li > span { color: var(--text-bright); }
 .ficha-games li > span:nth-of-type(3) { color: var(--text); }
 .ficha-games li > .ficha-ago { color: var(--text-soft); text-align: right; white-space: nowrap; }
 

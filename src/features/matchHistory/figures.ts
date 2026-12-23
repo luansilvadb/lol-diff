@@ -45,9 +45,9 @@ export function figuresOf(rows: MatchRowData[]): Figures {
   };
 }
 
-// The latest results for the strip, the oldest first (the newest is drawn at the right).
-export function recentResults(rows: MatchRowData[], limit = 20): boolean[] {
-  return counted(rows).sort((a, b) => b.g.created - a.g.created).slice(0, limit).map((r) => r.p.win).reverse();
+// The latest games for the strip of results, the oldest first (the newest is drawn at the right).
+export function recentResults(rows: MatchRowData[], limit = 20): MatchRowData[] {
+  return counted(rows).sort((a, b) => b.g.created - a.g.created).slice(0, limit).reverse();
 }
 
 // One line per champion, the most played first.

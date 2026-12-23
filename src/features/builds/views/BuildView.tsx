@@ -13,7 +13,7 @@ export function BuildView() {
   const pick = useChampionPicker();
   if (data.champ(championId)) return <ChampionView id={championId!} atBuild />;
   const choose = async () => {
-    const id = await pick({});
+    const id = await pick();
     if (id) service.setTarget({ championId: id, enemyId: null, role: data.champ(id)?.positions[0] ?? null });
   };
   return (

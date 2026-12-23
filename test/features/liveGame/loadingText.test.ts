@@ -7,6 +7,7 @@ import en from '../../../src/lang/en.json';
 import pt from '../../../src/lang/pt-BR.json';
 
 const say = (key: string) => (pt as Record<string, string>)[key] ?? key;
+const LANGS: Record<string, Record<string, string>> = { 'pt-BR': pt, en };
 
 test('dashes become sentences', () => {
   assert.strictEqual(sentences('Play around X — reach them first.'), 'Play around X. Reach them first.');
@@ -17,6 +18,35 @@ test('dashes become sentences', () => {
 test('a tip splits into title and what to do', () => {
   assert.deepStrictEqual(splitTip('X ganks well — keep the wave near', 'With X'), { title: 'X ganks well', body: 'Keep the wave near.' });
   assert.deepStrictEqual(splitTip('Stay close', 'With X'), { title: 'With X', body: 'Stay close.' });
+});
+
+test('a tip splits at the first colon or sentence end, never at the dot of a name', () => {
+  assert.deepStrictEqual(splitTip('Lee Sin ganka bem: mantenha a wave perto.', 'Com Lee Sin'), { title: 'Lee Sin ganka bem', body: 'Mantenha a wave perto.' });
+  assert.deepStrictEqual(splitTip('Fique perto de Dr. Mundo. Com os escudos, lute.', 'x'), { title: 'Fique perto de Dr. Mundo', body: 'Com os escudos, lute.' });
+  assert.deepStrictEqual(splitTip('Só faça engage com Dr. Mundo por perto.', 'Com Dr. Mundo'), { title: 'Com Dr. Mundo', body: 'Só faça engage com Dr. Mundo por perto.' });
+});
+
+test('every tip of both language files gets a title and a body', () => {
+  for (const [lang, dict] of Object.entries(LANGS)) {
+    const keys = Object.keys(dict).filter((k) => k.startsWith('tip.'));
+    assert.ok(keys.length > 0);
+    for (const key of keys) {
+      const { title, body } = splitTip(dict[key].replaceAll('{champ}', 'Dr. Mundo'), 'Com Dr. Mundo');
+      assert.ok(title.trim() && body.trim(), `${lang} ${key}`);
+      assert.ok(!title.endsWith('Dr') && !body.startsWith('Mundo'), `${lang} ${key}: ${title} | ${body}`);
+      // A tip with a second thought has a headline of its own, not the "With X" one.
+      if (/: |[^r]\. /.test(dict[key])) assert.notStrictEqual(title, 'Com Dr. Mundo', `${lang} ${key}`);
+    }
+  }
+});
+
+test('a real class brief is named in the short line, in both languages', () => {
+  for (const [lang, dict] of Object.entries(LANGS)) {
+    for (const key of Object.keys(dict).filter((k) => k.startsWith('brief.class.') && !k.endsWith('.OTHER'))) {
+      const short = dict[key.replace('brief.class.', 'loading.class.')];
+      assert.strictEqual(shortBrief({ key, traits: [] }, (k) => dict[k]), `${dict[key].split(':')[0]}. ${short}`, `${lang} ${key}`);
+    }
+  }
 });
 
 test('a keystone warning keeps its first clause', () => {

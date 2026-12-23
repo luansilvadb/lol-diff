@@ -22,10 +22,12 @@ export function HistorySummary({ rows }: { rows: MatchRowData[] }) {
         {figure(t('history.teamKills'), whole(f.kp))}
       </dl>
       {/* The bars stop at 44px: the strip is only as wide as they can fill. */}
-      <div className="hs-form" style={{ maxWidth: Math.max(330, results.length * 50) }}
-        title={f.games > results.length ? t('history.stripRecent', { n: results.length }) : undefined}>
+      <div className="hs-form" style={{ maxWidth: Math.max(330, results.length * 50) }}>
         <ResultBars results={results} />
-        <div className="hs-legend"><span>{t('history.stripAbove')}</span><span>{t('history.stripNewest')}</span></div>
+        {/* The hint stays off the bars, which have one each. */}
+        <div className="hs-legend" title={f.games > results.length ? t('history.stripRecent', { n: results.length }) : undefined}>
+          <span>{t('history.stripAbove')}</span><span>{t('history.stripNewest')}</span>
+        </div>
       </div>
     </section>
   );

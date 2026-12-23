@@ -17,7 +17,7 @@
 .set-lane-name strong { display: block; font-size: 15px; font-weight: 650; }
 .set-lane-champs { display: flex; flex-wrap: wrap; gap: 8px; }
 /* At the smallest window height the five roles still fit without scrolling. */
-@media (max-height: 760px) { .set-lane { min-height: 60px; padding-block: 6px; } }
+@media (max-height: 760px) { .set-lane { min-height: 56px; padding-block: 4px; } }
 
 /* A champion of the pool: the cross over it says the click takes it out. */
 .set-out { position: relative; display: block; padding: 0; border: 0; border-radius: var(--r-control); background: none; cursor: pointer; }
@@ -63,4 +63,4 @@
   position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px;
   border-radius: 50%; background: var(--ice); color: var(--night-0);
 }
-.set-nomatch { margin: 12px 8px; color: var(--set-bright); }
+.set-nomatch { margin: 12px 8px; color: var(--text-bright); }

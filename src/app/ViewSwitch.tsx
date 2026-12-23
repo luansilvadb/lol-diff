@@ -1,8 +1,8 @@
-// The current view inside the scrolling main area. Without a database only Settings works (it
-// can download one).
+// The current view inside the scrolling main area.
 import { useEffect, useRef } from 'react';
 import { useService, useStore } from '../shared/hooks/services.tsx';
-import { Navigator } from '../shared/lib/Navigator.ts';
+import { Navigator, shownView } from '../shared/lib/Navigator.ts';
+import { ErrorBoundary } from '../shared/ui/ErrorBoundary.tsx';
 import { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
 import { BuildView } from '../features/builds/index.ts';
 import { DraftView } from '../features/champSelect/index.ts';
@@ -11,6 +11,7 @@ import { ChampionsView, ChampionView, ItemsView, useMaybeGameData, useReturnTrai
 import { LiveView, LoadingView } from '../features/liveGame/index.ts';
 import { HistoryView, PostGameView } from '../features/matchHistory/index.ts';
 import { SettingsView } from '../features/settings/index.ts';
+import { ScreenError } from './ScreenError.tsx';
 
 export function ViewSwitch({ version }: { version: string }) {
   const route = useStore(useService(Navigator).store);
@@ -20,7 +21,7 @@ export function ViewSwitch({ version }: { version: string }) {
   const ref = useRef<HTMLElement>(null);
   // The champion page and the build route need to know the screens behind them.
   useReturnTrail();
-  const name = data ? route.name : 'settings';
+  const name = shownView(route.name, !!data);
   const unsupported = !!client.mode && !client.mode.supported && client.phase !== 'None';
   useEffect(() => {
     tooltip.hide();
@@ -28,16 +29,19 @@ export function ViewSwitch({ version }: { version: string }) {
   }, [route, tooltip]);
   return (
     <main id="view" className="view" ref={ref}>
-      {name === 'draft' ? <DraftView unsupported={unsupported} /> : null}
-      {name === 'loading' ? <LoadingView unsupported={unsupported} /> : null}
-      {name === 'live' ? <LiveView unsupported={unsupported} /> : null}
-      {name === 'postgame' ? <PostGameView /> : null}
-      {name === 'history' ? <HistoryView /> : null}
-      {name === 'build' ? <BuildView /> : null}
-      {name === 'champions' ? <ChampionsView /> : null}
-      {name === 'champion' ? <ChampionView id={route.params.id} /> : null}
-      {name === 'items' ? <ItemsView /> : null}
-      {name === 'settings' ? <SettingsView version={version} /> : null}
+      {/* A failing screen leaves the shell working; navigating (a new route) clears the error. */}
+      <ErrorBoundary resetKey={route} fallback={(error, retry) => <ScreenError error={error} retry={retry} />}>
+        {name === 'draft' ? <DraftView unsupported={unsupported} /> : null}
+        {name === 'loading' ? <LoadingView unsupported={unsupported} /> : null}
+        {name === 'live' ? <LiveView unsupported={unsupported} /> : null}
+        {name === 'postgame' ? <PostGameView /> : null}
+        {name === 'history' ? <HistoryView /> : null}
+        {name === 'build' ? <BuildView /> : null}
+        {name === 'champions' ? <ChampionsView /> : null}
+        {name === 'champion' ? <ChampionView id={route.params.id} /> : null}
+        {name === 'items' ? <ItemsView /> : null}
+        {name === 'settings' ? <SettingsView version={version} /> : null}
+      </ErrorBoundary>
     </main>
   );
 }

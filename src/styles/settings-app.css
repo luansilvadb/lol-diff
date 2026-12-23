@@ -21,7 +21,7 @@
 .set-version-row { display: flex; align-items: center; gap: 20px; }
 .set-version-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .set-version-text strong { display: block; font-size: 28px; line-height: 34px; }
-.set-version-text span { color: var(--set-bright); }
+.set-version-text span { color: var(--text-bright); }
 .set-version-text span.set-failed { color: var(--loss); }
 .set-version-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--night-3); }
 .set-version-bar > div { height: 100%; border-radius: 0 2px 2px 0; background: var(--ice); transition: width 0.2s; }

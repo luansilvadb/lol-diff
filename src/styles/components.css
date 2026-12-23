@@ -1,31 +1,21 @@
-/* Pieces shared by several screens: surfaces, icons, bars, badges and blocks of numbers. */
-.panel, .card { border: 0; border-radius: var(--r-panel); background: var(--sup-bg); box-shadow: var(--sup-shadow); color: var(--text); }
-.panel { padding: 16px; }
+/* Pieces shared by several screens: surfaces, icons and badges. */
+.panel { padding: 16px; border: 0; border-radius: var(--r-panel); background: var(--sup-bg); box-shadow: var(--sup-shadow); color: var(--text); }
 .panel-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.card { display: grid; gap: 10px; align-content: start; padding: 16px; text-align: left; font: inherit; }
-button.card { cursor: pointer; }
-button.card:hover { background: var(--night-2); }
 .card-kicker { font-weight: 650; }
-.tab-body { display: grid; gap: 12px; }
-.champ-col { display: grid; gap: 16px; }
 .empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px; text-align: center; }
+.empty-state h2 { font-size: 20px; line-height: 26px; }
+.empty-state > p { max-width: 62ch; }
+/* The window when the app could not start: nothing else is on screen. */
+.start-failed { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 32px; font-size: 16px; text-align: center; }
 
-h3.sub { margin: 14px 0 8px; font-size: 13px; line-height: 18px; color: var(--text-soft); }
+h3.sub { margin: 14px 0 8px; font-size: var(--secondary-size); line-height: var(--secondary-line); color: var(--text-soft); }
 .tips { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
-.row-actions { display: flex; gap: 10px; margin: 12px 0; }
 .build-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.team-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; }
-h2.ally-title, h3.ally-title { color: var(--ally); margin-bottom: 10px; }
-h2.enemy-title, h3.enemy-title { color: var(--enemy); margin-bottom: 10px; }
-.live-kda { font-variant-numeric: tabular-nums; }
 
 .champ-icon { position: relative; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-icon); background: var(--night-2); }
 .champ-icon img { width: 100%; height: 100%; transform: scale(1.1); }
-.champ-icon.lg { width: 72px; height: 72px; border-radius: var(--r-control); }
 .champ-icon.sm { width: 32px; height: 32px; }
 .champ-icon.xs { width: 26px; height: 26px; }
-.champ-icon.round { border-radius: 50%; }
 .champ-icon.banned img { filter: grayscale(0.7) brightness(0.8); }
 .champ-icon.banned::after {
   content: ""; position: absolute; inset: 0;
@@ -35,34 +25,13 @@ h2.enemy-title, h3.enemy-title { color: var(--enemy); margin-bottom: 10px; }
 
 .item-icon { position: relative; flex: none; width: 44px; height: 44px; border-radius: var(--r-icon); background: var(--night-2); cursor: default; }
 .item-icon img { width: 100%; height: 100%; border-radius: inherit; }
-.item-icon.xs { width: 22px; height: 22px; }
 .item-icon.sm { width: 32px; height: 32px; }
-.item-icon.lg { width: 64px; height: 64px; border-radius: var(--r-control); }
 /* The quantity has its own dark plate: a shadow alone is unreadable over a bright icon. */
 .item-icon .count {
   position: absolute; right: 0; bottom: 0; padding: 0 3px; font-size: 12px; line-height: 16px;
   border-radius: var(--r-icon) 0 var(--r-icon) 0; background: rgba(5, 4, 16, 0.85);
 }
-.item-icon.lg .count { border-bottom-right-radius: var(--r-control); }
 .item-icon:hover { box-shadow: 0 0 0 1px var(--ice); }
-
-.bar { height: 4px; overflow: hidden; border-radius: 2px; background: var(--night-3); }
-.bar > i { display: block; height: 100%; background: var(--chart-ally); }
-.bar.gold > i { background: var(--gold-line); }
-
-.score { position: relative; flex: none; width: 46px; height: 46px; }
-.score svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.score span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; }
 
 .role-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--text-soft); font-size: 12px; }
 .role-badge svg { width: 14px; height: 14px; }
-
-/* Blocks of numbers */
-.stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.stat-tile { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: var(--r-control); background: var(--night-2); }
-.stat-tile strong { overflow: hidden; font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-.stat-tiles.big .stat-tile strong { font-size: 24px; line-height: 30px; }
-.stat-label { overflow: hidden; color: var(--text-soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.stat-sub { color: var(--text-soft); font-size: 12px; }
-.stat-tile.plus strong { color: var(--gold); }
-.stat-tile.minus strong { color: var(--loss); }

@@ -38,7 +38,6 @@ html:root {
 .nav-btn[aria-current] { color: var(--text); }
 .nav-dot { position: absolute; top: 8px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--ice); box-shadow: var(--horizon-glow); }
 .view { flex: 1; min-width: 0; overflow: auto; padding: 14px 28px 24px 12px; }
-.view-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 
 /* The steps of the match (shared/ui/StageBar). */
 .stage-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin: -8px 0 14px; }

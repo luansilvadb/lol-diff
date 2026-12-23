@@ -23,7 +23,7 @@
 .lv-why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
 .lv-why ul { display: flex; flex-direction: column; gap: 6px; font-size: clamp(15px, 1.9vh, 19px); line-height: 1.4; }
 .lv-buy { display: flex; align-items: center; gap: 12px; }
-.lv-buy span:first-child { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.lv-buy span:first-child { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-buy strong { font-weight: 650; }
 
 .lv-others h3 { margin-bottom: 8px; color: var(--text-soft); font-size: 14px; }
@@ -37,8 +37,8 @@ button.lv-option { cursor: pointer; }
 button.lv-option:hover { background: var(--night-3); }
 .lv-option-text { flex: 1; min-width: 0; }
 .lv-option-text strong { display: block; font-size: 15px; font-weight: 650; }
-.lv-option-text span { display: block; color: var(--bright); font-size: 13px; line-height: 16px; }
-.lv-option-cost { flex: none; color: var(--text-soft); font-size: 13px; line-height: 18px; text-align: right; }
+.lv-option-text span { display: block; color: var(--text-bright); font-size: 13px; line-height: 16px; }
+.lv-option-cost { flex: none; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
 .lv-option-cost strong { display: block; color: var(--gold); font-size: 20px; line-height: 22px; }
 
 /* A short or a narrow window: the same card, tighter. */

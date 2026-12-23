@@ -15,7 +15,7 @@
 .profile-icon.lg { width: 64px; height: 64px; }
 .hs-numbers dl { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 40px; margin: 8px 0 0; }
 .hs-numbers dl > div { display: flex; flex-direction: column-reverse; }
-.hs-numbers dt { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.hs-numbers dt { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .hs-numbers dd { margin: 0; font-size: 28px; line-height: 36px; }
 .hs-scroll .result-bars { height: 56px; margin-top: 8px; }
 .hs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -46,7 +46,7 @@
 .hs-detail .win { color: var(--gold); }
 .hs-detail .loss { color: var(--loss); }
 .hs-detail-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 42px; margin-top: -8px; }
-.hs-recorded { margin-left: auto; font-size: 13px; text-shadow: 0 0 6px rgba(5, 4, 16, 0.95), 0 1px 8px rgba(5, 4, 16, 0.9); }
+.hs-recorded { margin-left: auto; font-size: 13px; text-shadow: var(--text-halo-small); }
 
 @media (max-width: 1240px) {
   .hs-perf-top, .hs-two { grid-template-columns: minmax(0, 1fr); }

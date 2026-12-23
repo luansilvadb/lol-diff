@@ -6,6 +6,9 @@ import type { Rank } from '../../core/lcu/types.ts';
 import type { TextKey } from '../../core/shared/json.ts';
 
 const DASH = ' — ';
+// Where a headline ends: a colon, a dash or the end of a sentence. The dot of "Dr. Mundo" ends
+// nothing.
+const HEADLINE_END = /: | — |(?<!\b(?:Dr|Mr|Jr|Sr|St))[.!?…] +/;
 // A longer card line takes a third row in the lane columns.
 const BRIEF_LENGTH = 50;
 
@@ -16,11 +19,17 @@ export const lowerFirst = (text: string) => text.charAt(0).toLocaleLowerCase() +
 // "Play around X — reach them first." -> "Play around X. Reach them first."
 export const sentences = (text: string) => text.split(DASH).map((part) => sentence(capital(part))).join(' ');
 
-// "X ganks well — keep the wave near." -> title "X ganks well" and the rest as the body; a tip
-// without a dash keeps the given title.
+// The headline and what follows it; null when the text is all one clause.
+function headline(text: string): [string, string | null] {
+  const end = HEADLINE_END.exec(text);
+  return end ? [text.slice(0, end.index), text.slice(end.index + end[0].length)] : [text, null];
+}
+
+// "X ganks well: keep the wave near." -> title "X ganks well" and the rest as the body; a tip in
+// one clause keeps the given title.
 export function splitTip(text: string, fallback: string): { title: string; body: string } {
-  const [head, ...rest] = text.split(DASH);
-  return rest.length ? { title: head, body: sentences(rest.join(DASH)) } : { title: fallback, body: sentences(text) };
+  const [head, rest] = headline(text);
+  return rest ? { title: head, body: sentences(rest) } : { title: fallback, body: sentences(text) };
 }
 
 // A keystone's warning without its second thought, which the details keep.
@@ -30,7 +39,7 @@ export const gist = (text: string) => sentences(text.split(';')[0]);
 // class does. A curated brief keeps its first clause. `t` gets brief keys and loading.class.*.
 export function shortBrief(brief: Brief | null | undefined, t: (key: string) => string): string {
   if (!brief) return '';
-  const [name] = t(brief.key).split(DASH);
+  const [name] = headline(t(brief.key));
   if (brief.key.startsWith('brief.champ.')) return sentence(name);
   const [first, second] = brief.traits.map((key) => t(key).replace(/\s*\([^)]*\)/g, ''));
   const line = (about: string) => `${sentence(name)} ${sentence(capital(about))}`;

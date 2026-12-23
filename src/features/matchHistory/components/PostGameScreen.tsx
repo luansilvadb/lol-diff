@@ -1,6 +1,5 @@
 // The finished match: result and figures over the champion's art, the gold chart next to the
 // purchases, and both teams. The same drawing whatever has arrived so far.
-import { playerOf } from '../../../core/matches/gameRows.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { AccountService } from '../../account/index.ts';
@@ -24,8 +23,7 @@ export function PostGameScreen({ latest }: { latest: LatestMatch }) {
   const { matches } = useStore(service.store);
   const { profile } = useStore(useService(AccountService).store);
   const connected = useStore(useService(ClientService).store).lcu.connected;
-  const { game, loading } = useGameDetails(latest.game, connected, matches.lastSync);
-  const player = game ? playerOf(game, profile?.puuid) ?? latest.player : null;
+  const { game, player, loading } = useGameDetails(latest.game, profile?.puuid, connected, matches.lastSync);
   const match = postGame({ game, player, record: latest.record });
   if (!match) return <StageBar />;
 

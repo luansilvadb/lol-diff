@@ -18,6 +18,8 @@ export class Settings {
   private data: SettingsData = { ...DEFAULTS };
   private profileFile: string | null = null;
   private profile: Partial<ProfileSettings> = {};
+  // Told when a change could not be written to disk.
+  onSaveError: (e: unknown) => void = () => {};
 
   // dir: the folder of settings.json, relative to the storage root ('' for the root).
   constructor(storage: Storage, dir = '') {
@@ -59,12 +61,16 @@ export class Settings {
     const shared = Object.fromEntries(Object.entries(patch).filter(([k]) => !(k in own)));
     if (Object.keys(own).length && this.profileFile) {
       this.profile = { ...this.profile, ...own };
-      void queueWrite(this.storage, this.profileFile, toJson(this.profile));
+      this.persist(this.profileFile, this.profile);
     }
     if (Object.keys(shared).length) {
       this.data = { ...this.data, ...shared };
-      void queueWrite(this.storage, this.file, toJson(this.data));
+      this.persist(this.file, this.data);
     }
     return this.get();
+  }
+
+  private persist(file: string, data: object) {
+    queueWrite(this.storage, file, toJson(data)).catch((e: unknown) => this.onSaveError(e));
   }
 }

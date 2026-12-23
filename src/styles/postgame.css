@@ -13,13 +13,13 @@
 }
 
 .pg-result { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 22px; }
-.pg-title { margin-left: -4px; color: var(--text); font-size: clamp(76px, 7vw, 100px); line-height: 1; text-transform: uppercase; text-shadow: 0 4px 34px rgba(5, 4, 16, 0.7); }
+.pg-title { margin-left: -4px; color: var(--text); font-size: clamp(76px, 7vw, 100px); line-height: 1; text-transform: uppercase; text-shadow: var(--title-halo); }
 .pg-title.win { color: var(--gold); }
 .pg-title.loss { color: var(--loss); }
-.pg-line { margin-top: 6px; color: #d9d5e6; font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.9); }
-.pg-date { margin-left: 12px; font-size: 13px; text-shadow: 0 0 6px rgba(5, 4, 16, 0.95), 0 1px 8px rgba(5, 4, 16, 0.9); }
-.pg-stats { display: flex; gap: 44px; margin: 0; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.9); }
-.pg-stats dt { color: #d9d5e6; }
+.pg-line { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: var(--text-halo); }
+.pg-date { margin-left: 12px; font-size: 13px; text-shadow: var(--text-halo-small); }
+.pg-stats { display: flex; gap: 44px; margin: 0; text-shadow: var(--text-halo); }
+.pg-stats dt { color: var(--text-bright); }
 .pg-stats dd { min-height: 20px; margin: 0; }
 .pg-stats dd.pg-figure { min-height: 42px; font-size: 34px; line-height: 42px; }
 .pg-rival { color: var(--enemy); }
@@ -61,7 +61,7 @@
 .pg-damage ul.enemy .pg-bar i { background: var(--chart-enemy); }
 
 .pg-buys { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 16px; }
-.pg-buys ol { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 24px 12px; margin: 0; padding: 0; color: var(--text-soft); font-size: 13px; line-height: 18px; list-style: none; }
+.pg-buys ol { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 24px 12px; margin: 0; padding: 0; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); list-style: none; }
 .pg-buys ol.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
 .pg-buys ol.many { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px 4px; }
 .pg-buys li { display: grid; justify-items: start; gap: 4px; }

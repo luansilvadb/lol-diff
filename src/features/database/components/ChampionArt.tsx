@@ -19,9 +19,13 @@ export function ChampionArt({ championId }: { championId: string }) {
   }, [url]);
   if (!url) return null;
   return (
-    <div className="cp-art" ref={ref} aria-hidden="true">
-      <img src={url} alt="" />
-      <div className="cp-art-shade" />
-    </div>
+    <>
+      <div className="cp-art" ref={ref} aria-hidden="true">
+        <img src={url} alt="" />
+        <div className="cp-art-shade" />
+      </div>
+      {/* Outside the art, so it stays under the title bar whatever part of the art scrolls there. */}
+      <div className="cp-art-top" aria-hidden="true" />
+    </>
   );
 }

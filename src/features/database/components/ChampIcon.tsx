@@ -4,19 +4,16 @@ import { useGameData } from '../hooks/useGameData.ts';
 
 interface Props {
   id: string | null | undefined;
-  size?: '' | 'xs' | 'sm' | 'lg';
-  round?: boolean;
+  size?: '' | 'xs' | 'sm';
   banned?: boolean;
   title?: string;
-  onClick?: () => void;
 }
 
-export function ChampIcon({ id, size = '', round = false, banned = false, title, onClick }: Props) {
+export function ChampIcon({ id, size = '', banned = false, title }: Props) {
   const data = useGameData();
   const c = data.champ(id);
   return (
-    <div className={cx('champ-icon', size, round && 'round', banned && 'banned', !c && 'empty')} title={title || (c ? c.name : undefined)}
-      onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
+    <div className={cx('champ-icon', size, banned && 'banned', !c && 'empty')} title={title || (c ? c.name : undefined)}>
       {c ? <img src={data.asset(c.icon)} alt={c.name} loading="lazy" /> : '+'}
     </div>
   );

@@ -3,70 +3,92 @@
 html, body.overlay-body { background: transparent !important; background-image: none !important; overflow: hidden; }
 body.overlay-body { display: block; padding: 6px; line-height: 1.45; }
 
+/* The opacity chosen in Settings paints only the background: text and icons stay solid, and the
+   halo under the text keeps it readable when a low opacity lets a bright game through. The
+   shadow fits the 6px the window leaves around the widget. */
 .widget {
-  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid rgba(230, 189, 110, 0.55); border-radius: 6px;
-  background: rgba(11, 10, 28, 0.88); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55); transition: opacity 0.2s;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--r-panel);
+  background: rgba(11, 10, 28, var(--w-alpha, 0.92));
+  box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 1px 5px rgba(5, 4, 16, 0.5);
+  text-shadow: 0 0 2px #050410, 0 0 2px #050410, 0 0 3px #050410, 0 1px 5px #050410, 0 0 10px rgba(5, 4, 16, 0.8);
+  font-size: 13px; line-height: 18px; transition: box-shadow 0.2s ease-out;
 }
-.widget.move { border: 1px dashed var(--ice); cursor: move; user-select: none; }
-.w-size { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 11px; cursor: default; }
-.w-size input { flex: 1; min-width: 0; margin: 0; accent-color: var(--gold); cursor: pointer; }
+.widget.move { outline: 2px dashed var(--ice); outline-offset: -2px; cursor: move; user-select: none; }
+/* Something just became affordable: a ring that shows up and leaves, without moving. */
+.widget.fresh { box-shadow: inset 0 0 0 2px var(--gold), 0 1px 5px rgba(5, 4, 16, 0.5); }
 
-.w-head { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-.w-head .spacer { flex: 1; }
+/* The next item: what it is, the gold still missing and the line that fills with the gold. */
+.w-next { display: flex; flex-direction: column; gap: 8px; }
+.w-next-top { display: flex; align-items: center; gap: 10px; }
+.w-art { display: flex; flex: none; gap: 3px; }
+.w-art .item-icon { width: 48px; height: 48px; }
+.w-art.many .item-icon { width: 34px; height: 34px; }
+.w-title { flex: 1; min-width: 0; }
+.w-title span { display: block; color: var(--ice); font-size: 12px; line-height: 16px; }
+.w-title strong { display: block; font-size: 15px; font-weight: 650; line-height: 20px; }
+.w-title.ready span { color: var(--gold); font-weight: 650; }
+.w-cost { flex: none; color: var(--text-soft); font-size: 12px; line-height: 16px; text-align: right; }
+.w-cost span { display: block; }
+.w-cost strong { display: block; color: var(--gold); font-size: 24px; line-height: 26px; }
+.w-progress { height: 4px; border-radius: 2px; background: var(--night-3); }
+.w-progress i {
+  display: block; height: 100%; border-radius: inherit; background: var(--gold-line); transform-origin: 0 50%;
+  transition: transform 0.2s ease-out, box-shadow 0.2s;
+}
+.w-progress.full i { box-shadow: 0 0 10px 1px rgba(230, 189, 110, 0.65); }
+.w-note { color: var(--text-soft); font-size: 12px; line-height: 16px; }
+
+/* A row: an icon, one or two lines of text and what goes with them at the right. */
+.w-row { display: flex; align-items: center; gap: 10px; }
+.w-row > .item-icon, .w-spell { flex: none; width: 28px; height: 28px; border-radius: var(--r-icon); }
+.w-row-text { flex: 1; min-width: 0; }
+.w-row-text > span:not(.rank-badge) { display: block; color: var(--text-soft); font-size: 12px; line-height: 16px; }
+.w-row-text > strong { display: block; font-weight: 650; }
+.w-price { flex: none; color: var(--gold); font-size: 14px; }
+.w-key { flex: none; color: var(--ice); font-size: 20px; line-height: 20px; }
+.w-enemy { color: var(--enemy); font-weight: 650; }
+.w-row .rank-badge { padding: 0; background: none; color: var(--text-soft); line-height: 16px; }
+.w-row .rank-badge strong { color: inherit; font-weight: 400; }
+.w-opp-items { display: flex; flex: none; gap: 1px; }
+.w-opp-items .item-icon { width: 21px; height: 21px; border-radius: var(--r-icon); }
+
+/* The buy order: what is bought steps back, the item being saved for has a ring. */
+.w-strip { display: flex; justify-content: space-between; }
+.w-strip .item-icon { width: 36px; height: 36px; }
+.w-strip .owned { opacity: 0.45; }
+.w-strip .next .item-icon { box-shadow: 0 0 0 2px var(--gold); }
+
+.w-app { font-size: 15px; font-weight: 650; }
+.w-foot { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 12px; line-height: 16px; }
+.w-foot .w-gold { color: var(--gold); font-weight: 650; }
 .w-move {
-  display: grid; place-items: center; width: 22px; height: 22px; margin: -3px -4px -3px 0; border: 1px solid rgba(230, 189, 110, 0.35); border-radius: 4px;
-  background: transparent; color: var(--text-soft); font-size: 15px; cursor: pointer;
+  display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin: -4px -4px -4px 0;
+  border-radius: var(--r-icon); background: var(--night-3); color: var(--ice); cursor: pointer;
 }
-.w-move.on { border-color: var(--ice); color: var(--ice); }
-.w-head .gold-text { font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.w-move svg { width: 16px; height: 16px; }
+.w-move.on { background: var(--ice); color: var(--night-0); }
 
-.w-next { display: flex; align-items: center; gap: 10px; }
-.w-next .item-icon { width: 48px; height: 48px; border-width: 2px; }
-.w-next.afford .item-icon { border-color: var(--gold); box-shadow: 0 0 12px rgba(230, 189, 110, 0.7); }
-.w-next-name { font-size: 14px; line-height: 1.2; font-weight: 700; }
-.w-next-cost { font-size: 12px; }
-.w-next .chip { margin-top: 3px; }
-.w-why { margin-top: 3px; color: var(--ice); font-size: 11px; line-height: 1.25; }
-
-.w-strip { display: flex; gap: 4px; }
-.w-strip .item-icon { width: 30px; height: 30px; }
-.w-strip .owned .item-icon { border-color: var(--gold); opacity: 0.55; }
-
-.w-skill { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.w-skill .skill-key { position: relative; flex: none; width: 28px; height: 28px; border: 1px solid var(--gold-deep); }
-.w-skill .skill-key img { width: 100%; height: 100%; }
-.w-skill .skill-key span { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--gold-deep); background: var(--night-0); font-size: 9px; font-weight: 700; }
-.w-opp { display: flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: 11px; }
-.w-opp .item-icon { width: 22px; height: 22px; }
-.w-hint { color: var(--ice); font-size: 11px; text-align: center; }
-.w-muted { color: var(--text-soft); font-size: 12px; }
-
-/* Next purchase just became affordable */
-.widget.pulse { animation: w-pulse 1.2s ease-out 3; }
-@keyframes w-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(230, 189, 110, 0.9), 0 6px 24px rgba(0, 0, 0, 0.55); border-color: var(--gold); }
-  100% { box-shadow: 0 0 0 14px rgba(230, 189, 110, 0), 0 6px 24px rgba(0, 0, 0, 0.55); }
-}
-
-.w-buy { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid rgba(230, 189, 110, 0.5); border-radius: 4px; background: rgba(230, 189, 110, 0.1); font-size: 12px; }
-.w-buy .item-icon { width: 26px; height: 26px; }
+/* Move mode: the instruction and the size slider. */
+.w-hint { color: var(--ice); font-size: 12px; line-height: 16px; text-align: center; }
+.w-size { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 12px; cursor: default; }
+.w-size input { flex: 1; min-width: 0; height: 20px; margin: 0; background: none; appearance: none; cursor: pointer; }
+.w-size input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--night-4); }
+.w-size input::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--ice); appearance: none; }
 
 /* The shared pieces as the widget draws them. */
-.champ-icon { position: relative; flex: none; width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--gold-deep); background: var(--night-2); }
+.champ-icon { position: relative; flex: none; width: 28px; height: 28px; overflow: hidden; border-radius: var(--r-icon); background: var(--night-2); }
 .champ-icon img { width: 100%; height: 100%; transform: scale(1.1); }
-.champ-icon.xs { width: 26px; height: 26px; }
-.item-icon { position: relative; flex: none; width: 44px; height: 44px; border: 1px solid var(--gold-deep); background: var(--night-0); cursor: default; }
-.item-icon:hover { border-color: var(--text); }
-.item-icon img { width: 100%; height: 100%; }
-.item-icon .count { position: absolute; right: 0; bottom: 0; padding: 0 2px; font-size: 11px; background: rgba(5, 4, 16, 0.85); }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--night-3); border-radius: 10px; background: var(--night-3); font-size: 11px; white-space: nowrap; }
-.chip.plus { border-color: rgba(230, 189, 110, 0.55); color: var(--gold); }
-/* The widget keeps the outlined pill. */
-.rank-badge { border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent); border-radius: 10px; font-size: 11px; }
+.item-icon { position: relative; flex: none; width: 44px; height: 44px; border-radius: var(--r-icon); background: var(--night-2); cursor: default; }
+.item-icon:hover { filter: brightness(1.15); }
+.item-icon img { width: 100%; height: 100%; border-radius: inherit; }
+.item-icon .count {
+  position: absolute; right: 0; bottom: 0; padding: 0 3px; border-radius: var(--r-icon) 0; background: rgba(5, 4, 16, 0.85);
+  font-size: 12px; line-height: 14px;
+}
 
 /* Item name on hover: compact, the window is only as big as the widget */
 .overlay-body .tooltip {
-  position: fixed; z-index: 100; max-width: 220px; padding: 4px 8px; pointer-events: none; border: 1px solid var(--gold-deep);
-  background: rgba(11, 10, 28, 0.96); font-size: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+  position: fixed; z-index: 100; max-width: 220px; padding: 4px 8px; pointer-events: none; border-radius: var(--r-icon);
+  background: rgba(11, 10, 28, 0.97); font-size: 12px; box-shadow: inset 0 1px 0 rgba(200, 208, 255, 0.16), 0 4px 14px rgba(5, 4, 16, 0.7);
 }
-.tt-name { font-weight: 700; white-space: nowrap; }
+.tt-name { font-weight: 650; white-space: nowrap; }

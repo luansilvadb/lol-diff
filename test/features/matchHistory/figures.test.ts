@@ -43,8 +43,11 @@ test('no games give no figures', () => {
 
 test('the strip keeps the latest results, the newest last', () => {
   const games = [game(3, { win: true }), game(1, { win: true }), game(2, { win: false }), game(4, { duration: 100, win: false })];
-  assert.deepStrictEqual(recentResults(rows(...games)), [true, false, true]);
-  assert.deepStrictEqual(recentResults(rows(...games), 2), [false, true]);
+  const wins = (limit?: number) => recentResults(rows(...games), limit).map((r) => r.p.win);
+  assert.deepStrictEqual(wins(), [true, false, true]);
+  assert.deepStrictEqual(wins(2), [false, true]);
+  // Each bar tells its champion and date, so the strip keeps the games themselves.
+  assert.deepStrictEqual(recentResults(rows(...games), 2).map((r) => r.g.id), [2, 3]);
 });
 
 test('champion lines go from the most played, then the most won', () => {

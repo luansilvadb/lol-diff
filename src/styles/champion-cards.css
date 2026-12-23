@@ -29,7 +29,7 @@
 .cp-ability > img { width: 44px; height: 44px; border-radius: var(--r-icon); }
 .cp-ability strong { font-size: 15px; font-weight: 650; }
 .cp-ability .num { color: var(--text-soft); font-size: 13px; }
-.cp-ability p { margin-top: 2px; color: #d9d5e6; text-wrap: pretty; }
+.cp-ability p { margin-top: 2px; color: var(--text-bright); text-wrap: pretty; }
 
 .cp-card > h2 { margin-bottom: 12px; }
 .cp-runes > h2, .cp-skills > h2 { margin-bottom: 0; }
@@ -60,12 +60,12 @@
 .cp-reason { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
 .cp-reason strong { font-weight: 650; }
 .cp-gold { color: var(--gold); }
-.cp-reason p { color: #d9d5e6; font-size: 13px; line-height: 18px; }
+.cp-reason p { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .cp-level { display: flex; align-items: center; gap: 12px; margin-left: auto; color: var(--gold); }
 .cp-level input { width: 220px; }
 .cp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin: 12px 0 0; }
-.cp-stats dt { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.cp-stats dt { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .cp-stats dd { margin: 0; font-weight: 650; }
 .cp-card > .cp-head h2 { margin: 0; }
 
@@ -73,7 +73,7 @@
 .cp-tips h2 { margin-bottom: 8px; font-size: 16px; line-height: 22px; }
 .cp-tips-ally h2 { color: var(--ally); }
 .cp-tips-enemy h2 { color: var(--enemy); }
-.cp-tips p { margin: 0 0 8px; color: #d9d5e6; text-wrap: pretty; }
+.cp-tips p { margin: 0 0 8px; color: var(--text-bright); text-wrap: pretty; }
 .cp-lore { padding: 0 22px; }
 .cp-lore h2 { margin-bottom: 8px; font-size: 16px; line-height: 22px; }
-.cp-lore p { margin: 0; color: #d9d5e6; text-wrap: pretty; }
+.cp-lore p { margin: 0; color: var(--text-bright); text-wrap: pretty; }

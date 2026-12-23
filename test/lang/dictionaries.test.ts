@@ -23,3 +23,9 @@ test('every text has the same parameters in both languages', () => {
 
   assert.deepStrictEqual(params(ptBR), params(en));
 });
+
+test('no text joins clauses with a dash', () => {
+  const dashed = Object.entries(LANGS).flatMap(([lang, dict]) => Object.keys(dict).filter((k) => / [—–] /.test(dict[k])).map((k) => `${lang}: ${k}`));
+
+  assert.deepStrictEqual(dashed, []);
+});

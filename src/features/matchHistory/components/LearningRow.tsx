@@ -5,7 +5,7 @@ import { queueType } from '../../../core/matches/compactGame.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 import { whenLabel } from '../historyDates.ts';
-import { oneDecimal } from '../historyText.ts';
+import { matchName, oneDecimal } from '../historyText.ts';
 import { slashKda } from '../postGameText.ts';
 import { ItemSlots } from './ItemSlots.tsx';
 
@@ -27,7 +27,7 @@ export function LearningRow({ game: g, onOpen, onRemove }: Props) {
         </span>
         <span className="hs-face" aria-hidden="true"><ChampIcon id={g.championId} /></span>
         <span className="hs-cell hs-name">
-          <strong>{g.opponentId ? t('history.versus', { champ: g.championId, enemy: g.opponentId }) : data.champName(g.championId)}</strong>
+          <strong>{matchName(g, t, (id) => data.champName(id))}</strong>
           <span>{`${whenLabel(Date.parse(g.date), Date.now(), locale, t)}, ${t('history.minutes', { n: minutes })}`}</span>
         </span>
         <span className="hs-cell">

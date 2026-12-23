@@ -1,9 +1,9 @@
 /* Champion select: the stage bar, both teams around the champion in focus and the counters below.
    The focus and counters are in draft-focus.css, the champion selector in draft-picker.css. */
-.draft { --bright: #d9d5e6; display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+.draft { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
 .draft .stage-bar { margin: -8px 0 0; }
 .draft-origin .tab { padding: 0 14px; }
-.draft-role { display: flex; align-items: center; gap: 10px; color: var(--bright); white-space: nowrap; }
+.draft-role { display: flex; align-items: center; gap: 10px; color: var(--text-bright); white-space: nowrap; }
 .draft-role .select { min-height: 40px; padding: 0 10px; font-weight: 650; }
 .draft-reset { min-height: 40px; padding: 0 10px; }
 .draft-empty { flex: 1; display: grid; place-content: center; }
@@ -24,7 +24,7 @@ button.draft-slot { cursor: pointer; }
 .draft-team.enemy .draft-slot { flex-direction: row-reverse; text-align: right; }
 .draft-slot-text { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.7); }
 .draft-slot-text strong { font-size: 15px; font-weight: 650; }
-.draft-slot-text span { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.draft-slot-text span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-slot-text .tone-soft { color: var(--text-soft); }
 .draft-slot-text .tone-enemy { color: var(--enemy); }
 
@@ -46,7 +46,7 @@ button.draft-slot:focus-visible .draft-face { outline-color: var(--ice); }
 
 .draft-bans { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .draft-team.enemy .draft-bans { align-items: flex-end; }
-.draft-bans > span { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.draft-bans > span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-ban-list { display: flex; gap: 6px; }
 .draft-ban { display: block; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-icon); background: transparent; }
 button.draft-ban { cursor: pointer; }
@@ -61,4 +61,4 @@ button.draft-ban:hover .draft-ban-vacant { border-color: var(--ice); color: var(
 .draft-plan { display: flex; flex-direction: column; gap: 4px; margin-top: auto; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.7); }
 .draft-team.enemy .draft-plan { text-align: right; }
 .draft-plan strong { font-weight: 650; }
-.draft-plan span { color: var(--bright); text-wrap: balance; }
+.draft-plan span { color: var(--text-bright); text-wrap: balance; }

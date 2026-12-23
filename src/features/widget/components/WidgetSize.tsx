@@ -16,7 +16,7 @@ export function WidgetSize({ scale }: { scale: number }) {
       <span>{t('overlay.size')}</span>
       <input type="range" min={SCALE_MIN * 100} max={SCALE_MAX * 100} step={5} value={value}
         onChange={(e) => setValue(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} />
-      <span className="gold-text">{`${value}%`}</span>
+      <span className="num">{`${value}%`}</span>
     </div>
   );
 }

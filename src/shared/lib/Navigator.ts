@@ -13,6 +13,9 @@ export function sectionOf(view: ViewName): SectionName {
   return view === 'history' || view === 'settings' ? view : 'library';
 }
 
+// What is on screen: without a database only Settings works (it can download one).
+export const shownView = (name: ViewName, hasData: boolean): ViewName => (hasData ? name : 'settings');
+
 export interface Route { name: ViewName; params: Record<string, string> }
 
 export class Navigator {

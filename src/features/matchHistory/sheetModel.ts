@@ -7,7 +7,7 @@ import { accountRows, type MatchRowData } from './matchList.ts';
 
 export interface SheetStats {
   figures: Figures;
-  results: boolean[];
+  results: MatchRowData[];
   streak: Analysis['streak'];
   onChampion: ChampionLine | null;
   champions: ChampionLine[];

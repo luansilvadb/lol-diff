@@ -35,7 +35,7 @@ i.dot.enemy { border-radius: 0; background: var(--chart-enemy); transform: rotat
 .lv-player-gold { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px 16px; }
 .lv-player-gold ul { display: flex; flex: 1; flex-direction: column; justify-content: space-between; min-height: 0; overflow: auto; }
 .lv-player-gold li { display: grid; grid-template-columns: 24px 7px 62px minmax(0, 1fr) 38px; align-items: center; gap: 8px; min-height: 25px; font-size: 13px; }
-.lv-player-gold li .champ-icon { width: 24px; height: 24px; }
+.lv-player-gold li .champ-icon, .lv-feed li .champ-icon, .lv-feed .lv-blank { width: 24px; height: 24px; }
 .lv-player-gold li > span:nth-of-type(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-player-gold li.me > span:nth-of-type(1) { font-weight: 700; }
 .lv-player-gold li > span:last-child { font-size: 12px; text-align: right; }
@@ -49,7 +49,6 @@ i.dot.enemy { border-radius: 0; background: var(--chart-enemy); transform: rotat
 .lv-feed ol:focus-visible { outline-offset: -2px; }
 .lv-feed li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px; }
 .lv-feed .lv-time { flex: none; width: 36px; color: var(--text-soft); font-size: 13px; text-align: right; }
-.lv-feed li .champ-icon, .lv-feed .lv-blank { width: 24px; height: 24px; }
 .lv-feed b { font-weight: 650; }
 .lv-feed b.ally { color: var(--ally); }
 .lv-feed b.enemy { color: var(--enemy); }

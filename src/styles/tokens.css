@@ -7,6 +7,7 @@
   --night-4: #37346a;    /* hover on --night-3 */
   --text: #f2eddf;
   --text-soft: #c9c6e0;
+  --text-bright: #d9d5e6; /* secondary text that must read over art and art-tinted panels */
   --gold: #e6bd6e;       /* gold, scores, victory */
   --gold-light: #fff1cf;
   --gold-deep: #8c6f3f;
@@ -30,6 +31,15 @@
   --horizon-glow: 0 0 12px 1px rgba(168, 228, 255, 0.55);
   --gold-line: linear-gradient(90deg, var(--gold-deep), var(--gold) 70%, var(--gold-light));
 
+  /* Dark halos for text set straight on the art: lines, small lines and the giant titles. */
+  --text-halo: 0 1px 8px rgba(5, 4, 16, 0.9);
+  --text-halo-small: 0 0 6px rgba(5, 4, 16, 0.95), 0 1px 8px rgba(5, 4, 16, 0.9);
+  --title-halo: 0 4px 34px rgba(5, 4, 16, 0.7);
+
+  /* The type of secondary text: notes and reasons under a name or a figure, small headings. */
+  --secondary-size: 13px;
+  --secondary-line: 18px;
+
   --font: 'Commissioner Variable', 'Segoe UI', system-ui, sans-serif;
   /* How much the main window enlarges its content (large windows, below). */
   --zoom: 1;
@@ -39,26 +49,6 @@
 /* The same query as the mockups: from 1700×1032 the whole window grows 1.2 times. */
 @media (min-width: 1700px) and (min-height: 1032px) {
   :root { --zoom: 1.2; }
-}
-
-/* Former variable names, for the screens not redrawn yet. Delete this block with them. */
-:root {
-  --bg-0: var(--night-0);
-  --bg-1: var(--night-1);
-  --bg-2: var(--night-2);
-  --bg-3: var(--night-3);
-  --line: var(--night-3);
-  --line-gold: var(--night-3);
-  --gold-hi: var(--text);
-  --gold-dim: var(--gold-deep);
-  --teal: var(--ice);
-  --blue: var(--chart-ally);
-  --muted: var(--text-soft);
-  --green: var(--gold);
-  --red: var(--loss);
-  --ad: var(--enemy);
-  --ap: var(--ally);
-  --radius: var(--r-control);
 }
 
 /* A lit surface: no border, a thin light on its top edge. */

@@ -16,7 +16,7 @@ export function DemoCard() {
   const data = useMaybeGameData();
   const open = () => {
     if (demo || live.startDemo()) nav.navigate('live');
-    else toast.show(t('demo.busy'), { error: true });
+    else toast.show(t('demo.busy'), 'info');
   };
   return (
     <div className="sup set-card set-demo">

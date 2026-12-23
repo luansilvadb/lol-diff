@@ -7,25 +7,28 @@
 ```
 src/
   app/            main window shell: entries (main.tsx, overlay.tsx), service wiring (services.ts),
-                  start-up (startApp.ts), title bar, sidebar, view switch, auto-navigation
+                  start-up (startApp.ts), title bar, sidebar (Now, History, Library, Settings),
+                  view switch, auto-navigation
   features/       one folder per feature; other features import only its index.ts
     account/        the League account the data belongs to (profile folders)
     appUpdate/      self-update: service (downloads by itself), banner, Settings section
     builds/         engine in the app's context, exports to the client, Build view, loadout panels
-    champSelect/    Draft view: counter-picks, team notes, manual draft
+    champSelect/    Now, draft step (Draft view): counter-picks, team notes, manual draft
     client/         League client state (LcuWatcher over the Rust connection)
-    database/       champion/item database: loading, updating, UI model, icons, database views
-    liveGame/       running match: polling, recording, simulation, Match view
-    matchHistory/   recorded matches + client match history, History view, player sheet
-    settings/       settings service and Settings view
+    database/       champion/item database: loading, updating, UI model, icons, Library views
+    liveGame/       running match: polling, recording, simulation, pre-game and in-game views
+    matchHistory/   recorded matches + client match history, post-game and History views, player sheet
+    settings/       settings service and Settings view (four tabs)
     widget/         in-game widget: behaviour (OverlayService) and its window (WidgetApp)
   core/           pure logic, no React or Tauri imports; every module has tests in test/core
-    data/ engine/ lcu/ live/ matches/ history/ settings/ profiles/ demo/ shared/
+    data/ engine/ lcu/ live/ matches/ history/ navigation/ settings/ profiles/ demo/ shared/
   platform/       the only place importing @tauri-apps/* (commands, events, storage, windows,
                   hotkeys, updater, database files)
-  shared/         ui/ (components, charts, modal/tooltip/toast), hooks/, i18n/, lib/
+  shared/         ui/ (components, charts, modal/tooltip/toast, art backdrop, title bar), hooks/,
+                  i18n/, lib/
   lang/           pt-BR.json, en.json (translation keys)
-  styles/         CSS, class names shared by all views
+  styles/         CSS: tokens.css (colours, radii, type), shared sheets, then one or more per screen;
+                  main.tsx and overlay.tsx set the order
 src-tauri/src/
   main.rs lib.rs setup.rs error.rs
   commands/       thin #[tauri::command] wrappers (client, files, downloads, widget, update, dev)

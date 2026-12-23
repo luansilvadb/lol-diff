@@ -30,7 +30,7 @@
 .lv-player.me > * { background: var(--night-3); }
 .lv-player > :first-child { border-radius: var(--r-control) 0 0 var(--r-control); }
 .lv-player > :last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
-.lv-player small { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.lv-player small { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-player-name {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; border-radius: var(--r-icon);
   background: transparent; text-align: left; cursor: pointer;

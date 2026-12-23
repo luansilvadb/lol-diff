@@ -4,6 +4,18 @@
 
 export interface ItemText { stats: string[]; paragraphs: string[] }
 
+// Defects in Riot's own texts: a cooldown of "(0s)" (with what it was counted per), a duration of
+// nothing ("por 0s", "for  seconds") and times left in milliseconds ("25000s"). The exact values
+// are in the effects listed under the description.
+const NO_COOLDOWN = /\s*\(0 ?s\)(?: por alvo| per target)?/g;
+const NO_DURATION = / (?:por 0 ?s\b|for {2,}seconds)/g;
+const MILLISECONDS = /\b(\d{4,})(s\b| seconds\b| segundos\b)/g;
+
+export const cleanItemText = (html: string) => html
+  .replace(NO_COOLDOWN, '')
+  .replace(NO_DURATION, '')
+  .replace(MILLISECONDS, (_all, ms: string, unit: string) => `${Number(ms) / 1000}${unit}`);
+
 const BREAK = '<br\\s*/?>';
 const trimBreaks = (html: string) => html.replace(new RegExp(`^(?:\\s|${BREAK})+|(?:\\s|${BREAK})+$`, 'g'), '');
 

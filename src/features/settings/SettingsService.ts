@@ -9,12 +9,17 @@ import { Store } from '../../shared/lib/Store.ts';
 type Listener = (patch: Partial<SettingsData>, settings: SettingsData) => void;
 
 export class SettingsService {
-  readonly store = new Store<{ settings: SettingsData }>({ settings: DEFAULTS });
+  readonly store = new Store<{ settings: SettingsData; saveFailed: boolean }>({ settings: DEFAULTS, saveFailed: false });
   private readonly settings: Settings;
   private readonly listeners: Listener[] = [];
+  private readonly failures: ((e: unknown) => void)[] = [];
 
   constructor(storage: Storage) {
     this.settings = new Settings(storage);
+    this.settings.onSaveError = (e) => {
+      this.store.set({ saveFailed: true });
+      this.failures.forEach((fn) => fn(e));
+    };
   }
 
   get value(): SettingsData { return this.store.get().settings; }
@@ -31,6 +36,7 @@ export class SettingsService {
   }
 
   set(patch: Partial<SettingsData>): SettingsData {
+    this.store.set({ saveFailed: false });
     const next = this.settings.set(patch);
     this.publish();
     this.listeners.forEach((fn) => fn(patch, next));
@@ -38,6 +44,7 @@ export class SettingsService {
   }
 
   onChange(fn: Listener) { this.listeners.push(fn); }
+  onSaveError(fn: (e: unknown) => void) { this.failures.push(fn); }
 
   private publish() { this.store.set({ settings: this.settings.get() }); }
 }

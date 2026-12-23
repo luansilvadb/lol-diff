@@ -11,7 +11,7 @@ export function PoolCards({ cards, onOpen }: { cards: PoolCard[]; onOpen: (id: s
   if (!cards.length) return null;
   return (
     <section className="lib-pool">
-      <h2 className="cap">{t('champions.pool')}</h2>
+      <h2 className="cap">{t('champions.pool')} <span className="lib-pool-note">{t('champions.poolNote')}</span></h2>
       <ul>
         {cards.map((card) => (
           <li key={card.id}>

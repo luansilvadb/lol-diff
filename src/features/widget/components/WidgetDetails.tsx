@@ -1,42 +1,35 @@
-// The widget's lower rows: what to buy right now, the buy order, the next skill and the lane
-// opponent with their rank and items.
+// Below the next item: the part of it already affordable, the buy order, the next skill and the
+// lane opponent.
 import type { PlayingGame } from '../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
-import { RankBadge } from '../../../shared/ui/RankBadge.tsx';
-import { ChampIcon, ItemIcon, useGameData } from '../../database/index.ts';
-import { needsStarters, nextSkill, type GameBuild } from '../../liveGame/index.ts';
+import { cx } from '../../../shared/lib/format.ts';
+import { ItemIcon, useGameData } from '../../database/index.ts';
+import type { GameBuild } from '../../liveGame/index.ts';
+import { stripView, type Purchase } from '../purchaseView.ts';
+import { WidgetOpponent } from './WidgetOpponent.tsx';
+import { WidgetSkill } from './WidgetSkill.tsx';
 
-export function WidgetDetails({ game, model }: { game: PlayingGame; model: GameBuild }) {
+export function WidgetDetails({ game, model, purchase }: { game: PlayingGame; model: GameBuild; purchase: Purchase }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
-  const { build, opp, fullIds } = model;
-  const owned = new Set(model.owned);
-  const next = build.next;
-  const buy = !needsStarters(data, game) && next && next.buy && next.buy.id !== next.id ? data.item(next.buy.id) : null;
-  const skill = nextSkill(build, game);
-  const champ = data.champ(game.me.championId);
-  const spell = skill && champ ? (skill.key === 'R' ? champ.spells[3] : champ.spells.find((s) => s.key === skill.key)) : null;
+  const { part } = purchase;
   return (
     <>
-      {buy && next && next.buy ? (
-        <div className="w-buy"><span>{t('live.buyNow')}</span><ItemIcon id={buy.id} nameOnly /><strong>{buy.name}</strong><span className="gold-text">{next.buy.cost.toLocaleString(locale)}</span></div>
-      ) : null}
-      <div className="w-strip">{fullIds.map((id, i) => <div key={`${id}-${i}`} className={owned.has(id) ? 'owned' : ''}><ItemIcon id={id} nameOnly /></div>)}</div>
-      {skill && champ ? (
-        <div className="w-skill">
-          <div className="skill-key">{spell ? <img src={data.asset(spell.icon)} alt={skill.key} /> : null}<span>{skill.key}</span></div>
-          <span>{t('overlay.nextSkill', { level: skill.level })} <strong>{spell ? `${skill.key} — ${spell.name}` : skill.key}</strong></span>
+      {part ? (
+        <div className="w-row">
+          <ItemIcon id={part.id} nameOnly />
+          <div className="w-row-text"><span>{t('overlay.canAfford')}</span><strong>{data.item(part.id)?.name}</strong></div>
+          <strong className="w-price num">{part.cost.toLocaleString(locale)}</strong>
         </div>
       ) : null}
-      {opp ? (
-        <div className="w-opp">
-          <ChampIcon id={opp.championId} size="xs" />
-          <span>{data.champName(opp.championId)}</span>
-          <RankBadge rank={opp.rank} compact />
-          {data.bought(opp.items).map((id, i) => <ItemIcon key={`${id}-${i}`} id={id} nameOnly />)}
-        </div>
-      ) : null}
+      <div className="w-strip">
+        {stripView(model, purchase).map((s, i) => (
+          <div key={`${s.id}-${i}`} className={cx(s.owned && 'owned', s.next && 'next')}><ItemIcon id={s.id} nameOnly /></div>
+        ))}
+      </div>
+      <WidgetSkill game={game} build={model.build} />
+      <WidgetOpponent opp={model.opp} />
     </>
   );
 }

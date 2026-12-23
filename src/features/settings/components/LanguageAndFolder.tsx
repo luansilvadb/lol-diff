@@ -4,6 +4,7 @@ import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { LANGUAGE_CODES } from '../../../shared/i18n/Translator.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ClientService } from '../../client/index.ts';
+import { useFollowedText } from '../hooks/useFollowedText.ts';
 import { useSaveSettings } from '../hooks/useSaveSettings.ts';
 import { SettingsService } from '../SettingsService.ts';
 
@@ -14,6 +15,7 @@ export function LanguageAndFolder() {
   const { settings: { language, leagueDir } } = useStore(useService(SettingsService).store);
   const { lcu } = useStore(useService(ClientService).store);
   const save = useSaveSettings();
+  const [folder, setFolder] = useFollowedText(leagueDir);
   const id = useId();
   let found = 'settings.leagueDirMissing';
   if (lcu.connected) found = leagueDir ? 'settings.leagueDirSet' : 'settings.leagueDirFound';
@@ -31,8 +33,8 @@ export function LanguageAndFolder() {
           <label htmlFor={`${id}-folder`}><strong>{t('settings.leagueDir')}</strong></label>
           <span className="set-note">{t(found)}</span>
         </div>
-        <input key={leagueDir} id={`${id}-folder`} className="input set-folder" defaultValue={leagueDir} placeholder="T:\Riot Games\League of Legends" spellCheck={false}
-          onBlur={(e) => saveFolder(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveFolder(e.currentTarget.value); }} />
+        <input id={`${id}-folder`} className="input set-folder" value={folder} placeholder="T:\Riot Games\League of Legends" spellCheck={false}
+          onChange={(e) => setFolder(e.target.value)} onBlur={(e) => saveFolder(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveFolder(e.currentTarget.value); }} />
       </div>
     </div>
   );

@@ -31,10 +31,7 @@ img { display: block; }
 .muted { color: var(--text-soft); }
 .small { font-size: 12px; line-height: 16px; }
 .gold-text { color: var(--gold); }
-.plus-text { color: var(--gold); }
-.minus-text { color: var(--loss); }
 .spacer { flex: 1; }
-.hidden { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -27,6 +27,8 @@
 
 .lib-pool { margin-bottom: 22px; }
 .lib-pool h2 { margin: 0 0 10px; }
+/* What the figures on the cards count. */
+.lib-pool-note { margin-left: 10px; color: var(--text-soft); font-size: 13px; font-weight: 400; font-variation-settings: normal; }
 .lib .lib-pool ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .lib .lib-pool-card { position: relative; display: block; width: 100%; height: 132px; overflow: hidden; border-radius: var(--r-panel); }
 .lib-pool-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transition: transform 0.4s ease; }

@@ -1,4 +1,4 @@
-/* Loadout panels: rune page, summoner spells and skill order (champion page, Draft details), and
+/* Loadout panels: rune page and summoner spells (champion page, Draft details), the level table, and
    the rune guide lines shared with the match screens. */
 .loadout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .loadout-side { display: grid; min-width: 0; gap: 16px; }
@@ -11,7 +11,7 @@
 .loadout-verdict { margin-left: auto; color: var(--gold); font-weight: 650; }
 .loadout-current.sameKeystone .loadout-verdict { color: var(--ice); }
 .loadout-current.differs .loadout-verdict { color: var(--loss); }
-.loadout-reasons { display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.loadout-reasons { display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .loadout-spells { display: flex; align-items: center; gap: 12px; }
 .loadout-spells .item-icon { width: 40px; height: 40px; }
 .loadout-spells strong { display: block; font-size: 15px; line-height: 21px; }
@@ -51,8 +51,6 @@
 .skill-levels strong.first { background: #4a4779; }
 .skill-levels strong.second { background: var(--night-3); }
 .skill-levels strong.last { background: var(--night-2); }
-.skill-levels li.done { opacity: 0.6; }
-.skill-levels li.next strong { outline: 2px solid var(--gold); }
 
 /* Keystone tip and enemy keystones (rune panel, Enemies tab, Pre-game) */
 .rune-tip { margin: 0; font-size: 12px; line-height: 17px; }

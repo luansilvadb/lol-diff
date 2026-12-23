@@ -26,8 +26,13 @@
 .pg-who { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: left; line-height: 16px; }
 button.pg-who { cursor: pointer; }
 .pg-team tbody tr:has(button) { cursor: pointer; }
-.pg-who span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.pg-who .champ-icon { width: 26px; height: 26px; }
+.pg-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* Two lines that fit the height of the icon: the champion whole, the player cut when long. */
+.pg-names { display: flex; flex-direction: column; line-height: 13px; }
+.pg-player {
+  overflow: hidden; color: var(--text-soft); font-size: 12px; font-weight: 400;
+  text-overflow: ellipsis; white-space: nowrap;
+}
 .pg-items { display: flex; gap: 2px; }
 .pg-items .item-icon { width: 24px; height: 24px; }
 

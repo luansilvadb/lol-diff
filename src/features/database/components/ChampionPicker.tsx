@@ -9,15 +9,13 @@ import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx
 import { useGameData } from '../hooks/useGameData.ts';
 import { ChampIcon } from './ChampIcon.tsx';
 
-interface PickOptions { role?: string | null; exclude?: (string | null)[]; allowClear?: boolean }
-
-function ChampionPicker({ role, exclude, onDone }: PickOptions & { onDone: (id: string) => void }) {
+function ChampionPicker({ onDone }: { onDone: (id: string) => void }) {
   const t = useT();
   const data = useGameData();
-  const [filterRole, setFilterRole] = useState<string | null>(role || null);
+  const [filterRole, setFilterRole] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const q = query.toLowerCase();
-  const list = data.champions.filter((c) => !(exclude || []).includes(c.id) && (!filterRole || c.positions.includes(filterRole as never))
+  const list = data.champions.filter((c) => (!filterRole || c.positions.includes(filterRole as never))
     && (!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)));
   return (
     <div>
@@ -41,13 +39,13 @@ function ChampionPicker({ role, exclude, onDone }: PickOptions & { onDone: (id: 
 export function useChampionPicker() {
   const modal = useService(ModalController);
   const t = useT();
-  return ({ role = null, exclude = [], allowClear = true }: PickOptions = {}) => new Promise<string | null>((resolve) => {
+  return () => new Promise<string | null>((resolve) => {
     let result: string | null = null;
     const done = (id: string) => { result = id; modal.close(); };
     modal.open({
       title: t('picker.title'),
-      body: <ChampionPicker role={role} exclude={exclude} onDone={done} />,
-      actions: allowClear ? <button className="btn small ghost" onClick={() => done('')}>{t('picker.clear')}</button> : undefined,
+      body: <ChampionPicker onDone={done} />,
+      actions: <button className="btn small ghost" onClick={() => done('')}>{t('picker.clear')}</button>,
       onClose: () => resolve(result),
     });
   });

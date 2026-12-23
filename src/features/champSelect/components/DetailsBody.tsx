@@ -3,7 +3,7 @@
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
-import { ReasonChip } from '../../../shared/ui/ScoreRing.tsx';
+import { ReasonChip } from '../../../shared/ui/ReasonChip.tsx';
 import { useDraft } from '../hooks/useDraft.ts';
 import { useFocusBuild } from '../hooks/useFocusBuild.ts';
 import { useRecAction } from '../hooks/useRecAction.ts';

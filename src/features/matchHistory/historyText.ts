@@ -9,6 +9,11 @@ export const oneDecimal = (v: number | null, locale: string) => (v === null ? 'â
 
 export const whole = (share: number | null) => (share === null ? 'â€”' : `${Math.round(share * 100)}%`);
 
+// The match by its champions; only the player's without a lane opponent. {champ} and {enemy} are
+// ids the translator writes as names.
+export const matchName = (game: { championId: string; opponentId: string | null }, t: Translate, champName: (id: string) => string) =>
+  (game.opponentId ? t('history.versus', { champ: game.championId, enemy: game.opponentId }) : champName(game.championId));
+
 export const count = (n: number, one: string, many: string, t: Translate) => t(n === 1 ? one : many, { n });
 
 export const recordText = (wins: number, losses: number, t: Translate) =>

@@ -25,7 +25,7 @@
 }
 .lv-strip-text { position: absolute; top: 10px; left: 12px; }
 .lv-strip-text strong { display: block; font-size: 20px; line-height: 24px; }
-.lv-strip-text span, .lv-strip-text em { display: block; color: var(--bright); font-size: 13px; line-height: 18px; font-style: normal; }
+.lv-strip-text span, .lv-strip-text em { display: block; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
 .lv-strip-text em { color: var(--enemy); font-weight: 650; }
 .lv-strip-gold {
   position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; border-radius: var(--r-icon);
@@ -39,7 +39,7 @@
 .lv-enemy .lv-enemy-head h2 { font-size: 44px; line-height: 50px; text-transform: uppercase; white-space: nowrap; color: var(--enemy); }
 .lv-enemy-id { flex: 1; min-width: 0; }
 .lv-enemy-id strong { display: block; font-weight: 650; }
-.lv-enemy-id span { display: block; color: var(--bright); font-size: 13px; line-height: 18px; }
+.lv-enemy-id span { display: block; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-enemy-dead { flex: none; text-align: right; }
 .lv-enemy-dead span { display: block; color: var(--text-soft); font-size: 13px; }
 .lv-enemy-dead strong { display: block; font-size: 30px; line-height: 34px; }

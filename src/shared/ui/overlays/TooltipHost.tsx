@@ -2,10 +2,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useService, useStore } from '../../hooks/services.tsx';
 import { zoomOf } from '../../lib/zoom.ts';
+import { ErrorBoundary } from '../ErrorBoundary.tsx';
 import { TooltipController } from './TooltipController.ts';
 
 export function TooltipHost() {
-  const { content, x, y } = useStore(useService(TooltipController).store);
+  const controller = useService(TooltipController);
+  const { content, x, y } = useStore(controller.store);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   useLayoutEffect(() => {
@@ -18,5 +20,10 @@ export function TooltipHost() {
       top: Math.min(y / zoom + 16, window.innerHeight / zoom - tip.offsetHeight - 10),
     });
   }, [content, x, y]);
-  return <div id="tooltip" className="tooltip" ref={ref} hidden={!content} style={{ left: pos.left, top: pos.top }}>{content}</div>;
+  // A tooltip that fails to draw is put away: it must not take the window with it.
+  return (
+    <div id="tooltip" className="tooltip" ref={ref} hidden={!content} style={{ left: pos.left, top: pos.top }}>
+      <ErrorBoundary resetKey={content} onError={() => controller.hide()}>{content}</ErrorBoundary>
+    </div>
+  );
 }

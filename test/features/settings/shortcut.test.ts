@@ -29,6 +29,12 @@ describe('readShortcut', () => {
     expect(readShortcut(press('Escape', 'Escape', { ctrlKey: true }))).toEqual({ kind: 'done', accelerator: 'CommandOrControl+Escape' });
   });
 
+  it('never takes Tab or Shift+Tab, which is how the keyboard leaves', () => {
+    expect(readShortcut(press('Tab', 'Tab'))).toEqual({ kind: 'leave' });
+    expect(readShortcut(press('Tab', 'Tab', { shiftKey: true }))).toEqual({ kind: 'leave' });
+    expect(readShortcut(press('Tab', 'Tab', { ctrlKey: true }))).toEqual({ kind: 'done', accelerator: 'CommandOrControl+Tab' });
+  });
+
   it('refuses a key the system cannot register', () => {
     expect(readShortcut(press('ContextMenu', 'ContextMenu', { ctrlKey: true }))).toEqual({ kind: 'unsupported' });
     expect(readShortcut(press('ç', 'IntlRo', { ctrlKey: true }))).toEqual({ kind: 'unsupported' });

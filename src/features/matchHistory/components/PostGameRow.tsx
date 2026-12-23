@@ -1,5 +1,6 @@
-// One player of a team table. With the client's details the row opens the player sheet, and
-// hovering the champion tells name, role, damage, vision and level.
+// One player of a team table: champion and, under it, who played it. With the client's details
+// the row opens the player sheet, and hovering it tells the full name, role, damage, vision and
+// level.
 import { fmtGold } from '../../../shared/lib/format.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
@@ -32,7 +33,10 @@ export function PostGameRow({ player: p, ally, waiting }: { player: PostPlayer; 
   const who = (
     <>
       <ChampIcon id={p.champ} size="xs" />
-      <span>{p.me ? t('draft.you') : p.champ ? data.champName(p.champ) : t('draft.empty')}</span>
+      <span className="pg-names">
+        <span>{p.me ? t('draft.you') : p.champ ? data.champName(p.champ) : t('draft.empty')}</span>
+        {d?.name ? <span className="pg-player">{d.name}</span> : null}
+      </span>
     </>
   );
   const cell = (value: string | null, width: number) => value ?? (waiting ? <Waiting width={width} /> : null);

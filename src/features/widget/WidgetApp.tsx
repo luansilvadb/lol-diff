@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { windowMessages } from '../../platform/index.ts';
 import { useService } from '../../shared/hooks/services.tsx';
 import { I18nService } from '../../shared/i18n/I18nService.ts';
+import { ErrorBoundary } from '../../shared/ui/ErrorBoundary.tsx';
 import { TooltipHost } from '../../shared/ui/overlays/TooltipHost.tsx';
 import { DatabaseService } from '../database/index.ts';
 import { Widget } from './components/Widget.tsx';
+import { WidgetError } from './components/WidgetError.tsx';
 import { useCursorTooltip } from './hooks/useCursorTooltip.tsx';
 import { WIDGET_READY, WIDGET_UPDATE, type WidgetUpdate } from './types.ts';
 
@@ -32,7 +34,12 @@ export function WidgetApp() {
 
   return (
     <>
-      {update ? <Widget update={update} /> : <div id="widget" className="widget" />}
+      {update ? (
+        // Every update the main window sends draws the widget again after an error.
+        <ErrorBoundary resetKey={update} fallback={(error) => <WidgetError state={update.state} error={error} />}>
+          <Widget update={update} />
+        </ErrorBoundary>
+      ) : <div id="widget" className="widget" />}
       <TooltipHost />
     </>
   );

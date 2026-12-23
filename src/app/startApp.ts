@@ -1,9 +1,11 @@
 // Start-up of the main window: settings, language and database first, then the last played
 // account, the League client, the widget and the update check; settings changes are wired to
 // their side effects here.
-import { devOptions, mainWindow, UpdaterAdapter } from '../platform/index.ts';
+import { errorKey } from '../core/shared/errorKey.ts';
+import { devOptions, errorMessage, mainWindow, UpdaterAdapter } from '../platform/index.ts';
 import type { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
+import { ToastController } from '../shared/ui/overlays/ToastController.ts';
 import { AccountService } from '../features/account/index.ts';
 import { AppUpdateService } from '../features/appUpdate/index.ts';
 import { ChampSelectService } from '../features/champSelect/index.ts';
@@ -34,6 +36,9 @@ export async function startApp(): Promise<StartedApp> {
   await account.restoreLastPlayed();
 
   client.onConnected(() => { void account.loadAccount(); });
+  settings.onSaveError((e) => {
+    r.get(ToastController).show(i18n.t('settings.saveFailed', { error: i18n.t(errorKey(errorMessage(e))) }), 'error');
+  });
   settings.onChange((patch, next) => {
     if ('alwaysOnTop' in patch) void mainWindow.setAlwaysOnTop(!!next.alwaysOnTop);
     if ('leagueDir' in patch) client.start(next.leagueDir);

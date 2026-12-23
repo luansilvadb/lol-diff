@@ -6,14 +6,17 @@
 .lv-keystone > .rune-icon { flex: none; width: 64px; height: 64px; }
 .lv-keystone > div { flex: 1; min-width: 0; }
 .lv-keystone strong { display: block; font-size: 28px; line-height: 34px; }
-.lv-keystone div span { display: block; color: var(--bright); }
-.lv-keystone em, .lv-shards em { display: block; color: var(--ice); font-size: 13px; line-height: 18px; font-style: normal; }
+.lv-keystone div span { display: block; color: var(--text-bright); }
+.lv-keystone em, .lv-shards em { display: block; color: var(--ice); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
 .lv-verdict { color: var(--ice); font-weight: 650; text-align: right; }
 .lv-howto h4 { font-weight: 650; }
 .lv-howto p { font-size: 16px; line-height: 22px; }
-/* The suggested keystone's, under the one for the keystone being played. */
 .lv-howto.suggested h4 { color: var(--ice); }
-.lv-howto.suggested p { color: var(--bright); font-size: 13px; line-height: 18px; }
+/* With another keystone suggested, the heading is the switch between the two texts. */
+.lv-howto-pick { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -10px 2px; }
+.lv-howto-pick button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ice); cursor: pointer; }
+.lv-howto-pick button:hover { background: var(--night-2); }
+.lv-howto-pick button[aria-pressed="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
 .lv-my-runes ul.lv-runes { display: flex; flex-direction: column; gap: 2px; }
 .lv-runes li { display: flex; align-items: center; gap: 12px; min-height: 42px; margin: 0 -8px; padding: 2px 8px; border-radius: var(--r-control); }
 .lv-runes li.differs { background: var(--night-2); }
@@ -21,11 +24,16 @@
 .lv-runes li.differs .rune-icon:last-child { width: 32px; height: 32px; }
 .lv-rune-text { flex: 1; min-width: 0; }
 .lv-runes strong { display: block; font-weight: 650; line-height: 18px; }
-.lv-runes .lv-rune-text > span { display: block; color: var(--bright); font-size: 13px; line-height: 17px; }
-.lv-suggested { flex: none; color: var(--ice); font-size: 13px; line-height: 18px; text-align: right; }
+/* Two lines at most; the whole description is in the hint. */
+.lv-runes .lv-rune-text > span {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  color: var(--text-bright); font-size: 13px; line-height: 17px;
+}
+.lv-suggested { flex: none; color: var(--ice); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
 .lv-suggested strong { color: var(--text); }
-.lv-my-runes ul.lv-shards { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-.lv-shards li { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; }
+/* One row: a suggestion under a shard wraps in its column instead of taking a second row. */
+.lv-my-runes ul.lv-shards { display: flex; gap: 6px 20px; }
+.lv-shards li { display: flex; min-width: 0; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; }
 .lv-shards .rune-icon { width: 24px; height: 24px; }
 .lv-spells { display: flex; align-items: center; gap: 12px; }
 .lv-spell-icons { display: flex; gap: 6px; }
@@ -37,23 +45,41 @@
 }
 .lv-spells > div { flex: 1; min-width: 0; }
 .lv-spells strong { display: block; font-weight: 650; line-height: 18px; }
-.lv-spells div span { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
-.lv-apply { display: flex; align-items: center; gap: 14px; }
-.lv-apply span { color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.lv-spells div span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+/* In the window whatever the card holds: a page too long for it scrolls behind the button.
+   -20px is the view's bottom padding, so nothing shows under the button either. */
+.lv-apply {
+  position: sticky; bottom: -20px; z-index: 1; display: flex; align-items: center; gap: 14px;
+  margin: -4px -8px -12px; padding: 4px 8px 12px; background: var(--night-1);
+}
+.lv-apply span { color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .lv-enemy-runes { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px 10px; }
 .lv-enemy-runes h2.cap { padding: 0 10px; color: var(--enemy); font-size: 16px; line-height: 22px; }
 .lv-enemy-runes ul { display: flex; flex: 1; flex-direction: column; gap: 4px; }
 .lv-enemy-runes li { display: flex; flex: 1 1 0; align-items: center; gap: 14px; padding: 4px 10px; border-radius: var(--r-control); }
 .lv-enemy-runes li.opponent { background: var(--night-3); }
-.lv-enemy-runes li > .champ-icon { width: 48px; height: 48px; border-radius: var(--r-control); }
+.lv-enemy-runes li > .champ-icon { border-radius: var(--r-control); }
 .lv-enemy-runes li > .rune-icon { flex: none; width: 32px; height: 32px; }
 .lv-enemy-runes strong { font-weight: 650; }
 .lv-enemy-runes small { margin-left: 8px; color: var(--text-soft); font-size: 12px; }
 .lv-enemy-runes small.ice { color: var(--ice); }
-.lv-enemy-runes p { color: var(--bright); }
+.lv-enemy-runes p { color: var(--text-bright); }
 /* Without enemies the note sits in the middle of the card, as the charts' waiting note does. */
 .lv-enemy-runes p.lv-note { display: grid; flex: 1; place-items: center; padding: 0 10px; color: var(--text-soft); text-align: center; }
+
+/* In a short window a long keystone name is set smaller to stay on one line, a rune with a
+   suggestion beside it keeps one line and the shards sit closer: a page that differs all over
+   then still fits. */
+@container liveview (max-height: 820px) {
+  .lv-my-runes { padding-block: 10px; }
+  .lv-keystone strong.long { font-size: 22px; line-height: 28px; }
+  .lv-runes li.differs .lv-rune-text > span { -webkit-line-clamp: 1; line-clamp: 1; }
+  .lv-my-runes ul.lv-shards { gap: 8px; }
+  .lv-shards li { gap: 4px; }
+  .lv-shards .rune-icon { width: 20px; height: 20px; }
+  .lv-shards em { font-size: 12px; line-height: 16px; }
+}
 
 @container liveview (max-width: 1116px) {
   .lv-runes-tab { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }

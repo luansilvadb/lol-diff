@@ -5,7 +5,6 @@ import type { Role } from '../../core/data/types.ts';
 import { recommendBuild } from '../../core/engine/builds/recommendBuild.ts';
 import { championMatchups, suggestCounters, type CounterRequest } from '../../core/engine/counters/suggestCounters.ts';
 import { closestPage } from '../../core/engine/loadout/runePages.ts';
-import { inferRoles, type RolePick } from '../../core/engine/roles.ts';
 import { runeGuide, type RuneGuide, type RuneGuideQuery } from '../../core/engine/runes.ts';
 import { teamNotes, type TeamNotes, type TeamQuery } from '../../core/engine/team/teamNotes.ts';
 import type { Build, BuildRequest, CounterPick } from '../../core/engine/types.ts';
@@ -46,7 +45,6 @@ export class BuildService {
   }
 
   matchups(id: string) { return championMatchups(this.db, id, this.settings.value.counterOverrides); }
-  inferRoles(picks: RolePick[]) { return inferRoles(this.db, picks); }
   team(query: TeamQuery): TeamNotes { return teamNotes(this.db, query); }
   runes(query: RuneGuideQuery): RuneGuide { return runeGuide(this.db, query); }
 

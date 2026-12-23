@@ -1,6 +1,7 @@
 // Export actions with their feedback: a toast on success or failure, and a confirmation before
 // a rune page overwrites the selected one when the account has no free page.
 import type { Build } from '../../../core/engine/types.ts';
+import { errorKey } from '../../../core/shared/errorKey.ts';
 import { errorMessage } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -15,7 +16,11 @@ export function useExports() {
   const exports = useService(ExportService);
   const toast = useService(ToastController);
   const modal = useService(ModalController);
-  const fail = (key: string, e: unknown) => toast.show(t(key, { error: errorMessage(e) }), { error: true });
+  // The player reads what to do; the technical message goes to the console.
+  const fail = (key: string, e: unknown) => {
+    console.error('[export]', e);
+    toast.show(t(key, { error: t(errorKey(errorMessage(e))) }), 'error');
+  };
 
   return {
     async itemSet(build: Build) {
@@ -40,14 +45,14 @@ export function useExports() {
           res = await exports.runePage(build.runes, name, true);
         }
         toast.show(t('loadout.runesExported'));
-      } catch (err) { fail('loadout.exportFailed', err); }
+      } catch (err) { fail('loadout.runesFailed', err); }
     },
 
     async spells(build: Build) {
       try {
         await exports.spells(build.spells.ids);
         toast.show(t('loadout.spellsExported'));
-      } catch (err) { fail('loadout.exportFailed', err); }
+      } catch (err) { fail('loadout.spellsFailed', err); }
     },
   };
 }

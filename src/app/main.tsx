@@ -54,7 +54,14 @@ if (root) {
     // Show the window anyway, so a failed start is visible instead of an invisible process. The
     // services may be missing; the page knows the language (the default until settings load).
     const { t } = new Translator(document.documentElement.lang);
-    root.textContent = t('app.startFailed', { error: e instanceof Error ? e.message : String(e) });
+    console.error('[start]', e);
+    const notice = document.createElement('p');
+    notice.className = 'start-failed';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = t('app.startFailed');
+    // The technical message, for whoever reports the failure.
+    notice.title = e instanceof Error ? e.message : String(e);
+    root.replaceChildren(notice);
     void mainWindow.show();
   });
 }

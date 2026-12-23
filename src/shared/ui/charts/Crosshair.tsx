@@ -1,15 +1,12 @@
-// The hover line and one dot per series at the hovered x.
+// The hover line and the series' dot at the hovered x.
 import { COLORS, valueAt, type Layout, type Series } from './chartLayout.ts';
 
-export function Crosshair({ layout: l, series, x, diverging }: { layout: Layout; series: Series[]; x: number; diverging: boolean }) {
+export function Crosshair({ layout: l, series, x }: { layout: Layout; series: Series; x: number }) {
+  const v = valueAt(series, x);
   return (
     <>
       <line x1={l.X(x)} x2={l.X(x)} y1={l.pad.t} y2={l.height - l.pad.b} stroke={COLORS.axis} strokeWidth={1} />
-      {series.map((s) => {
-        const v = valueAt(s, x);
-        return v === null ? null
-          : <circle key={s.label} cx={l.X(x)} cy={l.Y(v)} r={4} fill={diverging ? COLORS.gold : s.color} stroke="#141330" strokeWidth={2} />;
-      })}
+      {v === null ? null : <circle cx={l.X(x)} cy={l.Y(v)} r={4} fill={series.color} stroke="#141330" strokeWidth={2} />}
     </>
   );
 }

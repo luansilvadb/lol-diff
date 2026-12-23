@@ -7,6 +7,7 @@ import { useGameData } from '../../../database/index.ts';
 import { itemGoldOf } from '../../chartData.ts';
 import { fmtNum, shortKda } from '../../format.ts';
 import { titleSize } from '../../headline.ts';
+import { useFitName } from '../../hooks/useFitName.ts';
 import type { LiveData } from '../../types.ts';
 import { TeamScore } from './TeamScore.tsx';
 import { ThreatNote } from './ThreatNote.tsx';
@@ -19,11 +20,12 @@ export function MatchHeader({ game, data: model }: { game: PlayingGame; data: Li
   const ally = itemGoldOf(game.allies);
   const enemy = itemGoldOf(game.enemies);
   const diff = ally - enemy;
+  const title = useFitName(name);
   const lead = diff === 0 ? t('live.goldEven') : t(diff > 0 ? 'live.goldAhead' : 'live.goldBehindBy', { n: fmtNum(locale, Math.abs(diff)) });
   return (
     <section className="lv-head" aria-label={t('live.matchLabel')}>
       <div className="lv-me">
-        <h1 className={`disp ${titleSize(name)}`}>{name}</h1>
+        <h1 ref={title} className={`disp ${titleSize(name)}`}>{name}</h1>
         <div>
           <strong>{t('live.roleLevel', { role: t(`role.${model.role}`), level: game.me.level })}</strong>
           <span className="num">{t('live.kdaCs', { kda: shortKda(game.me.scores), cs: game.me.scores.creepScore })}</span>

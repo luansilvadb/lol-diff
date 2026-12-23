@@ -4,6 +4,8 @@ export interface KeyPress { key: string; code: string; ctrlKey: boolean; altKey:
 
 export type Capture =
   | { kind: 'cancel' }
+  // Tab moves on: the capture ends and the key does what it always does.
+  | { kind: 'leave' }
   | { kind: 'wait' }
   | { kind: 'needsModifier' }
   | { kind: 'unsupported' }
@@ -27,10 +29,12 @@ function keyName(code: string): string | null {
   return pad ? `Num${pad[1]}` : NAMED[code] ?? null;
 }
 
-// A combination needs Ctrl, Alt, Shift or Win; an F key works alone. Esc gives up.
+// A combination needs Ctrl, Alt, Shift or Win; an F key works alone. Esc gives up, and Tab or
+// Shift+Tab are never a shortcut: they are how the keyboard gets out.
 export function readShortcut(e: KeyPress): Capture {
   const mods = [e.ctrlKey && 'CommandOrControl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean) as string[];
   if (e.key === 'Escape' && !mods.length) return { kind: 'cancel' };
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return { kind: 'leave' };
   if (MODIFIER_KEYS.includes(e.key)) return { kind: 'wait' };
   const name = keyName(e.code);
   if (!name) return { kind: 'unsupported' };

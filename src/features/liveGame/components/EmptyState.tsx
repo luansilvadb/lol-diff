@@ -6,7 +6,7 @@ export function EmptyState({ unsupported, onDemo }: { unsupported: boolean; onDe
   const t = useT();
   return (
     <StageEmpty title={t(unsupported ? 'mode.unsupported' : 'live.noGame')} hint={t(unsupported ? 'mode.unsupportedHint' : 'live.noGameHint')}>
-      <div className="demo-cta"><button className="btn primary" onClick={onDemo}>{t('demo.start')}</button><p className="muted small">{t('demo.startHint')}</p></div>
+      <button className="btn primary" onClick={onDemo}>{t('demo.start')}</button>
     </StageEmpty>
   );
 }

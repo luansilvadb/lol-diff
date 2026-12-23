@@ -1,6 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { backTo, departing, nextTrail, visitOf, type Visit } from '../../../src/features/database/trail.ts';
+import { BACK_LABELS, backTo, departing, nextTrail, visitOf, type Visit } from '../../../src/features/database/trail.ts';
+import en from '../../../src/lang/en.json';
+import pt from '../../../src/lang/pt-BR.json';
 import { fixture } from '../../helpers.ts';
 
 const target = (championId: string | null, enemyId: string | null = null) => ({ championId, enemyId, role: null });
@@ -42,4 +44,21 @@ test('staying on a page adds nothing, and with no trail the way back is the Libr
 
 test('a screen that is not one of the app falls back to the Library', () => {
   assert.deepStrictEqual(backTo([fixture<Visit>({ name: 'gone', params: {} })]), library);
+});
+
+test('the way back to every screen has a text in both languages', () => {
+  for (const [view, key] of Object.entries(BACK_LABELS)) {
+    assert.ok(key in en && key in pt, `${view}: ${key}`);
+  }
+});
+
+test('the build route opened without a champion is left as the page of the one chosen there', () => {
+  const empty = visitOf({ name: 'build', params: {} }, target(null));
+  const left = departing(empty, target('Ahri', 'Zed'));
+
+  assert.strictEqual(left.championId, 'Ahri');
+  assert.deepStrictEqual(left.target, target('Ahri', 'Zed'));
+  assert.deepStrictEqual(backTo(nextTrail([], left, page('Zed'))), left);
+  // Left with no champion chosen, it stays the build screen.
+  assert.strictEqual(departing(empty, target(null)).championId, undefined);
 });

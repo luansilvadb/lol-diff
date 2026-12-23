@@ -1,7 +1,7 @@
 // Views, the sidebar section of each and what the navigator remembers.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { Navigator, sectionOf } from '../../../src/shared/lib/Navigator.ts';
+import { Navigator, sectionOf, shownView } from '../../../src/shared/lib/Navigator.ts';
 
 test('the steps of a match belong to Now; champions, items and builds to the Library', () => {
   for (const view of ['draft', 'loading', 'live', 'postgame'] as const) assert.strictEqual(sectionOf(view), 'now');
@@ -19,4 +19,9 @@ test('it remembers the last step and the last Library choice', () => {
   nav.navigate('history');
   assert.deepStrictEqual([nav.lastStage, nav.lastLibrary], ['postgame', 'items']);
   assert.deepStrictEqual(nav.current, { name: 'history', params: {} });
+});
+
+test('without a database Settings is what shows, and what the sidebar marks', () => {
+  assert.deepStrictEqual([shownView('draft', false), shownView('draft', true)], ['settings', 'draft']);
+  assert.strictEqual(sectionOf(shownView('history', false)), 'settings');
 });

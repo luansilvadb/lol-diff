@@ -12,7 +12,7 @@
 .lv-step-n { flex: none; width: 14px; color: var(--text-soft); font-size: 13px; text-align: right; }
 .lv-step-text { flex: 1; min-width: 0; }
 .lv-step-text strong { display: block; font-weight: 650; }
-.lv-step-text span { display: block; color: var(--bright); font-size: 13px; line-height: 18px; }
+.lv-step-text span { display: block; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-step-parts { display: flex; gap: 4px; }
 .lv-step-parts > span { position: relative; }
 .lv-step-parts .owned::after {
@@ -23,7 +23,7 @@
 .lv-step.next .lv-step-state { color: var(--gold); font-weight: 700; }
 .lv-threats { margin-top: auto; padding: 6px 6px 0; }
 .lv-threats h3 { margin-bottom: 6px; color: var(--text-soft); font-size: 14px; }
-.lv-threats ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; color: var(--bright); font-size: 13px; line-height: 18px; }
+.lv-threats ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .lv-figures, .lv-order-skills, .lv-situational { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 16px; }
 .lv-figures dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

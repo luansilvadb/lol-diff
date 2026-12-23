@@ -4,9 +4,7 @@ import type { CSSProperties } from 'react';
 import overlayCss from '../../../styles/overlay.css?inline';
 import baseCss from '../../../styles/base.css?inline';
 import rankCss from '../../../styles/rank-badge.css?inline';
-import { useT } from '../../../shared/i18n/useT.ts';
-import { needsStarters } from '../../liveGame/index.ts';
-import { WidgetDetails, WidgetNext } from '../../widget/index.ts';
+import { WidgetBody } from '../../widget/index.ts';
 import { useSampleMatch } from '../hooks/useSampleMatch.ts';
 import { ShadowSurface } from './ShadowSurface.tsx';
 
@@ -14,21 +12,13 @@ import { ShadowSurface } from './ShadowSurface.tsx';
 const CSS = `${baseCss}\n${rankCss}\n${overlayCss}`;
 
 export function WidgetSample({ scale, opacity }: { scale: number; opacity: number }) {
-  const t = useT();
   const sample = useSampleMatch();
   if (!sample) return null;
-  const { data, game, model } = sample;
+  const { game, model } = sample;
   return (
     <ShadowSurface css={CSS} className="set-sample" style={{ '--sample-scale': scale } as CSSProperties}>
-      <div className="widget" style={{ opacity }}>
-        <div className="w-head">
-          <span>{t(needsStarters(data, game) ? 'live.starters' : 'live.nextItem')}</span>
-          <div className="spacer" />
-          <span className="gold-text">{t('common.gold', { n: game.me.gold })}</span>
-          <span className="w-move">✥</span>
-        </div>
-        <WidgetNext game={game} model={model} />
-        <WidgetDetails game={game} model={model} />
+      <div className="widget" style={{ '--w-alpha': opacity } as CSSProperties}>
+        <WidgetBody game={game} model={model} />
       </div>
     </ShadowSurface>
   );

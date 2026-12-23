@@ -32,3 +32,8 @@ export const objectiveCounts = (o: Objectives): { key: ObjectiveKey; n: number }
 
 // The champion's name is set large; longer names step down so the scoreboard keeps its place.
 export const titleSize = (name: string): '' | 'long' | 'xlong' => (name.length > 11 ? 'xlong' : name.length > 7 ? 'long' : '');
+
+// From the size a long name falls back to (`floor`, at which it is `width` wide) up to `max`,
+// as far as the room beside the score allows. Never below the floor.
+export const fittedSize = (floor: number, max: number, width: number, room: number) =>
+  (width > 0 ? Math.max(floor, Math.min(max, Math.floor((floor * room) / width))) : floor);

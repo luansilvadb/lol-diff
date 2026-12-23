@@ -10,6 +10,7 @@ import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { ClientService } from '../../client/index.ts';
+import { MatchMinutes } from '../../matchHistory/index.ts';
 import { BuildTab } from '../components/build/BuildTab.tsx';
 import { ChartsTab } from '../components/charts/ChartsTab.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
@@ -42,7 +43,7 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
   if (!shown) {
     const loading = isLoading({ phase: client.phase, supported: !unsupported, draft: false, playing, demo });
     return (
-      <>
+      <div className="live-empty">
         <StageBar />
         {/* With game data the build takes a moment: better nothing than "no match" flashing. */}
         {playing ? null : loading ? (
@@ -50,7 +51,7 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
             <button className="btn primary" onClick={() => nav.navigate('loading')}>{t('live.seeLoading')}</button>
           </StageEmpty>
         ) : <EmptyState unsupported={unsupported} onDemo={() => { if (live.startDemo()) nav.navigate('live'); }} />}
-      </>
+      </div>
     );
   }
   const { game: snapshot, data } = shown;
@@ -69,7 +70,10 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
       <StageBar right={latest.demo ? <DemoStrip onStop={() => live.stopDemo()} /> : null} />
       <MatchHeader game={latest} data={data} />
       <LiveTabs tab={tab} onTab={(next) => setUi({ ...ui, tab: next })} />
-      <div className={`lv-panel ${tab}`} role="tabpanel" id="live-panel" aria-labelledby={`live-tab-${tab}`}>{panel()}</div>
+      {/* The player sheet opened from a player here needs the clock for CS per minute. */}
+      <MatchMinutes.Provider value={latest.gameTime / 60}>
+        <div className={`lv-panel ${tab}`} role="tabpanel" id="live-panel" aria-labelledby={`live-tab-${tab}`}>{panel()}</div>
+      </MatchMinutes.Provider>
     </div>
   );
 }

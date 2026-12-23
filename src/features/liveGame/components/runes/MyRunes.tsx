@@ -4,15 +4,19 @@
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useService, useStore } from '../../../../shared/hooks/services.tsx';
 import { useT } from '../../../../shared/i18n/useT.ts';
+import { cx } from '../../../../shared/lib/format.ts';
 import { useExports } from '../../../builds/index.ts';
 import { ClientService } from '../../../client/index.ts';
 import { RuneIcon, useGameData } from '../../../database/index.ts';
-import { sentences } from '../../loadingText.ts';
 import { comparePage } from '../../runeCompare.ts';
 import type { LiveData } from '../../types.ts';
+import { KeystoneHowTo } from './KeystoneHowTo.tsx';
 import { RuneRows } from './RuneRows.tsx';
 import { SpellsRow } from './SpellsRow.tsx';
 import { TreeSuggestion } from './TreeSuggestion.tsx';
+
+// From this length on a keystone name takes a second line beside the verdict.
+const LONG_NAME = 23;
 
 export function MyRunes({ game, data: model }: { game: PlayingGame; data: LiveData }) {
   const t = useT();
@@ -31,6 +35,7 @@ export function MyRunes({ game, data: model }: { game: PlayingGame; data: LiveDa
   const tip = guide.tips[keystone.id];
   const suggestedTip = keystone.suggestion === null ? undefined : guide.tips[keystone.suggestion];
   const suggestedName = data.rune(keystone.suggestion)?.name ?? '';
+  const name = data.rune(keystone.id)?.name ?? '';
   const verdict = !read ? t('live.runesUnread') : differences === 0 ? t('loadout.match') : t(differences === 1 ? 'live.runeDiffOne' : 'live.runeDiff', { n: differences });
   return (
     <section className="sup lv-card lv-my-runes" title={rec.reasons.map((k) => t(k)).join('\n') || undefined}>
@@ -38,17 +43,14 @@ export function MyRunes({ game, data: model }: { game: PlayingGame; data: LiveDa
       <div className="lv-keystone">
         <RuneIcon id={keystone.id} />
         <div>
-          <strong className="cap">{data.rune(keystone.id)?.name}</strong>
+          <strong className={cx('cap', name.length >= LONG_NAME && 'long')}>{name}</strong>
           <span>{t('live.runeTrees', { main: data.rune(page.primaryStyleId)?.name ?? '', sub: data.rune(page.subStyleId)?.name ?? '' })}</span>
           {keystone.suggestion === null ? null : <em>{t('live.suggestedShard', { name: suggestedName })}</em>}
           <TreeSuggestion trees={shown.trees} />
         </div>
         <span className="lv-verdict">{verdict}</span>
       </div>
-      {tip ? <div className="lv-howto"><h4>{t('live.howTo')}</h4><p>{sentences(t(tip.use))}</p></div> : null}
-      {suggestedTip ? (
-        <div className="lv-howto suggested"><h4>{t('live.howToSuggested', { name: suggestedName })}</h4><p>{sentences(t(suggestedTip.use))}</p></div>
-      ) : null}
+      <KeystoneHowTo use={tip?.use ?? null} suggested={suggestedTip ? { name: suggestedName, use: suggestedTip.use } : null} />
       <RuneRows runes={shown.runes} shards={shown.shards} />
       <SpellsRow spells={build.spells} current={game.me.spells} />
       <div className="lv-apply">

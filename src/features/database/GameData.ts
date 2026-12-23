@@ -1,6 +1,7 @@
 // The loaded database for the UI: champions, items, runes and summoner spells with the texts of
 // one language, lookups by id, and icon URLs. The engine works on `db` (language independent).
 import type { Db, DbMeta, DbTexts } from '../../core/data/types.ts';
+import { cleanItemText } from './itemText.ts';
 import type { UiChampion, UiItem, UiRune, UiSummoner } from './types.ts';
 
 export class GameData {
@@ -29,7 +30,10 @@ export class GameData {
         spells: c.spells.map((s, i) => ({ name: s.key, description: '', costType: '', ...s, ...((ct && ct.spells[i]) || {}) })),
       };
     }).sort((a, b) => a.name.localeCompare(b.name));
-    this.items = db.items.map((i) => ({ ...i, name: i.nameEn, ...tx.items[i.id] }));
+    this.items = db.items.map((i): UiItem => {
+      const item: UiItem = { ...i, name: i.nameEn, ...tx.items[i.id] };
+      return { ...item, description: item.description && cleanItemText(item.description) };
+    });
     this.trees = db.runes.trees.map((tree) => {
       const merged: UiRune = { ...tree, name: tx.runes[tree.id]?.name || tree.nameEn };
       merged.slots = tree.slots.map((row) => row.map((r) => {

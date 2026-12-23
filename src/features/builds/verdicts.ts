@@ -2,7 +2,6 @@
 import type { RunePage } from '../../core/engine/types.ts';
 
 export type Verdict = 'match' | 'sameKeystone' | 'differs';
-export const VERDICT_CHIP: Record<Verdict, string> = { match: 'plus', sameKeystone: 'teal', differs: 'minus' };
 
 // null when the current choice is unknown.
 export function runeVerdict(rec: RunePage, cur: { selectedPerkIds: number[]; subStyleId: number | null } | null | undefined): Verdict | null {

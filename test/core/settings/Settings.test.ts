@@ -84,3 +84,11 @@ test('without saved settings the language is Brazilian Portuguese', async () => 
 
   assert.strictEqual(s.get('language'), 'pt-BR');
 });
+
+test('a change that cannot be written is reported', async () => {
+  const full = new Error('os error 112');
+  const s = await new Settings({ ...nodeStorage(tempDir()), write: () => Promise.reject(full) }).load();
+  const reported = new Promise((resolve) => { s.onSaveError = resolve; });
+  s.set({ language: 'en' });
+  assert.strictEqual(await reported, full);
+});

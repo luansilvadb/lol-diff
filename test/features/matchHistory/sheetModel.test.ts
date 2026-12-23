@@ -13,7 +13,7 @@ test('the figures are the ones History shows for the same games', () => {
   const stats = sheetStats(games, 'me', 'Ahri');
   assert.deepStrictEqual(stats.figures, figuresOf(accountRows(games, 'me')));
   assert.strictEqual(stats.results.length, 12);
-  assert.strictEqual(stats.results.at(-1), true);
+  assert.strictEqual(stats.results.at(-1)?.p.win, true);
   assert.deepStrictEqual(stats.streak, { win: true, n: 3 });
 });
 

@@ -6,7 +6,7 @@ export function UnsupportedNotice() {
   return (
     <details className="draft-notice">
       <summary>{t('mode.unsupported')}</summary>
-      <p>{t('mode.unsupportedHint')}</p>
+      <p>{t('mode.unsupportedHint')} {t('mode.unsupportedMore')}</p>
     </details>
   );
 }

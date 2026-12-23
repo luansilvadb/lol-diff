@@ -17,10 +17,10 @@
   text-shadow: 0 4px 30px rgba(5, 4, 16, 0.7);
 }
 .draft-title h1.long { font-size: clamp(46px, 4.4vw, 80px); }
-.draft-title p { margin-top: 6px; color: var(--bright); font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
+.draft-title p { margin-top: 6px; color: var(--text-bright); font-size: 16px; line-height: 22px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
 .draft-score { flex: none; text-align: right; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
 .draft-score strong { display: block; color: var(--gold); font-size: 52px; line-height: 50px; }
-.draft-score span { display: block; margin-top: 6px; color: var(--bright); font-size: 13px; line-height: 18px; }
+.draft-score span { display: block; margin-top: 6px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; padding: 0; list-style: none; }
 .draft-reasons li { display: flex; align-items: baseline; gap: 10px; text-shadow: 0 1px 8px rgba(5, 4, 16, 0.8); }
@@ -32,10 +32,10 @@
 .draft-kit-runes { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; }
 .draft-kit-runes .rune-icon.lg { width: 44px; height: 44px; background: transparent; box-shadow: none; }
 .draft-kit-runes strong { display: block; font-weight: 650; }
-.draft-kit-runes span { display: block; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.draft-kit-runes span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .draft-details-open {
   display: block; padding: 0; border: 0; background: none; color: var(--ice); cursor: pointer;
-  font-size: 13px; line-height: 18px; text-decoration: underline; text-underline-offset: 3px;
+  font-size: var(--secondary-size); line-height: var(--secondary-line); text-decoration: underline; text-underline-offset: 3px;
 }
 /* The whole block opens the details. */
 .draft-details-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-control); }
@@ -65,16 +65,26 @@
 .draft-rec[aria-pressed='true'] { background: var(--night-3); }
 .draft-rec-head { display: flex; align-items: center; gap: 10px; }
 .draft-rec-head .draft-portrait { width: 44px; height: 44px; }
-.draft-rec-id { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 8px; min-width: 0; }
-.draft-rec-name { font-size: 15px; font-weight: 650; }
-.draft-rec-score { font-size: 22px; line-height: 24px; }
+/* The score keeps its place at the right: a name too long for what is left is cut (and whole in
+   its hint). */
+.draft-rec-id { display: flex; flex: 1; align-items: baseline; justify-content: space-between; column-gap: 8px; min-width: 0; }
+.draft-rec-name { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.draft-rec-name.long { font-size: 13px; }
+.draft-rec-score { flex: none; font-size: 22px; line-height: 24px; }
 .draft-rec[aria-pressed='true'] .draft-rec-score { color: var(--gold); }
-.draft-rec-why { min-height: 36px; color: var(--bright); font-size: 13px; line-height: 18px; text-wrap: balance; }
+.draft-rec-why { min-height: 36px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: balance; }
 .draft-rec .hz { right: 18px; bottom: 6px; left: 18px; }
 .draft-portrait { display: block; flex: none; overflow: hidden; border-radius: var(--r-control); }
 .draft-portrait img { width: 100%; height: 100%; transform: scale(1.1); }
 
+/* Six narrow cards: everything beside the name gives it room. */
 @media (max-width: 1240px) {
-  .draft-rec-name { flex-basis: 100%; font-size: 13px; }
-  .draft-rec-head .draft-portrait { zoom: 0.82; }
+  .draft-rec-grid { gap: 8px; }
+  .draft-rec { padding-inline: 8px; }
+  .draft-rec-head { gap: 6px; }
+  .draft-rec-head .draft-portrait { width: 30px; height: 30px; }
+  .draft-rec-id { column-gap: 4px; }
+  .draft-rec-name { font-size: 13px; }
+  .draft-rec-name.long { font-size: 12px; }
+  .draft-rec-score { font-size: 18px; }
 }

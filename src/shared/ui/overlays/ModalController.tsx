@@ -6,6 +6,8 @@ export interface ModalSpec {
   title: string;
   body: ReactNode;
   actions?: ReactNode;
+  // A question to answer: the button that says yes, named after what it does.
+  confirm?: { label: string; yes: () => void };
   // Runs once however the modal is closed (button, backdrop, Escape or code).
   onClose?: () => void;
 }
@@ -35,7 +37,7 @@ export class ModalController {
       this.open({
         title,
         body: <p>{message}</p>,
-        actions: <button className="btn primary small" onClick={yes}>{confirmLabel}</button>,
+        confirm: { label: confirmLabel, yes },
         onClose: () => resolve(ok),
       });
     });

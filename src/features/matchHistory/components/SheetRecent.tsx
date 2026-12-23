@@ -28,9 +28,12 @@ export function SheetRecent({ stats, championId }: { stats: SheetStats; champion
           on ? whole(on.winrate) : '—', tone(on?.winrate ?? null),
         ) : null}
       </dl>
-      <div title={f.games > results.length ? t('history.stripRecent', { n: results.length }) : undefined}>
+      <div>
         <ResultBars results={results} />
-        <div className="ficha-legend"><span>{t('history.stripAbove')}</span><span>{t('history.stripNewest')}</span></div>
+        {/* The hint stays off the bars, which have one each. */}
+        <div className="ficha-legend" title={f.games > results.length ? t('history.stripRecent', { n: results.length }) : undefined}>
+          <span>{t('history.stripAbove')}</span><span>{t('history.stripNewest')}</span>
+        </div>
       </div>
     </section>
   );

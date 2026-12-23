@@ -1,45 +1,43 @@
-// The widget's main block: the starting items before the first purchase, then the next item
-// with the gold still missing and the main reason for it, or "build done".
-import type { PlayingGame } from '../../../core/live/types.ts';
-import { useT } from '../../../shared/i18n/useT.ts';
+// The widget's main block: what to buy next (or the starting items), the gold still missing, the
+// line that fills as it comes in and the main reason for the item.
+import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
+import { cx } from '../../../shared/lib/format.ts';
 import { ItemIcon, useGameData } from '../../database/index.ts';
-import { needsStarters, startersCost, type GameBuild } from '../../liveGame/index.ts';
+import type { GameBuild } from '../../liveGame/index.ts';
+import { goldFraction, type Purchase } from '../purchaseView.ts';
 
-export function WidgetNext({ game, model }: { game: PlayingGame; model: GameBuild }) {
+export function WidgetNext({ model, purchase }: { model: GameBuild; purchase: Purchase }) {
   const t = useT();
+  const { locale } = useTranslator();
   const data = useGameData();
-  const { build } = model;
-  if (needsStarters(data, game)) {
-    const cost = startersCost(data, build);
-    return (
-      <div className={`w-next ${cost <= game.me.gold ? 'afford' : ''}`}>
-        {build.starters.map((s) => <ItemIcon key={s.id} id={s.id} count={s.count} nameOnly />)}
-        <div><div className="gold-text w-next-cost">{t('common.gold', { n: cost })}</div></div>
-      </div>
-    );
-  }
-  const next = build.next;
-  const it = next ? data.item(next.id) : null;
-  if (!next || !it) return <div className="w-muted">{t('live.buildDone')}</div>;
-  const missing = next.cost - game.me.gold;
-  const why = next.reasons && next.reasons[0];
+  const { state, items, cost, missing } = purchase;
+  const done = state === 'done';
+  const ready = !done && missing === 0;
+  const why = state === 'item' ? model.build.next?.reasons?.[0] : null;
+  const title = state === 'item' ? data.item(items[0].id)?.name : t(done ? 'live.doneTitle' : 'live.starters');
+  const num = (n: number) => n.toLocaleString(locale);
   return (
-    <div className={`w-next ${missing <= 0 ? 'afford' : ''}`}>
-      <ItemIcon id={it.id} nameOnly />
-      <div>
-        <div className="w-next-name">{it.name}</div>
-        <div className="gold-text w-next-cost">{t('live.remaining', { n: next.cost })}</div>
-        <span className={`chip ${missing <= 0 ? 'plus' : ''}`}>{missing <= 0 ? t('overlay.canAfford') : t('live.missingGold', { n: missing })}</span>
-        {why ? <div className="w-why">{t(why.key, why.params)}</div> : null}
+    <div className="w-next">
+      <div className="w-next-top">
+        {done ? null : (
+          <div className={cx('w-art', items.length > 1 && 'many')}>{items.map((s) => <ItemIcon key={s.id} id={s.id} count={s.count} nameOnly />)}</div>
+        )}
+        <div className={cx('w-title', ready && 'ready')}>
+          <span>{t(ready ? 'overlay.canAfford' : state === 'item' ? 'live.nextItem' : 'live.suggestion')}</span>
+          <strong>{title}</strong>
+        </div>
+        {done ? null : (
+          <div className="w-cost num">
+            <span>{t(ready ? 'overlay.price' : 'live.missingWord')}</span>
+            <strong className="cap">{num(ready ? cost : missing)}</strong>
+            {ready ? null : <span>{t('overlay.ofPrice', { n: num(cost) })}</span>}
+          </div>
+        )}
       </div>
+      {done ? <p className="w-note">{t('overlay.doneHint')}</p> : (
+        <div className={cx('w-progress', ready && 'full')} aria-hidden="true"><i style={{ transform: `scaleX(${goldFraction(purchase)})` }} /></div>
+      )}
+      {why ? <p className="w-note">{t(why.key, why.params)}</p> : null}
     </div>
   );
-}
-
-// Whether the next purchase is affordable now (the widget pulses when it becomes so).
-export function canAfford(data: ReturnType<typeof useGameData>, game: PlayingGame, model: GameBuild): boolean {
-  if (needsStarters(data, game)) return startersCost(data, model.build) <= game.me.gold;
-  const next = model.build.next;
-  if (!next || !data.item(next.id)) return false;
-  return next.cost - game.me.gold <= 0 || !!(next.buy && next.buy.id !== next.id);
 }

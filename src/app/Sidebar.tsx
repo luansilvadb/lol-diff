@@ -2,9 +2,10 @@
 // the step of the match going on and carries a dot when that happens while the player is
 // elsewhere.
 import { activity, nowStage } from '../core/navigation/stages.ts';
+import { useMaybeGameData } from '../features/database/index.ts';
 import { useService, useStore } from '../shared/hooks/services.tsx';
 import { useT } from '../shared/i18n/useT.ts';
-import { Navigator, sectionOf, type SectionName } from '../shared/lib/Navigator.ts';
+import { Navigator, sectionOf, shownView, type SectionName } from '../shared/lib/Navigator.ts';
 import { NavIcon } from '../shared/ui/icons.tsx';
 import { useMatchSignals } from './useMatchSignals.ts';
 
@@ -13,7 +14,7 @@ export function Sidebar() {
   const nav = useService(Navigator);
   const { name } = useStore(nav.store);
   const signals = useMatchSignals();
-  const active = sectionOf(name);
+  const active = sectionOf(shownView(name, !!useMaybeGameData()));
   const pending = active === 'now' ? null : activity(signals);
   const entry = (section: SectionName, open: () => void) => (
     <button type="button" className="nav-btn" data-section={section} aria-current={active === section ? 'page' : undefined} onClick={open}>

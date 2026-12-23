@@ -1,14 +1,14 @@
 // A match opened from History, drawn as the post-game screen draws the latest one: result,
 // figures, gold, purchases and both teams.
 import { useEffect, useRef } from 'react';
-import { playerOf } from '../../../core/matches/gameRows.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { StageEmpty } from '../../../shared/ui/StageEmpty.tsx';
 import { AccountService } from '../../account/index.ts';
 import { ClientService } from '../../client/index.ts';
-import { withoutRoles, type FoundMatch } from '../chosenMatch.ts';
+import type { FoundMatch } from '../chosenMatch.ts';
 import { goldViews } from '../goldViews.ts';
+import { useEscapeBack } from '../hooks/useEscapeBack.ts';
 import { useGameDetails } from '../hooks/useGameDetails.ts';
 import { MatchMinutes } from '../matchClock.ts';
 import { MatchHistoryService } from '../MatchHistoryService.ts';
@@ -26,11 +26,10 @@ export function HistoryMatch({ found, onBack }: { found: FoundMatch; onBack: () 
   const { matches } = useStore(service.store);
   const { profile } = useStore(useService(AccountService).store);
   const connected = useStore(useService(ClientService).store).lcu.connected;
-  const { game: detailed, loading } = useGameDetails(found.game, connected, matches.lastSync);
-  const game = detailed && withoutRoles(detailed);
-  const player = game ? playerOf(game, profile?.puuid) : null;
+  const { game, player, loading } = useGameDetails(found.game, profile?.puuid, connected, matches.lastSync);
   const match = postGame({ game, player, record: found.record });
   const back = useRef<HTMLButtonElement>(null);
+  useEscapeBack(onBack);
   useEffect(() => {
     const button = back.current;
     const view = button?.closest('.view');
@@ -41,8 +40,7 @@ export function HistoryMatch({ found, onBack }: { found: FoundMatch; onBack: () 
   const missing: Missing = !found.game ? 'unlisted' : loading ? 'loading' : game?.full ? null : 'partial';
   const waiting = missing === 'loading';
   return (
-    // Escape goes back, as long as the focus is on this screen (the player sheet closes itself).
-    <div className="pg-screen hs-detail" onKeyDown={(e) => { if (e.key === 'Escape') onBack(); }}>
+    <div className="pg-screen hs-detail">
       <div className="hs-detail-bar">
         <button ref={back} type="button" className="btn small" onClick={onBack}>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2.5 4.5 7 9 11.5" /></svg>
