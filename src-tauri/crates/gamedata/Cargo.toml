@@ -1,0 +1,15 @@
+[package]
+name = "gamedata"
+version = "0.0.0"
+description = "The champion and item database of LoL Diff: the types of its files"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

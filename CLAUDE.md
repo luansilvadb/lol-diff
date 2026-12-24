@@ -37,11 +37,23 @@ src-tauri/src/
   storage/        data folder paths (no path may leave it), atomic writes
   updater/        Velopack: check GitHub Releases, download, apply after exit
   window/         widget window, Win32 calls (show without focus, topmost, cursor), tracker thread
+src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build on Linux); each has
+                  its own tests/ folder
+  gamedata/       the contract of the database: serde types of core/data/types.ts, SCHEMA, locales
+  gamedata-builder/  library + binary that builds the database: source/ (HTTP or recorded answers),
+                  model/ (source shapes), text/ (reading the texts), assemble/ (records), output/
+                  (files, icons), js/ (JavaScript behaviour the output depends on)
 test/             tests mirroring src (core/, features/, shared/, lang/) and scripts/
 publicar.ps1      the release command: a short entry point to scripts/release.ts
-scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1
+scripts/          fetch-data.ts, parity.ts, dist.ts, release.ts, make-icon.ps1
   lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan
 ```
+
+The database is built twice for now: the app and `fetch-data` use core/data/builder (TypeScript);
+gamedata-builder is its Rust port and writes the same bytes from the same inputs. Until the
+TypeScript one is removed, a change to either goes into both (`npm run parity` checks it). The app
+stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
+builder.
 
 Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
 webview/ = the WebView2 profile of both windows; the windows are created in Rust with it, so nothing
@@ -83,3 +95,8 @@ Velopack version is written: dist and release install the global `vpk` tool at t
 - `.\publicar.ps1` — publishes a new version from a clean main (`minor`, `major`, `-DryRun`;
   `publish` retries a failed upload); release notes are the commit titles since the last tag
 - `npm start` — `tauri dev` (needs Rust + MSVC on Windows)
+- in src-tauri: `cargo test --workspace`, `cargo clippy --workspace --all-targets`
+- `npm run parity` — TypeScript and Rust builders over the same sources, compared byte for byte
+  (cached in src-tauri/target/parity; delete it to fetch them again)
+- in src-tauri: `cargo run --release -p gamedata-builder -- --out <folder>` — builds a database with
+  the Rust builder (`--inputs`, `--record`, `--no-icons`; `--help` lists them)

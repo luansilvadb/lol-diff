@@ -1,0 +1,89 @@
+//! A network of canned answers and the small database the TypeScript tests build.
+
+#![allow(dead_code)] // Each test file uses a part of it.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+use gamedata_builder::model::{DdChampion, DdItem, DdRuneTree, DdSummoner};
+use gamedata_builder::source::{Source, DDRAGON, MERAKI};
+use gamedata_builder::{Error, Result};
+use serde_json::{json, Value};
+
+#[derive(Default)]
+pub struct FakeSource(pub HashMap<String, String>);
+
+impl Source for FakeSource {
+    fn get(&self, url: &str) -> Result<Vec<u8>> {
+        let answer = self.0.get(url).map(|text| text.clone().into_bytes());
+        answer.ok_or_else(|| Error::Source { url: url.into(), reason: "offline".into() })
+    }
+}
+
+pub fn champion() -> Value {
+    let spell = |key: &str| {
+        json!({ "name": key, "description": "Deals damage.", "cooldownBurn": "7", "costBurn": "60", "rangeBurn": "900",
+            "maxrank": if key == "R" { 3 } else { 5 }, "range": [900], "image": { "full": format!("Ahri{key}.png") } })
+    };
+    json!({ "id": "Ahri", "key": "103", "name": "Ahri", "title": "the Nine-Tailed Fox", "blurb": "A fox.",
+        "tags": ["Mage", "Assassin"], "partype": "Mana",
+        "info": { "attack": 3, "defense": 4, "magic": 8, "difficulty": 5 }, "stats": { "attackrange": 550 },
+        "passive": { "name": "Essence Theft", "description": "Heals.", "image": { "full": "Ahri_P.png" } },
+        "spells": (["Q", "W", "E", "R"].map(spell)) })
+}
+
+pub fn item() -> Value {
+    json!({ "name": "Boots", "description": "<stats>25 Move Speed</stats>", "tags": ["Boots"], "into": ["3006"],
+        "gold": { "base": 300, "total": 300, "sell": 210, "purchasable": true }, "maps": { "11": true } })
+}
+
+pub fn runes() -> Value {
+    json!([{ "id": 8100, "key": "Domination", "name": "Domination", "icon": "perk-images/Styles/7200_Domination.png",
+        "slots": [{ "runes": [{ "id": 8112, "key": "Electrocute", "name": "Electrocute", "icon": "perk-images/E.png", "shortDesc": "Burst." }] }] }])
+}
+
+pub fn spells() -> Value {
+    json!({ "SummonerFlash": { "id": "SummonerFlash", "key": "4", "name": "Flash", "description": "Blink.",
+        "cooldownBurn": "300", "modes": ["CLASSIC"], "image": { "full": "SummonerFlash.png" } } })
+}
+
+pub fn parsed_champion(value: Value) -> DdChampion {
+    serde_json::from_value(value).unwrap()
+}
+
+pub fn parsed_item(value: Value) -> DdItem {
+    serde_json::from_value(value).unwrap()
+}
+
+pub fn parsed_runes() -> Vec<DdRuneTree> {
+    serde_json::from_value(runes()).unwrap()
+}
+
+pub fn parsed_spells() -> gamedata::OrderedMap<DdSummoner> {
+    serde_json::from_value(spells()).unwrap()
+}
+
+/// Every source file, with Meraki knowing nothing.
+pub fn network() -> FakeSource {
+    let mut files = HashMap::new();
+    files.insert(format!("{DDRAGON}/api/versions.json"), json!(["15.9.1", "15.8.1"]));
+    for locale in ["en_US", "pt_BR"] {
+        let base = format!("{DDRAGON}/cdn/15.9.1/data/{locale}");
+        files.insert(format!("{base}/championFull.json"), json!({ "data": { "Ahri": champion() } }));
+        files.insert(format!("{base}/item.json"), json!({ "data": { "1001": item() } }));
+        files.insert(format!("{base}/runesReforged.json"), runes());
+        files.insert(format!("{base}/summoner.json"), json!({ "data": spells() }));
+    }
+    files.insert(format!("{MERAKI}/champions.json"), json!({}));
+    files.insert(format!("{MERAKI}/championrates.json"), json!({ "data": {} }));
+    files.insert(format!("{MERAKI}/items.json"), json!({}));
+    FakeSource(files.into_iter().map(|(url, value)| (url, value.to_string())).collect())
+}
+
+/// An empty folder inside the Cargo target directory.
+pub fn folder(name: &str) -> PathBuf {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}

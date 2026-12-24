@@ -1,0 +1,19 @@
+[package]
+name = "gamedata-builder"
+version = "0.0.0"
+description = "Builds the champion and item database of LoL Diff from Data Dragon and Meraki Analytics"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+gamedata = { path = "../gamedata" }
+# Patterns are checked when the crate compiles, so building them cannot fail at run time.
+lazy-regex = "3"
+# rustls, not OpenSSL: the builder also runs on Linux without system packages.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: a number must be read as the same f64 JavaScript reads.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"

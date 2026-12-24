@@ -32,6 +32,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "fetch-data": "node --experimental-strip-types scripts/fetch-data.ts",
+    "parity": "node --experimental-strip-types scripts/parity.ts",
     "make-icon": "powershell -ExecutionPolicy Bypass -File scripts/make-icon.ps1",
     "dist": "node --experimental-strip-types scripts/dist.ts",
     "release": "node --experimental-strip-types scripts/release.ts"
