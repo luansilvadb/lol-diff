@@ -26,7 +26,7 @@ pub struct Report {
     /// What the database refers to, whether or not it was downloaded.
     pub icon_files: Vec<Download>,
     pub failures: Vec<String>,
-    /// Meraki entries left out because they could not be read.
+    /// Champions a source does not list and entries left out because they could not be read.
     pub warnings: Vec<String>,
     /// Every item id Data Dragon's item.json lists, also those not in the shop: `from` and
     /// `into` may name them.
@@ -36,7 +36,9 @@ pub struct Report {
 fn champions(inputs: &Inputs) -> Result<Vec<Champion>> {
     let mut all: Vec<_> = inputs.en.champions.iter().collect();
     all.sort_by(|(a, _), (b, _)| js::utf16_order(a, b));
-    all.into_iter().map(|(id, en)| assemble::champion(en, inputs.champions.get(id), inputs.rates.data.get(&en.key))).collect()
+    all.into_iter()
+        .map(|(id, en)| assemble::champion(en, inputs.champions.get(id), inputs.game.get(id), inputs.rates.get(&en.key)))
+        .collect()
 }
 
 pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn(&str) + Sync)) -> Result<Report> {

@@ -1,7 +1,7 @@
 [package]
 name = "gamedata-builder"
 version = "0.0.0"
-description = "Builds the champion and item database of LoL Diff from Data Dragon and Meraki Analytics"
+description = "Builds the champion and item database of LoL Diff from Data Dragon, Meraki Analytics and the game's files"
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"

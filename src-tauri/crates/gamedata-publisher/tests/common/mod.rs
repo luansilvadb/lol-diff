@@ -3,6 +3,7 @@
 #![allow(dead_code, unused_imports)] // Each test file uses a part of it.
 
 mod fakes;
+mod game;
 mod meraki;
 mod sample;
 mod world;
@@ -12,7 +13,6 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gamedata::cdn::{Index, Manifest};
-use gamedata_builder::source::MERAKI;
 use gamedata_publisher::commands::{approve, check, rollback, Ids};
 use gamedata_publisher::report::{Outcome, Report};
 use gamedata_publisher::site::Site;
@@ -20,6 +20,7 @@ use gamedata_publisher::state::State;
 use gamedata_publisher::{Env, Result};
 
 pub use fakes::{FakeEngine, FakeNetwork};
+pub use game::*;
 pub use meraki::Meraki;
 pub use sample::Sample;
 pub use world::World;
@@ -61,9 +62,13 @@ impl Robot {
         *self.network.files.get_mut().unwrap() = self.world.files();
     }
 
-    /// A source that arrives and is not what the builder reads, until the next `edit`.
+    /// A source that arrives and is not what the builder reads, until the next `edit`. `file` is
+    /// the end of its address.
     pub fn garble(&mut self, file: &str, text: &str) {
-        self.network.files.get_mut().unwrap().insert(format!("{MERAKI}/{file}"), text.into());
+        let files = self.network.files.get_mut().unwrap();
+        let end = format!("/{file}");
+        let url = files.keys().find(|url| url.ends_with(&end)).unwrap_or_else(|| panic!("no source {file}"));
+        files.insert(url.clone(), text.into());
     }
 
     pub fn site(&self) -> Site {
@@ -115,7 +120,7 @@ impl Robot {
     }
 
     pub fn state(&self) -> State {
-        State::load(&self.site()).unwrap()
+        State::load(&self.site(), &mut Vec::new()).unwrap()
     }
 
     pub fn codes(&self) -> Vec<String> {

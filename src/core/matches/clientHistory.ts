@@ -5,7 +5,7 @@ import { rankFrom } from '../lcu/roster.ts';
 import type { Lcu } from '../lcu/types.ts';
 import type { RawJson } from '../shared/json.ts';
 import { compactGame, compactTimeline } from './compactGame.ts';
-import type { MatchStore } from './MatchStore.ts';
+import { detailed, type MatchStore } from './MatchStore.ts';
 import type { CompactGame, PlayerProfile } from './types.ts';
 
 const LIST_PAGE = 20;
@@ -13,12 +13,26 @@ const PLAYER_TTL = 5 * 60 * 1000;
 const listUrl = (puuid: string, beg: number, end: number) => `/lol-match-history/v1/products/lol/${puuid}/matches?begIndex=${beg}&endIndex=${end}`;
 const gamesOf = (res: RawJson): RawJson[] => (res && res.games && res.games.games) || [];
 
-// Still to be read whole: known only from the list, or with a champion the database of the time
-// did not know.
-const wanting = (game: CompactGame) => !game.full || game.players.some((player) => !player.champ);
+// What tells one database from another across restarts.
+const baseOf = (db: Db) => db.meta?.builtAt ?? '';
+
+// Games known only from the list first; then those with a champion unknown when they were read,
+// once per database: some champions (special modes) no database will ever have.
+function wanting(games: CompactGame[], base: string): CompactGame[] {
+  const listOnly = games.filter((game) => !detailed(game));
+  const again = games.filter((game) => detailed(game) && game.readWith !== base && game.players.some((player) => !player.champ));
+  return [...listOnly, ...again];
+}
+
+// The client answered with an HTTP status (lcu/http.rs), as opposed to not being reachable.
+const refused = (error: unknown) => /^LCU \d{3} /.test(String(error));
+
+async function readGame(lcu: Lcu, db: Db, id: number | string): Promise<CompactGame> {
+  return { ...compactGame(await lcu.get(`/lol-match-history/v1/games/${id}`), db), readWith: baseOf(db) };
+}
 
 // Downloads the account's recent games (all pages when `deep`, else until nothing is new)
-// and the details of the latest ones still to be read whole.
+// and the details of up to `details` of those wanting them.
 export async function syncMatches(lcu: Lcu, db: Db, store: MatchStore, puuid: string, { deep = false, details = 40 } = {}): Promise<void> {
   const max = deep ? 200 : 60;
   for (let beg = 0; beg < max; beg += LIST_PAGE) {
@@ -27,8 +41,14 @@ export async function syncMatches(lcu: Lcu, db: Db, store: MatchStore, puuid: st
     const added = store.upsert(games.map((g) => compactGame(g, db)));
     if (!added && !deep) break;
   }
-  for (const g of store.list().filter(wanting).slice(0, details)) {
-    try { store.upsert([compactGame(await lcu.get(`/lol-match-history/v1/games/${g.id}`), db)]); } catch { /* removed or unavailable */ }
+  const base = baseOf(db);
+  for (const game of wanting(store.list(), base).slice(0, details)) {
+    try {
+      store.upsert([await readGame(lcu, db, game.id)]);
+    } catch (error) {
+      // Removed or unavailable. Refused to a game already read, that was this database's one try.
+      if (detailed(game) && refused(error)) store.upsert([{ ...game, readWith: base }]);
+    }
   }
   store.lastSync = new Date().toISOString();
   await store.save();
@@ -40,7 +60,7 @@ export async function matchDetail(lcu: Lcu | null, db: Db, store: MatchStore, id
   let game = store.get(id);
   if (!lcu) return game;
   if (!game || !game.full) {
-    const full = compactGame(await lcu.get(`/lol-match-history/v1/games/${id}`), db);
+    const full = await readGame(lcu, db, id);
     if (game) store.upsert([full]);
     game = store.get(id) || full;
   }

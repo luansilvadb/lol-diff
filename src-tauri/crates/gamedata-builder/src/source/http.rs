@@ -8,7 +8,7 @@ use super::Source;
 use crate::{Error, Result};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-/// For a whole answer; the largest source (Meraki's champions) is about 13 MB.
+/// For a whole answer; the largest source (the fork's champions) is about 14 MB.
 const TIMEOUT: Duration = Duration::from_secs(120);
 
 pub struct HttpSource {

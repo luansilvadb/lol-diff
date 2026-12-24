@@ -21,5 +21,5 @@ pub(super) fn release(
     state.outage = None;
     state.checked_at = Some(env.seconds());
     HeldBuild::remove(&env.site)?;
-    cleanup(&env.site, None, icons)
+    cleanup(&env.site, &[], icons)
 }

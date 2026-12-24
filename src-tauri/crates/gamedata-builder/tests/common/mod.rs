@@ -1,14 +1,20 @@
 //! A network of canned answers and the small database the TypeScript tests build.
 
-#![allow(dead_code)] // Each test file uses a part of it.
+#![allow(dead_code, unused_imports)] // Each test file uses a part of it.
+
+mod game;
+mod world;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 use gamedata_builder::model::{DdChampion, DdItem, DdRuneTree, DdSummoner};
-use gamedata_builder::source::{Source, DDRAGON, MERAKI};
+use gamedata_builder::source::{Source, DDRAGON, FORK, MERAKI};
 use gamedata_builder::{Error, Result};
 use serde_json::{json, Value};
+
+pub use game::*;
+pub use world::*;
 
 #[derive(Default)]
 pub struct FakeSource(pub HashMap<String, String>);
@@ -63,7 +69,8 @@ pub fn parsed_spells() -> gamedata::OrderedMap<DdSummoner> {
     serde_json::from_value(spells()).unwrap()
 }
 
-/// Every source file, with Meraki knowing nothing.
+/// Every source file of a world with Ahri alone, whom the fork and the position rates do not
+/// know yet.
 pub fn network() -> FakeSource {
     let mut files = HashMap::new();
     files.insert(format!("{DDRAGON}/api/versions.json"), json!(["15.9.1", "15.8.1"]));
@@ -74,10 +81,13 @@ pub fn network() -> FakeSource {
         files.insert(format!("{base}/runesReforged.json"), runes());
         files.insert(format!("{base}/summoner.json"), json!({ "data": spells() }));
     }
-    files.insert(format!("{MERAKI}/champions.json"), json!({}));
-    files.insert(format!("{MERAKI}/championrates.json"), json!({ "data": {} }));
+    files.insert(format!("{FORK}/champions.json"), json!({}));
     files.insert(format!("{MERAKI}/items.json"), json!({}));
-    FakeSource(files.into_iter().map(|(url, value)| (url, value.to_string())).collect())
+    let mut source = FakeSource(files.into_iter().map(|(url, value)| (url, value.to_string())).collect());
+    source.0.insert(statistics_url("15.9"), statistics(&no_rates()));
+    source.0.insert(listing_url("15.9"), listing(&["103"]).to_string());
+    source.0.insert(champion_file_url("15.9", "103"), game_champion().to_string());
+    source
 }
 
 /// An empty folder inside the Cargo target directory.

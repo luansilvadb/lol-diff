@@ -31,6 +31,19 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
     serde_json::from_slice(&read(path)?).map(Some).map_err(Error::json(path))
 }
 
+/// For a memory that can be made again: one that does not read (damaged, or of another format)
+/// counts as absent, and `warnings` says so.
+pub fn read_memory<T: DeserializeOwned>(path: &Path, warnings: &mut Vec<String>) -> Result<Option<T>> {
+    match read_json(path) {
+        Err(reason @ Error::Json { .. }) => {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            warnings.push(format!("{name} did not read and was discarded ({reason})"));
+            Ok(None)
+        }
+        read => read,
+    }
+}
+
 /// Writes only what differs, so an idle run changes nothing. Says whether it wrote.
 pub fn write_json<T: Serialize>(path: &Path, value: &T, pretty: bool) -> Result<bool> {
     let text = if pretty { serde_json::to_string_pretty(value) } else { serde_json::to_string(value) };

@@ -3,7 +3,7 @@
 mod common;
 
 use gamedata_builder::database::{build_database, Options};
-use gamedata_builder::source::{DirSource, Recording, Source, MERAKI};
+use gamedata_builder::source::{DirSource, Recording, Source, FORK, MERAKI};
 use gamedata_builder::Error;
 
 use common::*;
@@ -25,10 +25,10 @@ fn a_failing_source_file_stops_the_build_and_says_the_url() {
 }
 
 #[test]
-fn a_meraki_file_that_is_not_what_it_should_be_stops_the_build() {
-    let url = format!("{MERAKI}/championrates.json");
+fn a_source_file_that_is_not_what_it_should_be_stops_the_build() {
+    let url = format!("{FORK}/champions.json");
     let mut source = network();
-    source.0.insert(url.clone(), "{}".into());
+    source.0.insert(url.clone(), "<html>".into());
     let error = error_of(&source, &folder("shape"));
     assert!(error.starts_with(&format!("unexpected data in {url}:")), "{error}");
 }
@@ -51,6 +51,10 @@ fn recorded_answers_build_the_same_database() {
     build_database(&recording, &Options { out: &first, icons: false }, &|_| {}).unwrap();
     build_database(&DirSource::new(&recorded), &Options { out: &second, icons: false }, &|_| {}).unwrap();
     assert!(recorded.join("ddragon.leagueoflegends.com/api/versions.json").is_file());
+    // The listing of a folder is kept as a file inside it, beside the champions'.
+    let champions = "raw.communitydragon.org/15.9/plugins/rcp-be-lol-game-data/global/default/v1/champions";
+    assert!(recorded.join(champions).join("103.json").is_file());
+    assert!(recorded.join(champions.replace("org/15.9", "org/json/15.9")).join("index.json").is_file());
     for file in ["champions.json", "items.json", "texts/pt-BR.json"] {
         assert_eq!(std::fs::read(first.join(file)).unwrap(), std::fs::read(second.join(file)).unwrap());
     }

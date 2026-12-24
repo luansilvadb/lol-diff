@@ -1,8 +1,8 @@
-//! The parts of Meraki Analytics' files the builder reads.
+//! The parts of Meraki's files the builder reads: champions.json from the fork that is still
+//! updated, items.json from Meraki itself.
 
 use std::collections::HashMap;
 
-use gamedata::OrderedMap;
 use serde::Deserialize;
 
 /// One champion of champions.json.
@@ -11,22 +11,11 @@ use serde::Deserialize;
 pub struct MerakiChampion {
     pub resource: String,
     pub roles: Vec<String>,
-    pub attack_type: String,
+    /// The stat adaptive force goes to: not the damage type, which the game's own file gives.
     pub adaptive_type: Option<String>,
     pub positions: Vec<String>,
-    pub attribute_ratings: Option<AttributeRatings>,
     /// The ability forms of each slot (P, Q, W, E, R).
     pub abilities: Option<HashMap<String, Vec<AbilityForm>>>,
-}
-
-#[derive(Deserialize, Default)]
-pub struct AttributeRatings {
-    pub damage: Option<f64>,
-    pub toughness: Option<f64>,
-    pub control: Option<f64>,
-    pub mobility: Option<f64>,
-    pub utility: Option<f64>,
-    pub difficulty: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -51,17 +40,6 @@ pub struct LevelingRow {
 pub struct Modifier {
     pub values: Option<Vec<Option<f64>>>,
     pub units: Option<Vec<Option<String>>>,
-}
-
-/// championrates.json: per champion key, the play rate of each position.
-pub struct RatesFile {
-    pub data: HashMap<String, OrderedMap<Rate>>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Rate {
-    pub play_rate: Option<f64>,
 }
 
 /// One item of items.json.

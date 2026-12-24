@@ -55,7 +55,7 @@ test('a player profile is cached and a hidden history is reported', async () => 
 });
 
 // The database of a patch ago, which does not know Ahri.
-const older = { ...db, byKey: {} };
+const older = { ...db, byKey: {}, meta: { ...db.meta!, builtAt: '2000-01-01T00:00:00.000Z' } };
 
 test('games read without knowing a champion are read again with a database that does', async () => {
   const store = await new MatchStore(null).use(null);

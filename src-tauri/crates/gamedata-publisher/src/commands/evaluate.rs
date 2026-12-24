@@ -2,13 +2,13 @@
 
 use gamedata::cdn::{codes, HeldReason};
 
-use super::hold::{hold, Rejection, WITHDRAWN};
+use super::hold::{forget, hold, Rejection, WITHDRAWN};
 use super::release::release;
 use super::{content_digest, published, Ids};
 use crate::candidate::Candidate;
 use crate::fingerprint::Fingerprint;
 use crate::report::{Builds, Outcome, Report};
-use crate::state::{HeldBuild, IconCache, State};
+use crate::state::{IconCache, State};
 use crate::validate::{self, judge, Context, Reasons};
 use crate::{Env, Result};
 
@@ -31,17 +31,17 @@ pub(super) fn evaluate(
     if published.as_ref().is_some_and(|p| p.digest == digest) {
         // The sources changed and the database did not: what was held is gone too.
         state.settle();
-        HeldBuild::remove(&env.site)?;
+        forget(env, icons, &candidate.files)?;
         return Ok(Outcome::Unchanged);
     }
     let rejection = |reasons, problems| {
         let (digest, patch) = (digest.clone(), candidate.patch.clone());
-        Rejection { digest, patch, reasons, problems, ..Rejection::default() }
+        Rejection { digest, patch, reasons, problems, built: candidate.files.clone(), ..Rejection::default() }
     };
     let mut unread = Reasons::default();
     let Some(db) = validate::read(&candidate.folder, &mut unread) else {
         let problems = unread.problems();
-        return hold(env, ids, state, rejection(unread.finish(), problems), None, report);
+        return hold(env, ids, state, icons, rejection(unread.finish(), problems), None, report);
     };
     let engine = env.engine.check(&candidate.folder, published.as_ref().map(|p| p.folder.as_path()))?;
     let context = Context {
@@ -60,7 +60,7 @@ pub(super) fn evaluate(
         changed: engine.changed.clone(),
     });
     if !verdict.hard.is_empty() {
-        return hold(env, ids, state, rejection(verdict.hard, verdict.problems), None, report);
+        return hold(env, ids, state, icons, rejection(verdict.hard, verdict.problems), None, report);
     }
     let mut reasons = verdict.change;
     let mut problems = verdict.problems;
@@ -73,7 +73,7 @@ pub(super) fn evaluate(
     }
     if !reasons.is_empty() {
         let rejection = Rejection { known, ..rejection(reasons, problems) };
-        return hold(env, ids, state, rejection, Some(&candidate), report);
+        return hold(env, ids, state, icons, rejection, Some(&candidate), report);
     }
     release(env, state, icons, &candidate.patch, &candidate.files, Some(&candidate.folder))?;
     Ok(Outcome::Published)

@@ -20,8 +20,8 @@ pub fn stored_icon(sha256: &str) -> FileEntry {
 }
 
 impl IconCache {
-    pub fn load(site: &Site) -> Result<Self> {
-        Ok(Self(files::read_json(&site.robot(FILE))?.unwrap_or_default()))
+    pub fn load(site: &Site, warnings: &mut Vec<String>) -> Result<Self> {
+        Ok(Self(files::read_memory(&site.robot(FILE), warnings)?.unwrap_or_default()))
     }
 
     pub fn save(&self, site: &Site) -> Result<()> {

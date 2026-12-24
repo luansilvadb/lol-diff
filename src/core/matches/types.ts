@@ -56,6 +56,9 @@ export interface CompactGame {
   version: string;
   // All ten players are known (the list endpoint returns only the account's own participant).
   full: boolean;
+  // The database (meta.builtAt) the details were last asked for with; absent for list entries and
+  // in files written before.
+  readWith?: string;
   players: CompactPlayer[];
   teams: CompactTeam[];
   // undefined: not fetched yet; null: not available.

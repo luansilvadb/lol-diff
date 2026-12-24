@@ -8,6 +8,8 @@ use crate::{damaged, is_readable, status, Base, Bases, Depth, Error, Fetch, Prob
 pub struct Keeper {
     bases: Bases,
     shown: Option<Base>,
+    /// Newer than `shown` while it cannot be read.
+    newest: Option<Base>,
     /// Grows whenever the files on screen change, so that they are read again.
     revision: u32,
     seen: Option<Seen>,
@@ -27,7 +29,7 @@ impl Keeper {
         if bases.active().as_ref().is_some_and(is_readable) {
             let _ = bases.clean();
         }
-        let mut keeper = Self { bases, shown: None, revision: 0, seen: None, failure: None, unmended: None, mended: false, schedule: Schedule::default() };
+        let mut keeper = Self { bases, shown: None, newest: None, revision: 0, seen: None, failure: None, unmended: None, mended: false, schedule: Schedule::default() };
         keeper.choose(false);
         keeper
     }
@@ -43,7 +45,7 @@ impl Keeper {
     pub fn situation(&self) -> Situation {
         let failure = self.failure.as_ref().or(self.unmended.as_ref());
         let message = failure.map(ToString::to_string);
-        let status = status(self.shown.as_ref(), self.seen.as_ref(), message.as_deref());
+        let status = status(self.shown.as_ref(), self.newest.as_ref(), self.seen.as_ref(), message.as_deref());
         Situation { status, problem: failure.map(Problem::of) }
     }
 
@@ -87,5 +89,6 @@ impl Keeper {
             self.revision += 1;
         }
         self.shown = next;
+        self.newest = self.bases.active();
     }
 }

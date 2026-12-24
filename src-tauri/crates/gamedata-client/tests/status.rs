@@ -37,7 +37,15 @@ fn seen(release: u32, held: bool, after: u64) -> Seen {
 }
 
 fn mark(seen: Option<&Seen>, failure: Option<&str>) -> Option<Outdated> {
-    status(Some(&active()), seen, failure).outdated
+    status(Some(&active()), Some(&active()), seen, failure).outdated
+}
+
+/// The mark with a base of `release` (patch 16.<release>.1) on disk that is not the one shown.
+fn on_disk(release: u32, seen: Option<&Seen>, failure: Option<&str>) -> Option<Outdated> {
+    let dir = folder(&format!("status-{release}"));
+    write_base(&dir.join("bundled"), release, &sample());
+    let newest = Bases::new(dir.join("root"), dir.join("bundled")).active();
+    status(Some(&active()), newest.as_ref(), seen, failure).outdated
 }
 
 #[test]
@@ -59,6 +67,18 @@ fn a_newer_release_that_could_not_be_installed_says_so() {
 }
 
 #[test]
+fn a_newer_base_on_disk_that_is_not_shown_counts_as_known() {
+    let download = |patch: &str| Some(Outdated::Download { patch: patch.into(), error: "e".into() });
+    assert_eq!(on_disk(7, None, Some("e")), download("16.7.1"));
+    // The newest of the two is named: the index's 16.8.1 is of release 6 or 9.
+    assert_eq!(on_disk(7, Some(&seen(6, false, 0)), Some("e")), download("16.7.1"));
+    assert_eq!(on_disk(7, Some(&seen(9, false, 0)), Some("e")), download("16.8.1"));
+    assert_eq!(on_disk(4, None, Some("e")), None);
+    // Nothing failed yet: it is about to be mended.
+    assert_eq!(on_disk(7, None, None), None);
+}
+
+#[test]
 fn held_data_and_a_stopped_robot_are_told_apart() {
     let held = Outdated::Held { patch: "16.9.1".into() };
     assert_eq!(mark(Some(&seen(5, true, 60)), None), Some(held.clone()));
@@ -73,13 +93,13 @@ fn held_data_and_a_stopped_robot_are_told_apart() {
 fn it_is_serialized_with_stable_codes_in_camel_case() {
     let json = |status: Status| serde_json::to_string(&status).unwrap();
     let base = active();
-    let at = |seen: Seen, failure| json(status(Some(&base), Some(&seen), failure));
-    assert_eq!(json(status(Some(&base), None, None)), r#"{"patch":"16.5.1","release":5,"outdated":null}"#);
+    let at = |seen: Seen, failure| json(status(Some(&base), Some(&base), Some(&seen), failure));
+    assert_eq!(json(status(Some(&base), Some(&base), None, None)), r#"{"patch":"16.5.1","release":5,"outdated":null}"#);
     let download = r#"{"patch":"16.5.1","release":5,"outdated":{"code":"download","patch":"16.8.1","error":"e"}}"#;
     assert_eq!(at(seen(6, false, 0), Some("e")), download);
     let held = r#"{"patch":"16.5.1","release":5,"outdated":{"code":"held","patch":"16.9.1"}}"#;
     assert_eq!(at(seen(5, true, 0), None), held);
     let stale = r#"{"patch":"16.5.1","release":5,"outdated":{"code":"stale"}}"#;
     assert_eq!(at(seen(5, false, 4 * DAY), None), stale);
-    assert_eq!(json(status(None, None, None)), r#"{"patch":null,"release":null,"outdated":null}"#);
+    assert_eq!(json(status(None, None, None, None)), r#"{"patch":null,"release":null,"outdated":null}"#);
 }

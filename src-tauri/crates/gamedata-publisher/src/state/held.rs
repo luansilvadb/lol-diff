@@ -60,19 +60,27 @@ pub struct HeldBuild {
 const FILE: &str = "held.json";
 
 impl HeldBuild {
-    pub fn load(site: &Site) -> Result<Option<Self>> {
-        files::read_json(&site.robot(FILE))
+    /// None also for one that does not read: `check` builds it again.
+    pub fn load(site: &Site, warnings: &mut Vec<String>) -> Result<Option<Self>> {
+        files::read_memory(&site.robot(FILE), warnings)
+    }
+
+    /// Whether one is stored, readable or not.
+    pub fn stored(site: &Site) -> bool {
+        site.robot(FILE).is_file()
     }
 
     pub fn save(&self, site: &Site) -> Result<()> {
         files::write_json(&site.robot(FILE), self, false).map(|_| ())
     }
 
-    pub fn remove(site: &Site) -> Result<()> {
-        let path = site.robot(FILE);
-        if path.exists() {
+    /// Says whether there was one.
+    pub fn remove(site: &Site) -> Result<bool> {
+        let there = Self::stored(site);
+        if there {
+            let path = site.robot(FILE);
             std::fs::remove_file(&path).map_err(Error::io(&path))?;
         }
-        Ok(())
+        Ok(there)
     }
 }

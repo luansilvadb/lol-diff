@@ -9,7 +9,7 @@ use crate::candidate::{self, Built};
 use crate::fingerprint::{self, Fingerprint};
 use crate::problems::without_numbers;
 use crate::report::{Outcome, Report};
-use crate::state::{IconCache, State};
+use crate::state::{HeldBuild, IconCache, State};
 use crate::{Env, Error, Result};
 
 /// What identifies the code that runs.
@@ -22,14 +22,15 @@ pub struct Ids {
 }
 
 pub fn check(env: &Env, ids: &Ids) -> Result<Report> {
-    let mut state = State::load(&env.site)?;
-    let mut icons = IconCache::load(&env.site)?;
     let mut report = Report::default();
+    let mut state = State::load(&env.site, &mut report.warnings)?;
+    let mut icons = IconCache::load(&env.site, &mut report.warnings)?;
+    rebuild_if_lost(env, &mut state, &mut report)?;
     report.outcome = match look(env, ids, &mut state, &mut icons, &mut report) {
         Err(Error::Builder(error)) => match error {
             Source::Source { .. } | Source::Client(_) => outage::record(env, &mut state, error.to_string(), &mut report),
             Source::Shape { .. } | Source::Data(_) | Source::Path(_) | Source::Json(_) => {
-                hold::unreadable(env, ids, &mut state, &error, &mut report)?
+                hold::unreadable(env, ids, &mut state, &mut icons, &error, &mut report)?
             }
             Source::Io { .. } | Source::Usage(_) => return Err(Error::Builder(error)),
         },
@@ -38,6 +39,16 @@ pub fn check(env: &Env, ids: &Ids) -> Result<Report> {
     warn(env, &mut state, &mut report);
     finish(env, &mut state, &icons, &mut report)?;
     Ok(report)
+}
+
+// `approve` publishes the stored build: without one that reads, it has to be built again, also
+// from sources that did not change.
+fn rebuild_if_lost(env: &Env, state: &mut State, report: &mut Report) -> Result<()> {
+    let stored = HeldBuild::load(&env.site, &mut report.warnings)?;
+    if stored.is_none() && state.held.as_ref().is_some_and(|hold| hold.approvable) {
+        state.fingerprint = None;
+    }
+    Ok(())
 }
 
 // Every check comes here, also one that built nothing or reached no source, so that no hold

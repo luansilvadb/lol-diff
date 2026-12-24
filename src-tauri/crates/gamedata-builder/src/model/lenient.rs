@@ -1,44 +1,48 @@
-//! Meraki's files are read entry by entry. It is a community source that now and then lists a
-//! champion or item in another shape, and one such entry must not stop the whole database. Many
-//! of them mean the file itself changed or broke: a database built from the rest would look
-//! complete and not be.
+//! Community files are read entry by entry. Now and then one champion or item comes in another
+//! shape, and it must not stop the whole database. Many of them mean the source itself changed or
+//! broke: a database built from the rest would look complete and not be.
 
 use std::collections::HashMap;
 
 use gamedata::OrderedMap;
 use serde::de::DeserializeOwned;
-use serde::Deserialize;
 use serde_json::value::RawValue;
 
 use crate::{Error, Result};
 
-/// Share of one file's entries that may be left out. The files hold a couple of hundred entries
+/// Share of one source's entries that may be left out. A source holds a couple of hundred entries
 /// and an odd one is a handful at most; more than one in twenty is not an oddity.
 const MAX_UNREADABLE: f64 = 0.05;
 
 /// Raw, not parsed into a `Value`: the order of the keys inside an entry is part of the input.
 pub(super) type Entries = OrderedMap<Box<RawValue>>;
 
-/// championrates.json keeps its entries under `data`.
-#[derive(Deserialize)]
-pub(super) struct RatesEntries {
-    pub data: Entries,
-}
-
-/// The entries that read as `T`. One that does not (null, a missing or changed field) is left
-/// out, so its champion or item gets what one Meraki does not list gets, and is named in
-/// `warnings`. Too many of them make the file unreadable as a whole.
+/// The entries of one file that read as `T`; see `keep_readable`.
 pub(super) fn readable<T: DeserializeOwned>(
-    file: &str,
+    label: &str,
     url: &str,
     entries: Entries,
     warnings: &mut Vec<String>,
 ) -> Result<HashMap<String, T>> {
-    let total = entries.len();
-    let mut read = HashMap::with_capacity(total);
+    let parsed = entries.into_iter().map(|(name, raw)| (name, serde_json::from_str(raw.get())));
+    keep_readable(label, url, parsed, warnings)
+}
+
+/// The entries that read. One that does not (null, a missing or changed field) is left out, so its
+/// champion or item gets what one the source does not list gets, and is named in `warnings`. Too
+/// many of them make the source unreadable as a whole.
+pub(super) fn keep_readable<T>(
+    label: &str,
+    url: &str,
+    parsed: impl Iterator<Item = (String, serde_json::Result<T>)>,
+    warnings: &mut Vec<String>,
+) -> Result<HashMap<String, T>> {
+    let mut total = 0;
+    let mut read = HashMap::new();
     let mut unreadable = Vec::new();
-    for (name, raw) in entries {
-        match serde_json::from_str(raw.get()) {
+    for (name, entry) in parsed {
+        total += 1;
+        match entry {
             Ok(entry) => {
                 read.insert(name, entry);
             }
@@ -51,7 +55,7 @@ pub(super) fn readable<T: DeserializeOwned>(
             return Err(Error::Shape { url: url.to_string(), reason });
         }
     }
-    let left_out = |(name, e)| format!("Meraki {file}: entry \"{name}\" left out: {e}");
+    let left_out = |(name, e)| format!("{label}: entry \"{name}\" left out: {e}");
     warnings.extend(unreadable.into_iter().map(left_out));
     Ok(read)
 }

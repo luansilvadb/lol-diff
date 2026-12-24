@@ -70,8 +70,19 @@ scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1,
 
 The database is built only in Rust (gamedata-builder), by the robot; the app never builds it. The
 app stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
-builder. A malformed Meraki entry is left out with a warning (more than 5% of a file is an error).
-The recommendations (core/engine) stay in TypeScript.
+builder. The recommendations (core/engine) stay in TypeScript.
+
+Its sources (gamedata-builder `source/`, `model/`):
+- Data Dragon: the champion list, stats, texts, items, runes and spells.
+- The game's files on CommunityDragon, always in the folder of Data Dragon's patch, never `latest`:
+  damage and attack type, ratings, pick rates by position. A patch folder that is not there yet, or
+  still lacks more than a few champions, is a source that is down (waits; fails after 24 h).
+- The daily updated fork of Meraki's lolstaticdata (Timmsy1998/lolstaticdata, champions.json):
+  subclasses, base positions, resource, ability scaling.
+- Meraki Analytics (items.json): item effects.
+
+A malformed entry of the fork, of Meraki or among the game's champion files is left out with a
+warning (more than 5% of them is an error).
 
 How the app gets it (src-tauri/src/database): at start, one plain thread (never the async runtime:
 the client blocks) picks the newest usable base, repairs what is damaged and then looks at the

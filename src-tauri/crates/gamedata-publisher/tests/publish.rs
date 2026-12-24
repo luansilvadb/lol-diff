@@ -36,7 +36,10 @@ fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.outcome.exit_code(), report.release), (Outcome::Unchanged, 0, Some(1)));
-    assert_eq!(robot.network.gets.lock().unwrap().as_slice(), ["https://ddragon.leagueoflegends.com/api/versions.json"]);
+    // The version and, standing for the champion files, the listing of their folder: it has no
+    // validator, so its content is compared.
+    let versions = "https://ddragon.leagueoflegends.com/api/versions.json".to_string();
+    assert_eq!(robot.network.gets.lock().unwrap().as_slice(), [versions, listing_url("15.1")]);
     assert_eq!(*robot.engine.calls.lock().unwrap(), 1);
     assert_eq!(std::fs::read(robot.folder.join("site/robot/v6/state.json")).unwrap(), before);
 }

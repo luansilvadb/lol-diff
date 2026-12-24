@@ -2,6 +2,7 @@
 
 mod held;
 mod icons;
+mod recover;
 mod warning;
 
 use std::collections::BTreeMap;
@@ -47,8 +48,10 @@ pub struct State {
 }
 
 impl State {
-    pub fn load(site: &Site) -> Result<Self> {
-        Ok(files::read_json(&site.robot("state.json"))?.unwrap_or_default())
+    /// What does not read is started over (`warnings` says so), except the lock of a rollback:
+    /// without knowing of it nothing runs.
+    pub fn load(site: &Site, warnings: &mut Vec<String>) -> Result<Self> {
+        recover::load(&site.robot("state.json"), warnings)
     }
 
     pub fn save(&self, site: &Site) -> Result<()> {

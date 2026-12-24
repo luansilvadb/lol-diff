@@ -3,9 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use gamedata_builder::model::source_urls;
+use gamedata_builder::model::{champion_listing_url, source_urls};
 use serde::{Deserialize, Serialize};
 
+use crate::files::sha256;
 use crate::net::Network;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -20,7 +21,14 @@ pub struct Fingerprint {
 /// None when a source gives no validator: then nothing can be told without building.
 pub fn take(network: &dyn Network, builder: &str, version: &str) -> gamedata_builder::Result<Option<Fingerprint>> {
     let mut sources = BTreeMap::new();
-    for url in source_urls(version) {
+    // The game's champion files are watched through their folder's listing, which gives the date
+    // and size of each: one request instead of one per champion. It is made up on request and has
+    // no validator, so its content stands for one. It also says first, and alone, that the folder
+    // of a new patch is not there yet.
+    let listing = champion_listing_url(version)?;
+    let listed = sha256(&network.get(&listing)?);
+    sources.insert(listing, listed);
+    for url in source_urls(version)? {
         let Some(validator) = network.validator(&url)? else { return Ok(None) };
         sources.insert(url, validator);
     }

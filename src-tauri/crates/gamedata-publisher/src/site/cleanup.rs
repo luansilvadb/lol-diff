@@ -3,11 +3,11 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use gamedata::cdn::{file_name, format_dir, manifest_path};
+use gamedata::cdn::{file_name, format_dir, manifest_path, FileEntry};
 
 use super::Site;
 use crate::limits::KEPT_RELEASES;
-use crate::state::{HeldBuild, IconCache};
+use crate::state::IconCache;
 use crate::{Error, Result};
 
 fn is_stored_name(name: &str) -> bool {
@@ -19,15 +19,16 @@ fn remove(path: &Path) -> Result<()> {
     std::fs::remove_file(path).map_err(Error::io(path))
 }
 
-/// Keeps the newest manifests and the files they or the held build name.
-pub fn cleanup(site: &Site, held: Option<&HeldBuild>, icons: &mut IconCache) -> Result<()> {
+/// Keeps the newest manifests, and the files they or `spared` name: those of the build that is
+/// held or being judged.
+pub fn cleanup(site: &Site, spared: &[FileEntry], icons: &mut IconCache) -> Result<()> {
     let releases = site.releases()?;
     let (old, kept) = releases.split_at(releases.len().saturating_sub(KEPT_RELEASES));
     let mut used: HashSet<String> = HashSet::new();
     for &release in kept {
         used.extend(site.manifest(release)?.files.iter().map(file_name));
     }
-    used.extend(held.iter().flat_map(|build| &build.files).map(file_name));
+    used.extend(spared.iter().map(file_name));
     for &release in old {
         remove(&site.join(&manifest_path(release)))?;
     }

@@ -103,10 +103,12 @@ recommendations. ARAM, Blind Pick, rotating modes and custom games on other maps
   ratings, detected ability traits, playing tips and matchups (strong / weak against).
 - **Items**: icons, cost, stats, passives and actives, build path (builds from / into), filters by
   category and stat.
-- Data comes from Riot's official **Data Dragon** (plus positions/archetypes from Meraki Analytics). The app
-  downloads it ready made, with all icons, and needs nothing from you: it looks for new data when it opens and
-  every hour, applies it at once (also during a match) and repairs damaged files by itself. If it could not get
-  the data of a new patch, a small *outdated* mark next to the patch says why on hover.
+- Data comes from Riot's official **Data Dragon**, with damage type, ratings and pick rates from the game's own
+  files (as extracted by **CommunityDragon**), positions, subclasses and ability scaling from a daily updated
+  fork of [lolstaticdata](https://github.com/Timmsy1998/lolstaticdata) and item effects from **Meraki
+  Analytics**. The app downloads it ready made, with all icons, and needs nothing from you: it looks for new data
+  when it opens and every hour, applies it at once (also during a match) and repairs damaged files by itself. If
+  it could not get the data of a new patch, a small *outdated* mark next to the patch says why on hover.
 
 ## Development
 
@@ -124,7 +126,7 @@ version, to match the `velopack` crate in `src-tauri/Cargo.toml`.
 ```bash
 npm install
 npm run fetch-data   # downloads the published game data + icons into resources/data (needs Rust);
-                     # "-- --local" builds it from Data Dragon instead
+                     # "-- --local" builds it from the sources instead
 npm test             # Vitest (pure logic in src/core, the update service, the release plan)
 npm run typecheck    # tsc for the app and the tests
 npm start            # tauri dev (needs Rust + MSVC)
@@ -191,6 +193,9 @@ LoL Diff isn't endorsed by Riot Games and doesn't reflect the views or opinions 
 officially involved in producing or managing League of Legends. League of Legends and Riot Games are
 trademarks or registered trademarks of Riot Games, Inc.
 
-Game data and images come from Riot's public Data Dragon service. They are not part of the source tree: a
-scheduled job publishes them to the `gamedata` branch, which GitHub Pages serves to the app. The source code is
-released under the [MIT License](LICENSE).
+Game data and images come from Riot's public Data Dragon service, completed by the game files that
+[CommunityDragon](https://www.communitydragon.org) extracts, by
+[Timmsy1998/lolstaticdata](https://github.com/Timmsy1998/lolstaticdata) (a fork of
+[lolstaticdata](https://github.com/meraki-analytics/lolstaticdata), © 2020 Meraki Analytics, LLC, MIT License)
+and by Meraki Analytics. None of it is part of the source tree: a scheduled job publishes it to the `gamedata`
+branch, which GitHub Pages serves to the app. The source code is released under the [MIT License](LICENSE).

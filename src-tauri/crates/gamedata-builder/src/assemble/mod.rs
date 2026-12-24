@@ -5,6 +5,7 @@ mod champions;
 mod icons;
 mod items;
 mod positions;
+mod profile;
 mod runes;
 mod texts;
 

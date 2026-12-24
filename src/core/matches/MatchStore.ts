@@ -5,6 +5,9 @@ import type { CompactGame } from './types.ts';
 
 const LIMIT = 1000;
 
+// Its details were read (a custom game may have fewer than ten players and still be whole).
+export const detailed = (game: CompactGame) => game.full || game.readWith !== undefined;
+
 export class MatchStore {
   private readonly storage: Storage | null;
   private file: string | null = null;
@@ -33,13 +36,14 @@ export class MatchStore {
 
   get(id: string | number) { return this.games.find((g) => String(g.id) === String(id)) || null; }
 
-  // Adds new games and upgrades list entries to full ones; returns how many were new.
+  // Adds new games and upgrades list entries to detailed ones, never the other way round (an entry
+  // has only the account's own player); returns how many were new.
   upsert(games: CompactGame[]): number {
     let added = 0;
     for (const g of games) {
       if (!g || !g.id) continue;
       const i = this.games.findIndex((x) => x.id === g.id);
-      if (i < 0) { this.games.push(g); added += 1; } else if (g.full || !this.games[i].full) this.games[i] = { ...this.games[i], ...g, gold: this.games[i].gold || g.gold };
+      if (i < 0) { this.games.push(g); added += 1; } else if (detailed(g) || !detailed(this.games[i])) this.games[i] = { ...this.games[i], ...g, gold: this.games[i].gold || g.gold };
     }
     this.games.sort((a, b) => b.created - a.created);
     this.games = this.games.slice(0, LIMIT);

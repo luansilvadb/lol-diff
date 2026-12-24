@@ -32,8 +32,9 @@ fn target(env: &Env, state: &State, current: &Manifest, digest: &str, to: Option
 }
 
 pub fn rollback(env: &Env, to: Option<u32>) -> Result<Report> {
-    let mut state = State::load(&env.site)?;
-    let mut icons = IconCache::load(&env.site)?;
+    let mut warnings = Vec::new();
+    let mut state = State::load(&env.site, &mut warnings)?;
+    let mut icons = IconCache::load(&env.site, &mut warnings)?;
     let index = env.site.index()?.ok_or_else(|| Error::Refused("nothing is published".into()))?;
     let current = env.site.manifest(index.release)?;
     let digest = release_digest(&env.site, &current.files)?;
@@ -63,10 +64,10 @@ pub fn rollback(env: &Env, to: Option<u32>) -> Result<Report> {
         broken_source: None,
         episode: Episode { since, announced: problems },
     });
-    cleanup(&env.site, Some(&withdrawn), &mut icons)?;
+    cleanup(&env.site, &withdrawn.files, &mut icons)?;
 
-    let mut report =
-        Report { outcome: Outcome::RolledBack, patch: Some(older.patch), reasons, approvable: true, ..Report::default() };
+    let (outcome, patch) = (Outcome::RolledBack, Some(older.patch));
+    let mut report = Report { outcome, patch, reasons, approvable: true, warnings, ..Report::default() };
     finish(env, &mut state, &icons, &mut report)?;
     Ok(report)
 }

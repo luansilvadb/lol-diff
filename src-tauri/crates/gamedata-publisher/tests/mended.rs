@@ -2,7 +2,7 @@
 
 mod common;
 
-use gamedata_builder::source::{DDRAGON, MERAKI};
+use gamedata_builder::source::{DDRAGON, FORK, MERAKI};
 use gamedata_publisher::report::Outcome;
 use serde_json::json;
 
@@ -80,7 +80,7 @@ fn a_mended_source_ends_its_hold_though_a_later_one_is_down() {
 #[test]
 fn a_source_that_was_not_read_again_keeps_its_hold() {
     let mut robot = waiting("mended-not");
-    unlist(&mut robot, &format!("{MERAKI}/champions.json"));
+    unlist(&mut robot, &format!("{FORK}/champions.json"));
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.codes(), ["source-unreadable"]);
     // Nor is it by a run that gets no further than an earlier file.
