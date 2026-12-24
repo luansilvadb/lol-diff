@@ -28,13 +28,13 @@ export function BuildActions({ choice, choose, build, connected, inChampSelect }
           {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
         </select>
       </label>
-      <button type="button" className="cp-btn primary" disabled={!connected || !build} onClick={() => { if (build) void exports.itemSet(build); }}>
+      <button type="button" className="btn primary" disabled={!connected || !build} onClick={() => { if (build) void exports.itemSet(build); }}>
         {t('build.export')}
       </button>
-      <button type="button" className="cp-btn" disabled={!connected || !build?.runes} onClick={() => { if (build) void exports.runes(build); }}>
+      <button type="button" className="btn" disabled={!connected || !build?.runes} onClick={() => { if (build) void exports.runes(build); }}>
         {t('build.applyRunes')}
       </button>
-      <button type="button" className="cp-btn" disabled={!inChampSelect || !build} onClick={() => { if (build) void exports.spells(build); }}>
+      <button type="button" className="btn" disabled={!inChampSelect || !build} onClick={() => { if (build) void exports.spells(build); }}>
         {t('loadout.exportSpells')}
       </button>
       {why ? <p className="cp-why">{why}</p> : null}

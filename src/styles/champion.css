@@ -45,12 +45,7 @@
 .cp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cp-field { display: flex; align-items: center; gap: 8px; margin-right: 12px; text-shadow: var(--text-halo-small); }
 .cp-field select { min-width: 110px; font-weight: 650; }
-.cp .cp-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-control); background: var(--night-3); color: var(--text); font-weight: 650; }
-.cp .cp-btn:hover { background: var(--night-4); }
-.cp .cp-btn.primary { padding: 0 16px; background: var(--active); color: var(--night-0); font-weight: 650; }
-.cp .cp-btn.primary:hover { background: var(--active-hover); }
-.cp .cp-btn:disabled { background: var(--night-2); color: var(--text-off); cursor: default; }
-.cp .cp-btn.cp-pick { align-self: flex-start; }
+.cp-pick { align-self: flex-start; }
 .cp-why { width: fit-content; max-width: 100%; padding: 2px 8px; margin-left: 4px; border-radius: var(--r-icon); background: rgb(var(--ink) / 0.82); color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .cp-card { min-width: 0; padding: 16px 24px 24px; border-radius: var(--r-panel); }

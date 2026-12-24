@@ -20,7 +20,7 @@ export function BuildView() {
     <div className="cp">
       <h1 className="cap">{t('build.title')}</h1>
       <p>{t('build.pickChampion')}</p>
-      <button type="button" className="cp-btn primary cp-pick" onClick={() => { void choose(); }}>{t('build.choose')}</button>
+      <button type="button" className="btn primary cp-pick" onClick={() => { void choose(); }}>{t('build.choose')}</button>
     </div>
   );
 }
