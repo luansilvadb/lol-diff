@@ -4,7 +4,7 @@
 
 mod fakes;
 mod game;
-mod meraki;
+mod optional;
 mod sample;
 mod world;
 
@@ -21,7 +21,6 @@ use gamedata_publisher::{Env, Result};
 
 pub use fakes::{FakeEngine, FakeNetwork};
 pub use game::*;
-pub use meraki::Meraki;
 pub use sample::Sample;
 pub use world::World;
 

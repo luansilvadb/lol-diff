@@ -1,4 +1,4 @@
-//! What a champion's abilities scale with, read from Meraki's ability data: the damage ratios
+//! What a champion's abilities scale with, read from the fork's ability data: the damage ratios
 //! (AP, AD) and how much the kit leans on basic attacks, on-hit effects and critical strikes.
 //! The engine picks the item style of a champion from it (engine/builds/itemStyle.ts).
 
@@ -39,7 +39,7 @@ fn ratios(forms: &[AbilityForm]) -> (f64, f64) {
     (ap.min(RATIO_CAP), ad.min(RATIO_CAP))
 }
 
-/// None when Meraki does not list the champion or has no abilities for it.
+/// None when the fork does not list the champion or has no abilities for it.
 pub fn champion_scaling(meraki: Option<&MerakiChampion>) -> Option<ChampionScaling> {
     let abilities = meraki?.abilities.as_ref()?;
     let mut out = ChampionScaling { ap: 0.0, ad: 0.0, attack: 0, on_hit: 0, attack_speed: 0, crit: 0, crit_chance: 0 };

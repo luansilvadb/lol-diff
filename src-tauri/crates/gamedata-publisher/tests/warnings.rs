@@ -108,7 +108,7 @@ fn a_source_that_stays_broken_is_one_problem_however_its_error_reads() {
     robot.later(1);
     assert_eq!(robot.check(), Outcome::StillHeld);
     repair(&mut robot);
-    robot.garble("items.json", "<html>");
+    robot.garble("items.cdtb.bin.json", "<html>");
     robot.later(1);
     assert_eq!(robot.check(), Outcome::Held, "another source is another problem");
 }

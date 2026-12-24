@@ -72,7 +72,7 @@ pub struct Champion {
     /// Ability trait counts (hardCC, dash, heal…) plus range figures.
     #[cfg_attr(test, ts(type = "Record<string, number>"))]
     pub traits: OrderedMap<f64>,
-    /// Missing for champions Meraki does not list.
+    /// Missing for champions the fork of Meraki's champions file does not list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub scaling: Option<ChampionScaling>,

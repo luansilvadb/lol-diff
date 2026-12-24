@@ -43,6 +43,18 @@ pub(super) fn statistics_url(version: &str) -> Result<String> {
     Ok(format!("{CDRAGON}/{}/{STATISTICS}", patch(version)?))
 }
 
+/// The game's records of every item.
+pub fn items_url(version: &str) -> Result<String> {
+    Ok(format!("{CDRAGON}/{}/game/items.cdtb.bin.json", patch(version)?))
+}
+
+/// The game's strings in one Data Dragon locale. Every locale keeps them under `menu/en_us`: the
+/// path named after the locale answers with a web page.
+pub fn strings_url(version: &str, locale: &str) -> Result<String> {
+    let locale = locale.to_lowercase();
+    Ok(format!("{CDRAGON}/{}/game/{locale}/data/menu/en_us/lol.stringtable.json", patch(version)?))
+}
+
 /// One file of the listing.
 #[derive(Deserialize)]
 pub(super) struct Listed {

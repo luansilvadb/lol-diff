@@ -2,7 +2,7 @@
 
 mod common;
 
-use gamedata::{Champion, ChampionScaling, Item, ItemEffectText, OrderedMap};
+use gamedata::{Champion, ChampionScaling, ItemEffectText, OrderedMap};
 use gamedata_publisher::engine::EngineReport;
 use gamedata_publisher::validate::Database;
 
@@ -17,8 +17,11 @@ fn covered(sample: &Sample) -> Database {
         champion.positions = vec!["TOP".into(), "MIDDLE".into()];
         champion.archetypes = vec!["BURST".into()];
     }
+    let amp = vec![ItemEffectText { name: "Amp".into(), text: "More damage.".into(), active: None }];
+    for (_, texts) in &mut db.texts {
+        texts.items.values_mut().for_each(|item| item.effects = Some(amp.clone()));
+    }
     for item in &mut db.items {
-        item.effects = Some(vec![ItemEffectText { name: "Amp".into(), text: "More damage.".into(), active: None }]);
         item.features.values = Some(OrderedMap::from([("amp".to_string(), 10.0)]));
     }
     db
@@ -53,18 +56,27 @@ fn optional_champion_data_lost_in_more_than_one_champion_in_ten() {
     }
 }
 
+// Each language's effects come from a string table of its own and are counted apart.
 #[test]
 fn optional_item_data_lost_in_more_than_one_item_in_ten() {
     let sample = Sample::new("change-item-coverage");
-    type Lose = fn(&mut Item);
-    let losses: [(&str, Lose); 2] =
-        [("effects", |i| i.effects = None), ("effect values", |i| i.features.values = None)];
+    type Lose = fn(&mut Database, usize);
+    let losses: [(&str, Lose); 3] = [
+        ("effect values", |db, count| db.items.iter_mut().take(count).for_each(|item| item.features.values = None)),
+        ("pt-BR effects", |db, count| lose_effects(db, "pt-BR", count)),
+        ("en effects", |db, count| lose_effects(db, "en", count)),
+    ];
     for (kind, lose) in losses {
-        let first = |count: usize| coverage_lost(&sample, |db| db.items.iter_mut().take(count).for_each(lose));
+        let first = |count: usize| coverage_lost(&sample, |db| lose(db, count));
         assert_eq!(first(4), [""; 0], "{kind}");
         let held = first(5);
         assert!(held[0].starts_with(&format!("item {kind}: 5 of 40 lost it, such as Item 0, ")), "{held:?}");
     }
+}
+
+fn lose_effects(db: &mut Database, lang: &str, count: usize) {
+    let (_, texts) = db.texts.iter_mut().find(|(known, _)| *known == lang).unwrap();
+    texts.items.values_mut().take(count).for_each(|item| item.effects = None);
 }
 
 #[test]

@@ -21,7 +21,7 @@ pub struct ItemFeatures {
     #[cfg_attr(test, ts(type = "Record<string, boolean>"))]
     pub flags: OrderedMap<bool>,
     pub passives: Vec<String>,
-    /// Numbers of the effects, read from their full texts: onHit (damage per attack), spellblade
+    /// Numbers of the effects, computed from the game's item records: onHit (damage per attack), spellblade
     /// (% base AD), targetHp (% of the target's health), amp (% increased damage), armorShred /
     /// mrShred / penPct (%), apMult (%).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -29,7 +29,7 @@ pub struct ItemFeatures {
     pub values: Option<OrderedMap<f64>>,
 }
 
-/// One passive or active of an item in full, with its numbers (English, from Meraki Analytics).
+/// One passive or active of an item in full, with its numbers, in the language of its texts file.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ItemEffectText {
@@ -53,9 +53,5 @@ pub struct Item {
     pub into: Vec<u32>,
     pub category: String,
     pub features: ItemFeatures,
-    /// Missing for items Meraki does not list.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(test, ts(optional))]
-    pub effects: Option<Vec<ItemEffectText>>,
     pub icon: String,
 }

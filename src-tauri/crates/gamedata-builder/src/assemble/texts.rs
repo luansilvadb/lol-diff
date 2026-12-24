@@ -1,6 +1,10 @@
 //! The translated texts of one app language.
 
-use gamedata::{ChampionTexts, DbTexts, Item, ItemText, OrderedMap, PassiveText, RuneText, SpellText, SummonerText};
+use std::collections::BTreeMap;
+
+use gamedata::{
+    ChampionTexts, DbTexts, Item, ItemEffectText, ItemText, OrderedMap, PassiveText, RuneText, SpellText, SummonerText,
+};
 
 use crate::model::{DdChampion, Locale};
 use crate::text::{plain, sanitize_html};
@@ -26,8 +30,14 @@ pub fn champion_texts(champion: &DdChampion) -> ChampionTexts {
     }
 }
 
-/// `en` fills in what the locale of `raw` lacks.
-pub fn texts_of(raw: &Locale, en: &Locale, champion_ids: &[&String], items: &[Item]) -> Result<DbTexts> {
+/// `en` fills in what the locale of `raw` lacks. `effects` are those of this language.
+pub fn texts_of(
+    raw: &Locale,
+    en: &Locale,
+    champion_ids: &[&String],
+    items: &[Item],
+    effects: Option<&BTreeMap<u32, Vec<ItemEffectText>>>,
+) -> Result<DbTexts> {
     let mut texts = DbTexts::default();
     for tree in &raw.runes {
         texts.runes.insert(tree.id, RuneText { name: tree.name.clone(), description: None });
@@ -56,6 +66,7 @@ pub fn texts_of(raw: &Locale, en: &Locale, champion_ids: &[&String], items: &[It
             name: source.name.clone(),
             plaintext: plain(source.plaintext.as_deref().unwrap_or("")),
             description: sanitize_html(source.description.as_deref().unwrap_or("")),
+            effects: effects.and_then(|effects| effects.get(&item.id)).cloned(),
         };
         texts.items.insert(item.id, text);
     }

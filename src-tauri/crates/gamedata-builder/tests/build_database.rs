@@ -10,6 +10,8 @@ use gamedata_builder::database::{build_database, Options, Report};
 use gamedata_builder::model::{latest_version, Locale};
 use gamedata_builder::source::{Source, DDRAGON};
 
+use serde_json::json;
+
 use common::*;
 
 fn build(source: &dyn Source, out: &std::path::Path, icons: bool) -> gamedata_builder::Result<(Report, Vec<String>)> {
@@ -55,7 +57,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
 #[test]
 fn items_runes_and_summoner_spells_keep_what_the_app_uses() {
     let all = [("1001".to_string(), parsed_item(item())), ("20001".to_string(), parsed_item(item()))].into_iter().collect();
-    let boots = &items(&all, &Default::default()).unwrap();
+    let boots = &items(&all, &game_items(&[(1001, json!({}), "")]), &mut Vec::new()).unwrap().items;
     assert_eq!((boots.len(), boots[0].id, boots[0].category.as_str(), &boots[0].into), (1, 1001, "component", &vec![3006]));
     assert_eq!(runes(&parsed_runes()).shards.len(), 7);
     let flash = &summoners(&parsed_spells()).unwrap()[0];
@@ -72,9 +74,12 @@ fn texts_fall_back_to_english_and_icons_cover_every_record() {
         summoners: parsed_spells(),
     };
     let bare = Locale { champions: Default::default(), items: Default::default(), runes: parsed_runes(), summoners: parsed_spells() };
-    let shop = items(&en.items, &Default::default()).unwrap();
+    let passive = "<passive>Speed</passive><br>Faster.";
+    let shop = items(&en.items, &game_items(&[(1001, json!({}), passive)]), &mut Vec::new()).unwrap();
     let ahri = "Ahri".to_string();
-    let texts = texts_of(&bare, &en, &[&ahri], &shop).unwrap();
+    let texts = texts_of(&bare, &en, &[&ahri], &shop.items, shop.effects.get("pt-BR")).unwrap();
+    assert_eq!(texts.items[&1001].effects.as_ref().unwrap()[0].text, "Faster.");
+    let shop = shop.items;
     assert_eq!(texts.champions["Ahri"].title, "the Nine-Tailed Fox");
     assert_eq!(texts.summoners["4"].name, "Flash");
     let runes = runes(&parsed_runes());

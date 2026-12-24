@@ -3,6 +3,7 @@
 
 mod cdragon;
 mod game;
+mod game_items;
 mod lenient;
 mod meraki;
 mod riot;
@@ -13,11 +14,14 @@ use std::collections::HashMap;
 use gamedata::{OrderedMap, DATA_LOCALES, FALLBACK_LOCALE};
 use serde::de::DeserializeOwned;
 
-pub use cdragon::{champion_listing_url, AttackType, GameChampion, GameDamage, PlaystyleInfo, TacticalInfo};
+pub use cdragon::{
+    champion_listing_url, items_url, strings_url, AttackType, GameChampion, GameDamage, PlaystyleInfo, TacticalInfo,
+};
+pub use game_items::{DataValue, GameItem, GameItems, ItemClient, ItemFile, StringTable};
 pub use meraki::*;
 pub use riot::*;
 
-use crate::source::{Source, DDRAGON, FORK, MERAKI};
+use crate::source::{Source, DDRAGON, FORK};
 use crate::{Error, Result};
 
 const LOCALE_FILES: [&str; 4] = ["championFull.json", "item.json", "runesReforged.json", "summoner.json"];
@@ -42,7 +46,7 @@ pub struct Inputs {
     pub game: HashMap<String, GameChampion>,
     /// Per champion key, the pick rate of each position in percent.
     pub rates: HashMap<String, OrderedMap<f64>>,
-    pub items: HashMap<String, MerakiItem>,
+    pub items: GameItems,
     /// Champions a source does not list and entries left out because they could not be read.
     pub warnings: Vec<String>,
 }
@@ -76,10 +80,6 @@ fn fork_champions_url() -> String {
     format!("{FORK}/champions.json")
 }
 
-fn meraki_items_url() -> String {
-    format!("{MERAKI}/items.json")
-}
-
 /// Every source file `load` reads for a version but the game's champion files, which
 /// `champion_listing_url` stands for, so a caller can ask whether any has changed.
 pub fn source_urls(version: &str) -> Result<Vec<String>> {
@@ -88,7 +88,10 @@ pub fn source_urls(version: &str) -> Result<Vec<String>> {
     for loc in std::iter::once(FALLBACK_LOCALE).chain(others) {
         urls.extend(LOCALE_FILES.map(|file| format!("{DDRAGON}/cdn/{version}/data/{loc}/{file}")));
     }
-    urls.extend([fork_champions_url(), cdragon::statistics_url(version)?, meraki_items_url()]);
+    urls.extend([fork_champions_url(), cdragon::statistics_url(version)?, items_url(version)?]);
+    for (_, loc) in DATA_LOCALES {
+        urls.push(strings_url(version, loc)?);
+    }
     Ok(urls)
 }
 
@@ -96,6 +99,16 @@ pub fn latest_version(source: &dyn Source) -> Result<String> {
     let url = versions_url();
     let versions: Vec<String> = json(source, &url)?;
     versions.into_iter().next().ok_or(Error::Shape { url, reason: "no versions listed".into() })
+}
+
+fn game_items(source: &dyn Source, version: &str) -> Result<GameItems> {
+    let url = items_url(version)?;
+    let file = json(source, &url)?;
+    let strings = DATA_LOCALES
+        .iter()
+        .map(|&(lang, loc)| Ok((lang, json(source, &strings_url(version, loc)?)?)))
+        .collect::<Result<_>>()?;
+    Ok(GameItems { url, file, strings })
 }
 
 pub fn load(source: &dyn Source, version: String) -> Result<Inputs> {
@@ -113,8 +126,7 @@ pub fn load(source: &dyn Source, version: String) -> Result<Inputs> {
     let champions = lenient::readable("Meraki fork champions.json", &url, entries, &mut warnings)?;
     let listed = game::listed(source, &version, &en.champions, &mut warnings)?;
     let rates = game::rates(source, &version, &en.champions, &mut warnings)?;
-    let url = meraki_items_url();
-    let items = lenient::readable("Meraki items.json", &url, json(source, &url)?, &mut warnings)?;
+    let items = game_items(source, &version)?;
     // Last, as they are many: whatever else fails is found before.
     let game = game::champions(source, &version, &listed, &mut warnings)?;
     Ok(Inputs { en, translations, champions, game, rates, items, warnings, version })

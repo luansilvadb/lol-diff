@@ -1,12 +1,13 @@
-// Riot's item description (Data Dragon markup, sanitized by the database builder) split for the
-// item panel: the lines of <stats>, then the paragraphs after it with each passive's name on the
-// same line as its text.
+// Riot's item description (Data Dragon markup, sanitized by the database builder): which part of
+// it is shown, and its split for the item panel into the lines of <stats> and the paragraphs after
+// it with each passive's name on the same line as its text.
+import type { UiItem } from './types.ts';
 
 export interface ItemText { stats: string[]; paragraphs: string[] }
 
 // Defects in Riot's own texts: a cooldown of "(0s)" (with what it was counted per), a duration of
-// nothing ("por 0s", "for  seconds") and times left in milliseconds ("25000s"). The exact values
-// are in the effects listed under the description.
+// nothing ("por 0s", "for  seconds") and times left in milliseconds ("25000s"). The effect texts
+// come from the game's files and carry some of the same.
 const NO_COOLDOWN = /\s*\(0 ?s\)(?: por alvo| per target)?/g;
 const NO_DURATION = / (?:por 0 ?s\b|for {2,}seconds)/g;
 const MILLISECONDS = /\b(\d{4,})(s\b| seconds\b| segundos\b)/g;
@@ -15,6 +16,12 @@ export const cleanItemText = (html: string) => html
   .replace(NO_COOLDOWN, '')
   .replace(NO_DURATION, '')
   .replace(MILLISECONDS, (_all, ms: string, unit: string) => `${Number(ms) / 1000}${unit}`);
+
+// The effects say what the description's passives and actives say, with the numbers: beside them
+// only the stats of the description stay.
+export function shownDescription({ description = '', effects }: Pick<UiItem, 'description' | 'effects'>): string {
+  return effects?.length ? /<stats>[\s\S]*?<\/stats>/.exec(description)?.[0] ?? '' : description;
+}
 
 const BREAK = '<br\\s*/?>';
 const trimBreaks = (html: string) => html.replace(new RegExp(`^(?:\\s|${BREAK})+|(?:\\s|${BREAK})+$`, 'g'), '');

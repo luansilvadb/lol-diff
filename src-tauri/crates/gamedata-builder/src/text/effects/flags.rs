@@ -1,31 +1,45 @@
-//! Flags the full texts settle better than Data Dragon's short ones. Only called for items
-//! Meraki knows; the others keep the flags read from Riot's text.
+//! Flags the full texts settle better than Data Dragon's short ones. Only called for items with
+//! effects in the game's files; the others keep the flags read from Riot's short text.
 
-use gamedata::{ItemEffectText, OrderedMap};
+use gamedata::OrderedMap;
 use lazy_regex::{regex, Regex};
 
-pub fn refine_flags(flags: &OrderedMap<bool>, effects: &[ItemEffectText], values: &OrderedMap<f64>) -> OrderedMap<bool> {
-    let text = effects.iter().map(|e| e.text.as_str()).collect::<Vec<_>>().join(" ");
+use super::damage;
+use super::reading::Effect;
+use crate::text::{Markup, Stat};
+
+// An item whose AD or AP is a share of the owner's mana.
+fn scales_with_mana(effect: &Effect, markup: &Markup) -> bool {
+    let gained = regex!(r"(?i)\bgain #([0-9]+) (?:bonus )?(?:Attack Damage|Ability Power)\b").captures(&effect.bare);
+    let value = gained.and_then(|found| found.get(1)?.as_str().parse::<usize>().ok());
+    let value = value.and_then(|index| markup.values.get(index));
+    let by_value = value.is_some_and(|value| value.melee.terms.iter().any(|term| term.stat == Stat::Mana));
+    by_value || regex!(r"(?i)(Attack Damage|Ability Power) equal to #[0-9]+% (bonus |max )?Mana").is_match(&effect.bare)
+}
+
+pub fn refine_flags(flags: &OrderedMap<bool>, effects: &[Markup], values: &OrderedMap<f64>) -> OrderedMap<bool> {
+    let read: Vec<Effect> = effects.iter().map(Effect::of).collect();
+    let text = read.iter().map(|effect| effect.bare.as_str()).collect::<Vec<_>>().join(" ");
     let has = |pattern: &Regex| pattern.is_match(&text);
     let had = |flag: &str| flags.get(flag) == Some(&true);
-    let value = |key: &str| values.get(key).is_some_and(|v| *v != 0.0 && !v.is_nan());
+    let value = |key: &str| values.get(key).is_some_and(|v| *v != 0.0);
     let rules = [
-        ("maxHpDamage", value("targetHp") || (had("maxHpDamage") && has(regex!(r"target's ((?-u:\w)+ )?health")))),
-        ("onHitDamage", had("onHitDamage") || value("onHit")),
-        ("burn", had("burn") || has(regex!(r"(?-u)\bburns?\b"i))),
+        ("maxHpDamage", value("targetHp") || (had("maxHpDamage") && has(regex!(r"(?i)(target's|enemy's|their) (\w+ )?health")))),
+        ("onHitDamage", had("onHitDamage") || value("onHit") || read.iter().any(damage::attack_takes_health)),
+        ("burn", had("burn") || has(regex!(r"(?i)\bburns?\b")) || read.iter().any(damage::over_time)),
         ("damageAmp", had("damageAmp") || value("amp")),
-        // Armour and magic resist reduction help different damage.
-        ("armorShred", value("armorShred") || (had("armorShred") && !value("mrShred") && has(regex!(r"(?-u)armor"i)))),
-        ("mrShred", value("mrShred") || (had("armorShred") && has(regex!(r"(?-u)magic resistance"i)))),
+        // Armor and magic resist reduction help different damage.
+        ("armorShred", value("armorShred") || (had("armorShred") && !value("mrShred") && has(regex!(r"(?i)armor")))),
+        ("mrShred", value("mrShred") || (had("armorShred") && has(regex!(r"(?i)magic resist")))),
         // Healing in a fight; not regeneration out of combat (Warmog's Armor) or a revive.
         (
             "healSelf",
-            (had("healSelf") || has(regex!(r"(?-u)heals? you(rself)?\b|omnivamp"i)))
-                && !has(regex!(r"(?-u)has not been taken|resurrection"i)),
+            (had("healSelf") || has(regex!(r"(?i)\bheals? you(rself)?\b|\bheal #[0-9]+ Health|omnivamp")))
+                && !has(regex!(r"(?i)have not taken damage|resurrect|lethal damage")),
         ),
-        ("execute", has(regex!(r"(?-u)execute them"i))),
-        ("onHitAmp", has(regex!(r"(?-u)appl(y|ies) on-hit effects"i))),
-        ("manaScaling", has(regex!(r"(?-u)(attack damage|ability power) equal to [0-9.]+% (maximum|bonus) mana"i))),
+        ("execute", has(regex!(r"(?i)\bexecutes? (them|(enemy )?champions)"))),
+        ("onHitAmp", has(regex!(r"(?i)appl(y|ies) on-hit effects"))),
+        ("manaScaling", read.iter().zip(effects).any(|(effect, markup)| scales_with_mana(effect, markup))),
     ];
     let mut out = flags.clone();
     for (flag, on) in rules {

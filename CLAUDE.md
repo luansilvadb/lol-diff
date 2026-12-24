@@ -75,14 +75,18 @@ builder. The recommendations (core/engine) stay in TypeScript.
 Its sources (gamedata-builder `source/`, `model/`):
 - Data Dragon: the champion list, stats, texts, items, runes and spells.
 - The game's files on CommunityDragon, always in the folder of Data Dragon's patch, never `latest`:
-  damage and attack type, ratings, pick rates by position. A patch folder that is not there yet, or
-  still lacks more than a few champions, is a source that is down (waits; fails after 24 h).
+  damage and attack type, ratings, pick rates by position; the item records (items.cdtb.bin.json:
+  data values and formulas) and the string tables of each app language (both under
+  `<locale>/data/menu/en_us`), from which come the item effects with their numbers, `features.values`
+  and part of the flags (`text/game/`, `text/effects/`). A patch folder that is not there yet, or
+  still lacks more than a few champions or items, is a source that is down (waits; fails after 24 h).
 - The daily updated fork of Meraki's lolstaticdata (Timmsy1998/lolstaticdata, champions.json):
   subclasses, base positions, resource, ability scaling.
-- Meraki Analytics (items.json): item effects.
 
-A malformed entry of the fork, of Meraki or among the game's champion files is left out with a
-warning (more than 5% of them is an error).
+A malformed entry of the fork, of the item records or among the game's champion files is left out
+with a warning (more than 5% of them is an error). A number of an item that cannot be worked out
+leaves that language's effects of the item out (the app shows Data Dragon's description), with a
+warning; a formula type the builder does not know in more than 5% of the items is an error.
 
 How the app gets it (src-tauri/src/database): at start, one plain thread (never the async runtime:
 the client blocks) picks the newest usable base, repairs what is damaged and then looks at the

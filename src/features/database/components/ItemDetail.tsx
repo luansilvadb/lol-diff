@@ -2,7 +2,7 @@
 // both ways. The description is Data Dragon markup reduced to a fixed set of tags by the
 // database builder, so it is rendered as HTML.
 import { useTranslator } from '../../../shared/i18n/useT.ts';
-import { itemText } from '../itemText.ts';
+import { itemText, shownDescription } from '../itemText.ts';
 import type { UiItem } from '../types.ts';
 import { ItemEffects } from './ItemEffects.tsx';
 import { ItemIcon } from './ItemIcon.tsx';
@@ -12,7 +12,7 @@ export function ItemDetail({ item: it, onSelect }: { item: UiItem | null; onSele
   const { t, locale, lang } = useTranslator();
   if (!it) return <p className="muted">{t('items.select')}</p>;
   const gold = (n: number) => n.toLocaleString(locale);
-  const text = itemText(it.description || '', lang);
+  const text = itemText(shownDescription(it), lang);
   return (
     <>
       <div className="lib-panel-head">

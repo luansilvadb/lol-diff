@@ -99,7 +99,7 @@ fn a_candidate_that_is_dropped_takes_its_files_too() {
     assert_eq!(stored(&robot), released);
     // A source stops reading.
     candidate(&mut robot, 3000, Some(10));
-    robot.garble("items.json", "<html>");
+    robot.garble("items.cdtb.bin.json", "<html>");
     robot.check();
     assert_eq!(robot.codes(), ["source-unreadable"]);
     assert_eq!(stored(&robot), released);

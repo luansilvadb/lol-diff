@@ -21,7 +21,9 @@ test('most champions keep the style of their class', () => {
 
 test('the kit decides where the class builds wrongly', () => {
   for (const id of ['MasterYi', 'Belveth', 'Vayne', 'KogMaw', 'Kalista']) assert.strictEqual(style(id), 'onhit', id);
-  for (const id of ['Yasuo', 'Yone', 'Tryndamere', 'Gangplank']) assert.strictEqual(style(id), 'crit-fighter', id);
+  for (const id of ['Yasuo', 'Yone', 'Tryndamere']) assert.strictEqual(style(id), 'crit-fighter', id);
+  // The game took the critical scaling off Gangplank's passive.
+  assert.strictEqual(style('Gangplank'), 'bruiser');
   for (const id of ['Kaisa', 'Teemo']) assert.strictEqual(style(id), 'ap-attacker', id);
   assert.strictEqual(style('Ezreal'), 'caster-ad');
   assert.strictEqual(style('Akali'), 'mage-burst');

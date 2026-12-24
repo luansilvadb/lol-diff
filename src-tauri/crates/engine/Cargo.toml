@@ -1,0 +1,21 @@
+[package]
+name = "engine"
+version = "0.0.0"
+description = "The recommendation engine of LoL Diff: builds, counter-picks, rune pages, in-game advice and team notes"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+gamedata = { path = "../gamedata" }
+# The order of the request's objects is the order sums are made and lines are listed in.
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: a number must be read as the same f64 JavaScript reads.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+
+[dev-dependencies]
+# The comparison keeps each recorded answer as the text it was written with.
+serde_json = { version = "1", features = ["raw_value"] }

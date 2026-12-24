@@ -35,7 +35,8 @@ export class GameData {
     }).sort((a, b) => a.name.localeCompare(b.name));
     this.items = db.items.map((i): UiItem => {
       const item: UiItem = { ...i, name: i.nameEn, ...tx.items[i.id] };
-      return { ...item, description: item.description && cleanItemText(item.description) };
+      const effects = item.effects?.map((effect) => ({ ...effect, text: cleanItemText(effect.text) }));
+      return { ...item, description: item.description && cleanItemText(item.description), effects };
     });
     this.trees = db.runes.trees.map((tree) => {
       const merged: UiRune = { ...tree, name: tx.runes[tree.id]?.name || tree.nameEn };

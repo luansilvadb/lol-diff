@@ -1,5 +1,5 @@
-//! The parts of Meraki's files the builder reads: champions.json from the fork that is still
-//! updated, items.json from Meraki itself.
+//! The parts of champions.json the builder reads, from the fork of Meraki's generator that is
+//! still updated.
 
 use std::collections::HashMap;
 
@@ -40,18 +40,4 @@ pub struct LevelingRow {
 pub struct Modifier {
     pub values: Option<Vec<Option<f64>>>,
     pub units: Option<Vec<Option<String>>>,
-}
-
-/// One item of items.json.
-#[derive(Deserialize)]
-pub struct MerakiItem {
-    pub passives: Option<Vec<MerakiEffect>>,
-    pub active: Option<Vec<MerakiEffect>>,
-}
-
-#[derive(Deserialize)]
-pub struct MerakiEffect {
-    pub name: Option<String>,
-    /// League wiki markup.
-    pub effects: Option<String>,
 }

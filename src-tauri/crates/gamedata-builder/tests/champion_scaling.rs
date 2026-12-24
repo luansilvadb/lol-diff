@@ -1,4 +1,4 @@
-//! What a champion's abilities scale with, read from Meraki's ability data.
+//! What a champion's abilities scale with, read from the fork's ability data.
 
 use gamedata_builder::model::MerakiChampion;
 use gamedata_builder::text::champion_scaling;

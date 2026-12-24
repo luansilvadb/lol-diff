@@ -16,8 +16,6 @@ pub(crate) use parallel::get_all;
 use crate::{paths::safe_join, Result};
 
 pub const DDRAGON: &str = "https://ddragon.leagueoflegends.com";
-/// Meraki Analytics, which stopped updating: only the item effects still come from it.
-pub const MERAKI: &str = "https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US";
 /// A daily updated fork (MIT) of the generator behind Meraki's champions file, in the same format.
 pub const FORK: &str =
     "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US";

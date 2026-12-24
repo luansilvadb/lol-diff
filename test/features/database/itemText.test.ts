@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { cleanItemText, itemText } from '../../../src/features/database/itemText.ts';
+import { cleanItemText, itemText, shownDescription } from '../../../src/features/database/itemText.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../../helpers.ts';
@@ -49,4 +49,15 @@ test('no listed item keeps a defect, in either language', () => {
       assert.doesNotMatch(clean, /\(0 ?s\)|\bpor 0 ?s\b|for {2,}seconds|\d{4,} ?(s\b|seconds|segundos)/, `${lang} ${id}`);
     }
   }
+});
+
+test('beside the effects only the stats of the description stay', () => {
+  const description = '<maintext><stats><attention>45</attention> Attack Damage</stats><br><br><passive>A</passive><br>Deals damage.</maintext>';
+  const effects = [{ name: 'A', text: 'Deals 40 damage.' }];
+
+  assert.strictEqual(shownDescription({ description, effects }), '<stats><attention>45</attention> Attack Damage</stats>');
+  assert.strictEqual(shownDescription({ description }), description);
+  assert.strictEqual(shownDescription({ description, effects: [] }), description);
+  assert.strictEqual(shownDescription({ description: '<maintext></maintext>', effects }), '');
+  assert.strictEqual(shownDescription({}), '');
 });

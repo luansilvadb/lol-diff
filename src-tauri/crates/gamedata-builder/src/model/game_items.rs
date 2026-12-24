@@ -1,0 +1,81 @@
+//! The game's item records (items.cdtb.bin.json) and its string tables: the parts that carry the
+//! numbers and the texts of the item effects.
+
+use std::collections::HashMap;
+
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+use super::lenient;
+use crate::Result;
+
+/// One named number of an item. A value of 0 is left out of the file.
+#[derive(Deserialize)]
+pub struct DataValue {
+    #[serde(rename = "mName")]
+    pub name: String,
+    #[serde(rename = "mValue", default)]
+    pub value: f64,
+}
+
+#[derive(Default, Deserialize)]
+pub struct ItemClient {
+    /// The key of the tooltip the shop composes: stats, passives and actives in sections.
+    #[serde(rename = "mShopTooltip")]
+    pub shop_tooltip: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct GameItem {
+    #[serde(rename = "mDataValues", default)]
+    pub data_values: Vec<DataValue>,
+    /// Formulas by name, each tagged with its `__type`.
+    #[serde(rename = "mItemCalculations", default)]
+    pub calculations: Map<String, Value>,
+    /// Texts that differ for melee and ranged owners.
+    #[serde(rename = "StringCalculations", default)]
+    pub string_calculations: Map<String, Value>,
+    /// The values texts call `Effect1Amount`, `Effect2Amount`…
+    #[serde(rename = "mEffectAmount", default)]
+    pub effect_amount: Vec<f64>,
+    #[serde(rename = "mItemDataClient", default)]
+    pub client: ItemClient,
+    /// The rest of the record: texts also name its stats ("FlatHPRegenMod").
+    #[serde(flatten)]
+    pub attributes: Map<String, Value>,
+}
+
+/// items.cdtb.bin.json, whose records are parsed only when asked for: it holds far more than items.
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub struct ItemFile(lenient::Entries);
+
+impl ItemFile {
+    /// The records of the items with these ids; an id the file does not list has none. Records
+    /// that do not read are left out as in other community files (see `lenient`).
+    pub fn records(&self, url: &str, ids: &[&String], warnings: &mut Vec<String>) -> Result<HashMap<String, GameItem>> {
+        let found = ids.iter().filter_map(|id| Some((*id, self.0.get(&format!("Items/{id}"))?)));
+        let parsed = found.map(|(id, raw)| (id.clone(), serde_json::from_str(raw.get())));
+        lenient::keep_readable("CommunityDragon items", url, parsed, warnings)
+    }
+}
+
+/// The item records and each app language with the game's strings in it.
+pub struct GameItems {
+    /// Where the records came from, to name it when they do not read.
+    pub url: String,
+    pub file: ItemFile,
+    pub strings: Vec<(&'static str, StringTable)>,
+}
+
+/// One language's strings, by key in lower case.
+#[derive(Deserialize)]
+pub struct StringTable {
+    entries: HashMap<String, String>,
+}
+
+impl StringTable {
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries.get(&key.to_lowercase()).map(String::as_str)
+    }
+}

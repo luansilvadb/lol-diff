@@ -1,111 +1,111 @@
-//! The full item effects: their texts, their numbers and the flags they settle.
+//! The numbers the engine scores items with and the flags the game's texts settle.
 
 mod common;
 
-use gamedata::{ItemEffectText, OrderedMap};
-use gamedata_builder::assemble::items;
+use gamedata::OrderedMap;
 use gamedata_builder::js::stringify;
-use gamedata_builder::model::MerakiItem;
-use gamedata_builder::text::{effect_texts, effect_values, refine_flags};
-use serde_json::json;
+use gamedata_builder::text::{effect_markup, effect_values, refine_flags, Markup};
+use serde_json::{json, Value};
 
 use common::*;
 
-fn effect(name: &str, text: &str) -> ItemEffectText {
-    ItemEffectText { name: name.into(), text: text.into(), active: None }
+fn markup(body: &str, value: Value) -> Vec<Markup> {
+    effect_markup(&composed(body, ""), &record(value), &table(json!({}))).0
 }
 
 #[track_caller]
-fn values(name: &str, text: &str, expected: &str) {
-    assert_eq!(stringify(&effect_values(&[effect(name, text)])).unwrap(), expected);
+fn values(body: &str, value: Value, expected: &str) {
+    assert_eq!(stringify(&effect_values(&markup(body, value))).unwrap(), expected, "{body}");
+}
+
+fn hit(damage: &str) -> String {
+    format!("Attacks deal <magicDamage>{damage}</magicDamage>.")
+}
+
+// A value of `flat` plus a share of a stat (0 ability power, 2 attack damage of the base).
+fn scaling(flat: f64, stat: u64, ratio: f64) -> Value {
+    let term = json!({ "__type": "StatByCoefficientCalculationPart", "mStat": stat, "mStatFormula": u64::from(stat == 2), "mCoefficient": ratio });
+    json!({ "mItemCalculations": { "D": formula(json!([number(flat), term])) } })
 }
 
 #[test]
-fn passives_and_actives_become_plain_texts() {
-    let item: MerakiItem = serde_json::from_value(json!({
-        "passives": [{ "name": "Fray", "effects": "Basic attacks deal {{as|45 '''bonus''' magic damage}} [[on-hit]]." }, { "name": "Empty", "effects": "" }],
-        "active": [{ "name": "Time Stop", "effects": "Put yourself in [[stasis]]." }],
-    }))
-    .unwrap();
-    let mut stop = effect("Time Stop", "Put yourself in stasis.");
-    stop.active = Some(true);
-    assert_eq!(effect_texts(Some(&item)), [effect("Fray", "Basic attacks deal 45 bonus magic damage on-hit."), stop]);
-    assert!(effect_texts(None).is_empty());
+fn damage_of_every_attack_counts_in_full_and_of_one_now_and_then_by_a_third() {
+    values(&hit("@D@ bonus magic damage"), data(&[("D", 45.0)]), r#"{"onHit":45}"#);
+    values(&hit("@D@ bonus magic damage"), scaling(15.0, 0, 0.15), r#"{"onHit":30}"#);
+    values("Your Energized Attack deals <magicDamage>@D@ bonus magic damage</magicDamage>.", data(&[("D", 40.0)]),
+        r#"{"onHit":13.33}"#);
+    values("Your next Attack deals <physicalDamage>@D@ plus 6% of your max Health</physicalDamage> as bonus damage.",
+        data(&[("D", 70.0)]), r#"{"onHit":23.33}"#);
+    values("Attacks deal an additional <physicalDamage>@D@ physical damage</physicalDamage> to minions.",
+        data(&[("D", 5.0)]), r#"{"onHit":5}"#);
 }
 
 #[test]
-fn damage_of_attacks_every_attack_ap_ratio_an_empowered_attack_now_and_then() {
-    values("Fray", "Basic attacks deal 45 bonus magic damage on-hit.", r#"{"onHit":45}"#);
-    values("Icathian Bite", "Basic attacks deal 15 (+ 15% AP) bonus magic damage on-hit.", r#"{"onHit":30}"#);
-    values(
-        "Bring It Down",
-        "At 2 stacks, the next basic attack consumes all stacks to deal 150–200 (melee) / 120–160 (ranged) bonus physical damage on-hit.",
-        r#"{"onHit":52.5}"#,
-    );
-    // Not the owner's attacks on champions.
-    values("Echo", "Dealing ability damage deals 75 (+ 5% AP) bonus magic damage.", "{}");
-    values("Sabotage", "empowering your next basic attack against a turret to deal 300 bonus true damage.", "{}");
+fn damage_that_is_not_of_the_owners_attacks_does_not_count() {
+    let five = || data(&[("D", 300.0)]);
+    values("Damaging a champion deals <magicDamage>@D@ bonus magic damage</magicDamage>.", five(), "{}");
+    values("Their next damaging attack deals <magicDamage>@D@ bonus magic damage</magicDamage>.", five(), "{}");
+    values("Your next Attack against a Turret deals <trueDamage>@D@ bonus true damage</trueDamage>.", five(), "{}");
+    values("When hit by an Attack, deal <magicDamage>@D@ magic damage</magicDamage> back.", five(), "{}");
 }
 
 #[test]
-fn spellblade_target_health_increased_damage_resistance_reduction_and_multipliers() {
-    values(
-        "Spellblade",
-        "your next basic attack within 10 seconds deals 200% base AD bonus physical damage on-hit",
-        r#"{"spellblade":200}"#,
-    );
-    values("Spellblade", "your next basic attack deals 75% base AD (+ 40% AP) bonus magic damage on-hit", r#"{"spellblade":235}"#);
-    values(
-        "Mist's Edge",
-        "Basic attacks deal bonus physical damage on-hit equal to 9% (melee) / 6% (ranged) of the target's current health.",
-        r#"{"targetHp":7.5}"#,
-    );
-    values(
-        "Torment",
-        "causing them to take 1% of the target's maximum health magic damage every 0.5 seconds over 3 seconds",
-        r#"{"targetHp":6}"#,
-    );
-    values("Suffering", "deal 2% increased damage, stacking up to 3 times for a total of 6%.", r#"{"amp":6}"#);
-    // The percentage of the damage, not another one of the same sentence.
-    values(
-        "Mana Made Real",
-        "you gain 15% (+ 0.5% per 100 bonus mana) increased ability damage; and your cooldowns progress 30% faster.",
-        r#"{"amp":15}"#,
-    );
-    values("Carve", "Each stack inflicts 6% armor reduction, up to 30% at 5 stacks.", r#"{"armorShred":30}"#);
-    values("Vile Decay", "Each stack inflicts 7.5% magic resistance reduction, up to 30% at 4 stacks.", r#"{"mrShred":30}"#);
-    values("Magical Opus", "Increase your ability power by 30%.", r#"{"apMult":30}"#);
+fn a_spellblade_counts_base_attack_damage_and_ability_power_four_times() {
+    let blade = "<passive>Spellblade</passive><br>Your next Attack deals <magicDamage>@D@ bonus magic damage</magicDamage>.";
+    values(blade, scaling(0.0, 2, 2.0), r#"{"spellblade":200}"#);
+    let mut lich = scaling(0.0, 2, 0.75);
+    lich["mItemCalculations"]["D"]["mFormulaParts"][0] =
+        json!({ "__type": "StatByCoefficientCalculationPart", "mCoefficient": 0.45 });
+    values(blade, lich, r#"{"spellblade":255}"#);
+}
+
+#[test]
+fn damage_by_the_targets_health_adds_up_over_its_ticks() {
+    let split = json!({ "mDataValues": [{ "mName": "M", "mValue": 9 }, { "mName": "R", "mValue": 6 }],
+        "StringCalculations": { "S": { "MeleeResult": "@M@", "RangedResult": "@R@" } } });
+    values("Attacks deal @S@% of enemy's current Health as bonus physical damage.", split, r#"{"targetHp":7.5}"#);
+    values("Burn for <magicDamage>@A@% max Health magic damage</magicDamage> per second for @T@ seconds.",
+        data(&[("A", 2.0), ("T", 3.0)]), r#"{"targetHp":6}"#);
+    values("Gain @A@% of your max Health as damage.", data(&[("A", 2.0)]), "{}");
+}
+
+#[test]
+fn increased_damage_reductions_penetration_and_multipliers() {
+    values("Remaining bolts deal @A@% damage.", data(&[("A", 8.0)]), "{}");
+    let two = || data(&[("A", 2.0), ("B", 6.0)]);
+    values("Deal @A@% bonus damage, up to @B@%.", two(), r#"{"amp":6}"#);
+    values("Enemies take @B@% more <magicDamage>magic damage</magicDamage>.", two(), r#"{"amp":6}"#);
+    values("Mark them as @B@% Vulnerable.", two(), r#"{"amp":6}"#);
+    values("Damage increases your Ability damage by @A@% for 6s. (stacks @B@ times).", two(), r#"{"amp":12}"#);
+    values("Gain up to @B@% increased Attack Damage.", two(), "{}");
+    values("Also deals <trueDamage>@B@% bonus true damage</trueDamage>.", two(), "{}");
+    values("Reduces the target's Armor by @B@% for 6 seconds. (stacks @A@ times).", two(), r#"{"armorShred":12}"#);
+    values("Reduces their Magic Resist by @B@%.", two(), r#"{"mrShred":6}"#);
+    values("Grant @A@% Armor Penetration and Magic Penetration (up to @B@%).", two(), r#"{"penPct":6}"#);
+    values("Increases your total Ability Power by @B@%.", two(), r#"{"apMult":6}"#);
+}
+
+fn flags(had: &[&str], body: &str, value: Value) -> Vec<String> {
+    let had: OrderedMap<bool> = had.iter().map(|flag| (flag.to_string(), true)).collect();
+    let effects = markup(body, value);
+    let mut names: Vec<String> = refine_flags(&had, &effects, &effect_values(&effects)).keys().cloned().collect();
+    names.sort();
+    names
 }
 
 #[test]
 fn the_full_texts_settle_the_flags_riots_short_texts_leave_open() {
-    let flags = |base: &[&str], text: &str| {
-        let base: OrderedMap<bool> = base.iter().map(|flag| (flag.to_string(), true)).collect();
-        let effects = [effect("", text)];
-        let mut names: Vec<String> = refine_flags(&base, &effects, &effect_values(&effects)).keys().cloned().collect();
-        names.sort();
-        names
-    };
+    let none = || json!({});
     // Damage from the owner's own health is not damage by the target's health.
-    assert_eq!(flags(&["maxHpDamage"], "Basic attacks deal 100 bonus physical damage on-hit and slow."), ["onHitDamage"]);
-    assert_eq!(flags(&["armorShred"], "Each stack inflicts 7.5% magic resistance reduction, up to 30% at 4 stacks."), ["mrShred"]);
-    assert_eq!(flags(&[], "Dealing ability damage burns enemies."), ["burn"]);
-    assert_eq!(flags(&[], "If you would leave a champion below 5% of their maximum health, execute them."), ["execute"]);
-}
-
-#[test]
-fn an_item_keeps_riots_stats_and_gets_its_effects_only_when_meraki_lists_it() {
-    let riot = json!({ "name": "Test Blade", "tags": [], "maps": { "11": true },
-        "gold": { "base": 3000, "total": 3000, "sell": 2100, "purchasable": true },
-        "description": "<mainText><stats><attention>40</attention> Attack Damage</stats><br><passive>Carve</passive><br>reduces the target's Armor.</mainText>" });
-    let meraki = serde_json::from_value::<MerakiItem>(json!({ "stats": { "attackDamage": { "flat": 99 } }, "active": [],
-        "passives": [{ "name": "Carve", "effects": "Each stack inflicts 6% armor reduction, up to 30% at 5 stacks." }] }));
-    let all = [("9001".to_string(), parsed_item(riot))].into_iter().collect();
-    let known = [("9001".to_string(), meraki.unwrap())].into_iter().collect();
-    let with_effects = &items(&all, &known).unwrap()[0];
-    assert_eq!(with_effects.features.stats["ad"], 40.0);
-    assert_eq!(stringify(&with_effects.features.values).unwrap(), r#"{"armorShred":30}"#);
-    assert_eq!(with_effects.effects.as_ref().unwrap()[0].name, "Carve");
-    let bare = &items(&all, &Default::default()).unwrap()[0];
-    assert!(bare.features.flags["armorShred"] && bare.features.values.is_none() && bare.effects.is_none());
+    assert_eq!(flags(&["maxHpDamage"], "Deal damage from your Health.", none()), Vec::<String>::new());
+    assert_eq!(flags(&["armorShred"], "Reduces their Magic Resist.", none()), ["mrShred"]);
+    assert_eq!(flags(&[], "Abilities burn enemies.", none()), ["burn"]);
+    assert_eq!(flags(&[], "Abilities deal <magicDamage>@D@ magic damage</magicDamage> over @D@ seconds.", data(&[("D", 3.0)])), ["burn"]);
+    assert_eq!(flags(&["healSelf"], "If you have not taken damage, restore Health.", none()), Vec::<String>::new());
+    assert_eq!(flags(&[], "Then heal <health>@D@ Health</health>.", data(&[("D", 3.0)])), ["healSelf"]);
+    assert_eq!(flags(&[], "Your damage executes champions below 5% Health.", none()), ["execute"]);
+    assert_eq!(flags(&[], "Each bolt applies %i:OnHit% <OnHit>On-Hit</OnHit> effects.", none()), ["onHitAmp"]);
+    assert_eq!(flags(&[], "Gain <scaleAD>@X@ bonus Attack Damage</scaleAD>.",
+        json!({ "mItemCalculations": { "X": formula(json!([{ "__type": "AbilityResourceByCoefficientCalculationPart", "mCoefficient": 0.02 }])) } })),
+        ["manaScaling"]);
 }

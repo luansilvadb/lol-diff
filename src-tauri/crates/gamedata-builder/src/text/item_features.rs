@@ -52,7 +52,7 @@ fn stats_of(description: &str) -> OrderedMap<f64> {
     stats
 }
 
-/// Riot's own stats and texts: the effect numbers come later, from Meraki.
+/// Riot's own stats and texts: the effect numbers come later, from the game's files.
 pub fn item_features(item: &DdItem) -> ItemFeatures {
     let description = item.description.as_deref().unwrap_or("");
     let passive_text = regex!(r"<stats>(?s:.*?)</stats>").replace(description, "");

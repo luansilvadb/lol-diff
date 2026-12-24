@@ -69,7 +69,7 @@ export type Champion = {
    */
   traits: Record<string, number>,
   /**
-   * Missing for champions Meraki does not list.
+   * Missing for champions the fork of Meraki's champions file does not list.
    */
   scaling?: ChampionScaling,
   icon: string,
@@ -80,7 +80,7 @@ export type ItemFeatures = {
   flags: Record<string, boolean>,
   passives: Array<string>,
   /**
-   * Numbers of the effects, read from their full texts: onHit (damage per attack), spellblade
+   * Numbers of the effects, computed from the game's item records: onHit (damage per attack), spellblade
    * (% base AD), targetHp (% of the target's health), amp (% increased damage), armorShred /
    * mrShred / penPct (%), apMult (%).
    */
@@ -88,7 +88,7 @@ export type ItemFeatures = {
 };
 
 /**
- * One passive or active of an item in full, with its numbers (English, from Meraki Analytics).
+ * One passive or active of an item in full, with its numbers, in the language of its texts file.
  */
 export type ItemEffectText = { name: string, text: string, active?: boolean };
 
@@ -101,10 +101,6 @@ export type Item = {
   into: Array<number>,
   category: string,
   features: ItemFeatures,
-  /**
-   * Missing for items Meraki does not list.
-   */
-  effects?: Array<ItemEffectText>,
   icon: string,
 };
 
@@ -152,7 +148,16 @@ export type ChampionTexts = {
   spells: Array<SpellText>,
 };
 
-export type ItemText = { name: string, plaintext: string, description: string };
+export type ItemText = {
+  name: string,
+  plaintext: string,
+  description: string,
+  /**
+   * The passives and actives with their numbers. Missing for items without effects and for
+   * those with a number the builder cannot work out: the description is all there is then.
+   */
+  effects?: Array<ItemEffectText>,
+};
 
 export type RuneText = {
   name: string,

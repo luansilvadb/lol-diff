@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::OrderedMap;
+use crate::{ItemEffectText, OrderedMap};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -40,6 +40,11 @@ pub struct ItemText {
     pub name: String,
     pub plaintext: String,
     pub description: String,
+    /// The passives and actives with their numbers. Missing for items without effects and for
+    /// those with a number the builder cannot work out: the description is all there is then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub effects: Option<Vec<ItemEffectText>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

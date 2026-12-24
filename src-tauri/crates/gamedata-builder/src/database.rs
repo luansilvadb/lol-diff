@@ -48,10 +48,11 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     progress(&format!("patch {version}: reading the sources"));
     let inputs = model::load(source, version)?;
     let declared_items = inputs.en.items.keys().filter_map(|id| id.parse().ok()).collect();
+    let mut warnings = inputs.warnings.clone();
 
     progress("analyzing");
     let champions = champions(&inputs)?;
-    let items = assemble::items(&inputs.en.items, &inputs.items)?;
+    let assemble::Shop { items, effects } = assemble::items(&inputs.en.items, &inputs.items, &mut warnings)?;
     let runes = assemble::runes(&inputs.en.runes);
     let summoners = assemble::summoners(&inputs.en.summoners)?;
     let ids: Vec<&String> = champions.iter().map(|champion| &champion.id).collect();
@@ -59,7 +60,8 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
         .translations
         .iter()
         .map(|(lang, locale)| {
-            let texts = assemble::texts_of(locale.as_ref().unwrap_or(&inputs.en), &inputs.en, &ids, &items)?;
+            let locale = locale.as_ref().unwrap_or(&inputs.en);
+            let texts = assemble::texts_of(locale, &inputs.en, &ids, &items, effects.get(lang))?;
             Ok((*lang, js::stringify(&texts)?))
         })
         .collect::<Result<Vec<_>>>()?;
@@ -93,5 +95,5 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     };
     // Whole numbers and texts only, so the two-space layout of serde_json is JavaScript's.
     write("meta.json", serde_json::to_string_pretty(&meta)?)?;
-    Ok(Report { meta, icon_files, failures, warnings: inputs.warnings, declared_items })
+    Ok(Report { meta, icon_files, failures, warnings, declared_items })
 }

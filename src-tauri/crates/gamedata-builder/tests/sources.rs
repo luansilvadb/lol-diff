@@ -3,7 +3,8 @@
 mod common;
 
 use gamedata_builder::database::{build_database, Options};
-use gamedata_builder::source::{DirSource, Recording, Source, FORK, MERAKI};
+use gamedata_builder::model::items_url;
+use gamedata_builder::source::{DirSource, Recording, Source, FORK};
 use gamedata_builder::Error;
 
 use common::*;
@@ -38,9 +39,10 @@ fn a_source_missing_from_the_recorded_folder_is_a_clear_error() {
     let recorded = folder("incomplete");
     let recording = Recording::new(Box::new(network()), &recorded);
     build_database(&recording, &Options { out: &folder("incomplete-first"), icons: false }, &|_| {}).unwrap();
-    std::fs::remove_file(recorded.join("cdn.merakianalytics.com/riot/lol/resources/latest/en-US/items.json")).unwrap();
+    std::fs::remove_file(recorded.join("raw.communitydragon.org/15.9/game/items.cdtb.bin.json")).unwrap();
     let error = error_of(&DirSource::new(&recorded), &folder("incomplete-out"));
-    assert!(error.starts_with(&format!("could not get {MERAKI}/items.json: ")) && error.contains("items.json: "), "{error}");
+    let url = items_url("15.9.1").unwrap();
+    assert!(error.starts_with(&format!("could not get {url}: ")) && error.contains("items.cdtb.bin.json: "), "{error}");
 }
 
 #[test]

@@ -18,6 +18,15 @@ pub fn champion_file_url(patch: &str, key: &str) -> String {
     format!("{HOST}/{patch}/{CHAMPIONS}/{key}.json")
 }
 
+pub fn records_url(patch: &str) -> String {
+    format!("{HOST}/{patch}/game/items.cdtb.bin.json")
+}
+
+/// `locale` in lower case, as the folders are named.
+pub fn strings_url(patch: &str, locale: &str) -> String {
+    format!("{HOST}/{patch}/game/{locale}/data/menu/en_us/lol.stringtable.json")
+}
+
 pub fn statistics_url(patch: &str) -> String {
     let script = "rcp-fe-lol-champion-statistics";
     format!("{HOST}/{patch}/plugins/{script}/global/default/{script}.js")

@@ -2,7 +2,7 @@
 
 mod common;
 
-use gamedata_builder::source::{DDRAGON, FORK, MERAKI};
+use gamedata_builder::source::{DDRAGON, FORK};
 use gamedata_publisher::report::Outcome;
 use serde_json::json;
 
@@ -71,7 +71,7 @@ fn data_that_could_not_be_assembled_ends_its_hold_the_same_way() {
 fn a_mended_source_ends_its_hold_though_a_later_one_is_down() {
     let mut robot = waiting("mended-offline");
     robot.edit(|_| {});
-    unlist(&mut robot, &format!("{MERAKI}/items.json"));
+    unlist(&mut robot, &records_url("15.1"));
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.index().held, None);
     assert_eq!(failures(&robot), [4]);

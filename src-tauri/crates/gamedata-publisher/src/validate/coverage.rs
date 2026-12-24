@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use gamedata::cdn::codes;
-use gamedata::{Champion, Item};
+use gamedata::{Champion, DbTexts, Item};
 
 use super::{Database, Reasons};
 use crate::limits::MAX_COVERAGE_LOST;
@@ -37,36 +37,55 @@ const CHAMPIONS: [Kind<Champion>; 4] = [
     ("archetypes", own_archetypes),
 ];
 
-const ITEMS: [Kind<Item>; 2] = [
-    ("effects", |item| item.effects.as_ref().is_some_and(|effects| !effects.is_empty())),
-    ("effect values", |item| item.features.values.as_ref().is_some_and(|values| !values.is_empty())),
-];
+const ITEMS: [Kind<Item>; 1] =
+    [("effect values", |item| item.features.values.as_ref().is_some_and(|values| !values.is_empty()))];
 
-// Only records on both sides count: one that is gone is for the rules about removals.
-fn lost<T, K: Eq + Hash>(
-    what: &str,
-    kinds: &[Kind<T>],
-    (published, candidate): (&[T], &[T]),
+fn has_effects(texts: &DbTexts, item: &Item) -> bool {
+    texts.items.get(&item.id).and_then(|text| text.effects.as_ref()).is_some_and(|effects| !effects.is_empty())
+}
+
+/// The records of both databases, told apart by `id` and named by `name`.
+struct Records<'a, T, K> {
+    published: &'a [T],
+    candidate: &'a [T],
     id: fn(&T) -> K,
     name: fn(&T) -> &str,
-    reasons: &mut Reasons,
-) {
-    let now: HashMap<K, &T> = candidate.iter().map(|record| (id(record), record)).collect();
-    for &(kind, has) in kinds {
-        let had = published.iter().filter(|old| has(old)).filter_map(|old| Some((old, *now.get(&id(old))?)));
-        let had: Vec<(&T, &T)> = had.collect();
-        let gone: Vec<&str> = had.iter().filter(|(_, new)| !has(new)).map(|(old, _)| name(old)).collect();
-        if gone.len() as f64 > had.len() as f64 * MAX_COVERAGE_LOST {
+}
+
+impl<T, K: Eq + Hash> Records<'_, T, K> {
+    // Only records on both sides count: one that is gone is for the rules about removals.
+    fn lost(&self, what: &str, had: impl Fn(&T) -> bool, has: impl Fn(&T) -> bool, reasons: &mut Reasons) {
+        let now: HashMap<K, &T> = self.candidate.iter().map(|record| ((self.id)(record), record)).collect();
+        let carried = self.published.iter().filter(|old| had(old));
+        let both: Vec<(&T, &T)> = carried.filter_map(|old| Some((old, *now.get(&(self.id)(old))?))).collect();
+        let gone: Vec<&str> = both.iter().filter(|(_, new)| !has(new)).map(|(old, _)| (self.name)(old)).collect();
+        if gone.len() as f64 > both.len() as f64 * MAX_COVERAGE_LOST {
             let such = gone.iter().take(NAMED).copied().collect::<Vec<_>>().join(", ");
-            let case = format!("{what} {kind}: {} of {} lost it, such as {such}", gone.len(), had.len());
-            reasons.add(codes::COVERAGE_LOST, format!("{what} {kind}"), case);
+            let case = format!("{what}: {} of {} lost it, such as {such}", gone.len(), both.len());
+            reasons.add(codes::COVERAGE_LOST, what, case);
         }
     }
 }
 
 pub(super) fn check(published: &Database, db: &Database, reasons: &mut Reasons) {
-    let champions = (published.champions.as_slice(), db.champions.as_slice());
-    lost("champion", &CHAMPIONS, champions, |c| c.id.clone(), |c| &c.id, reasons);
-    let items = (published.items.as_slice(), db.items.as_slice());
-    lost("item", &ITEMS, items, |item| item.id, |item| &item.name_en, reasons);
+    let champions = Records {
+        published: &published.champions,
+        candidate: &db.champions,
+        id: |c| c.id.clone(),
+        name: |c| &c.id,
+    };
+    for (kind, has) in CHAMPIONS {
+        champions.lost(&format!("champion {kind}"), has, has, reasons);
+    }
+    let items = Records { published: &published.items, candidate: &db.items, id: |i| i.id, name: |i| &i.name_en };
+    for (kind, has) in ITEMS {
+        items.lost(&format!("item {kind}"), has, has, reasons);
+    }
+    // By language: each has a string table of its own, which may arrive broken alone.
+    for (lang, before) in &published.texts {
+        if let Some((_, now)) = db.texts.iter().find(|(other, _)| other == lang) {
+            let had = |item: &Item| has_effects(before, item);
+            items.lost(&format!("item {lang} effects"), had, |item| has_effects(now, item), reasons);
+        }
+    }
 }

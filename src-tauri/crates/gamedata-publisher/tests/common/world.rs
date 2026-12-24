@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use gamedata_builder::source::{DDRAGON, FORK, MERAKI};
+use gamedata_builder::source::{DDRAGON, FORK};
 use serde_json::{json, Value};
 
-use super::{Game, Meraki};
+use super::Game;
 
 #[derive(Clone)]
 pub struct World {
@@ -15,7 +15,8 @@ pub struct World {
     pub items: BTreeMap<u32, Value>,
     /// Changes the sources without changing the database built from them.
     pub revision: u32,
-    pub meraki: Meraki,
+    /// champions.json of the fork.
+    pub fork: Value,
     pub game: Game,
 }
 
@@ -42,8 +43,8 @@ impl World {
     pub fn new() -> Self {
         let items = (0..40).map(|n| (1001 + n, item(&format!("Item {n}"), 300 + 10 * n))).collect();
         let champions = (0..10).map(champion).collect();
-        let (meraki, game) = Default::default();
-        Self { version: "15.1.1".into(), champions, items, revision: 0, meraki, game }
+        let game = Game::default();
+        Self { version: "15.1.1".into(), champions, items, revision: 0, fork: json!({}), game }
     }
 
     pub fn add_champion(&mut self, n: u32) {
@@ -72,8 +73,7 @@ impl World {
             files.insert(format!("{base}/runesReforged.json"), runes.clone());
             files.insert(format!("{base}/summoner.json"), json!({ "data": spells }));
         }
-        files.insert(format!("{FORK}/champions.json"), self.meraki.champions.clone());
-        files.insert(format!("{MERAKI}/items.json"), self.meraki.items.clone());
+        files.insert(format!("{FORK}/champions.json"), self.fork.clone());
         let files = files.into_iter().map(|(url, value)| (url, value.to_string()));
         files.chain(self.game_files()).collect()
     }

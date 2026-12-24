@@ -22,3 +22,12 @@ const data = new GameData(
 test('bought drops consumables, trinkets and unknown ids, keeping order and repeats', () => {
   assert.deepStrictEqual(data.bought([4, 2, 1, 999, 3, 1]), [4, 1, 1]);
 });
+
+test('an item takes its effects from the texts of the language, without the source defects', () => {
+  const texts = { 1: { name: 'Um', plaintext: '', description: '', effects: [{ name: 'A', text: 'Lasts 25000 seconds.' }] } };
+  const db = fixture<Db>({ meta: null, champions: [], items: [item(1, 'legendary'), item(2, 'legendary')], runes: { trees: [], shards: [] }, summoners: [] });
+  const data = new GameData(db, fixture<DbTexts>({ champions: {}, items: texts, runes: {}, summoners: {} }), (rel) => rel);
+
+  assert.deepStrictEqual(data.item(1)?.effects, [{ name: 'A', text: 'Lasts 25 seconds.' }]);
+  assert.strictEqual(data.item(2)?.effects, undefined);
+});

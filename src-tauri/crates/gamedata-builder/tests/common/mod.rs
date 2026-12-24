@@ -3,17 +3,19 @@
 #![allow(dead_code, unused_imports)] // Each test file uses a part of it.
 
 mod game;
+mod records;
 mod world;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 use gamedata_builder::model::{DdChampion, DdItem, DdRuneTree, DdSummoner};
-use gamedata_builder::source::{Source, DDRAGON, FORK, MERAKI};
+use gamedata_builder::source::{Source, DDRAGON, FORK};
 use gamedata_builder::{Error, Result};
 use serde_json::{json, Value};
 
 pub use game::*;
+pub use records::*;
 pub use world::*;
 
 #[derive(Default)]
@@ -82,7 +84,11 @@ pub fn network() -> FakeSource {
         files.insert(format!("{base}/summoner.json"), json!({ "data": spells() }));
     }
     files.insert(format!("{FORK}/champions.json"), json!({}));
-    files.insert(format!("{MERAKI}/items.json"), json!({}));
+    let (key, boots) = item_entry(1001, json!({}));
+    files.insert(records_url("15.9"), json!({ key: boots }));
+    for locale in ["en_us", "pt_br"] {
+        files.insert(strings_url("15.9", locale), json!({ "entries": { tooltip_key(1001): composed("", "") } }));
+    }
     let mut source = FakeSource(files.into_iter().map(|(url, value)| (url, value.to_string())).collect());
     source.0.insert(statistics_url("15.9"), statistics(&no_rates()));
     source.0.insert(listing_url("15.9"), listing(&["103"]).to_string());

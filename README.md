@@ -101,12 +101,12 @@ recommendations. ARAM, Blind Pick, rotating modes and custom games on other maps
 ### Database
 - **Champions**: stats by level (1–18), passive and Q/W/E/R with cooldowns, costs and ranges, profile
   ratings, detected ability traits, playing tips and matchups (strong / weak against).
-- **Items**: icons, cost, stats, passives and actives, build path (builds from / into), filters by
+- **Items**: icons, cost, stats, passives and actives with their numbers, build path (builds from / into), filters by
   category and stat.
 - Data comes from Riot's official **Data Dragon**, with damage type, ratings and pick rates from the game's own
   files (as extracted by **CommunityDragon**), positions, subclasses and ability scaling from a daily updated
-  fork of [lolstaticdata](https://github.com/Timmsy1998/lolstaticdata) and item effects from **Meraki
-  Analytics**. The app downloads it ready made, with all icons, and needs nothing from you: it looks for new data
+  fork of [lolstaticdata](https://github.com/Timmsy1998/lolstaticdata). Item effects, with their numbers, come
+  from the game's files too. The app downloads it ready made, with all icons, and needs nothing from you: it looks for new data
   when it opens and every hour, applies it at once (also during a match) and repairs damaged files by itself. If
   it could not get the data of a new patch, a small *outdated* mark next to the patch says why on hover.
 
@@ -196,6 +196,6 @@ trademarks or registered trademarks of Riot Games, Inc.
 Game data and images come from Riot's public Data Dragon service, completed by the game files that
 [CommunityDragon](https://www.communitydragon.org) extracts, by
 [Timmsy1998/lolstaticdata](https://github.com/Timmsy1998/lolstaticdata) (a fork of
-[lolstaticdata](https://github.com/meraki-analytics/lolstaticdata), © 2020 Meraki Analytics, LLC, MIT License)
-and by Meraki Analytics. None of it is part of the source tree: a scheduled job publishes it to the `gamedata`
+[lolstaticdata](https://github.com/meraki-analytics/lolstaticdata), © 2020 Meraki Analytics, LLC, MIT License).
+None of it is part of the source tree: a scheduled job publishes it to the `gamedata`
 branch, which GitHub Pages serves to the app. The source code is released under the [MIT License](LICENSE).

@@ -1,5 +1,6 @@
-# The data robot: every hour it builds the champion and item database from Data Dragon and Meraki,
-# checks it and publishes it to GitHub Pages (src-tauri/crates/gamedata-publisher). The published
+# The data robot: every hour it builds the champion and item database from Data Dragon, the game's
+# files on CommunityDragon and the fork of Meraki's champions file, checks it and publishes it to
+# GitHub Pages (src-tauri/crates/gamedata-publisher). The published
 # tree, with the robot's memory, is the orphan branch `gamedata`, created on the first run.
 #
 # A run fails when new data is held (run it again with `approve` to publish it) or when the
