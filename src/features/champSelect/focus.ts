@@ -23,7 +23,7 @@ export function headlineReasons(reasons: Reason[]): Reason[] {
 // The two points of a counter's card: the best one and the worst weak point, or the next best.
 export function cardReasons(reasons: Reason[]): Reason[] {
   const good = reasons.filter((r) => (r.delta ?? 0) > 0);
-  const weak = reasons.filter((r) => (r.delta ?? 0) <= WEAK).pop();
+  const weak = reasons.findLast((r) => (r.delta ?? 0) <= WEAK);
   return [good[0], weak ?? good[1]].filter((r): r is Reason => !!r);
 }
 
