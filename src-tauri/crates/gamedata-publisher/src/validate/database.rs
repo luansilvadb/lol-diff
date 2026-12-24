@@ -1,0 +1,80 @@
+//! A database folder read into the types of the contract, record by record so that a bad one is
+//! named.
+
+use std::path::Path;
+
+use gamedata::cdn::codes;
+use gamedata::{Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES};
+use serde::de::DeserializeOwned;
+use serde_json::value::RawValue;
+use serde_json::Value;
+
+use super::numbers::nulls;
+use super::Reasons;
+
+pub struct Database {
+    pub meta: DbMeta,
+    pub champions: Vec<Champion>,
+    pub items: Vec<Item>,
+    pub runes: RuneData,
+    pub summoners: Vec<SummonerSpell>,
+    /// Per app language.
+    pub texts: Vec<(&'static str, DbTexts)>,
+}
+
+fn file<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -> Option<T> {
+    let read = std::fs::read(folder.join(name)).map_err(|e| e.to_string());
+    match read.and_then(|bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string())) {
+        Ok(value) => Some(value),
+        Err(e) => {
+            reasons.add(codes::UNREADABLE, format!("{name}: {e}"));
+            None
+        }
+    }
+}
+
+// A number that is not finite is written as null: say which, rather than that it did not parse.
+fn explain(name: &str, raw: &str, error: serde_json::Error, reasons: &mut Reasons) {
+    let value: Value = serde_json::from_str(raw).unwrap_or_default();
+    let id = value.get("id").map(Value::to_string).unwrap_or_default();
+    let missing = nulls(&value);
+    for field in &missing {
+        reasons.add(codes::BAD_NUMBER, format!("{name} {id}: {field} is not a number"));
+    }
+    if missing.is_empty() {
+        reasons.add(codes::UNREADABLE, format!("{name} {id}: {error}"));
+    }
+}
+
+fn records<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -> Option<Vec<T>> {
+    let raw: Vec<Box<RawValue>> = file(folder, name, reasons)?;
+    let mut all = Vec::with_capacity(raw.len());
+    let mut complete = true;
+    for record in &raw {
+        match serde_json::from_str(record.get()) {
+            Ok(record) => all.push(record),
+            Err(e) => {
+                complete = false;
+                explain(name, record.get(), e, reasons);
+            }
+        }
+    }
+    complete.then_some(all)
+}
+
+/// None when anything does not read; `reasons` then says what.
+pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
+    let meta = file(folder, "meta.json", reasons);
+    let champions = records(folder, "champions.json", reasons);
+    let items = records(folder, "items.json", reasons);
+    let runes = file(folder, "runes.json", reasons);
+    let summoners = file(folder, "summoners.json", reasons);
+    let mut texts = Vec::new();
+    for (lang, _) in DATA_LOCALES {
+        texts.extend(file(folder, &format!("texts/{lang}.json"), reasons).map(|text| (lang, text)));
+    }
+    if texts.len() != DATA_LOCALES.len() {
+        return None;
+    }
+    Some(Database { meta: meta?, champions: champions?, items: items?, runes: runes?, summoners: summoners?, texts })
+}

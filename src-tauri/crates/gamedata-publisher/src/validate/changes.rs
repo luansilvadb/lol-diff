@@ -1,0 +1,52 @@
+//! What differs from the published database, and which differences hold it back.
+
+use std::collections::HashSet;
+
+use gamedata::cdn::codes;
+
+use super::jumps::number_changes;
+use super::{coverage, texts, Database, Reasons, Verdict};
+use crate::engine::EngineReport;
+use crate::limits::{MAX_BUILDS_CHANGED, MAX_CHAMPIONS_WITH_EMPTIED_TEXTS, MAX_ITEMS_REMOVED};
+
+fn share(part: usize, whole: usize) -> f64 {
+    part as f64 / whole.max(1) as f64
+}
+
+pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport) -> Verdict {
+    let mut reasons = Reasons::default();
+    let ids: HashSet<u32> = db.items.iter().map(|item| item.id).collect();
+    let removed: Vec<_> = published.items.iter().filter(|item| !ids.contains(&item.id)).collect();
+    if share(removed.len(), published.items.len()) > MAX_ITEMS_REMOVED {
+        for item in &removed {
+            reasons.add(codes::ITEMS_REMOVED, format!("{} ({})", item.name_en, item.id));
+        }
+    }
+    let numbers = number_changes(published, db);
+    for change in numbers.iter().filter(|change| change.jumps()) {
+        reasons.add(codes::NUMBER_JUMP, change.to_string());
+    }
+    let emptied = texts::emptied(published, db);
+    if share(emptied.len(), db.champions.len()) > MAX_CHAMPIONS_WITH_EMPTIED_TEXTS {
+        for id in &emptied {
+            reasons.add(codes::TEXTS_EMPTIED, id);
+        }
+    }
+    coverage::check(published, db, &mut reasons);
+    if let Some(same) = engine.same_percent {
+        let changed = 1.0 - same / 100.0;
+        if changed > MAX_BUILDS_CHANGED {
+            let detail = format!("{:.1}% of the main builds changed", changed * 100.0);
+            reasons.add(codes::BUILDS_CHANGED, detail);
+        }
+    }
+    let champions: HashSet<&str> = published.champions.iter().map(|c| c.id.as_str()).collect();
+    let items: HashSet<u32> = published.items.iter().map(|item| item.id).collect();
+    Verdict {
+        hard: Vec::new(),
+        change: reasons.finish(),
+        new_champions: db.champions.iter().filter(|c| !champions.contains(&*c.id)).map(|c| c.id.clone()).collect(),
+        new_items: db.items.iter().filter(|i| !items.contains(&i.id)).map(|i| i.name_en.clone()).collect(),
+        numbers,
+    }
+}

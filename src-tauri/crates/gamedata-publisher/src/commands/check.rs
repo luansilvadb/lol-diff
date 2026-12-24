@@ -1,0 +1,82 @@
+//! The scheduled run: look at the sources and, only when they changed, build and judge.
+
+use gamedata_builder::model::latest_version;
+use gamedata_builder::Error as Source;
+
+use super::evaluate::evaluate;
+use super::{finish, hold, outage};
+use crate::candidate::{self, Built};
+use crate::fingerprint::{self, Fingerprint};
+use crate::report::{Outcome, Report};
+use crate::state::{IconCache, State};
+use crate::{Env, Error, Result};
+
+/// What identifies the code that runs.
+#[derive(Clone, Debug, Default)]
+pub struct Ids {
+    /// Of the builder: a new one builds again.
+    pub builder: String,
+    /// Of the checks: new ones look again at a held build.
+    pub checker: String,
+}
+
+pub fn check(env: &Env, ids: &Ids) -> Result<Report> {
+    let mut state = State::load(&env.site)?;
+    let mut icons = IconCache::load(&env.site)?;
+    let mut report = Report::default();
+    report.outcome = match look(env, ids, &mut state, &mut icons, &mut report) {
+        Err(Error::Builder(error)) => match error {
+            Source::Source { .. } | Source::Client(_) => outage::record(env, &mut state, error.to_string(), &mut report),
+            Source::Shape { .. } | Source::Data(_) | Source::Path(_) | Source::Json(_) => {
+                hold::unreadable(env, ids, &mut state, &error, &mut report)?
+            }
+            Source::Io { .. } | Source::Usage(_) => return Err(Error::Builder(error)),
+        },
+        other => other?,
+    };
+    warn(env, &mut state, &mut report);
+    finish(env, &mut state, &icons, &mut report)?;
+    Ok(report)
+}
+
+// Every check comes here, also one that built nothing or reached no source, so that no hold
+// lasts without a run failing for it. A run that fails anyway leaves it to a later one.
+fn warn(env: &Env, state: &mut State, report: &mut Report) {
+    if report.outcome.exit_code() != 0 {
+        return;
+    }
+    let Some(hold) = state.warning_due(env.seconds()) else { return };
+    report.outcome = Outcome::Held;
+    report.reasons = hold.reasons.clone();
+    report.approvable = hold.approvable;
+}
+
+// Nothing to build when the sources and the builder are those last judged.
+fn unchanged(env: &Env, ids: &Ids, state: &State, fingerprint: &Option<Fingerprint>) -> Result<bool> {
+    let judged = fingerprint.is_some() && *fingerprint == state.fingerprint;
+    let checker = state.held.as_ref().and_then(|hold| hold.checker.as_deref());
+    let new_checks = checker.is_some_and(|checker| checker != ids.checker);
+    let something = state.held.is_some() || env.site.index()?.is_some();
+    Ok(judged && !new_checks && something)
+}
+
+fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: &mut Report) -> Result<Outcome> {
+    let version = latest_version(env.network)?;
+    report.patch = Some(version.clone());
+    let fingerprint = fingerprint::take(env.network, &ids.builder, &version)?;
+    if unchanged(env, ids, state, &fingerprint)? {
+        state.outage = None;
+        let Some(held) = &state.held else { return Ok(Outcome::Unchanged) };
+        report.reasons = held.reasons.clone();
+        report.approvable = held.approvable;
+        return Ok(Outcome::StillHeld);
+    }
+    match candidate::build(env, &version, icons)? {
+        Built::Ready(candidate) => evaluate(env, ids, state, icons, *candidate, fingerprint, report),
+        Built::IconsMissing(failures) => {
+            let first = failures.first().map(String::as_str).unwrap_or_default();
+            let detail = format!("{} icons could not be downloaded, such as: {first}", failures.len());
+            Ok(outage::record(env, state, detail, report))
+        }
+    }
+}

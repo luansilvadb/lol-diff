@@ -1,0 +1,26 @@
+//! The data robot: builds the newest database, checks it against the published one and publishes
+//! it as static files. The site folder (the published tree) is also everything it remembers.
+//!
+//! - `commands`: check (the scheduled run), approve and rollback
+//! - `candidate`: the build waiting to be judged
+//! - `validate`: what makes it unpublishable or suspicious
+//! - `site`: the published files and their order of writing
+//! - `state`: what one run leaves for the next
+//! - `net`, `engine`: the outside world, replaceable in tests
+
+pub mod candidate;
+pub mod commands;
+pub mod engine;
+mod env;
+mod error;
+pub mod files;
+pub mod fingerprint;
+pub mod limits;
+pub mod net;
+pub mod report;
+pub mod site;
+pub mod state;
+pub mod validate;
+
+pub use env::Env;
+pub use error::{Error, Result};

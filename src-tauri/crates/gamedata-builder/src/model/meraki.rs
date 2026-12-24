@@ -54,7 +54,6 @@ pub struct Modifier {
 }
 
 /// championrates.json: per champion key, the play rate of each position.
-#[derive(Deserialize)]
 pub struct RatesFile {
     pub data: HashMap<String, OrderedMap<Rate>>,
 }

@@ -26,6 +26,11 @@ pub struct Report {
     /// What the database refers to, whether or not it was downloaded.
     pub icon_files: Vec<Download>,
     pub failures: Vec<String>,
+    /// Meraki entries left out because they could not be read.
+    pub warnings: Vec<String>,
+    /// Every item id Data Dragon's item.json lists, also those not in the shop: `from` and
+    /// `into` may name them.
+    pub declared_items: Vec<u32>,
 }
 
 fn champions(inputs: &Inputs) -> Result<Vec<Champion>> {
@@ -40,6 +45,7 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     let version = model::latest_version(source)?;
     progress(&format!("patch {version}: reading the sources"));
     let inputs = model::load(source, version)?;
+    let declared_items = inputs.en.items.keys().filter_map(|id| id.parse().ok()).collect();
 
     progress("analyzing");
     let champions = champions(&inputs)?;
@@ -85,5 +91,5 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     };
     // Whole numbers and texts only, so the two-space layout of serde_json is JavaScript's.
     write("meta.json", serde_json::to_string_pretty(&meta)?)?;
-    Ok(Report { meta, icon_files, failures })
+    Ok(Report { meta, icon_files, failures, warnings: inputs.warnings, declared_items })
 }

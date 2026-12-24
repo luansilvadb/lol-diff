@@ -1,0 +1,54 @@
+//! Publishes the held build the owner looked at. It skips the change rules, never the hard ones.
+
+use super::release::release;
+use super::{finish, published};
+use crate::report::{Outcome, Report};
+use crate::state::{HeldBuild, IconCache, State};
+use crate::validate::{self, judge, Context, Reasons};
+use crate::{files, Env, Error, Result};
+
+fn refused(reasons: &[gamedata::cdn::HeldReason]) -> Error {
+    let why = reasons.iter().map(|r| format!("{}: {}", r.code, r.detail)).collect::<Vec<_>>().join("; ");
+    Error::Refused(format!("approve cannot publish it: {why}"))
+}
+
+pub fn approve(env: &Env) -> Result<Report> {
+    let mut state = State::load(&env.site)?;
+    let mut icons = IconCache::load(&env.site)?;
+    let hold = state.held.clone().ok_or_else(|| Error::Refused("nothing is held".into()))?;
+    if !hold.approvable {
+        return Err(refused(&hold.reasons));
+    }
+    let build = HeldBuild::load(&env.site)?.ok_or_else(|| Error::Refused("the held build is not stored".into()))?;
+    let folder = env.work.join("candidate");
+    files::empty_dir(&folder)?;
+    env.site.lay_out(&build.files, &folder)?;
+    // Judged again: the engine or the published release may have changed since it was held.
+    let published = published::load(env)?;
+    let mut unread = Reasons::default();
+    let Some(db) = validate::read(&folder, &mut unread) else { return Err(refused(&unread.finish())) };
+    let engine = env.engine.check(&folder, published.as_ref().map(|p| p.folder.as_path()))?;
+    let context = Context {
+        folder: &folder,
+        declared_items: build.declared_items.as_deref(),
+        published: published.as_ref().map(|p| &p.db),
+        engine: &engine,
+    };
+    let verdict = judge(&db, &context);
+    if !verdict.hard.is_empty() {
+        return Err(refused(&verdict.hard));
+    }
+    let mut report = Report {
+        outcome: Outcome::Approved,
+        patch: Some(build.patch.clone()),
+        records: Some((db.meta.champions, db.meta.items)),
+        new_champions: verdict.new_champions,
+        new_items: verdict.new_items,
+        numbers: verdict.numbers,
+        ..Report::default()
+    };
+    release(env, &mut state, &mut icons, &build.patch, &build.files, None)?;
+    state.rolled_back.retain(|digest| *digest != hold.digest);
+    finish(env, &mut state, &icons, &mut report)?;
+    Ok(report)
+}

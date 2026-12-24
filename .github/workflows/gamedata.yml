@@ -1,0 +1,185 @@
+# The data robot: every hour it builds the champion and item database from Data Dragon and Meraki,
+# checks it and publishes it to GitHub Pages (src-tauri/crates/gamedata-publisher). The published
+# tree, with the robot's memory, is the orphan branch `gamedata`, created on the first run.
+#
+# A run fails when new data is held (run it again with `approve` to publish it) or when the
+# sources have been unreachable for a day.
+name: Game data
+
+on:
+  schedule:
+    # Off the full hour, when scheduled runs are delayed the most.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      command:
+        description: What to do
+        type: choice
+        options: [check, approve, rollback]
+        default: check
+      release:
+        description: 'rollback: the release to go back to (empty: the previous one)'
+        type: number
+        required: false
+
+# One run at a time, none cancelled: a queued `approve` must not be replaced by the next schedule.
+concurrency:
+  group: gamedata
+  cancel-in-progress: false
+  queue: max
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      code: ${{ steps.run.outputs.code }}
+      deploy: ${{ steps.live.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          # The engine check has no dependencies to install.
+          package-manager-cache: false
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            src-tauri/target
+          key: gamedata-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/crates/**') }}
+          restore-keys: gamedata-${{ runner.os }}-
+
+      - name: Build the publisher
+        run: cargo build --release --locked --manifest-path src-tauri/Cargo.toml --package gamedata-publisher
+
+      - name: Check out the published site
+        run: |
+          found=0
+          git ls-remote --exit-code origin refs/heads/gamedata > /dev/null || found=$?
+          case "$found" in
+            0)
+              git fetch --depth=1 origin gamedata
+              git worktree add -B gamedata site FETCH_HEAD
+              ;;
+            2)
+              git worktree add --orphan -b gamedata site
+              # The files are addressed by their hash: Git must not touch their bytes.
+              printf '* -text\n' > site/.gitattributes
+              ;;
+            *)
+              echo "::error::could not ask whether the gamedata branch exists"
+              exit 1
+              ;;
+          esac
+
+      - name: Run
+        id: run
+        env:
+          # Inputs reach the script only as variables, never as part of its text.
+          COMMAND: ${{ inputs.command || 'check' }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+          # The builder's code decides what is built; the engine and the check script decide what
+          # is publishable, and a held build is looked at again when they change.
+          builder_id=$(git rev-parse HEAD:src-tauri/crates)
+          checker_id=$(git rev-parse HEAD:src/core HEAD:scripts | git hash-object --stdin)
+          engine=(--work "$RUNNER_TEMP/gamedata" --engine scripts/engine-check.ts)
+          case "$COMMAND" in
+            check) args=(check "${engine[@]}" --builder-id "$builder_id" --checker-id "$checker_id") ;;
+            approve) args=(approve "${engine[@]}") ;;
+            rollback)
+              args=(rollback)
+              if [ -n "$RELEASE" ]; then
+                if ! [[ "$RELEASE" =~ ^[0-9]+$ ]]; then echo "::error::release must be a whole number"; exit 1; fi
+                args+=(--release "$RELEASE")
+              fi
+              ;;
+            *) echo "::error::unknown command"; exit 1 ;;
+          esac
+          code=0
+          src-tauri/target/release/gamedata-publisher "${args[@]}" --site site || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 3 (new data held) and 4 (sources down) still publish what changed; the verdict job
+          # fails the run afterwards. Anything else is a fault: nothing is committed.
+          case "$code" in
+            0|3|4) ;;
+            *) exit "$code" ;;
+          esac
+
+      - name: Commit and push what changed
+        env:
+          COMMAND: ${{ inputs.command || 'check' }}
+        working-directory: site
+        run: |
+          git add --all
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet -m "Game data: $COMMAND (run $GITHUB_RUN_ID)"
+            git push origin HEAD:gamedata
+          fi
+
+      # Compared with what is being served rather than with the last commit, so that a run whose
+      # deployment failed is made up for by the next one.
+      - name: Compare with the live site
+        id: live
+        run: |
+          deploy=false
+          base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          # Every database format: a new one gets a folder of its own, beside those older apps read.
+          for index in site/v*/index.json; do
+            [ -f "$index" ] || continue
+            url="$base/${index#site/}?run=$GITHUB_RUN_ID"
+            if ! curl --fail --silent --location --max-time 30 "$url" --output "$RUNNER_TEMP/live-index.json" ||
+              ! cmp --silent "$RUNNER_TEMP/live-index.json" "$index"; then
+              deploy=true
+            fi
+          done
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+      # Hidden files (.git, .gitattributes) are left out.
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.live.outputs.deploy == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Last, so that what was held or the daily pulse is online before the run turns red.
+  verdict:
+    needs: [publish, deploy]
+    if: ${{ !cancelled() && (needs.publish.outputs.code == '3' || needs.publish.outputs.code == '4') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          CODE: ${{ needs.publish.outputs.code }}
+        run: |
+          if [ "$CODE" = 3 ]; then
+            echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it."
+          else
+            echo "::error title=Game data sources::The sources or icons have been unavailable for a day."
+          fi
+          exit 1

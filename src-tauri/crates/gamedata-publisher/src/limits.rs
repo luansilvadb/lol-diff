@@ -1,0 +1,47 @@
+//! Every limit of the robot, in one place.
+
+use std::time::Duration;
+
+/// Share of the published items that may disappear. A patch removes a handful; more than one in
+/// twenty points to a source that lost data or a change in the shop filter.
+pub const MAX_ITEMS_REMOVED: f64 = 0.05;
+
+/// How far one champion stat, item price, item stat or item effect may move between releases.
+/// Balance patches change numbers by tens of percent; a doubling or halving is a rework worth a
+/// look, or a number read wrong.
+pub const MAX_RATIO: f64 = 2.0;
+
+/// Share of the champions that may have a text emptied. Riot now and then leaves one blank; one
+/// in ten means a locale file came broken.
+pub const MAX_CHAMPIONS_WITH_EMPTIED_TEXTS: f64 = 0.10;
+
+/// Share of the records carrying some optional data (play rates, ability scaling, secondary
+/// positions, own archetypes, item effects and their numbers) that may come without it. A patch
+/// reworks a few; more than one in ten means a source arrived with less than it holds.
+pub const MAX_COVERAGE_LOST: f64 = 0.10;
+
+/// Share of the main builds that may change. A large patch moves some; a quarter of them points to
+/// data that is wrong (prices, effects) rather than rebalanced.
+pub const MAX_BUILDS_CHANGED: f64 = 0.25;
+
+/// Q, W, E and R; the passive is apart.
+pub const SPELLS: usize = 4;
+
+/// Tries of one request before it counts as failed, with a short pause between them.
+pub const ATTEMPTS: u32 = 3;
+pub const RETRY_PAUSE: Duration = Duration::from_millis(500);
+
+/// How long a source may stay unreachable before a run fails: patch days and CDN hiccups pass on
+/// their own within hours.
+pub const OUTAGE_GRACE: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// How often an idle robot says it is alive: often enough for the app to notice a stopped one,
+/// rare enough to be one commit a day.
+pub const PULSE: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Releases that can be rolled back to; older files are removed.
+pub const KEPT_RELEASES: usize = 10;
+
+/// The least time between two runs failing for the same problem, so that a source that goes
+/// back and forth does not fill the owner's mailbox.
+pub const WARNING_GAP: Duration = Duration::from_secs(24 * 60 * 60);

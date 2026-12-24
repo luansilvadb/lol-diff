@@ -1,6 +1,8 @@
 //! The contract of the champion and item database: the files the builder writes and the app
-//! reads, as in src/core/data/types.ts. No network, no Tauri, nothing platform-specific.
+//! reads, as in src/core/data/types.ts, and how they are published (`cdn`). No network, no Tauri,
+//! nothing platform-specific.
 
+pub mod cdn;
 mod champion;
 mod item;
 mod locales;

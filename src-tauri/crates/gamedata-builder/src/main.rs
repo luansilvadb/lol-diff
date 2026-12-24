@@ -31,6 +31,9 @@ fn run() -> Result<()> {
     for failure in &report.failures {
         println!("  {failure}");
     }
+    for warning in &report.warnings {
+        println!("  warning: {warning}");
+    }
     Ok(())
 }
 

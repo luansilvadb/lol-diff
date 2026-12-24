@@ -1,0 +1,65 @@
+//! The data that is not going out, and the build of it that can be approved.
+
+use std::time::{Duration, UNIX_EPOCH};
+
+use gamedata::cdn::{FileEntry, Held, HeldReason};
+use gamedata_builder::time::iso_millis;
+use serde::{Deserialize, Serialize};
+
+use crate::site::Site;
+use crate::{files, Error, Result};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Hold {
+    /// What tells this problem from another: the content of the build, or the source that does
+    /// not read.
+    pub digest: String,
+    pub patch: String,
+    pub since: u64,
+    pub reasons: Vec<HeldReason>,
+    /// Its files are stored and `approve` may publish them.
+    pub approvable: bool,
+    /// The checking code that judged it; newer code looks at it again. None when not judged.
+    pub checker: Option<String>,
+    /// A run has failed for it, or needs none. Lasts as long as the problem holds the data.
+    pub warned: bool,
+}
+
+impl Hold {
+    /// What index.json says about it.
+    pub fn public(&self) -> Held {
+        let since = iso_millis(UNIX_EPOCH + Duration::from_secs(self.since));
+        Held { patch: self.patch.clone(), since, reasons: self.reasons.clone() }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HeldBuild {
+    pub patch: String,
+    pub files: Vec<FileEntry>,
+    /// Item ids `from` and `into` may name. None for a release that was published before, whose
+    /// references were checked then.
+    pub declared_items: Option<Vec<u32>>,
+}
+
+const FILE: &str = "held.json";
+
+impl HeldBuild {
+    pub fn load(site: &Site) -> Result<Option<Self>> {
+        files::read_json(&site.robot(FILE))
+    }
+
+    pub fn save(&self, site: &Site) -> Result<()> {
+        files::write_json(&site.robot(FILE), self, false).map(|_| ())
+    }
+
+    pub fn remove(site: &Site) -> Result<()> {
+        let path = site.robot(FILE);
+        if path.exists() {
+            std::fs::remove_file(&path).map_err(Error::io(&path))?;
+        }
+        Ok(())
+    }
+}

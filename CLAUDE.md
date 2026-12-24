@@ -39,21 +39,42 @@ src-tauri/src/
   window/         widget window, Win32 calls (show without focus, topmost, cursor), tracker thread
 src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build on Linux); each has
                   its own tests/ folder
-  gamedata/       the contract of the database: serde types of core/data/types.ts, SCHEMA, locales
+  gamedata/       the contract of the database: serde types of core/data/types.ts, SCHEMA, locales;
+                  cdn/ (how it is published: index, manifests, files named by hash, safe paths)
   gamedata-builder/  library + binary that builds the database: source/ (HTTP or recorded answers),
                   model/ (source shapes), text/ (reading the texts), assemble/ (records), output/
                   (files, icons), js/ (JavaScript behaviour the output depends on)
+  gamedata-publisher/  library + binary, the data robot: net/ (sources, retries, recorded answers),
+                  candidate/ (build, icon reuse), validate/ (hard rules, then change rules),
+                  commands/ (check, approve, rollback), site/ (the published tree), state/,
+                  report/; every threshold is in limits.rs
+  gamedata-client/  library + binary for the player's PC: Bases (install, repair, cleanup of
+                  `<root>/<release>/`, choosing between them and the bundled one), net/ (https only),
+                  status and schedule; the binary downloads a release into a folder for the installer
 test/             tests mirroring src (core/, features/, shared/, lang/) and scripts/
 publicar.ps1      the release command: a short entry point to scripts/release.ts
-scripts/          fetch-data.ts, parity.ts, dist.ts, release.ts, make-icon.ps1
-  lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan
+scripts/          fetch-data.ts, parity.ts, dist.ts, release.ts, make-icon.ps1,
+                  engine-check.ts (the publisher runs the TS engine over a candidate database)
+  lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan;
+                  engineCheck.ts (what engine-check.ts does)
+.github/workflows/gamedata.yml  hourly: runs gamedata-publisher and deploys GitHub Pages
 ```
 
 The database is built twice for now: the app and `fetch-data` use core/data/builder (TypeScript);
 gamedata-builder is its Rust port and writes the same bytes from the same inputs. Until the
 TypeScript one is removed, a change to either goes into both (`npm run parity` checks it). The app
 stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
-builder.
+builder. One difference: the Rust builder leaves a malformed Meraki entry out with a warning (more
+than 5% of a file is an error), the TypeScript one has no such tolerance (same bytes whenever the
+sources are well formed).
+
+Published database: GitHub Pages serves the tree of the orphan branch `gamedata`, which only the
+workflow writes. `v6/index.json` is the only file that changes; `v6/manifests/<release>.json` lists
+every file of a release; `v6/files/<sha256>.<ext>` never changes. `robot/v6/` is the publisher's
+memory. A new database format (SCHEMA) gets a new folder, and the old one stays for older apps.
+New data that fails a check is held (one run fails for each problem, the same one at most once a
+day): the workflow's `approve` publishes it unless
+a hard rule failed; `rollback` publishes an earlier release again and pins it until `approve`.
 
 Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
 webview/ = the WebView2 profile of both windows; the windows are created in Rust with it, so nothing
@@ -100,3 +121,8 @@ Velopack version is written: dist and release install the global `vpk` tool at t
   (cached in src-tauri/target/parity; delete it to fetch them again)
 - in src-tauri: `cargo run --release -p gamedata-builder -- --out <folder>` — builds a database with
   the Rust builder (`--inputs`, `--record`, `--no-icons`; `--help` lists them)
+- in src-tauri: `cargo run --release -p gamedata-publisher -- check --site target/sim/site
+  --work target/sim/work --engine ../scripts/engine-check.ts --builder-id local` — a local run of
+  the robot (`approve`, `rollback`, `--inputs`, `--record`; `--help` lists them)
+- in src-tauri: `cargo run --release -p gamedata-client -- --out <folder>` — downloads the published
+  database into a folder, with its manifest.json (`--url` for another site)

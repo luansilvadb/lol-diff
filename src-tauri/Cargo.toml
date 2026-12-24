@@ -35,10 +35,10 @@ tokio-tungstenite = { version = "0.26", features = ["native-tls"] }
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading"] }
 windows-version = "0.1"
 
-# The database contract and its builder (no Tauri, no Windows). The app stays the root package,
-# so a plain `cargo build` or `tauri build` here still builds only the app.
+# The database contract, its builder, the robot that publishes it and the client that downloads it (no Tauri, no Windows).
+# The app stays the root package, so a plain `cargo build` or `tauri build` here still builds only the app.
 [workspace]
-members = ["crates/gamedata", "crates/gamedata-builder"]
+members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client"]
 
 [profile.release]
 codegen-units = 1
