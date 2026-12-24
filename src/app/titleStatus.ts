@@ -1,4 +1,6 @@
-// The texts of the title bar's status that take deciding: the game phase and the account.
+// The texts of the title bar's status that take deciding: the game phase, why the data is not
+// the newest and the account.
+import type { Outdated } from '../core/data/types.ts';
 import type { GameMode } from '../core/lcu/types.ts';
 import type { Account } from '../core/profiles/lastPlayedAccount.ts';
 import type { ClientState } from '../features/client/index.ts';
@@ -23,6 +25,10 @@ export function gamePhaseText(client: ClientState, demo: boolean, t: Translator[
   const label = phaseLabel(client, demo, t);
   const suffix = label ? modeSuffix(client.mode, t) : '';
   return suffix ? `${label} · ${suffix}` : label;
+}
+
+export function outdatedReason(outdated: Outdated, t: Translator['t']): string {
+  return t(`outdated.${outdated.code}`, outdated.code === 'stale' ? {} : { patch: outdated.patch });
 }
 
 export function accountText(profile: Pick<Account, 'gameName' | 'tagLine'> | null): string {

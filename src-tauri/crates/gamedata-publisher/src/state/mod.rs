@@ -2,16 +2,17 @@
 
 mod held;
 mod icons;
+mod warning;
 
 use std::collections::BTreeMap;
 
+use gamedata::cdn::codes;
 use serde::{Deserialize, Serialize};
 
-pub use held::{HeldBuild, Hold};
+pub use held::{Episode, HeldBuild, Hold};
 pub use icons::{stored_icon, IconCache};
 
 use crate::fingerprint::Fingerprint;
-use crate::limits::WARNING_GAP;
 use crate::site::Site;
 use crate::{files, Result};
 
@@ -33,12 +34,15 @@ pub struct State {
     pub checked_at: Option<u64>,
     pub outage: Option<Outage>,
     pub held: Option<Hold>,
+    /// An episode whose hold for a source that did not read ended before what was held earlier
+    /// could be judged again: the next hold goes on with it.
+    pub suspended: Option<Episode>,
     /// After a rollback nothing is published without `approve`: the sources most likely still
     /// hold what was withdrawn.
     pub pinned: bool,
     /// Contents the owner went back from.
     pub rolled_back: Vec<String>,
-    /// When a run last failed for each problem (`Hold::digest`), while that still matters.
+    /// When a run last failed for each problem, while that still matters.
     pub warned_at: BTreeMap<String, u64>,
 }
 
@@ -51,16 +55,23 @@ impl State {
         files::write_json(&site.robot("state.json"), self, true).map(|_| ())
     }
 
-    /// The hold the run at `now` has to fail for: one no run has failed for since it began,
-    /// unless its problem failed one less than `WARNING_GAP` ago; then a later run does.
-    pub fn warning_due(&mut self, now: u64) -> Option<&Hold> {
-        let hold = self.held.as_mut().filter(|hold| !hold.warned)?;
-        self.warned_at.retain(|_, at| now.saturating_sub(*at) < WARNING_GAP.as_secs());
-        if self.warned_at.contains_key(&hold.digest) {
-            return None;
+    /// Nothing is held any more.
+    pub fn settle(&mut self) {
+        self.held = None;
+        self.suspended = None;
+        self.pinned = false;
+    }
+
+    /// Ends the hold for a source that does not read, when `read` says that file has been read
+    /// again: the run may still get no further, for another reason.
+    pub fn end_source_hold(&mut self, read: impl FnOnce(Option<&str>) -> bool) {
+        let source = |code: &str| code == codes::SOURCE_UNREADABLE;
+        let ended = self.held.take_if(|hold| {
+            hold.reasons.iter().any(|reason| source(&reason.code)) && read(hold.broken_source.as_deref())
+        });
+        let Some(episode) = ended.map(|hold| hold.episode) else { return };
+        if episode.announced.iter().any(|(code, _)| !source(code)) {
+            self.suspended = Some(episode);
         }
-        self.warned_at.insert(hold.digest.clone(), now);
-        hold.warned = true;
-        Some(hold)
     }
 }

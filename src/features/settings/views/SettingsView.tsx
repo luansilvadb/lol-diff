@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { ViewMemory } from '../../../shared/lib/Navigator.ts';
 import { Entrance } from '../../../shared/ui/motion/Entrance.tsx';
-import { useMaybeGameData } from '../../database/index.ts';
 import { AppTab } from '../components/AppTab.tsx';
 import { GameTab } from '../components/GameTab.tsx';
 import { SettingsHeader } from '../components/SettingsHeader.tsx';
@@ -12,12 +11,11 @@ import { WidgetTab } from '../components/WidgetTab.tsx';
 import { SavedContext } from '../hooks/savedContext.ts';
 import { useSavedFlash } from '../hooks/useSavedFlash.ts';
 import { SettingsService } from '../SettingsService.ts';
-import { openingTab, TAB_MEMORY, type SettingsTab } from '../tabs.ts';
+import { TAB_MEMORY, type SettingsTab } from '../tabs.ts';
 
 export function SettingsView({ version }: { version: string }) {
-  const data = useMaybeGameData();
   const memory = useService(ViewMemory);
-  const [tab, setTab] = useState(() => openingTab(!!data, memory.get<SettingsTab>(TAB_MEMORY, 'game')));
+  const [tab, setTab] = useState(() => memory.get<SettingsTab>(TAB_MEMORY, 'game'));
   const { saved, flash } = useSavedFlash();
   // No "Saved" for a change that did not reach the disk: the notice says so instead.
   const { saveFailed } = useStore(useService(SettingsService).store);
@@ -28,7 +26,7 @@ export function SettingsView({ version }: { version: string }) {
     <SavedContext.Provider value={flash}>
       <Entrance replay={tab} items=".set-panel, .set-group, .set-widget > *" className={`set-screen ${fill ? 'fill' : ''}`}>
         <SettingsHeader tab={tab} onTab={choose} saved={saved && !saveFailed} />
-        {tab === 'game' ? <GameTab onDownload={() => choose('updates')} /> : null}
+        {tab === 'game' ? <GameTab /> : null}
         {tab === 'widget' ? <WidgetTab /> : null}
         {tab === 'app' ? <AppTab /> : null}
         {tab === 'updates' ? <UpdatesTab version={version} /> : null}

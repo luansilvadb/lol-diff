@@ -37,8 +37,11 @@ fn a_suspicious_build_fails_one_run_and_then_stays_quiet() {
     assert_eq!(robot.check(), Outcome::StillHeld);
     assert_eq!(*robot.engine.calls.lock().unwrap(), 3);
     assert_eq!(robot.index().held.unwrap().since, held.since);
-    // Another build is another failure; the holding did not start over.
+    // Another build with the same reason is the same problem, however its numbers moved.
     robot.edit(|world| world.price(1001, 4000));
+    assert_eq!(robot.check(), Outcome::StillHeld);
+    // Another reason is another failure; the holding did not start over.
+    robot.edit(|world| world.price(1002, 4000));
     assert_eq!(robot.check(), Outcome::Held);
     assert_eq!(robot.index().held.unwrap().since, held.since);
 }

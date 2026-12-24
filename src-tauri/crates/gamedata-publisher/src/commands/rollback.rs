@@ -3,11 +3,13 @@
 
 use gamedata::cdn::{codes, HeldReason, Manifest};
 
-use super::published::release_digest;
 use super::finish;
+use super::hold::WITHDRAWN;
+use super::published::release_digest;
+use crate::problems::Problems;
 use crate::report::{Outcome, Report};
 use crate::site::{cleanup, publish};
-use crate::state::{HeldBuild, Hold, IconCache, State};
+use crate::state::{Episode, HeldBuild, Hold, IconCache, State};
 use crate::{Env, Error, Result};
 
 // The release asked for, or the newest one with other content that was not itself withdrawn.
@@ -43,13 +45,24 @@ pub fn rollback(env: &Env, to: Option<u32>) -> Result<Report> {
     let detail = format!("release {} was withdrawn; back to the data of release {}", current.release, older.release);
     let reasons = vec![HeldReason { code: codes::ROLLED_BACK.into(), detail }];
     state.rolled_back.push(digest.clone());
-    state.pinned = true;
     let since = env.seconds();
     state.checked_at = Some(since);
     // Asked for by the owner: it fails no run, also if it comes back within the day.
-    state.warned_at.insert(digest.clone(), since);
-    let (patch, approvable, checker, warned) = (current.patch, true, None, true);
-    state.held = Some(Hold { digest, patch, since, reasons: reasons.clone(), approvable, checker, warned });
+    let mut problems = Problems::default();
+    problems.add(codes::ROLLED_BACK, WITHDRAWN);
+    state.told(&problems, since);
+    state.settle();
+    state.pinned = true;
+    state.held = Some(Hold {
+        digest,
+        patch: current.patch,
+        reasons: reasons.clone(),
+        problems: problems.clone(),
+        approvable: true,
+        checker: None,
+        broken_source: None,
+        episode: Episode { since, announced: problems },
+    });
     cleanup(&env.site, Some(&withdrawn), &mut icons)?;
 
     let mut report =

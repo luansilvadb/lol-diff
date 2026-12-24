@@ -15,7 +15,7 @@ pub(super) fn check(db: &Database, declared: Option<&[u32]>, reasons: &mut Reaso
         for (field, ids) in [("from", &item.from), ("into", &item.into)] {
             for id in ids.iter().filter(|id| !known.contains(id)) {
                 let case = format!("{} ({}): {field} names {id}", item.name_en, item.id);
-                reasons.add(codes::BROKEN_REFERENCE, case);
+                reasons.add(codes::BROKEN_REFERENCE, format!("item {} {field} {id}", item.id), case);
             }
         }
     }

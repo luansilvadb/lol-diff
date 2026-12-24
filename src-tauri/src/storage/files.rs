@@ -24,14 +24,6 @@ pub fn write_text(path: &Path, text: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn write_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, bytes)?;
-    Ok(())
-}
-
 pub fn rename(from: &Path, to: &Path) -> Result<()> {
     if let Some(parent) = to.parent() {
         std::fs::create_dir_all(parent)?;
@@ -53,20 +45,4 @@ pub fn list(dir: &Path) -> Result<Vec<String>> {
 pub fn modified_ms(path: &Path) -> Option<f64> {
     let time = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
     time.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as f64)
-}
-
-/// Replaces folder `to` with folder `from` (a freshly built database).
-pub fn replace_dir(from: &Path, to: &Path) -> Result<()> {
-    if to.exists() {
-        std::fs::remove_dir_all(to)?;
-    }
-    std::fs::rename(from, to)?;
-    Ok(())
-}
-
-pub fn remove_dir(path: &Path) -> Result<()> {
-    match std::fs::remove_dir_all(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-        _ => Ok(()),
-    }
 }

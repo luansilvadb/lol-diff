@@ -9,6 +9,7 @@ pub type Role = String;
 pub const ROLES: [&str; 5] = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub enum DamageType {
     #[serde(rename = "AD")]
     Ad,
@@ -17,6 +18,7 @@ pub enum DamageType {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ChampionSpell {
     pub key: String,
     pub cooldown: String,
@@ -31,6 +33,7 @@ pub struct ChampionSpell {
 /// abilities (passive included) that work through basic attacks, apply on-hit effects, grant
 /// attack speed, mention critical strikes and mention critical strike chance.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ChampionScaling {
     pub ap: f64,
@@ -43,27 +46,35 @@ pub struct ChampionScaling {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Champion {
     pub id: String,
     pub key: u32,
     pub tags: Vec<String>,
     pub resource: String,
+    #[cfg_attr(test, ts(type = "Record<string, number>"))]
     pub info: OrderedMap<f64>,
+    #[cfg_attr(test, ts(type = "Record<string, number>"))]
     pub stats: OrderedMap<f64>,
+    #[cfg_attr(test, ts(type = "Role[]"))]
     pub positions: Vec<Role>,
     /// % of games per position; null when the champion has no play rates.
+    #[cfg_attr(test, ts(type = "Partial<Record<Role, number>> | null"))]
     pub position_rates: Option<OrderedMap<f64>>,
     pub archetypes: Vec<String>,
     pub attack_type: String,
     pub damage_type: DamageType,
+    #[cfg_attr(test, ts(type = "Record<string, number>"))]
     pub ratings: OrderedMap<f64>,
     pub passive_icon: String,
     pub spells: Vec<ChampionSpell>,
     /// Ability trait counts (hardCC, dash, heal…) plus range figures.
+    #[cfg_attr(test, ts(type = "Record<string, number>"))]
     pub traits: OrderedMap<f64>,
     /// Missing for champions Meraki does not list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub scaling: Option<ChampionScaling>,
     pub icon: String,
 }

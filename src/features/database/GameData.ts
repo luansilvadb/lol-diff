@@ -15,8 +15,11 @@ export class GameData {
   private readonly runeById: Record<number, UiRune> = {};
   private readonly summonerById: Record<number, UiSummoner>;
   private readonly iconUrl: (rel: string) => string;
+  // Tells one loaded database from another, for what is worked out from it and kept.
+  readonly version: number;
 
-  constructor(db: Db, texts: DbTexts, iconUrl: (rel: string) => string) {
+  constructor(db: Db, texts: DbTexts, iconUrl: (rel: string) => string, version = 0) {
+    this.version = version;
     this.db = db;
     this.meta = db.meta;
     this.iconUrl = iconUrl;

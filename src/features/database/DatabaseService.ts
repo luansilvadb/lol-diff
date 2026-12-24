@@ -1,65 +1,74 @@
-// Loads the active database (the downloaded copy when at least as new as the bundled one) with
-// the texts of the current language, and downloads a new one from Data Dragon on request.
-import { buildDatabase, latestVersion, type Progress } from '../../core/data/builder/buildDatabase.ts';
-import { chooseDatabase, compareVersions, loadDatabase, readMeta } from '../../core/data/store.ts';
-import type { DbMeta, DbTexts } from '../../core/data/types.ts';
-import { assetUrl, builderIo, commitDatabase, databaseReader, dataFolders, fetchJson, startDatabaseBuild, type DatabaseSource } from '../../platform/index.ts';
+// The database on screen and what is known about it, in either window. Rust keeps it up to date;
+// this follows it: the base is read again, in the language asked for, every time it changes.
+import { indexDatabase } from '../../core/data/store.ts';
+import { DEFAULT_LANGUAGE } from '../../core/data/locales.ts';
+import type { BaseAnswer, DatabaseSituation, DbTexts } from '../../core/data/types.ts';
+import type { DatabaseSource } from '../../platform/index.ts';
 import { I18nService } from '../../shared/i18n/I18nService.ts';
 import { Store } from '../../shared/lib/Store.ts';
 import { GameData } from './GameData.ts';
 
-export interface DatabaseState { data: GameData | null; loaded: boolean; progress: Progress | null }
+export interface DatabaseState { data: GameData | null; situation: DatabaseSituation | null }
+
+const NO_TEXTS: DbTexts = { champions: {}, items: {}, runes: {}, summoners: {} };
 
 export class DatabaseService {
-  readonly store = new Store<DatabaseState>({ data: null, loaded: false, progress: null });
+  readonly store = new Store<DatabaseState>({ data: null, situation: null });
   private readonly i18n: I18nService;
-  private source: DatabaseSource | null = null;
+  private readonly source: DatabaseSource;
+  private lang = DEFAULT_LANGUAGE;
+  private following: Promise<void> | null = null;
+  private loading: Promise<void> = Promise.resolve();
+  private request = 0;
+  private shown = 0;
 
-  constructor(i18n: I18nService) {
+  constructor(i18n: I18nService, source: DatabaseSource) {
     this.i18n = i18n;
+    this.source = source;
   }
 
   get data(): GameData | null { return this.store.get().data; }
 
-  private async activeSource(): Promise<DatabaseSource | null> {
-    const [user, bundled] = await Promise.all([readMeta(databaseReader('user')), readMeta(databaseReader('bundled'))]);
-    return chooseDatabase(user, bundled);
+  // Shows the database in `lang`; the first call also starts following its changes.
+  async load(lang: string): Promise<void> {
+    this.lang = lang;
+    await (this.following ??= this.follow());
+    await this.reload();
   }
 
-  // Loads (or reloads in another language) the active database.
-  async load(lang: string): Promise<GameData | null> {
-    this.source = await this.activeSource();
-    if (!this.source) {
-      this.store.set({ data: null, loaded: true });
-      return null;
-    }
-    const read = databaseReader(this.source);
-    const [db, folders, textsJson] = await Promise.all([loadDatabase(read), dataFolders(), read(`texts/${lang}.json`)]);
-    const texts: DbTexts = JSON.parse(textsJson || (await read('texts/en.json')) || '{"champions":{},"items":{},"runes":{},"summoners":{}}');
-    const source = this.source;
-    const data = new GameData(db, texts, (rel) => assetUrl(folders, source, rel));
-    this.store.set({ data, loaded: true });
+  private async follow() {
+    let heard = false;
+    // Listening first, so that nothing changes unnoticed between asking and hearing.
+    await this.source.onStatus((situation) => { heard = true; this.store.set({ situation }); });
+    await this.source.onChanged(() => { void this.reload(); });
+    const situation = await this.source.status();
+    // An event that arrived while asking is newer than this answer.
+    if (!heard) this.store.set({ situation });
+  }
+
+  // Only the answer to the latest request is shown: the language and the base may change at once.
+  // Whoever waited for an older one waits for that one instead.
+  private reload(): Promise<void> {
+    const request = ++this.request;
+    this.loading = this.source.load(this.lang)
+      .then((answer) => (request === this.request ? this.show(answer) : this.loading))
+      // What is on screen stays: Rust mends the files and says so.
+      .catch((error) => { console.error('[database]', error); });
+    return this.loading;
+  }
+
+  private show(answer: BaseAnswer | null) {
+    if (!answer) { this.store.set({ data: null }); return; }
+    const { dir, revision, meta } = answer;
+    const db = indexDatabase({
+      meta,
+      champions: answer.champions ?? [],
+      items: answer.items ?? [],
+      runes: answer.runes ?? { trees: [], shards: [] },
+      summoners: answer.summoners ?? [],
+    });
+    const data = new GameData(db, answer.texts ?? NO_TEXTS, (rel) => this.source.assetUrl(dir, rel, revision), ++this.shown);
     this.i18n.setChampionNames((id) => data.champName(id));
-    return data;
-  }
-
-  async checkUpdate(): Promise<{ current: string | null; latest: string; outdated: boolean }> {
-    const latest = await latestVersion(fetchJson);
-    const meta: DbMeta | null = this.data ? this.data.meta : null;
-    const current = meta ? meta.version : null;
-    return { current, latest, outdated: !current || compareVersions(latest, current) > 0 };
-  }
-
-  // Downloads a new database next to the current one and switches to it once complete.
-  async update(lang: string): Promise<DbMeta> {
-    await startDatabaseBuild();
-    try {
-      const meta = await buildDatabase({ io: builderIo(), onProgress: (progress) => this.store.set({ progress }) });
-      await commitDatabase();
-      await this.load(lang);
-      return meta;
-    } finally {
-      this.store.set({ progress: null });
-    }
+    this.store.set({ data });
   }
 }

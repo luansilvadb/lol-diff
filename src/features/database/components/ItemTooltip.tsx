@@ -1,5 +1,5 @@
 // Item details in the tooltip. The description is Data Dragon markup reduced to a fixed set of
-// tags by the database builder (data/parse sanitizeHtml), so it is rendered as HTML; the full
+// tags by the database builder (gamedata-builder, text/html.rs), so it is rendered as HTML; the full
 // effects with numbers follow it.
 import { useT } from '../../../shared/i18n/useT.ts';
 import type { UiItem } from '../types.ts';

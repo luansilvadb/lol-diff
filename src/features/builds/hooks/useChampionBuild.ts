@@ -5,6 +5,7 @@ import type { RuneGuide } from '../../../core/engine/runes.ts';
 import type { Build } from '../../../core/engine/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useAsync } from '../../../shared/hooks/useAsync.ts';
+import { useGameData } from '../../database/index.ts';
 import { ClientService } from '../../client/index.ts';
 import { MatchHistoryService } from '../../matchHistory/index.ts';
 import { SettingsService } from '../../settings/index.ts';
@@ -13,6 +14,7 @@ import { buildQuery, pageTarget } from '../pageTarget.ts';
 
 export function useChampionBuild(championId: string, positions: Role[]) {
   const service = useService(BuildService);
+  const { version } = useGameData();
   const { target } = useStore(service.store);
   const client = useStore(useService(ClientService).store);
   const history = useService(MatchHistoryService);
@@ -26,7 +28,7 @@ export function useChampionBuild(championId: string, positions: Role[]) {
     const keystones = build.runes ? [build.runes.selectedPerkIds[0]] : [];
     const enemies = query.enemyId ? [{ championId: query.enemyId, role: query.role }] : [];
     return { build, guide: service.runes({ keystones, enemies }) };
-  }, [query, connected, recorded.length, pool]);
+  }, [query, connected, recorded.length, pool, version]);
   const draft = connected ? client.draft : null;
   const me = draft?.myTeam.find((m) => m.isMe);
   const ready = value && value.build.championId === championId ? value : null;

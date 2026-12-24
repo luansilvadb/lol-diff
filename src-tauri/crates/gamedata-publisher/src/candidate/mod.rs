@@ -56,14 +56,17 @@ fn keep_icons(env: &Env, report: &Report, folder: &std::path::Path, cache: &mut 
     Ok(kept)
 }
 
-/// Builds version `version`, taking from the site the icons it already has.
-pub fn build(env: &Env, version: &str, cache: &mut IconCache) -> Result<Built> {
+/// Builds version `version`, taking from the site the icons it already has. `asked` gets the
+/// source files the build asked for, also when it fails.
+pub fn build(env: &Env, version: &str, cache: &mut IconCache, asked: &mut Vec<String>) -> Result<Built> {
     let folder = env.work.join("candidate");
     files::empty_dir(&folder)?;
     let source = ReusingSource::new(env.network, &env.site, cache, version);
     let options = Options { out: &folder, icons: true };
-    let report = build_database(&source, &options, env.progress)?;
+    let built = build_database(&source, &options, env.progress);
     let (downloaded, reused) = source.counts();
+    *asked = source.into_asked();
+    let report = built?;
     let total = keep_icons(env, &report, &folder, cache)?;
     if !report.failures.is_empty() {
         return Ok(Built::IconsMissing(report.failures));

@@ -1,7 +1,7 @@
-//! The two folders the app may touch: its data folder (settings, history, downloaded database,
+//! The two folders the app may touch: its data folder (settings, history, downloaded databases,
 //! the WebView2 profile) in %APPDATA%, and the database bundled with the program (read only).
 //! The data stays out of the install folder because every update replaces that folder. Every
-//! path the frontend sends is relative to one of the two and may not leave it.
+//! path the frontend sends is relative to the data folder and may not leave it.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -31,10 +31,6 @@ impl DataPaths {
         join_relative(&self.root, rel)
     }
 
-    pub fn bundled(&self, rel: &str) -> Result<PathBuf> {
-        join_relative(&self.bundled, rel)
-    }
-
     /// The WebView2 profile (cache, local storage) of both windows.
     pub fn webview(&self) -> PathBuf {
         self.root.join("webview")
@@ -50,7 +46,7 @@ fn ensure_writable(dir: &Path) -> Result<()> {
 
 /// `base` joined with `rel` when `rel` holds only plain names ("profiles/abc/settings.json");
 /// "..", absolute paths and drive prefixes are refused.
-pub fn join_relative(base: &Path, rel: &str) -> Result<PathBuf> {
+fn join_relative(base: &Path, rel: &str) -> Result<PathBuf> {
     let rel_path = Path::new(rel);
     let plain = rel_path.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
     if !plain {

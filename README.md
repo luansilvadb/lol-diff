@@ -5,7 +5,8 @@
 
 A Windows desktop assistant for **League of Legends** (Summoner's Rift, 5v5 draft). It connects to the
 running League client, watches champion select and tells you **what to pick against your lane opponent**
-and **what to build against them** — with an offline champion and item database on the side.
+and **what to build against them** — with a champion and item database on the side that works offline and
+keeps itself up to date.
 
 UI languages: **Brazilian Portuguese** (default) and **English**.
 
@@ -15,7 +16,7 @@ Get `LoLDiff-win-Setup.exe` from **[Releases](https://github.com/luansilvadb/lol
 it: one click, no questions, installed in `%LocalAppData%\LoLDiff`. Nothing is code-signed, so Windows SmartScreen
 may warn — choose *More info → Run anyway*.
 
-The app keeps everything — settings, history, the downloaded database, its browser cache — in `%AppData%\LoL Diff`.
+The app keeps everything — settings, history, the downloaded game data, its browser cache — in `%AppData%\LoL Diff`.
 Uninstalling leaves that folder; delete it by hand if you want the data gone.
 
 The app **updates itself** from GitHub Releases: it downloads a new version in the background and shows a banner
@@ -102,8 +103,10 @@ recommendations. ARAM, Blind Pick, rotating modes and custom games on other maps
   ratings, detected ability traits, playing tips and matchups (strong / weak against).
 - **Items**: icons, cost, stats, passives and actives, build path (builds from / into), filters by
   category and stat.
-- Data comes from Riot's official **Data Dragon** (plus positions/archetypes from Meraki Analytics) and is
-  stored locally with all icons. Update it in *Settings → Database* after a new patch.
+- Data comes from Riot's official **Data Dragon** (plus positions/archetypes from Meraki Analytics). The app
+  downloads it ready made, with all icons, and needs nothing from you: it looks for new data when it opens and
+  every hour, applies it at once (also during a match) and repairs damaged files by itself. If it could not get
+  the data of a new patch, a small *outdated* mark next to the patch says why on hover.
 
 ## Development
 
@@ -112,14 +115,16 @@ webview; Rust handles what the webview cannot: the League client connection (its
 WebSocket use Riot's self-signed certificate), the game's Live Client Data API, the in-game widget window
 (transparent, always on top, click-through) and file access limited to the app's data folder.
 
-Requirements: Node.js 22+. To run the app from source (`npm start`) also Rust and MSVC on Windows; to build the
+Requirements: Node.js 22+ and, for the game data and to run the app from source (`npm start`), Rust (and MSVC
+on Windows); to build the
 installer (`npm run dist`) or release also the .NET SDK 8, and to release the GitHub CLI (`gh auth login`). The
 Velopack CLI (`vpk`) needs no setup: both scripts install it as a global .NET tool, or change the installed
 version, to match the `velopack` crate in `src-tauri/Cargo.toml`.
 
 ```bash
 npm install
-npm run fetch-data   # downloads Data Dragon data + icons into resources/data
+npm run fetch-data   # downloads the published game data + icons into resources/data (needs Rust);
+                     # "-- --local" builds it from Data Dragon instead
 npm test             # Vitest (pure logic in src/core, the update service, the release plan)
 npm run typecheck    # tsc for the app and the tests
 npm start            # tauri dev (needs Rust + MSVC)
@@ -127,27 +132,31 @@ npm run dist         # installer (needs Rust + MSVC + .NET SDK) -> release/LoLDi
 .\publicar.ps1       # builds and publishes a new version (PowerShell, see Versioning)
 ```
 
-`npm run dist` downloads the bundled database when it is missing or outdated, runs the tests, runs
+`npm run dist` brings the bundled database up to the newest published one, runs the tests, runs
 `tauri build --no-bundle`, puts the program and the database in a clean folder and packs it with
 [Velopack](https://velopack.io) (the global `vpk`, at the version of the `velopack` crate) into `release/`, which
-it empties first. It publishes nothing.
+it empties first. It publishes nothing. Without network it packs a published database already there; one built
+with `--local` is accepted with a warning, and a release refuses it.
 
 Development switches: `LOLDIFF_LIVE=1` polls the Live Client Data API without waiting for the client's
 game phase (useful with a mock server on `https://127.0.0.1:2999`); `LOLDIFF_ROSTER=<file.json>` supplies
 the match roster (roles, ranks) without a League client; `LOLDIFF_USERDATA=<dir>` keeps settings and match
-history apart from the real ones. Updates are off in development and fail in a program Velopack did not install.
+history apart from the real ones; in debug builds, `LOLDIFF_GAMEDATA_URL` points the app at another copy of the
+published data (`http` only for `127.0.0.1`) and `LOLDIFF_GAMEDATA_INTERVAL=<seconds>` shortens the waits between
+looks. Updates are off in development and fail in a program Velopack did not install.
 
 ### Project layout
 | Path | Contents |
 |---|---|
-| `src/core/` | Pure logic with tests in `test/core`: database builder and parsing, counter scoring, item builds, runes/spells/skills, in-game adjustments, learning from history, team notes, LCU and live-game parsing, match history, settings, simulated match |
+| `src/core/` | Pure logic with tests in `test/core`: database types and lookups, counter scoring, item builds, runes/spells/skills, in-game adjustments, learning from history, team notes, LCU and live-game parsing, match history, settings, simulated match |
 | `src/features/` | One folder per feature (services, hooks, components, views; public API in `index.ts`) |
 | `src/platform/` | The only code using the Tauri API: Rust commands, events, storage, windows, hotkeys, updater |
 | `src/shared/` | UI building blocks (icons, charts, modal/tooltip/toast), hooks, i18n, small libraries |
 | `src/app/` | Window entries, service wiring, start-up, title bar, navigation |
 | `src/lang/`, `src/styles/` | Translations, CSS |
-| `src-tauri/` | Rust: LCU connection, live game, widget window, file access, app updates |
-| `scripts/` | Data download, installer build and release, icon generation |
+| `src-tauri/` | Rust: LCU connection, live game, widget window, file access, app updates, game data |
+| `src-tauri/crates/` | The game data: its contract, builder, publishing robot and the player's download client |
+| `scripts/` | Data download, installer build and release, icon generation, the robot's engine check |
 
 ### Conventions
 - Code and comments in English; every user-facing text is a translation key in `src/lang`.
@@ -182,5 +191,6 @@ LoL Diff isn't endorsed by Riot Games and doesn't reflect the views or opinions 
 officially involved in producing or managing League of Legends. League of Legends and Riot Games are
 trademarks or registered trademarks of Riot Games, Inc.
 
-Game data and images are downloaded from Riot's public Data Dragon service at build/run time and are not
-stored in this repository. The source code is released under the [MIT License](LICENSE).
+Game data and images come from Riot's public Data Dragon service. They are not part of the source tree: a
+scheduled job publishes them to the `gamedata` branch, which GitHub Pages serves to the app. The source code is
+released under the [MIT License](LICENSE).

@@ -1,5 +1,6 @@
 //! The summary as plain text and as the Markdown of a GitHub job summary.
 
+use gamedata::cdn::codes;
 use gamedata_builder::time::iso_millis;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -45,7 +46,13 @@ fn sections(report: &Report) -> Vec<(String, Vec<String>)> {
         counts.push(format!("{} icons: {} downloaded, {} reused", icons.total, icons.downloaded, icons.reused));
     }
     all.push(("Database".to_string(), counts));
-    let approve = if report.approvable { "`approve` can publish it" } else { "`approve` cannot publish it" };
+    let rolled_back = report.reasons.iter().any(|r| r.code == codes::ROLLED_BACK);
+    let approve = match (report.approvable, rolled_back) {
+        (false, _) => "`approve` cannot publish it",
+        // A hold lasts while the sources change: the numbers of an older mail may have moved.
+        (true, false) => "`approve` can publish it: what is stored is the latest build judged",
+        (true, true) => "`approve` can publish what is stored: the withdrawn data, or a build judged since",
+    };
     let mut reasons: Vec<String> = report.reasons.iter().map(|r| format!("{}: {}", r.code, r.detail)).collect();
     if !reasons.is_empty() {
         reasons.push(approve.replace('`', ""));

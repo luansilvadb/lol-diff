@@ -15,15 +15,17 @@ src/
     builds/         engine in the app's context, exports to the client, Build view, loadout panels
     champSelect/    Now, draft step (Draft view): counter-picks, team notes, manual draft
     client/         League client state (LcuWatcher over the Rust connection)
-    database/       champion/item database: loading, updating, UI model, icons, Library views
+    database/       champion/item database: loading (it follows Rust by itself), UI model, icons,
+                    preparation screen, Library views
     liveGame/       running match: polling, recording, simulation, pre-game and in-game views
     matchHistory/   recorded matches + client match history, post-game and History views, player sheet
     settings/       settings service and Settings view (four tabs)
     widget/         in-game widget: behaviour (OverlayService) and its window (WidgetApp)
   core/           pure logic, no React or Tauri imports; every module has tests in test/core
     data/ engine/ lcu/ live/ matches/ history/ navigation/ settings/ profiles/ demo/ shared/
+    (data/generatedTypes.ts is written by the gamedata crate: never by hand)
   platform/       the only place importing @tauri-apps/* (commands, events, storage, windows,
-                  hotkeys, updater, database files)
+                  hotkeys, updater, database)
   shared/         ui/ (components, charts, motion/ (Motion: transitions, sliding marks, entrances),
                   modal/tooltip/toast, art backdrop, title bar), hooks/,
                   i18n/, lib/
@@ -32,15 +34,18 @@ src/
                   main.tsx and overlay.tsx set the order
 src-tauri/src/
   main.rs lib.rs setup.rs error.rs
-  commands/       thin #[tauri::command] wrappers (client, files, downloads, widget, update, dev)
+  commands/       thin #[tauri::command] wrappers (client, files, widget, update, database, dev)
+  database/       the game data: the thread that owns gamedata-client, what it shows (state.rs),
+                  the answer to a window (payload.rs), removal of the old format (legacy.rs)
   lcu/            lockfile/process discovery, HTTPS + WebSocket with Riot's self-signed cert, live game
   storage/        data folder paths (no path may leave it), atomic writes
   updater/        Velopack: check GitHub Releases, download, apply after exit
   window/         widget window, Win32 calls (show without focus, topmost, cursor), tracker thread
 src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build on Linux); each has
                   its own tests/ folder
-  gamedata/       the contract of the database: serde types of core/data/types.ts, SCHEMA, locales;
-                  cdn/ (how it is published: index, manifests, files named by hash, safe paths)
+  gamedata/       the contract of the database: its types (serde), SCHEMA, locales; cdn/ (how it
+                  is published: index, manifests, files named by hash, safe paths). Its tests
+                  compare src/core/data/generatedTypes.ts with the types
   gamedata-builder/  library + binary that builds the database: source/ (HTTP or recorded answers),
                   model/ (source shapes), text/ (reading the texts), assemble/ (records), output/
                   (files, icons), js/ (JavaScript behaviour the output depends on)
@@ -49,24 +54,32 @@ src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build
                   commands/ (check, approve, rollback), site/ (the published tree), state/,
                   report/; every threshold is in limits.rs
   gamedata-client/  library + binary for the player's PC: Bases (install, repair, cleanup of
-                  `<root>/<release>/`, choosing between them and the bundled one), net/ (https only),
-                  status and schedule; the binary downloads a release into a folder for the installer
+                  `<root>/<release>/`, choosing between them and the bundled one), Keeper (what the
+                  app's thread runs), net/ (https only; http for this machine), status and schedule;
+                  the binary downloads a release into a folder for the installer, or seals a folder
+                  built here
 test/             tests mirroring src (core/, features/, shared/, lang/) and scripts/
 publicar.ps1      the release command: a short entry point to scripts/release.ts
-scripts/          fetch-data.ts, parity.ts, dist.ts, release.ts, make-icon.ps1,
+scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1,
                   engine-check.ts (the publisher runs the TS engine over a candidate database)
-  lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan;
-                  engineCheck.ts (what engine-check.ts does)
+  lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan,
+                  the installer's database (bundledDatabase.ts); fetchData.ts and engineCheck.ts
+                  (what those two scripts do)
 .github/workflows/gamedata.yml  hourly: runs gamedata-publisher and deploys GitHub Pages
 ```
 
-The database is built twice for now: the app and `fetch-data` use core/data/builder (TypeScript);
-gamedata-builder is its Rust port and writes the same bytes from the same inputs. Until the
-TypeScript one is removed, a change to either goes into both (`npm run parity` checks it). The app
-stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
-builder. One difference: the Rust builder leaves a malformed Meraki entry out with a warning (more
-than 5% of a file is an error), the TypeScript one has no such tolerance (same bytes whenever the
-sources are well formed).
+The database is built only in Rust (gamedata-builder), by the robot; the app never builds it. The
+app stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
+builder. A malformed Meraki entry is left out with a warning (more than 5% of a file is an error).
+The recommendations (core/engine) stay in TypeScript.
+
+How the app gets it (src-tauri/src/database): at start, one plain thread (never the async runtime:
+the client blocks) picks the newest usable base, repairs what is damaged and then looks at the
+published site every hour (sooner after a failure, sooner still with no base). A newer release is
+shown at once: the event `database://changed` makes both windows call `database_load(lang)` again,
+and everything derived from the data is keyed by `GameData.version`. `database://status` and
+`database_status` carry why the data is outdated or not there yet. Debug builds only:
+`LOLDIFF_GAMEDATA_URL` replaces the site, `LOLDIFF_GAMEDATA_INTERVAL` (seconds) caps the waits.
 
 Published database: GitHub Pages serves the tree of the orphan branch `gamedata`, which only the
 workflow writes. `v6/index.json` is the only file that changes; `v6/manifests/<release>.json` lists
@@ -76,9 +89,11 @@ New data that fails a check is held (one run fails for each problem, the same on
 day): the workflow's `approve` publishes it unless
 a hard rule failed; `rollback` publishes an earlier release again and pins it until `approve`.
 
-Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, data/ = a downloaded database,
-webview/ = the WebView2 profile of both windows; the windows are created in Rust with it, so nothing
-of the app's goes to the default profile under %LOCALAPPDATA%). `LOLDIFF_USERDATA` overrides it.
+Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, gamedata/<release>/ =
+downloaded databases, webview/ = the WebView2 profile of both windows; the windows are created in
+Rust with it, so nothing of the app's goes to the default profile under %LOCALAPPDATA%).
+`LOLDIFF_USERDATA` overrides it. The data/ and data-tmp/ of versions that built the database are
+removed once there is a base in the new format, only if they hold nothing else.
 
 Installer and updates: Velopack, no code signing. It installs in `%LOCALAPPDATA%\LoLDiff\current`
 (the program and `database\`, the bundled database) and replaces that folder on every update, so the
@@ -111,18 +126,22 @@ Velopack version is written: dist and release install the global `vpk` tool at t
 ## Commands
 
 - `npm test` — Vitest (needs `npm run fetch-data` once for resources/data)
+- `npm run fetch-data` — the published database into resources/data, with its manifest.json (needs
+  Rust); `-- --local` builds it from the sources and seals it as release 0 (any published one is
+  newer; `dist` accepts it with a warning, `release` never)
 - `npm run typecheck` — tsc for src and tests; `npm run build` — tsc + vite build
 - `npm run dist` — the Velopack installer into release/ (needs Rust + MSVC + .NET SDK 8); publishes nothing
 - `.\publicar.ps1` — publishes a new version from a clean main (`minor`, `major`, `-DryRun`;
   `publish` retries a failed upload); release notes are the commit titles since the last tag
 - `npm start` — `tauri dev` (needs Rust + MSVC on Windows)
 - in src-tauri: `cargo test --workspace`, `cargo clippy --workspace --all-targets`
-- `npm run parity` — TypeScript and Rust builders over the same sources, compared byte for byte
-  (cached in src-tauri/target/parity; delete it to fetch them again)
-- in src-tauri: `cargo run --release -p gamedata-builder -- --out <folder>` — builds a database with
-  the Rust builder (`--inputs`, `--record`, `--no-icons`; `--help` lists them)
+- in src-tauri: `UPDATE_TYPES=1 cargo test -p gamedata` — rewrites generatedTypes.ts after a change
+  to the types of the database
+- in src-tauri: `cargo run --release -p gamedata-builder -- --out <folder>` — builds a database
+  (`--inputs`, `--record`, `--no-icons`; `--help` lists them)
 - in src-tauri: `cargo run --release -p gamedata-publisher -- check --site target/sim/site
   --work target/sim/work --engine ../scripts/engine-check.ts --builder-id local` — a local run of
   the robot (`approve`, `rollback`, `--inputs`, `--record`; `--help` lists them)
 - in src-tauri: `cargo run --release -p gamedata-client -- --out <folder>` — downloads the published
-  database into a folder, with its manifest.json (`--url` for another site)
+  database into a folder, with its manifest.json (`--url` for another site; `--seal <folder>`
+  writes the manifest of a database built here)

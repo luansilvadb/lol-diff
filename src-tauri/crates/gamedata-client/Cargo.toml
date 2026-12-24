@@ -9,8 +9,9 @@ publish = false
 
 [dependencies]
 gamedata = { path = "../gamedata" }
-# rustls, not OpenSSL: it also builds on Linux without system packages.
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "gzip"] }
+# rustls, not OpenSSL: it also builds on Linux without system packages. The system's certificates
+# are trusted besides the built-in ones: an antivirus that inspects HTTPS signs with its own.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "rustls-tls-native-roots", "gzip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
@@ -20,3 +21,6 @@ time = { version = "0.3", features = ["parsing"] }
 
 [dev-dependencies]
 flate2 = "1"
+# An HTTPS server with a certificate of its own, for tests/system_certs.rs.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

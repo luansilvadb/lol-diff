@@ -1,12 +1,13 @@
 //! The scheduled run: look at the sources and, only when they changed, build and judge.
 
-use gamedata_builder::model::latest_version;
+use gamedata_builder::model::{latest_version, versions_url};
 use gamedata_builder::Error as Source;
 
 use super::evaluate::evaluate;
 use super::{finish, hold, outage};
 use crate::candidate::{self, Built};
 use crate::fingerprint::{self, Fingerprint};
+use crate::problems::without_numbers;
 use crate::report::{Outcome, Report};
 use crate::state::{IconCache, State};
 use crate::{Env, Error, Result};
@@ -60,9 +61,16 @@ fn unchanged(env: &Env, ids: &Ids, state: &State, fingerprint: &Option<Fingerpri
     Ok(judged && !new_checks && something)
 }
 
+// The builder reads one file after another and stops at the first that fails: every file asked
+// for before the last one did read.
+fn read_past(asked: &[String], file: Option<&str>) -> bool {
+    file.is_some_and(|file| asked.iter().rev().skip(1).any(|url| without_numbers(url) == file))
+}
+
 fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: &mut Report) -> Result<Outcome> {
     let version = latest_version(env.network)?;
     report.patch = Some(version.clone());
+    state.end_source_hold(|file| file == Some(&without_numbers(&versions_url())));
     let fingerprint = fingerprint::take(env.network, &ids.builder, &version)?;
     if unchanged(env, ids, state, &fingerprint)? {
         state.outage = None;
@@ -71,7 +79,16 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         report.approvable = held.approvable;
         return Ok(Outcome::StillHeld);
     }
-    match candidate::build(env, &version, icons)? {
+    let mut asked = Vec::new();
+    let built = candidate::build(env, &version, icons, &mut asked);
+    match &built {
+        // Icons are asked for once every source has been read and the database assembled.
+        Ok(Built::IconsMissing(_)) => state.end_source_hold(|_| true),
+        Err(_) => state.end_source_hold(|file| read_past(&asked, file)),
+        // Judged next, and that replaces or ends the hold.
+        Ok(Built::Ready(_)) => {}
+    }
+    match built? {
         Built::Ready(candidate) => evaluate(env, ids, state, icons, *candidate, fingerprint, report),
         Built::IconsMissing(failures) => {
             let first = failures.first().map(String::as_str).unwrap_or_default();

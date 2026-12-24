@@ -36,5 +36,6 @@ export function useService<T>(cls: Constructor<T>): T {
 
 // The current state of a store; the component re-renders when it changes.
 export function useStore<T extends object>(store: Store<T>): T {
-  return useSyncExternalStore(store.subscribe, store.get);
+  // The third argument lets a component be drawn without a DOM, as the tests do.
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
 }

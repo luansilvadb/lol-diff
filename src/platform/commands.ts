@@ -1,25 +1,23 @@
 // Typed wrappers of the Rust commands (src-tauri/src/commands). The IPC boundary: arguments
 // and results are checked here once, everything above works with typed values.
 import { invoke, type Channel } from '@tauri-apps/api/core';
+import type { BaseAnswer, DatabaseSituation } from '../core/data/types.ts';
 import type { RawJson } from '../core/shared/json.ts';
 import type { LcuStatus } from '../core/lcu/types.ts';
 import type { UpdateInfo } from './updater.ts';
 
-export interface DataFolders { root: string; bundled: string }
 export interface DevOptions { live: boolean; roster: string | null }
 
 export const commands = {
-  dataFolders: () => invoke<DataFolders>('data_folders'),
+  databaseLoad: (lang: string) => invoke<BaseAnswer | null>('database_load', { lang }),
+  databaseStatus: () => invoke<DatabaseSituation>('database_status'),
+
   dataReadText: (path: string) => invoke<string | null>('data_read_text', { path }),
-  bundledReadText: (path: string) => invoke<string | null>('bundled_read_text', { path }),
   dataWriteText: (path: string, text: string) => invoke<void>('data_write_text', { path, text }),
   dataExists: (path: string) => invoke<boolean>('data_exists', { path }),
   dataRename: (from: string, to: string) => invoke<void>('data_rename', { from, to }),
   dataList: (path: string) => invoke<string[]>('data_list', { path }),
   dataModified: (path: string) => invoke<number | null>('data_modified', { path }),
-  dataRemoveDir: (path: string) => invoke<void>('data_remove_dir', { path }),
-  dataReplaceDir: (from: string, to: string) => invoke<void>('data_replace_dir', { from, to }),
-  downloadFiles: (dir: string, files: { url: string; rel: string }[]) => invoke<string[]>('download_files', { dir, files }),
 
   lcuStart: (leagueDir: string) => invoke<void>('lcu_start', { leagueDir }),
   lcuStatus: () => invoke<LcuStatus>('lcu_status'),

@@ -70,17 +70,17 @@ impl Fetch for FakeSite {
             asked.push(path.to_string());
             asked.len()
         };
-        let down = |reason: &str| Error::Download { url: path.to_string(), reason: reason.to_string() };
+        let failed = |reason: &str, offline| Error::Download { url: path.to_string(), reason: reason.to_string(), offline };
         assert!(number != self.die_at.load(Ordering::SeqCst), "the process dies here");
         let fail_from = self.fail_from.load(Ordering::SeqCst);
         if fail_from != 0 && number >= fail_from {
-            return Err(down("no network"));
+            return Err(failed("no network", true));
         }
         let at_once = self.running.fetch_add(1, Ordering::SeqCst) + 1;
         self.most_at_once.fetch_max(at_once, Ordering::SeqCst);
         thread::sleep(Duration::from_millis(self.slow_ms.load(Ordering::SeqCst) as u64));
         self.running.fetch_sub(1, Ordering::SeqCst);
-        let body = self.files.lock().unwrap().get(path).cloned().ok_or_else(|| down("HTTP 404"))?;
+        let body = self.files.lock().unwrap().get(path).cloned().ok_or_else(|| failed("HTTP 404", false))?;
         if body.len() as u64 > limit {
             return Err(Error::TooLarge { what: path.to_string(), limit });
         }

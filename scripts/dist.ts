@@ -9,7 +9,7 @@ import { ensureVpk } from './lib/vpk.ts';
 
 main(() => {
   ensureVpk();
-  runTests();
+  runTests({ publishing: false });
   emptyReleaseDir();
   pack(readPackage().version);
   const out = path.join(root, RELEASE_DIR);

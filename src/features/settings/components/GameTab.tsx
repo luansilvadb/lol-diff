@@ -14,7 +14,7 @@ import { ChampionChoice } from './ChampionChoice.tsx';
 import { FlashKey } from './FlashKey.tsx';
 import { PoolPanel } from './PoolPanel.tsx';
 
-export function GameTab({ onDownload }: { onDownload: () => void }) {
+export function GameTab() {
   const t = useT();
   const data = useMaybeGameData();
   const { settings: { pool } } = useStore(useService(SettingsService).store);
@@ -34,7 +34,6 @@ export function GameTab({ onDownload }: { onDownload: () => void }) {
           <section className="sup set-panel set-nodata">
             <h2 className="set-h2">{t('settings.pool')}</h2>
             <span className="set-note">{t('settings.poolNoData')}</span>
-            <button type="button" className="btn primary" onClick={onDownload}>{t('settings.goToUpdates')}</button>
           </section>
         )}
         <FlashKey />

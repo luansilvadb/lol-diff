@@ -4,6 +4,7 @@
 //! - `commands`: check (the scheduled run), approve and rollback
 //! - `candidate`: the build waiting to be judged
 //! - `validate`: what makes it unpublishable or suspicious
+//! - `problems`: what tells one held reason from another, for the warnings
 //! - `site`: the published files and their order of writing
 //! - `state`: what one run leaves for the next
 //! - `net`, `engine`: the outside world, replaceable in tests
@@ -17,6 +18,7 @@ pub mod files;
 pub mod fingerprint;
 pub mod limits;
 pub mod net;
+pub mod problems;
 pub mod report;
 pub mod site;
 pub mod state;

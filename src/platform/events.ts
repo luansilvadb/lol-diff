@@ -1,5 +1,6 @@
 // Tauri events: from Rust to the windows, and between the main window and the widget.
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { DatabaseSituation } from '../core/data/types.ts';
 import type { LcuEvent, LcuStatus } from '../core/lcu/types.ts';
 
 export type Unlisten = UnlistenFn;
@@ -9,7 +10,8 @@ const on = <T>(name: string, fn: (payload: T) => void): Promise<Unlisten> => lis
 export const nativeEvents = {
   lcuStatus: (fn: (s: LcuStatus) => void) => on<LcuStatus>('lcu://status', fn),
   lcuEvent: (fn: (e: LcuEvent) => void) => on<LcuEvent>('lcu://event', fn),
-  downloadTick: (fn: (t: { done: number; total: number }) => void) => on('db://download', fn),
+  databaseChanged: (fn: () => void) => on('database://changed', fn),
+  databaseStatus: (fn: (s: DatabaseSituation) => void) => on<DatabaseSituation>('database://status', fn),
   overlayMoved: (fn: (p: { x: number; y: number }) => void) => on('overlay://moved', fn),
   overlayCursor: (fn: (c: { inside: boolean; x: number; y: number }) => void) => on('overlay://cursor', fn),
   overlayMoveButton: (fn: () => void) => on('overlay://move-button', fn),

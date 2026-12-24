@@ -26,6 +26,12 @@ fn is_intact(dir: &Path, entry: &FileEntry, depth: Depth) -> bool {
     !hashed || read_limited(&path, entry.size).is_some_and(|bytes| is_content(&bytes, entry))
 }
 
+/// Whether the app can read `base`: its JSON files are whole. A missing picture does not count.
+pub fn is_readable(base: &Base) -> bool {
+    let mut data = base.manifest.files.iter().filter(|entry| entry.path.to_ascii_lowercase().ends_with(".json"));
+    data.all(|entry| is_intact(&base.dir, entry, Depth::Quick))
+}
+
 /// The files of `base` that are missing or changed.
 pub fn damaged(base: &Base, depth: Depth) -> Vec<FileEntry> {
     base.manifest.files.iter().filter(|entry| !is_intact(&base.dir, entry, depth)).cloned().collect()

@@ -13,8 +13,8 @@ export function sectionOf(view: ViewName): SectionName {
   return view === 'history' || view === 'settings' ? view : 'library';
 }
 
-// What is on screen: without a database only Settings works (it can download one).
-export const shownView = (name: ViewName, hasData: boolean): ViewName => (hasData ? name : 'settings');
+// Every screen but Settings needs the database: without one, the preparation screen stands in.
+export const needsPreparation = (name: ViewName, hasData: boolean): boolean => !hasData && name !== 'settings';
 
 export interface Route { name: ViewName; params: Record<string, string> }
 

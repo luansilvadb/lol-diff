@@ -3,6 +3,7 @@
 
 use tauri::{App, Manager, Window, WindowEvent};
 
+use crate::database;
 use crate::error::Result;
 use crate::lcu::connection::LcuConnection;
 use crate::lcu::live::LiveClient;
@@ -28,9 +29,11 @@ pub fn setup(app: &mut App) -> Result<()> {
     };
     // Database icons are shown straight from disk through the asset protocol.
     let scope = handle.asset_protocol_scope();
-    scope.allow_directory(paths.root.join("data"), true)?;
+    scope.allow_directory(paths.root.join(database::FOLDER), true)?;
     scope.allow_directory(&paths.bundled, true)?;
     let webview = paths.webview();
+    // Before the windows: it removes old releases and picks the base they will ask for.
+    app.manage(database::start(handle.clone(), paths.root.clone(), paths.bundled.clone()));
     app.manage(paths);
     app.manage(LcuConnection::new()?);
     app.manage(LiveClient::new()?);

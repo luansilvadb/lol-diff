@@ -9,6 +9,8 @@ use crate::limits::MAX_RATIO;
 #[derive(Clone, Debug, PartialEq)]
 pub struct NumberChange {
     pub what: String,
+    /// The same by id, without the name, which a patch may reword.
+    pub subject: String,
     pub from: f64,
     pub to: f64,
 }
@@ -27,10 +29,10 @@ impl std::fmt::Display for NumberChange {
 }
 
 // Only numbers both sides have: a stat that appears or goes is a rework, not a jump.
-fn compare(who: &str, before: &OrderedMap<f64>, after: &OrderedMap<f64>, out: &mut Vec<NumberChange>) {
+fn compare((who, id): (&str, &str), before: &OrderedMap<f64>, after: &OrderedMap<f64>, out: &mut Vec<NumberChange>) {
     for (name, &to) in after {
         if let Some(&from) = before.get(name).filter(|&&from| from != to) {
-            out.push(NumberChange { what: format!("{who} {name}"), from, to });
+            out.push(NumberChange { what: format!("{who} {name}"), subject: format!("{id} {name}"), from, to });
         }
     }
 }
@@ -46,17 +48,20 @@ pub(super) fn number_changes(published: &Database, candidate: &Database) -> Vec<
     let mut out = Vec::new();
     for champion in &candidate.champions {
         if let Some(before) = published.champions.iter().find(|c| c.id == champion.id) {
-            compare(&champion.id, &before.stats, &champion.stats, &mut out);
+            let id = format!("champion {}", champion.id);
+            compare((&champion.id, &id), &before.stats, &champion.stats, &mut out);
         }
     }
     let none = OrderedMap::new();
     for item in &candidate.items {
         if let Some(before) = published.items.iter().find(|i| i.id == item.id) {
             let who = format!("{} ({})", item.name_en, item.id);
-            compare(&who, &price(before), &price(item), &mut out);
-            compare(&who, &before.features.stats, &item.features.stats, &mut out);
+            let id = format!("item {}", item.id);
+            compare((&who, &id), &price(before), &price(item), &mut out);
+            compare((&who, &id), &before.features.stats, &item.features.stats, &mut out);
             let effects = |item: &Item| item.features.values.clone().unwrap_or_else(|| none.clone());
-            compare(&format!("{who} effect"), &effects(before), &effects(item), &mut out);
+            let (who, id) = (format!("{who} effect"), format!("{id} effect"));
+            compare((&who, &id), &effects(before), &effects(item), &mut out);
         }
     }
     out

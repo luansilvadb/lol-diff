@@ -4,6 +4,7 @@
 //! folders.
 
 mod commands;
+mod database;
 mod error;
 mod lcu;
 mod setup;
@@ -11,21 +12,20 @@ mod storage;
 mod updater;
 mod window;
 
-use commands::{client, dev, downloads, files, update, widget};
+use commands::{client, database as base, dev, files, update, widget};
 
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| Ok(setup::setup(app)?))
         .on_window_event(setup::on_window_event)
         .invoke_handler(tauri::generate_handler![
             client::lcu_start, client::lcu_status, client::lcu_request, client::live_game_data,
-            files::data_folders, files::data_read_text, files::bundled_read_text, files::data_write_text, files::data_exists,
-            files::data_rename, files::data_list, files::data_modified, files::data_remove_dir, files::data_replace_dir,
-            downloads::download_files, widget::overlay_apply, widget::overlay_place, widget::overlay_resize, widget::overlay_scale,
-            widget::overlay_reload,
+            base::database_load, base::database_status,
+            files::data_read_text, files::data_write_text, files::data_exists, files::data_rename, files::data_list,
+            files::data_modified,
+            widget::overlay_apply, widget::overlay_place, widget::overlay_resize, widget::overlay_scale, widget::overlay_reload,
             update::update_check, update::update_download, update::update_install,
             dev::dev_options,
         ])

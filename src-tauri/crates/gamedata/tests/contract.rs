@@ -1,14 +1,9 @@
-//! The contract against its TypeScript counterpart, which the app still reads the files with.
+//! The contract against its TypeScript counterpart, which the app reads the files with. The types
+//! and the schema are generated from this crate (src/typescript.rs).
 
-use gamedata::{DbMeta, GoldValue, OrderedMap, DATA_LOCALES, SCHEMA};
+use gamedata::{DbMeta, GoldValue, OrderedMap, DATA_LOCALES};
 
-const STORE: &str = include_str!("../../../../src/core/data/store.ts");
 const LOCALES: &str = include_str!("../../../../src/core/data/locales.ts");
-
-#[test]
-fn the_schema_is_the_one_the_app_expects() {
-    assert!(STORE.contains(&format!("export const SCHEMA = {SCHEMA};")));
-}
 
 #[test]
 fn every_language_has_the_locale_of_the_app() {

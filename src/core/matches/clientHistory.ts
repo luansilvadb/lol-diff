@@ -13,8 +13,12 @@ const PLAYER_TTL = 5 * 60 * 1000;
 const listUrl = (puuid: string, beg: number, end: number) => `/lol-match-history/v1/products/lol/${puuid}/matches?begIndex=${beg}&endIndex=${end}`;
 const gamesOf = (res: RawJson): RawJson[] => (res && res.games && res.games.games) || [];
 
+// Still to be read whole: known only from the list, or with a champion the database of the time
+// did not know.
+const wanting = (game: CompactGame) => !game.full || game.players.some((player) => !player.champ);
+
 // Downloads the account's recent games (all pages when `deep`, else until nothing is new)
-// and the details of the latest games known only from the list.
+// and the details of the latest ones still to be read whole.
 export async function syncMatches(lcu: Lcu, db: Db, store: MatchStore, puuid: string, { deep = false, details = 40 } = {}): Promise<void> {
   const max = deep ? 200 : 60;
   for (let beg = 0; beg < max; beg += LIST_PAGE) {
@@ -23,7 +27,7 @@ export async function syncMatches(lcu: Lcu, db: Db, store: MatchStore, puuid: st
     const added = store.upsert(games.map((g) => compactGame(g, db)));
     if (!added && !deep) break;
   }
-  for (const g of store.list().filter((x) => !x.full).slice(0, details)) {
+  for (const g of store.list().filter(wanting).slice(0, details)) {
     try { store.upsert([compactGame(await lcu.get(`/lol-match-history/v1/games/${g.id}`), db)]); } catch { /* removed or unavailable */ }
   }
   store.lastSync = new Date().toISOString();
@@ -49,11 +53,12 @@ export async function matchDetail(lcu: Lcu | null, db: Db, store: MatchStore, id
 
 // Any player's profile: name, level, ranks and the last games (cached for a few minutes).
 export class PlayerLookup {
-  private readonly cache = new Map<string, { at: number; data: PlayerProfile }>();
+  private readonly cache = new Map<string, { at: number; db: Db; data: PlayerProfile }>();
 
   async fetch(lcu: Lcu, db: Db, puuid: string): Promise<PlayerProfile> {
     const hit = this.cache.get(puuid);
-    if (hit && Date.now() - hit.at < PLAYER_TTL) return hit.data;
+    // Its games were read with the database: another one reads them again.
+    if (hit && hit.db === db && Date.now() - hit.at < PLAYER_TTL) return hit.data;
     const [summoner, ranked, history] = await Promise.allSettled([
       lcu.get(`/lol-summoner/v2/summoners/puuid/${puuid}`),
       lcu.get(`/lol-ranked/v1/ranked-stats/${puuid}`),
@@ -71,7 +76,7 @@ export class PlayerLookup {
       games: history.status === 'fulfilled' ? gamesOf(history.value).map((g) => compactGame(g, db)).sort((a, b) => b.created - a.created) : [],
       historyHidden: history.status !== 'fulfilled',
     };
-    this.cache.set(puuid, { at: Date.now(), data });
+    this.cache.set(puuid, { at: Date.now(), db, data });
     return data;
   }
 }

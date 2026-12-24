@@ -8,13 +8,14 @@ import '../styles/rank-badge.css';
 import '../styles/overlay.css';
 import { DatabaseService } from '../features/database/index.ts';
 import { WidgetApp } from '../features/widget/index.ts';
+import { databaseSource } from '../platform/index.ts';
 import { ServiceRegistry, ServicesProvider } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
 import { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
 
 const registry = new ServiceRegistry();
 const i18n = registry.add(I18nService, new I18nService());
-registry.add(DatabaseService, new DatabaseService(i18n));
+registry.add(DatabaseService, new DatabaseService(i18n, databaseSource));
 registry.add(TooltipController, new TooltipController());
 
 const root = document.getElementById('root');

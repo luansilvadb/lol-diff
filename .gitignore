@@ -2,6 +2,8 @@ node_modules/
 dist/
 release/
 resources/data/
+# Left beside it by a download that was killed.
+resources/data.gamedata-*/
 src-tauri/target/
 src-tauri/gen/
 .idea/

@@ -1,10 +1,10 @@
 // The native side of the app. Only this folder imports @tauri-apps/*; features use these
 // adapters (injected into their services) and never the Tauri API directly.
-export { commands, errorMessage, type DataFolders, type DevOptions } from './commands.ts';
+export { commands, errorMessage, type DevOptions } from './commands.ts';
 export { nativeEvents, windowMessages, type Unlisten } from './events.ts';
 export { TauriStorage } from './TauriStorage.ts';
 export { TauriLcuConnection } from './TauriLcuConnection.ts';
-export { assetUrl, builderIo, commitDatabase, databaseReader, dataFolders, fetchJson, startDatabaseBuild, type DatabaseSource } from './databaseFiles.ts';
+export { databaseSource, type DatabaseSource } from './database.ts';
 export { mainWindow, widgetWindow } from './windows.ts';
 export { windowFrame } from './windowFrame.ts';
 export { registerHotkeys } from './shortcuts.ts';

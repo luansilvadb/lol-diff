@@ -53,3 +53,27 @@ test('a player profile is cached and a hidden history is reported', async () => 
   assert.deepStrictEqual([first.name, first.level, first.games.length, first.historyHidden], ['Rival', 300, 2, false]);
   assert.strictEqual(gets.length, 3);
 });
+
+// The database of a patch ago, which does not know Ahri.
+const older = { ...db, byKey: {} };
+
+test('games read without knowing a champion are read again with a database that does', async () => {
+  const store = await new MatchStore(null).use(null);
+  await syncMatches(fakeLcu([]), older, store, 'me');
+  assert.deepStrictEqual([store.list()[0].full, store.list()[0].players[0].champ], [true, null]);
+
+  await syncMatches(fakeLcu([]), db, store, 'me');
+  assert.strictEqual(store.list()[0].players[0].champ, 'Ahri');
+
+  const gets: string[] = [];
+  await syncMatches(fakeLcu(gets), db, store, 'me');
+  assert.ok(!gets.some((url) => url.includes('/games/')), 'nothing is left to read again');
+});
+
+test('a player read with another database is read again', async () => {
+  const gets: string[] = [];
+  const lookup = new PlayerLookup();
+  await lookup.fetch(fakeLcu(gets), older, 'rival');
+  const fresh = await lookup.fetch(fakeLcu(gets), db, 'rival');
+  assert.deepStrictEqual([gets.length, fresh.games[0].players[0].champ], [6, 'Ahri']);
+});

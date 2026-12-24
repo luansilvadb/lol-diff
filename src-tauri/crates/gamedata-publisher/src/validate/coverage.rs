@@ -59,7 +59,7 @@ fn lost<T, K: Eq + Hash>(
         if gone.len() as f64 > had.len() as f64 * MAX_COVERAGE_LOST {
             let such = gone.iter().take(NAMED).copied().collect::<Vec<_>>().join(", ");
             let case = format!("{what} {kind}: {} of {} lost it, such as {such}", gone.len(), had.len());
-            reasons.add(codes::COVERAGE_LOST, case);
+            reasons.add(codes::COVERAGE_LOST, format!("{what} {kind}"), case);
         }
     }
 }

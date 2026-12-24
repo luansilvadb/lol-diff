@@ -32,6 +32,13 @@ export class OverlayService {
     if (bounds) await widgetWindow.place(bounds.x, bounds.y);
     await this.registerShortcuts();
     this.live.store.subscribe(() => { void this.onGame(); });
+    // A new database changes the build of the same match.
+    let data = this.database.data;
+    this.database.store.subscribe(() => {
+      if (this.database.data === data) return;
+      data = this.database.data;
+      void this.push();
+    });
     void nativeEvents.overlayMoved((pos) => this.rememberBounds(pos));
     void nativeEvents.overlayMoveButton(() => this.toggleMove());
     // A reloaded widget page starts at 100% again.
@@ -80,10 +87,13 @@ export class OverlayService {
     const playing = isPlaying(game) && !game.demo && !game.result ? game : null;
     const data = this.database.data;
     if (playing && data) {
-      const key = widgetKey(playing);
+      const key = `${data.version} ${widgetKey(playing)}`;
       if (key !== this.modelKey || !this.model) {
         this.modelKey = key;
-        this.model = await buildForGame(this.builds, data, playing);
+        const model = await buildForGame(this.builds, data, playing);
+        // A later push asked for something else meanwhile, and sends it.
+        if (key !== this.modelKey) return;
+        this.model = model;
       }
     } else {
       this.model = null;

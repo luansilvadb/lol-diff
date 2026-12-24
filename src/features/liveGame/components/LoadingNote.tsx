@@ -24,7 +24,7 @@ export function LoadingNote({ slot, side, title, body, tag, detail }: Props) {
   const preview = useTooltip(detail ?? null);
   const open = () => {
     tooltip.hide();
-    if (detail) modal.open({ title: t('loading.details'), body: detail() });
+    if (detail) modal.open({ title: t('loading.details'), body: detail(), captured: true });
   };
   return (
     <div className={`ld-note ${side} ${detail ? 'more' : ''}`} style={{ gridColumn: slot }}>

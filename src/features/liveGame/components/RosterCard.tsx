@@ -32,7 +32,7 @@ export function RosterCard({ player: p, side, me, column, brief, watch }: Props)
   const preview = useTooltip(detail);
   const open = () => {
     tooltip.hide();
-    modal.open({ title: t('loading.details'), body: detail() });
+    modal.open({ title: t('loading.details'), body: detail(), captured: true });
   };
   const rank = rankName(p.rank, t);
   const own = column && p.position !== column ? (p.position ? t(`role.${p.position}`) : t('loading.unknownRole')) : '';

@@ -6,30 +6,43 @@ use gamedata::cdn::{FileEntry, Held, HeldReason};
 use gamedata_builder::time::iso_millis;
 use serde::{Deserialize, Serialize};
 
+use crate::problems::Problems;
 use crate::site::Site;
 use crate::{files, Error, Result};
+
+/// From the first hold until nothing is held, however often the data changes meanwhile.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Episode {
+    /// When data began to be held.
+    pub since: u64,
+    /// The problems a run has failed for since then, or that need none.
+    pub announced: Problems,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Hold {
-    /// What tells this problem from another: the content of the build, or the source that does
-    /// not read.
+    /// Of the content of the build, which tells whether the stored one is it. Empty when nothing
+    /// was built.
     pub digest: String,
     pub patch: String,
-    pub since: u64,
     pub reasons: Vec<HeldReason>,
+    /// The same reasons as warnings tell them apart.
+    pub problems: Problems,
     /// Its files are stored and `approve` may publish them.
     pub approvable: bool,
     /// The checking code that judged it; newer code looks at it again. None when not judged.
     pub checker: Option<String>,
-    /// A run has failed for it, or needs none. Lasts as long as the problem holds the data.
-    pub warned: bool,
+    /// The source file that did not read, when that is why, without the numbers of its address.
+    pub broken_source: Option<String>,
+    #[serde(flatten)]
+    pub episode: Episode,
 }
 
 impl Hold {
     /// What index.json says about it.
     pub fn public(&self) -> Held {
-        let since = iso_millis(UNIX_EPOCH + Duration::from_secs(self.since));
+        let since = iso_millis(UNIX_EPOCH + Duration::from_secs(self.episode.since));
         Held { patch: self.patch.clone(), since, reasons: self.reasons.clone() }
     }
 }

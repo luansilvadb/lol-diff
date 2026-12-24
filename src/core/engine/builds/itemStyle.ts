@@ -1,5 +1,5 @@
 // The item style of a champion: its build class, or a narrower style when the kit says the
-// class builds wrongly for it. Read from what the abilities scale with (data/championScaling):
+// class builds wrongly for it. Read from what the abilities scale with (gamedata-builder, text/scaling.rs):
 // Master Yi and Yasuo are assassins by class but live off attacks and crit, Vayne and Kog'Maw
 // are marksmen who build on-hit instead of crit, Kai'Sa and Teemo are mages who attack.
 import type { Champion, ChampionScaling } from '../../data/types.ts';

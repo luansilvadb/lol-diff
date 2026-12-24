@@ -26,6 +26,7 @@ pub use jumps::NumberChange;
 pub use reasons::Reasons;
 
 use crate::engine::{EngineFailure, EngineReport};
+use crate::problems::{without_numbers, Problems};
 
 pub struct Context<'a> {
     /// The database folder of the candidate, for its icons.
@@ -40,9 +41,18 @@ pub struct Context<'a> {
 pub struct Verdict {
     pub hard: Vec<HeldReason>,
     pub change: Vec<HeldReason>,
+    /// Of the reasons that hold it: the hard ones when there are any.
+    pub problems: Problems,
     pub new_champions: Vec<String>,
     pub new_items: Vec<String>,
     pub numbers: Vec<NumberChange>,
+}
+
+// The enemy is only the circumstance it failed in, and an item id in the reason one of many.
+fn subject(failure: &EngineFailure) -> String {
+    let EngineFailure { champion, role, reason, .. } = failure;
+    let who = [champion.as_deref(), role.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    format!("{who}: {}", without_numbers(reason))
 }
 
 fn describe(failure: &EngineFailure) -> String {
@@ -59,11 +69,14 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
     references::check(db, context.declared_items, &mut hard);
     assets::check(db, context.folder, &mut hard);
     for failure in &context.engine.failures {
-        hard.add(codes::ENGINE_FAILED, describe(failure));
+        hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }
     let mut verdict = Verdict::default();
     if let Some(published) = context.published {
         verdict = changes::compare(published, db, context.engine);
+    }
+    if !hard.is_empty() {
+        verdict.problems = hard.problems();
     }
     verdict.hard = hard.finish();
     verdict

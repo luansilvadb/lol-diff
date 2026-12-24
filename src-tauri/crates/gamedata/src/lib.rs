@@ -1,6 +1,6 @@
 //! The contract of the champion and item database: the files the builder writes and the app
-//! reads, as in src/core/data/types.ts, and how they are published (`cdn`). No network, no Tauri,
-//! nothing platform-specific.
+//! reads, and how they are published (`cdn`). The app's TypeScript types of the files are written
+//! from these structs (`typescript`). No network, no Tauri, nothing platform-specific.
 
 pub mod cdn;
 mod champion;
@@ -9,6 +9,8 @@ mod locales;
 mod meta;
 mod runes;
 mod texts;
+#[cfg(test)]
+mod typescript;
 
 pub use champion::{Champion, ChampionScaling, ChampionSpell, DamageType, Role, ROLES};
 pub use item::{GoldValue, Item, ItemEffectText, ItemFeatures};
@@ -17,7 +19,7 @@ pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
-/// Bump when the database layout or its languages change (same as SCHEMA in data/store.ts).
+/// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.
 pub const SCHEMA: u32 = 6;
 
 /// A JSON object whose keys keep their order: the files are compared byte for byte.

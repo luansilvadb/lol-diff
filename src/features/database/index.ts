@@ -6,6 +6,7 @@ export type { UiChampion, UiItem, UiRune, UiSummoner } from './types.ts';
 export { joinList } from './championText.ts';
 export { useGameData, useMaybeGameData } from './hooks/useGameData.ts';
 export { useReturnTrail } from './hooks/useReturnTrail.ts';
+export { PreparationView } from './views/PreparationView.tsx';
 export { ChampIcon } from './components/ChampIcon.tsx';
 export { ItemIcon } from './components/ItemIcon.tsx';
 export { RuneIcon } from './components/RuneIcon.tsx';

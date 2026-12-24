@@ -2,7 +2,7 @@
 
 use gamedata::cdn::{codes, HeldReason};
 
-use super::hold::{hold, Rejection};
+use super::hold::{hold, Rejection, WITHDRAWN};
 use super::release::release;
 use super::{content_digest, published, Ids};
 use crate::candidate::Candidate;
@@ -30,15 +30,18 @@ pub(super) fn evaluate(
     let digest = content_digest(&candidate.files, &candidate.meta);
     if published.as_ref().is_some_and(|p| p.digest == digest) {
         // The sources changed and the database did not: what was held is gone too.
-        state.held = None;
-        state.pinned = false;
+        state.settle();
         HeldBuild::remove(&env.site)?;
         return Ok(Outcome::Unchanged);
     }
-    let rejection = |reasons| Rejection { digest: digest.clone(), patch: candidate.patch.clone(), reasons };
+    let rejection = |reasons, problems| {
+        let (digest, patch) = (digest.clone(), candidate.patch.clone());
+        Rejection { digest, patch, reasons, problems, ..Rejection::default() }
+    };
     let mut unread = Reasons::default();
     let Some(db) = validate::read(&candidate.folder, &mut unread) else {
-        return hold(env, ids, state, rejection(unread.finish()), None, report);
+        let problems = unread.problems();
+        return hold(env, ids, state, rejection(unread.finish(), problems), None, report);
     };
     let engine = env.engine.check(&candidate.folder, published.as_ref().map(|p| p.folder.as_path()))?;
     let context = Context {
@@ -57,15 +60,20 @@ pub(super) fn evaluate(
         changed: engine.changed.clone(),
     });
     if !verdict.hard.is_empty() {
-        return hold(env, ids, state, rejection(verdict.hard), None, report);
+        return hold(env, ids, state, rejection(verdict.hard, verdict.problems), None, report);
     }
     let mut reasons = verdict.change;
+    let mut problems = verdict.problems;
+    let mut known = false;
     if state.pinned {
+        known = state.rolled_back.contains(&digest);
+        problems.add(codes::ROLLED_BACK, if known { WITHDRAWN } else { "newer data" });
         let detail = "an older release was restored; newer data waits for approval".to_string();
         reasons.insert(0, HeldReason { code: codes::ROLLED_BACK.into(), detail });
     }
     if !reasons.is_empty() {
-        return hold(env, ids, state, rejection(reasons), Some(&candidate), report);
+        let rejection = Rejection { known, ..rejection(reasons, problems) };
+        return hold(env, ids, state, rejection, Some(&candidate), report);
     }
     release(env, state, icons, &candidate.patch, &candidate.files, Some(&candidate.folder))?;
     Ok(Outcome::Published)

@@ -40,3 +40,27 @@ test('the watcher draft keeps the chosen lane for the player, also after they ch
   assert.deepStrictEqual([watcher.draft.allyRoles[0], watcher.draft.allyRoles[1]], ['MIDDLE', 'SUPPORT']);
   assert.deepStrictEqual(sent.at(-1), ['lcu:draft', watcher.draft]);
 });
+
+test('a champion select seen before there was a database is read once one arrives', async () => {
+  let current = null;
+  let emit = (_event) => {};
+  let status = (_status) => {};
+  const champSelect = { gameId: 7, localPlayerCellId: 0, myTeam: [{ cellId: 0, championId: Number(db.byId.Annie.key) }], theirTeam: [], actions: [] };
+  const lcu = {
+    start() {}, onStatus(fn) { status = fn; }, onEvent(fn) { emit = fn; }, request: () => Promise.resolve(null),
+    get: async (url) => {
+      if (url === '/lol-champ-select/v1/session') return champSelect;
+      throw new Error('404');
+    },
+  };
+  const watcher = new LcuWatcher({ lcu, getDb: () => current, send: () => {} });
+  status({ connected: true });
+  emit({ uri: '/lol-champ-select/v1/session', eventType: 'Update', data: champSelect });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.strictEqual(watcher.draft, null);
+
+  current = db;
+  await watcher.reread();
+
+  assert.strictEqual(watcher.draft.myTeam[0].championId, 'Annie');
+});

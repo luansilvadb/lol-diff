@@ -1,6 +1,6 @@
 // What an item's passives and actives are worth to a build class on top of its stats: each
 // kind of effect has a value in thousands of gold for the classes that use it, scaled by the
-// effect's own number where the database has one (data/effectValues.ts).
+// effect's own number where the database has one (gamedata-builder, text/).
 import type { Item } from '../../data/types.ts';
 import type { ItemStyle } from '../types.ts';
 

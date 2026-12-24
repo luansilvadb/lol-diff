@@ -10,6 +10,8 @@ export interface ModalSpec {
   confirm?: { label: string; yes: () => void };
   // Runs once however the modal is closed (button, backdrop, Escape or code).
   onClose?: () => void;
+  // Its body was worked out when it opened and does not follow what it came from.
+  captured?: boolean;
 }
 
 export class ModalController {
@@ -27,6 +29,11 @@ export class ModalController {
     if (!modal) return;
     this.store.set({ modal: null });
     modal.onClose?.();
+  }
+
+  // For when what captured bodies came from is replaced.
+  closeCaptured() {
+    if (this.store.get().modal?.captured) this.close();
   }
 
   // Resolves true when confirmed, false otherwise.

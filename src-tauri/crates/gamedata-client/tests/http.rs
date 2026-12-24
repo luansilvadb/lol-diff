@@ -98,3 +98,13 @@ fn a_server_that_drips_is_cut_off() {
     assert!(matches!(site.fetch("slow", 1_000_000), Err(Error::Download { .. })));
     assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
 }
+
+#[test]
+fn only_silence_counts_as_being_offline() {
+    let server = serve(|_| Reply { status: 404, ..Reply::ok(b"") });
+    assert!(matches!(quick(&server.url).fetch("a", 10), Err(Error::Download { offline: false, .. })));
+
+    // A port nobody listens on.
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    assert!(matches!(quick(&format!("http://127.0.0.1:{closed}/")).fetch("a", 10), Err(Error::Download { offline: true, .. })));
+}

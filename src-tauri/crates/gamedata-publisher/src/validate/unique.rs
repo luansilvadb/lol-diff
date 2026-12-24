@@ -12,7 +12,8 @@ fn repeated<T: Eq + Hash + Display + Clone>(what: &str, ids: impl Iterator<Item 
     let mut seen = HashSet::new();
     for id in ids {
         if !seen.insert(id.clone()) {
-            reasons.add(codes::DUPLICATE_ID, format!("{what} {id}"));
+            let case = format!("{what} {id}");
+            reasons.add(codes::DUPLICATE_ID, &case, &case);
         }
     }
 }

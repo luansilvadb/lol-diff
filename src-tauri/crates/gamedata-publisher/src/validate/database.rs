@@ -27,7 +27,7 @@ fn file<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -
     match read.and_then(|bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string())) {
         Ok(value) => Some(value),
         Err(e) => {
-            reasons.add(codes::UNREADABLE, format!("{name}: {e}"));
+            reasons.add(codes::UNREADABLE, name, format!("{name}: {e}"));
             None
         }
     }
@@ -39,10 +39,11 @@ fn explain(name: &str, raw: &str, error: serde_json::Error, reasons: &mut Reason
     let id = value.get("id").map(Value::to_string).unwrap_or_default();
     let missing = nulls(&value);
     for field in &missing {
-        reasons.add(codes::BAD_NUMBER, format!("{name} {id}: {field} is not a number"));
+        let case = format!("{name} {id}: {field} is not a number");
+        reasons.add(codes::BAD_NUMBER, format!("{name} {id} {field}"), case);
     }
     if missing.is_empty() {
-        reasons.add(codes::UNREADABLE, format!("{name} {id}: {error}"));
+        reasons.add(codes::UNREADABLE, format!("{name} {id}"), format!("{name} {id}: {error}"));
     }
 }
 

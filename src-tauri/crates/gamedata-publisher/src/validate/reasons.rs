@@ -2,12 +2,17 @@
 
 use gamedata::cdn::HeldReason;
 
+use crate::problems::Problems;
+
 /// Cases named in a detail; the others are only counted.
 const SHOWN: usize = 5;
 const CASE_LENGTH: usize = 160;
 
 #[derive(Default)]
-pub struct Reasons(Vec<(&'static str, Vec<String>)>);
+pub struct Reasons {
+    cases: Vec<(&'static str, Vec<String>)>,
+    problems: Problems,
+}
 
 // Cases quote downloaded names: no control characters, and not without end.
 fn tidy(case: &str) -> String {
@@ -15,16 +20,22 @@ fn tidy(case: &str) -> String {
 }
 
 impl Reasons {
-    pub fn add(&mut self, code: &'static str, case: impl AsRef<str>) {
+    /// `subject` is what the case is about, without its values; `case` is what a person reads.
+    pub fn add(&mut self, code: &'static str, subject: impl AsRef<str>, case: impl AsRef<str>) {
+        self.problems.add(code, subject.as_ref());
         let case = tidy(case.as_ref());
-        match self.0.iter_mut().find(|(known, _)| *known == code) {
+        match self.cases.iter_mut().find(|(known, _)| *known == code) {
             Some((_, cases)) => cases.push(case),
-            None => self.0.push((code, vec![case])),
+            None => self.cases.push((code, vec![case])),
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.cases.is_empty()
+    }
+
+    pub fn problems(&self) -> Problems {
+        self.problems.clone()
     }
 
     pub fn finish(self) -> Vec<HeldReason> {
@@ -35,6 +46,6 @@ impl Reasons {
             }
             HeldReason { code: code.to_string(), detail }
         };
-        self.0.into_iter().map(reason).collect()
+        self.cases.into_iter().map(reason).collect()
     }
 }

@@ -58,6 +58,8 @@ export class ClientService {
   // The player's position in modes without assigned roles comes from the role chosen in Draft.
   setMyRole(role: Role) { this.watcher.setMyRole(role); }
 
+  databaseChanged() { void this.watcher.reread(); }
+
   onPhase(fn: PhaseListener) { this.phaseListeners.push(fn); }
   onConnected(fn: () => void) { this.connectListeners.push(fn); }
 }

@@ -1,5 +1,5 @@
 // The loaded database. Views below the app shell render only once it exists (app/ViewSwitch
-// sends the player to Settings otherwise), so they get it non-null.
+// shows the preparation screen otherwise), so they get it non-null.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { DatabaseService } from '../DatabaseService.ts';
 import type { GameData } from '../GameData.ts';

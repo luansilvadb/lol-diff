@@ -32,9 +32,15 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     }
     let (report, steps) = build(&source, &out, true).unwrap();
     assert_eq!((report.meta.version.as_str(), report.meta.champions, report.meta.items), ("15.9.1", 1, 1));
-    for file in ["champions.json", "items.json", "meta.json", "runes.json", "summoners.json", "texts/en.json", "texts/pt-BR.json"] {
-        assert!(out.join(file).is_file(), "{file}");
-    }
+    let names = |folder: &std::path::Path| {
+        let entries = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap());
+        let mut names: Vec<String> = entries.collect();
+        names.sort();
+        names
+    };
+    // These and nothing else.
+    assert_eq!(names(&out), ["champions.json", "img", "items.json", "meta.json", "runes.json", "summoners.json", "texts"]);
+    assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");
     assert!(report.icon_files.iter().any(|f| f.url == format!("{DDRAGON}/cdn/img/perk-images/E.png")));
     // Every other icon is missing from this network: counted and listed, each with its URL.

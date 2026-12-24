@@ -42,6 +42,10 @@ pub const PULSE: Duration = Duration::from_secs(24 * 60 * 60);
 /// Releases that can be rolled back to; older files are removed.
 pub const KEPT_RELEASES: usize = 10;
 
+/// Reasons of one code told apart from each other. A patch that jumps or breaks something names a
+/// handful; beyond this the flood is one problem, and what the robot remembers stays small.
+pub const MAX_SUBJECTS: usize = 50;
+
 /// The least time between two runs failing for the same problem, so that a source that goes
 /// back and forth does not fill the owner's mailbox.
 pub const WARNING_GAP: Duration = Duration::from_secs(24 * 60 * 60);

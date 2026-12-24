@@ -5,15 +5,24 @@ use gamedata_builder::Error as Source;
 
 use super::Ids;
 use crate::candidate::Candidate;
+use crate::problems::{without_numbers, Problems};
 use crate::report::{Outcome, Report};
-use crate::state::{HeldBuild, Hold, State};
-use crate::{files, Env, Result};
+use crate::state::{Episode, HeldBuild, Hold, State};
+use crate::{Env, Result};
 
+/// The subject of `rolled-back` for the very data the owner took back.
+pub(super) const WITHDRAWN: &str = "withdrawn release";
+
+#[derive(Default)]
 pub(super) struct Rejection {
-    /// Of the content, or of the error when nothing could be built.
+    /// Of the content; empty when nothing could be built.
     pub digest: String,
     pub patch: String,
     pub reasons: Vec<HeldReason>,
+    pub problems: Problems,
+    /// The owner took this very data back: none of it is news to them.
+    pub known: bool,
+    pub broken_source: Option<String>,
 }
 
 // Kept as it is while the same build stays held: only its build time would differ.
@@ -40,33 +49,43 @@ pub(super) fn hold(
     approvable: Option<&Candidate>,
     report: &mut Report,
 ) -> Result<Outcome> {
-    let Rejection { digest, patch, reasons } = rejection;
+    let Rejection { digest, patch, reasons, problems, known, broken_source } = rejection;
     match approvable {
         Some(candidate) => store(env, state, &digest, candidate)?,
         None => HeldBuild::remove(&env.site)?,
     }
     report.reasons = reasons.clone();
     report.approvable = approvable.is_some();
-    let warned = state.held.as_ref().is_some_and(|hold| hold.digest == digest && hold.warned);
-    let since = state.held.as_ref().map_or_else(|| env.seconds(), |hold| hold.since);
+    let going_on = state.held.take().map(|hold| hold.episode).or_else(|| state.suspended.take());
+    let mut episode = going_on.unwrap_or_else(|| Episode { since: env.seconds(), ..Episode::default() });
+    if known {
+        episode.announced.merge(&problems);
+    }
     let checker = Some(ids.checker.clone());
-    state.held = Some(Hold { digest, patch, since, reasons, approvable: approvable.is_some(), checker, warned });
+    let approvable = approvable.is_some();
+    state.held = Some(Hold { digest, patch, reasons, problems, approvable, checker, broken_source, episode });
+    state.suspended = None;
     Ok(Outcome::StillHeld)
 }
 
 /// A source that arrived but is not what the builder reads.
 pub(super) fn unreadable(env: &Env, ids: &Ids, state: &mut State, error: &Source, report: &mut Report) -> Result<Outcome> {
     // A source that stays broken words its error anew with every edit of the file: it is one
-    // problem as long as it is the same file.
-    let problem = match error {
-        Source::Shape { url, .. } => url.clone(),
-        other => other.to_string(),
+    // problem as long as it is the same file, in whatever patch.
+    let broken_source = match error {
+        Source::Shape { url, .. } => Some(without_numbers(url)),
+        _ => None,
     };
+    let mut problems = Problems::default();
+    let subject = broken_source.clone().unwrap_or_else(|| without_numbers(&error.to_string()));
+    problems.add(codes::SOURCE_UNREADABLE, &subject);
     let detail = error.to_string().chars().take(300).collect();
     let rejection = Rejection {
-        digest: files::sha256(problem.as_bytes()),
         patch: report.patch.clone().unwrap_or_default(),
         reasons: vec![HeldReason { code: codes::SOURCE_UNREADABLE.into(), detail }],
+        problems,
+        broken_source,
+        ..Rejection::default()
     };
     // Built again every run: this may have been one bad answer of a source that did not change.
     state.fingerprint = None;

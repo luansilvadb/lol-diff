@@ -7,12 +7,14 @@ use serde::{Deserialize, Serialize};
 use crate::OrderedMap;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct PassiveText {
     pub name: String,
     pub description: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SpellText {
     pub name: String,
@@ -21,6 +23,7 @@ pub struct SpellText {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ChampionTexts {
     pub name: String,
     pub title: String,
@@ -32,6 +35,7 @@ pub struct ChampionTexts {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ItemText {
     pub name: String,
     pub plaintext: String,
@@ -39,14 +43,17 @@ pub struct ItemText {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RuneText {
     pub name: String,
     /// Rune trees have a name only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub description: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct SummonerText {
     pub name: String,
     pub description: String,
@@ -55,9 +62,14 @@ pub struct SummonerText {
 /// Items and runes are keyed by their numeric ids (written in numeric order); champions by id
 /// and summoner spells by the number Riot calls their key.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DbTexts {
+    #[cfg_attr(test, ts(type = "Record<string, ChampionTexts>"))]
     pub champions: OrderedMap<ChampionTexts>,
+    #[cfg_attr(test, ts(type = "Record<number, ItemText>"))]
     pub items: BTreeMap<u32, ItemText>,
+    #[cfg_attr(test, ts(type = "Record<number, RuneText>"))]
     pub runes: BTreeMap<u32, RuneText>,
+    #[cfg_attr(test, ts(type = "Record<string, SummonerText>"))]
     pub summoners: OrderedMap<SummonerText>,
 }

@@ -55,7 +55,7 @@ function release(level: Level, dryRun: boolean) {
   if (dryRun) {
     const commands = [
       ...(install ? [install] : []),
-      'npm test', 'npm run typecheck', `npm version ${next} --no-git-tag-version`, commandLine('vpk', downloadArgs),
+      'npm run fetch-data', 'npm test', 'npm run typecheck', `npm version ${next} --no-git-tag-version`, commandLine('vpk', downloadArgs),
       commandLine('npm', TAURI_BUILD), commandLine('vpk', packArgs(next, notes !== '')),
       ...releaseSteps(tag).map((args) => commandLine('git', args)), commandLine('vpk', uploadArgs(tag)),
     ];
@@ -64,7 +64,7 @@ function release(level: Level, dryRun: boolean) {
     return;
   }
 
-  runTests();
+  runTests({ publishing: true });
   npm('run', 'typecheck');
   const base = head();
   const originals = VERSION_FILES.map((name) => ({ file: path.join(root, name), content: fs.readFileSync(path.join(root, name)) }));

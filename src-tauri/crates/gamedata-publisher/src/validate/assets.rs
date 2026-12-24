@@ -26,7 +26,7 @@ pub(super) fn check(db: &Database, folder: &Path, reasons: &mut Reasons) {
         let there = check_path(icon).is_ok()
             && std::fs::metadata(folder.join(icon)).is_ok_and(|file| file.is_file() && file.len() > 0);
         if !there {
-            reasons.add(codes::MISSING_ICON, icon);
+            reasons.add(codes::MISSING_ICON, icon, icon);
         }
     }
 }

@@ -8,7 +8,12 @@ use serde::{Serialize, Serializer};
 pub enum Error {
     /// No network, an HTTP error, a timeout, a refused redirect.
     #[error("{url}: {reason}")]
-    Download { url: String, reason: String },
+    Download {
+        url: String,
+        reason: String,
+        /// Nothing was answered: no network, no name, no trust, or it took too long.
+        offline: bool,
+    },
     #[error("{what}: more than the {limit} bytes allowed")]
     TooLarge { what: String, limit: u64 },
     #[error("{0}: size or sha256 is not what the manifest says")]

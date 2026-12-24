@@ -1,10 +1,11 @@
 //! The bases of this PC and which one to show.
 
+use std::cmp::Reverse;
 use std::fs;
 use std::path::PathBuf;
 
 use crate::layout::{release_folder, release_of};
-use crate::{Base, Origin};
+use crate::{is_readable, Base, Origin};
 
 /// The bases installed under `root` (`<root>/<release>/`) and the one that came with the
 /// installer (`bundled`, never written). The work on them is in `install`, `update`, `repair` and
@@ -26,9 +27,19 @@ impl Bases {
         Base::read(&folder, Origin::Installed).filter(|base| base.release() == release)
     }
 
-    /// The base to show: the highest release that can be read. At the same release the bundled one,
-    /// unless the installed one was downloaded to replace it.
+    /// The newest base: the highest release. At the same release the bundled one, unless the
+    /// installed one was downloaded to replace it.
     pub fn active(&self) -> Option<Base> {
+        self.ranked().into_iter().next()
+    }
+
+    /// The base to show: the newest one the app can read, so a damaged download leaves the one of
+    /// the installer on screen until it is mended.
+    pub fn readable(&self) -> Option<Base> {
+        self.ranked().into_iter().find(is_readable)
+    }
+
+    fn ranked(&self) -> Vec<Base> {
         let installed = fs::read_dir(&self.root)
             .into_iter()
             .flatten()
@@ -36,7 +47,9 @@ impl Bases {
             .filter_map(|entry| release_of(&entry.file_name().to_string_lossy()))
             .filter_map(|release| self.installed(release));
         let bundled = Base::read(&self.bundled, Origin::Bundled);
-        bundled.into_iter().chain(installed).max_by_key(|base| (base.release(), preference(base)))
+        let mut bases: Vec<Base> = bundled.into_iter().chain(installed).collect();
+        bases.sort_by_key(|base| Reverse((base.release(), preference(base))));
+        bases
     }
 }
 

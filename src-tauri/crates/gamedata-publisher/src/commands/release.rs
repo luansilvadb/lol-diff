@@ -17,8 +17,7 @@ pub(super) fn release(
     from: Option<&Path>,
 ) -> Result<()> {
     publish(&env.site, patch, list, from, env.timestamp())?;
-    state.held = None;
-    state.pinned = false;
+    state.settle();
     state.outage = None;
     state.checked_at = Some(env.seconds());
     HeldBuild::remove(&env.site)?;

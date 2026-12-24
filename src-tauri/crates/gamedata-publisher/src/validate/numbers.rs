@@ -29,10 +29,11 @@ pub(super) fn nulls(record: &Value) -> Vec<String> {
     out
 }
 
-fn not_negative(who: &str, field: &str, values: &OrderedMap<f64>, reasons: &mut Reasons) {
+fn not_negative((who, id): (&str, &str), field: &str, values: &OrderedMap<f64>, reasons: &mut Reasons) {
     for (name, value) in values {
         if !value.is_finite() || *value < 0.0 {
-            reasons.add(codes::BAD_NUMBER, format!("{who}: {field}.{name} is {value}"));
+            let case = format!("{who}: {field}.{name} is {value}");
+            reasons.add(codes::BAD_NUMBER, format!("{id} {field}.{name}"), case);
         }
     }
 }
@@ -40,15 +41,17 @@ fn not_negative(who: &str, field: &str, values: &OrderedMap<f64>, reasons: &mut 
 pub(super) fn check(db: &Database, reasons: &mut Reasons) {
     for c in &db.champions {
         let maps = [("info", &c.info), ("stats", &c.stats), ("ratings", &c.ratings), ("traits", &c.traits)];
+        let id = format!("champion {}", c.id);
+        let who = (c.id.as_str(), id.as_str());
         for (field, values) in maps {
-            not_negative(&c.id, field, values, reasons);
+            not_negative(who, field, values, reasons);
         }
         if let Some(rates) = &c.position_rates {
-            not_negative(&c.id, "positionRates", rates, reasons);
+            not_negative(who, "positionRates", rates, reasons);
         }
         if let Some(scaling) = &c.scaling {
             let ratios = [("ap".to_string(), scaling.ap), ("ad".to_string(), scaling.ad)].into_iter().collect();
-            not_negative(&c.id, "scaling", &ratios, reasons);
+            not_negative(who, "scaling", &ratios, reasons);
         }
     }
     for item in &db.items {
@@ -56,11 +59,12 @@ pub(super) fn check(db: &Database, reasons: &mut Reasons) {
             GoldValue::Amount(amount) => Some((name.clone(), *amount)),
             GoldValue::Flag(_) => None,
         };
-        let who = format!("{} ({})", item.name_en, item.id);
-        not_negative(&who, "gold", &item.gold.iter().filter_map(amount).collect(), reasons);
-        not_negative(&who, "stats", &item.features.stats, reasons);
+        let (name, id) = (format!("{} ({})", item.name_en, item.id), format!("item {}", item.id));
+        let who = (name.as_str(), id.as_str());
+        not_negative(who, "gold", &item.gold.iter().filter_map(amount).collect(), reasons);
+        not_negative(who, "stats", &item.features.stats, reasons);
         if let Some(values) = &item.features.values {
-            not_negative(&who, "values", values, reasons);
+            not_negative(who, "values", values, reasons);
         }
     }
 }

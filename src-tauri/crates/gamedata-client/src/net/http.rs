@@ -5,7 +5,7 @@ use std::io::Read;
 use std::thread;
 use std::time::Duration;
 
-use reqwest::blocking::Client;
+use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::{redirect, Url};
 
 use super::address::{base_url, same_site};
@@ -52,6 +52,16 @@ fn describe(error: reqwest::Error) -> String {
     text
 }
 
+fn client_builder(connect_timeout: Duration) -> ClientBuilder {
+    let inside = redirect::Policy::custom(|attempt| match attempt.previous().first() {
+        Some(first) if same_site(first, attempt.url()) && attempt.previous().len() <= 5 => attempt.follow(),
+        _ => attempt.error("redirect refused: another site, or too many"),
+    });
+    // Explicit: inside the app native TLS is linked too, and would be reqwest's default.
+    let builder = Client::builder().use_rustls_tls().gzip(true).redirect(inside);
+    builder.user_agent("gamedata-client").connect_timeout(connect_timeout)
+}
+
 impl HttpFetch {
     pub fn new(base: &str) -> Result<Self> {
         Self::with_options(base, HttpOptions::default())
@@ -59,31 +69,29 @@ impl HttpFetch {
 
     pub fn with_options(base: &str, options: HttpOptions) -> Result<Self> {
         let base = base_url(base)?;
-        let inside = redirect::Policy::custom(|attempt| match attempt.previous().first() {
-            Some(first) if same_site(first, attempt.url()) && attempt.previous().len() <= 5 => attempt.follow(),
-            _ => attempt.error("redirect refused: another site, or too many"),
-        });
-        // Explicit: inside the app native TLS is linked too, and would be reqwest's default.
-        let builder = Client::builder().use_rustls_tls().gzip(true).redirect(inside);
-        let builder = builder.user_agent("gamedata-client").connect_timeout(options.connect_timeout);
-        let client = builder.build().map_err(|error| Error::Refused(describe(error)))?;
+        // A system store with no usable certificate at all must not stop the built-in ones.
+        let client = client_builder(options.connect_timeout)
+            .build()
+            .or_else(|_| client_builder(options.connect_timeout).tls_built_in_native_certs(false).build())
+            .map_err(|error| Error::Refused(describe(error)))?;
         Ok(Self { client, base, options })
     }
 
     fn attempt(&self, url: &Url, limit: u64) -> std::result::Result<Vec<u8>, Failure> {
-        let failed = |transient, reason| Failure { transient, error: Error::Download { url: url.to_string(), reason } };
+        let failed = |transient, offline, reason| Failure { transient, error: Error::Download { url: url.to_string(), reason, offline } };
         // The timeout of the request covers the body too; the client's would restart at every read.
         let request = self.client.get(url.clone()).timeout(self.options.timeout);
-        let answer = request.send().map_err(|error| failed(!error.is_redirect(), describe(error)))?;
+        // A refused redirect is an answer: the network works.
+        let answer = request.send().map_err(|error| failed(!error.is_redirect(), !error.is_redirect(), describe(error)))?;
         let status = answer.status();
         if !status.is_success() {
             let transient = status.is_server_error() || matches!(status.as_u16(), 408 | 429);
-            return Err(failed(transient, format!("HTTP {}", status.as_u16())));
+            return Err(failed(transient, false, format!("HTTP {}", status.as_u16())));
         }
         // Content-Length is not trusted (gzip removes it anyway): reading stops past the limit.
         let mut body = Vec::new();
         let read = answer.take(limit.saturating_add(1)).read_to_end(&mut body);
-        read.map_err(|error| failed(true, error.to_string()))?;
+        read.map_err(|error| failed(true, true, error.to_string()))?;
         if body.len() as u64 > limit {
             return Err(Failure { transient: false, error: Error::TooLarge { what: url.to_string(), limit } });
         }

@@ -15,6 +15,8 @@ pub fn local_client(timeout: Duration) -> Result<Client> {
         .danger_accept_invalid_certs(true)
         .danger_accept_invalid_hostnames(true)
         .timeout(timeout)
+        // Another crate of the app turns gzip on for reqwest: these requests stay as they were.
+        .no_gzip()
         .build()?)
 }
 

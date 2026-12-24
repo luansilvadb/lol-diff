@@ -154,6 +154,13 @@ export class LcuWatcher {
     });
   }
 
+  // The database changed, or arrived: what was worked out with it is read from the client again.
+  async reread() {
+    if (!this.status.connected) return;
+    if (this.phase === 'InProgress') void this.loadRoster();
+    try { await this.refreshSession(await this.lcu.get('/lol-champ-select/v1/session')); } catch { /* not in champ select */ }
+  }
+
   // The rune page selected in the client changed (the player picked or edited a page).
   private setRunePage(page: RawJson) {
     this.runePage = page;

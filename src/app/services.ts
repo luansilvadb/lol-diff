@@ -1,6 +1,6 @@
 // Creates every service of the main window with its dependencies and registers it for the
 // components (useService).
-import { TauriLcuConnection, TauriStorage, UpdaterAdapter, isPackaged, type DevOptions } from '../platform/index.ts';
+import { databaseSource, TauriLcuConnection, TauriStorage, UpdaterAdapter, isPackaged, type DevOptions } from '../platform/index.ts';
 import { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
 import { Navigator, ViewMemory } from '../shared/lib/Navigator.ts';
@@ -31,7 +31,7 @@ export function createServices(dev: DevOptions): ServiceRegistry {
   r.add(ToastController, new ToastController());
 
   const settings = r.add(SettingsService, new SettingsService(storage));
-  const database = r.add(DatabaseService, new DatabaseService(i18n));
+  const database = r.add(DatabaseService, new DatabaseService(i18n, databaseSource));
   // The account is known later; the client asks for it when it needs it.
   let account: AccountService | null = null;
   const client = r.add(ClientService, new ClientService(new TauriLcuConnection(), () => database.data?.db ?? null, () => account?.puuid ?? null));

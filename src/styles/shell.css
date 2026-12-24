@@ -24,6 +24,7 @@ html:root {
 .titlebar .titlebar-brand { gap: 12px; }
 .titlebar .titlebar-extra { gap: 12px; margin-left: 12px; font-size: 12px; line-height: 16px; color: var(--text-soft); white-space: nowrap; }
 .title-status:empty { display: none; }
+.title-outdated { padding: 0 8px; border-radius: var(--r-icon); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* Layout */
 .shell { flex: 1; display: flex; min-height: 0; }
