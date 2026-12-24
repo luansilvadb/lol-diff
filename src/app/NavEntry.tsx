@@ -1,5 +1,5 @@
-// One entry of the sidebar: its icon, which jumps when it is chosen, the line that slides to it
-// and the dot of a match going on elsewhere.
+// One entry of the sidebar: its icon, which jumps when it is chosen, the line that stretches out
+// under it and the dot of a match going on elsewhere.
 import { useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -7,7 +7,7 @@ import { useBump } from '../shared/hooks/useBump.ts';
 import { useT } from '../shared/i18n/useT.ts';
 import type { SectionName } from '../shared/lib/Navigator.ts';
 import { NavIcon } from '../shared/ui/icons.tsx';
-import { ActiveLine } from '../shared/ui/motion/ActiveLine.tsx';
+import { MorphLine } from '../shared/ui/motion/MorphLine.tsx';
 import { POP } from '../shared/ui/motion/transitions.ts';
 
 interface Props {
@@ -30,7 +30,7 @@ export function NavEntry({ section, active, pending, onOpen }: Props) {
         {pending ? <m.span key="dot" className="nav-dot" aria-hidden="true" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={POP} /> : null}
       </AnimatePresence>
       {pending ? <span className="sr-only">{t(pending === 'draft' ? 'nav.pendingDraft' : 'nav.pendingMatch')}</span> : null}
-      {active ? <ActiveLine group="nav" /> : null}
+      <MorphLine active={active} />
     </button>
   );
 }

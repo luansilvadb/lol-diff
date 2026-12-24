@@ -1,6 +1,6 @@
 /* A choice among a few. Of where to be (shared/ui/ViewChip, the sidebar, the stages): a thin line
    under the chosen one. Of what to list (shared/ui/FilterChip): a ground behind it. Both slide from
-   the choice before (shared/ui/motion). */
+   the choice before, except the sidebar's line, which morphs in place (shared/ui/motion). */
 .hz { position: absolute; right: 12px; bottom: 4px; left: 12px; height: 2px; border-radius: 1px; background: var(--active); pointer-events: none; }
 .pill { position: absolute; z-index: -1; inset: 0; background: var(--night-3); }
 /* On its way the ground passes under the labels of the whole row, never over them. */
