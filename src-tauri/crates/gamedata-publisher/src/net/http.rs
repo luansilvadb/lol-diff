@@ -23,7 +23,10 @@ impl HttpNetwork {
         if let Some(folder) = record {
             source = Box::new(Recording::new(source, folder));
         }
-        let client = Client::builder().use_rustls_tls().user_agent("gamedata-publisher").timeout(TIMEOUT).build()?;
+        // Validators of the files as they are: a server may tag a compressed answer differently
+        // each time, and the fingerprint would change by itself. The builder's gzip turns it on for
+        // every client of a build, so it is turned off here.
+        let client = Client::builder().use_rustls_tls().no_gzip().user_agent("gamedata-publisher").timeout(TIMEOUT).build()?;
         Ok(Self { source, client })
     }
 }

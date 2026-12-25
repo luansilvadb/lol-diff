@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/knowledge.
+//! Tests of src/knowledge.
 
 #[path = "../common/mod.rs"]
 mod common;

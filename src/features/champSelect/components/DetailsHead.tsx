@@ -1,6 +1,6 @@
 // The champion of the details window: damage type, the player's record with it, what it does,
 // and the ways to its build and its page.
-import { championBrief } from '../../../core/engine/team/briefs.ts';
+import type { Brief } from '../../../core/recommendation/generatedTypes.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
@@ -9,9 +9,9 @@ import { useGameData } from '../../database/index.ts';
 import { RecordChip } from '../../matchHistory/index.ts';
 import { BriefLine } from './BriefLine.tsx';
 
-interface Props { championId: string; enemyId: string | null; onBuild: () => void }
+interface Props { championId: string; enemyId: string | null; brief: Brief | null; onBuild: () => void }
 
-export function DetailsHead({ championId, enemyId, onBuild }: Props) {
+export function DetailsHead({ championId, enemyId, brief, onBuild }: Props) {
   const t = useT();
   const data = useGameData();
   const nav = useService(Navigator);
@@ -29,7 +29,7 @@ export function DetailsHead({ championId, enemyId, onBuild }: Props) {
           {t('draft.championPage')}
         </button>
       </div>
-      <BriefLine brief={championBrief(data.db.byId[championId])} />
+      <BriefLine brief={brief} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/counters.
+//! Tests of src/counters.
 
 #[path = "../common/mod.rs"]
 mod common;

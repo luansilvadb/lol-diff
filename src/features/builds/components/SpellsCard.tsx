@@ -1,5 +1,5 @@
 // The recommended summoner spells with why, and how the player's own compare in champion select.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { joinList, SummonerIcon, useGameData } from '../../database/index.ts';
 import { spellVerdict } from '../verdicts.ts';

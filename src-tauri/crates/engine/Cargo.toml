@@ -19,3 +19,5 @@ thiserror = "2"
 [dev-dependencies]
 # The comparison keeps each recorded answer as the text it was written with.
 serde_json = { version = "1", features = ["raw_value"] }
+# The TypeScript types of the screens are written from these structs (src/screens/typescript.rs).
+ts-rs = { version = "12", features = ["no-serde-warnings"] }

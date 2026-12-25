@@ -10,8 +10,10 @@ use crate::js::{max, or_zero};
 use crate::{JsMap, SkillOrder};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct NextSkill {
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(type = "string"))]
     pub key: Option<String>,
     pub level: f64,
 }

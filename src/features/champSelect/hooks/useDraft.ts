@@ -1,31 +1,23 @@
-// What the screen derives from a draft: the lane opponent, the counter-picks, the champion in
-// focus (or the one asked for) with its score and reasons, and the team notes.
+// The draft screen's answer from the engine for the draft as it stands, or for one champion of it
+// (details window). The one on screen stays while the next is worked out.
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
-import { BuildService } from '../../builds/index.ts';
+import { EngineService, useEngine } from '../../builds/index.ts';
+import { ClientService } from '../../client/index.ts';
 import { useGameData } from '../../database/index.ts';
 import { MatchHistoryService } from '../../matchHistory/index.ts';
 import { SettingsService } from '../../settings/index.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
-import { counterQuery, opponentOf, previewOf, teamQuery } from '../draftModel.ts';
-import { focusOf } from '../focus.ts';
-import type { DraftModel } from '../types.ts';
+import { draftQuestion } from '../draftScreen.ts';
+import type { DraftModel, Source } from '../types.ts';
 
-export function useDraft(model: DraftModel, championId?: string) {
+export function useDraft(source: Source, model: DraftModel | null, championId?: string) {
   const data = useGameData();
-  const builds = useService(BuildService);
+  const engine = useService(EngineService);
   const state = useStore(useService(ChampSelectService).store);
-  // The history and pool change the recommendations too.
+  // The history, the pool and the client's champions change the recommendations too.
   useStore(useService(MatchHistoryService).store);
   useStore(useService(SettingsService).store);
-  const opponent = opponentOf(data, model, state.opponent);
-  const query = { ...counterQuery(model, opponent), limit: data.champions.length };
-  const all = builds.counters(query);
-  const me = model.allies.find((a) => a.isMe);
-  const mine = me && data.champ(me.championId) ? me.championId : null;
-  const focus = championId ?? focusOf(mine, previewOf(model, state.preview), all);
-  // A champion outside the candidates (another lane, not on the account) is scored on its own.
-  const pick = !focus ? null : all.find((r) => r.id === focus)
-    ?? builds.counters({ ...query, role: null, useClient: false }).find((r) => r.id === focus) ?? null;
-  const notes = builds.team(teamQuery(model, model.live ? focus : mine));
-  return { opponent, all, me, mine, focus, pick, notes };
+  useStore(useService(ClientService).store);
+  const asked = model ? { source, model, marked: state.opponent, preview: state.preview, championId } : null;
+  return useEngine(asked ? draftQuestion(engine, data, asked) : null);
 }

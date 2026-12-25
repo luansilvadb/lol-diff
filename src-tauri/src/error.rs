@@ -23,6 +23,14 @@ pub enum Error {
     Lcu(String),
     #[error("{0}")]
     Other(String),
+    /// There is no database to recommend anything from.
+    #[error("no database: {0}")]
+    NoDatabase(&'static str),
+    /// A request named saved matches that were replaced (platform/engine.ts reads this message).
+    #[error("history out of date")]
+    StaleHistory,
+    #[error("{0}")]
+    Engine(#[from] ::engine::EngineError),
 }
 
 impl Serialize for Error {

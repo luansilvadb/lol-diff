@@ -11,11 +11,15 @@ const MAX_TIPS: usize = 2;
 
 /// A seat of the draft as the request names it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(test, ts(rename = "SeatPick"))]
 pub struct Pick {
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<String>", optional = nullable))]
     pub champion_id: Field<String>,
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<String>", optional = nullable))]
     pub role: Field<String>,
 }
 
@@ -27,10 +31,12 @@ pub struct Seat<'a> {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AllyTip {
     pub champion_id: String,
     pub role: Option<String>,
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub tips: Vec<TextKey>,
 }
 

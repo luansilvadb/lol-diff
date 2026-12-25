@@ -1,6 +1,6 @@
 // The enemies' keystones under a 'Watch out for' heading (rune panel, Enemies tab, loading
 // screen); nothing when none is known.
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
+import type { EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { WatchLine } from './WatchLine.tsx';
 

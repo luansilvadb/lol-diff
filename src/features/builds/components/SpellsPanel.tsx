@@ -1,6 +1,6 @@
 // Recommended summoner spells with the export (champion select only) and the player's own
 // spells compared with them.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { joinList, SummonerIcon, useGameData } from '../../database/index.ts';
 import { useExports } from '../hooks/useExports.ts';

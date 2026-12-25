@@ -1,5 +1,5 @@
 // How to play against this enemy: what their keystone does and what their items call for.
-import type { EnemyKeystone } from '../../../../core/engine/runes.ts';
+import type { EnemyKeystone } from '../../../../core/recommendation/generatedTypes.ts';
 import type { LivePlayer, PlayingGame } from '../../../../core/live/types.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { ItemIcon, RuneIcon, useGameData } from '../../../database/index.ts';

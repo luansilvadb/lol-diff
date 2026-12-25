@@ -16,19 +16,21 @@ import { RecStrip } from '../components/RecStrip.tsx';
 import { TeamColumn } from '../components/TeamColumn.tsx';
 import { UnsupportedNotice } from '../components/UnsupportedNotice.tsx';
 import { useDetails } from '../hooks/useDetails.tsx';
-import { useDraft } from '../hooks/useDraft.ts';
-import { useFocusBuild } from '../hooks/useFocusBuild.ts';
 import { usePickerTarget } from '../hooks/usePickerTarget.ts';
 import { useRecAction } from '../hooks/useRecAction.ts';
 import { useShowBuild } from '../hooks/useShowBuild.ts';
+import type { DraftScreen } from '../draftScreen.ts';
 import { targetId } from '../picker.ts';
 import type { DraftModel, Source } from '../types.ts';
 
-export function DraftStage({ model, source, unsupported }: { model: DraftModel; source: Source; unsupported: boolean }) {
+// `screen` is the engine's answer and the draft it is about; `model` is the draft as it stands,
+// which the controls act on.
+interface Props { screen: DraftScreen; model: DraftModel; source: Source; unsupported: boolean }
+
+export function DraftStage({ screen, model, source, unsupported }: Props) {
   const t = useT();
   const modal = useService(ModalController);
-  const { opponent, all, mine, focus, pick, notes } = useDraft(model);
-  const kit = useFocusBuild(model, focus, opponent);
+  const { opponent, all, mine, focus, pick, notes, briefs, kit } = screen;
   const picker = usePickerTarget();
   const openDetails = useDetails();
   const choose = useRecAction(model, mine, openDetails);
@@ -36,7 +38,7 @@ export function DraftStage({ model, source, unsupported }: { model: DraftModel; 
   useBackdrop(focus, 'stage');
   // The details window belongs to this draft: leaving it closes the window.
   useEffect(() => () => modal.close(), [modal]);
-  const team = { model, focus, opponent, target: picker.target, onTarget: picker.open };
+  const team = { model: screen.model, focus, opponent, briefs, target: picker.target, onTarget: picker.open };
   return (
     <div className="draft">
       <StageBar left={<DraftOrigin source={source} />} right={<DraftControls model={model} onChange={picker.dismiss} />} />
@@ -63,7 +65,7 @@ export function DraftStage({ model, source, unsupported }: { model: DraftModel; 
         </div>
         <TeamColumn side="enemy" composition={notes.composition.enemies} {...team} />
       </div>
-      <RecStrip recs={all} focus={focus} role={model.myRole} opponent={opponent} onPick={(id) => { picker.dismiss(); choose(id); }} />
+      <RecStrip recs={all} focus={focus} role={screen.model.myRole} opponent={opponent} onPick={(id) => { picker.dismiss(); choose(id); }} />
     </div>
   );
 }

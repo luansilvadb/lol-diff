@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
-import type { LearningEntry } from '../../../src/core/engine/types.ts';
+import type { LearningEntry } from '../../../src/core/history/types.ts';
 import { recordFor } from '../../../src/features/database/record.ts';
 import { fixture } from '../../helpers.ts';
 

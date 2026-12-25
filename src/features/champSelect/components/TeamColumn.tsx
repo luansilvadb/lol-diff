@@ -1,7 +1,7 @@
 // A team at one side of the screen, which it comes in from: its five lanes in order, its bans and
 // its plan.
 import { useRef } from 'react';
-import type { Composition } from '../../../core/engine/team/composition.ts';
+import type { Brief, Composition } from '../../../core/recommendation/generatedTypes.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -19,13 +19,14 @@ interface Props {
   focus: string | null;
   opponent: string | null;
   composition: Composition | null;
+  briefs: Record<string, Brief | null>;
   target: Target | null;
   onTarget: (target: Target) => void;
 }
 
 // What one lane's slot shows, as the draft stands.
 function laneFacts(
-  member: Member | null, index: number, { side, model, focus, opponent, target }: Omit<Props, 'composition' | 'onTarget'>,
+  member: Member | null, index: number, { side, model, focus, opponent, target }: Omit<Props, 'composition' | 'briefs' | 'onTarget'>,
 ): Pick<SlotFacts, 'champion' | 'mine' | 'opponent' | 'target'> {
   const mine = !!member?.isMe;
   // In champion select the player's slot previews the champion in focus.
@@ -38,7 +39,7 @@ function laneFacts(
   };
 }
 
-export function TeamColumn({ side, model, focus, opponent, composition, target, onTarget }: Props) {
+export function TeamColumn({ side, model, focus, opponent, composition, briefs, target, onTarget }: Props) {
   const t = useT();
   const service = useService(ChampSelectService);
   const ally = side === 'ally';
@@ -53,7 +54,8 @@ export function TeamColumn({ side, model, focus, opponent, composition, target, 
         const { champion } = facts;
         const mark = model.live && !ally && champion ? () => service.setOpponent(champion) : undefined;
         const choose = model.live ? undefined : () => onTarget({ kind: 'pick', side, index });
-        return <TeamSlot key={role} side={side} role={role} index={index} live={model.live} member={member} {...facts} onSelect={choose ?? mark} />;
+        const brief = (champion && briefs[champion]) || null;
+        return <TeamSlot key={role} side={side} role={role} index={index} live={model.live} member={member} brief={brief} {...facts} onSelect={choose ?? mark} />;
       })}
       <BanRow side={side} bans={ally ? model.allyBans : model.enemyBans} target={target}
         onSelect={model.live ? undefined : (index) => onTarget({ kind: 'ban', side, index })} />

@@ -1,7 +1,7 @@
 // Exports a recommended build to the in-game shop as a custom item set (LCU item-sets API).
 // Only sets created by this app (uid prefix) are replaced; the player's own sets stay untouched.
 import type { RawJson } from '../shared/json.ts';
-import type { Build } from '../engine/types.ts';
+import type { Build } from '../recommendation/generatedTypes.ts';
 import type { Lcu } from './types.ts';
 
 const UID_PREFIX = 'loldiff-';

@@ -1,9 +1,7 @@
 // The loading screen's short texts, cut from the engine's longer ones: a champion in a line,
 // a tip as a title and what to do, and dashes turned into sentences.
-import { ALLY_RULES, type AllyTip } from '../../core/engine/team/allyTips.ts';
-import type { Brief } from '../../core/engine/team/briefs.ts';
 import type { Rank } from '../../core/lcu/types.ts';
-import type { TextKey } from '../../core/shared/json.ts';
+import type { Brief } from '../../core/recommendation/generatedTypes.ts';
 
 const DASH = ' — ';
 // Where a headline ends: a colon, a dash or the end of a sentence. The dot of "Dr. Mundo" ends
@@ -47,17 +45,6 @@ export function shortBrief(brief: Brief | null | undefined, t: (key: string) => 
   // A trait with a comma of its own would read as two in a comma list.
   const both = second ? line(`${first}${first.includes(',') || second.includes(',') ? ';' : ','} ${second}`) : '';
   return both && both.length <= BRIEF_LENGTH ? both : line(first);
-}
-
-const priority = (key: string) => {
-  const i = ALLY_RULES.findIndex(([rule]) => rule === key);
-  return i < 0 ? ALLY_RULES.length : i;
-};
-
-// The tip to show first: the one whose rule ranks highest among all allies.
-export function headlineTip(allies: AllyTip[]): TextKey | null {
-  const tips = allies.flatMap((a) => a.tips);
-  return tips.reduce<TextKey | null>((best, tip) => (!best || priority(tip.key) < priority(best.key) ? tip : best), null);
 }
 
 // "Emerald III", "Unranked", or nothing when the rank is unknown (bots, hidden players).

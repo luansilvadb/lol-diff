@@ -109,3 +109,34 @@ fn the_full_texts_settle_the_flags_riots_short_texts_leave_open() {
         json!({ "mItemCalculations": { "X": formula(json!([{ "__type": "AbilityResourceByCoefficientCalculationPart", "mCoefficient": 0.02 }])) } })),
         ["manaScaling"]);
 }
+
+#[test]
+fn a_bonus_that_grows_with_a_condition_counts_as_half_of_its_maximum() {
+    let most = || data(&[("D", 15.0)]);
+    values("Deal up to @D@% bonus damage against champions based on their bonus Health.", most(), r#"{"amp":7.5}"#);
+    values("Deal up to @D@% increased damage with Attacks, based on how far away the enemy is.", most(), r#"{"amp":7.5}"#);
+    // What stacks up stays at its maximum for the fight.
+    values("For each second in combat, deal @A@% bonus damage, up to @D@%.", data(&[("A", 2.0), ("D", 6.0)]), r#"{"amp":6}"#);
+    values("Damage increases your Ability damage by @A@% for 6s. (stacks @D@ times).", data(&[("A", 3.0), ("D", 4.0)]),
+        r#"{"amp":12}"#);
+}
+
+#[test]
+fn a_bonus_against_a_weakened_target_counts_for_that_part_of_its_health() {
+    let numbers = || data(&[("H", 40.0), ("D", 20.0)]);
+    values("Magic damage strikes enemies below @H@% Health, dealing @D@% increased damage.", numbers(), r#"{"amp":8}"#);
+    values("Deal @D@% increased damage to champions that are below @H@% maximum Health.", numbers(), r#"{"amp":8}"#);
+    // The owner's own health says nothing of how long the target is weakened.
+    values("While below @H@% Health, deal @D@% increased damage.", numbers(), r#"{"amp":20}"#);
+    // A condition of one sentence leaves the bonus of another whole.
+    values("Deal @D@% increased damage. Slow enemies below @H@% Health.", numbers(), r#"{"amp":20}"#);
+}
+
+#[test]
+fn health_damage_of_an_empowered_attack_counts_by_a_third() {
+    let split = json!({ "mDataValues": [{ "mName": "M", "mValue": 8 }, { "mName": "R", "mValue": 6 }],
+        "StringCalculations": { "S": { "MeleeResult": "@M@", "RangedResult": "@R@" } } });
+    values("Your Energized Attack deals @S@% target's Current Health as bonus physical damage.", split, r#"{"targetHp":2.33}"#);
+    values("Every third Attack deals <magicDamage>@A@% max Health magic damage</magicDamage>.", data(&[("A", 9.0)]),
+        r#"{"targetHp":3}"#);
+}

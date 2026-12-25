@@ -1,13 +1,10 @@
 // Which ability to put each of the 18 points in: what is past is bare, the next one lit.
-import type { Build } from '../../../../core/engine/types.ts';
-import type { PlayingGame } from '../../../../core/live/types.ts';
+import type { Build, NextSkill } from '../../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
-import { nextSkill } from '../../gameModel.ts';
 
-export function SkillOrderCard({ build, game }: { build: Build; game: PlayingGame }) {
+export function SkillOrderCard({ build, next }: { build: Build; next: NextSkill | null }) {
   const t = useT();
   const { levels, max, known } = build.skills;
-  const next = nextSkill(build, game);
   const at = levels ? (next ? next.level - 1 : levels.length) : 0;
   return (
     <section className="sup lv-card lv-order-skills">

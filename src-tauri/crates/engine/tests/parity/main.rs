@@ -1,5 +1,5 @@
-//! The answers of the TypeScript engine, recorded case by case, against this crate's, byte for
-//! byte. The sample in tests/data stays; the full set is written by scripts/parity-engine.ts.
+//! The answers recorded from the TypeScript engine this crate replaced, against this crate's, byte
+//! for byte: the sample in tests/data shows any change of behaviour.
 
 mod build_calls;
 mod calls;
@@ -17,7 +17,7 @@ fn the_sample_matches_typescript() {
 }
 
 #[test]
-#[ignore = "needs ENGINE_PARITY_DIR: the folder scripts/parity-engine.ts writes"]
+#[ignore = "needs ENGINE_PARITY_DIR: a folder of recorded cases/ and dbs/ (git history has the recorder)"]
 fn every_recorded_case_matches_typescript() {
     let Ok(dir) = std::env::var("ENGINE_PARITY_DIR") else { panic!("ENGINE_PARITY_DIR is not set") };
     let dir = Path::new(&dir);

@@ -1,6 +1,6 @@
 // The team's style, how to play it and its gaps, plus one line on what the enemies want;
 // nothing while neither team has enough known champions.
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import type { TeamNotes } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 
 export function CompositionPanel({ notes }: { notes: TeamNotes | null | undefined }) {

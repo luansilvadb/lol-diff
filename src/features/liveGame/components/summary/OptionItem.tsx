@@ -1,12 +1,12 @@
 // One of the other options: the item, why in a line and the gold it still takes. With onPick it
 // takes the card's place.
+import type { ItemOption } from '../../../../core/recommendation/generatedTypes.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import { reasonTexts, shortReason } from '../../reasons.ts';
-import type { Option } from '../../types.ts';
 
-export function OptionItem({ option, onPick }: { option: Option; onPick?: () => void }) {
+export function OptionItem({ option, onPick }: { option: ItemOption; onPick?: () => void }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();

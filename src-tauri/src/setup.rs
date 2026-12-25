@@ -4,6 +4,7 @@
 use tauri::{App, Manager, Window, WindowEvent};
 
 use crate::database;
+use crate::engine::EngineHost;
 use crate::error::Result;
 use crate::lcu::connection::LcuConnection;
 use crate::lcu::live::LiveClient;
@@ -35,6 +36,7 @@ pub fn setup(app: &mut App) -> Result<()> {
     // Before the windows: it removes old releases and picks the base they will ask for.
     app.manage(database::start(handle.clone(), paths.root.clone(), paths.bundled.clone()));
     app.manage(paths);
+    app.manage(EngineHost::default());
     app.manage(LcuConnection::new()?);
     app.manage(LiveClient::new()?);
     app.manage(Overlay::default());

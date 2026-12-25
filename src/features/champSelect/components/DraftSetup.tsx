@@ -1,7 +1,6 @@
 // The champion's starting items, runes and spells, compared with what is set in the client,
 // with the keystone tip and the lane opponent's typical keystone (details window).
-import type { RuneGuide } from '../../../core/engine/runes.ts';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build, RuneGuide } from '../../../core/recommendation/generatedTypes.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { LoadoutPanels } from '../../builds/index.ts';

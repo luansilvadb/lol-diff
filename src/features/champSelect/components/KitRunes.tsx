@@ -1,5 +1,5 @@
 // The keystone and rune trees of the strip; the whole block opens the details window.
-import type { RecommendedRunes } from '../../../core/engine/types.ts';
+import type { RecommendedRunes } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RuneIcon, useGameData } from '../../database/index.ts';
 

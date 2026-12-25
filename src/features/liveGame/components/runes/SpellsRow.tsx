@@ -1,6 +1,6 @@
 // The player's summoner spells and how they compare with the suggested ones. Spells can only be
 // set in champion select, which the tooltip says.
-import type { Build } from '../../../../core/engine/types.ts';
+import type { Build } from '../../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { SummonerIcon, useGameData } from '../../../database/index.ts';
 

@@ -5,10 +5,11 @@ import { ChampSelectService } from '../../../src/features/champSelect/ChampSelec
 import { Store } from '../../../src/shared/lib/Store.ts';
 import { fixture } from '../../helpers.ts';
 
-function setup() {
+// `deducing`: what the client returns while it deduces the lanes again (null: nothing to wait for).
+function setup(deducing: () => Promise<void> | null = () => null) {
   const roles: string[] = [];
   const store = new Store<{ draft: { gameId: number } | null }>({ draft: null });
-  const service = new ChampSelectService(fixture<ClientService>({ store, setMyRole: (r: string) => roles.push(r) }));
+  const service = new ChampSelectService(fixture<ClientService>({ store, setMyRole: (r: string) => { roles.push(r); return deducing(); } }));
   service.init();
   return { service, store, roles, state: () => service.store.get() };
 }
@@ -18,6 +19,19 @@ test('the role is shared with the client', () => {
   service.setRole('TOP');
 
   assert.deepStrictEqual(roles, ['MIDDLE', 'TOP']);
+});
+
+test('in champion select the role changes on screen with the lanes, to the last one chosen', async () => {
+  const pending: (() => void)[] = [];
+  const { service, state } = setup(() => new Promise<void>((resolve) => { pending.push(resolve); }));
+  service.setRole('TOP');
+  service.setRole('JUNGLE');
+
+  assert.strictEqual(state().myRole, 'MIDDLE');
+  for (const resolve of pending.reverse()) resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.strictEqual(state().myRole, 'JUNGLE');
 });
 
 test('a champion select starting hands the origin back to the client and forgets the last marks', () => {

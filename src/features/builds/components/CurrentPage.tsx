@@ -1,5 +1,5 @@
 // The player's own rune page compared with the recommended one.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import type { ClientRunePage } from '../../../core/lcu/types.ts';
 import type { LiveRunePage } from '../../../core/live/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';

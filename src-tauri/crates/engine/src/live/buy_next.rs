@@ -63,7 +63,7 @@ fn next_plan(
         if is_boots && boots_done {
             continue;
         }
-        // An absent id still counts as a hidden part, unlike a null one, as in TypeScript.
+        // An absent id still counts as a hidden part, unlike a null one.
         let hidden_part = match hidden.filter(|_| is_boots).map(|h| &h.id) {
             Some(Field::Value(id)) => Some(Some(*id)),
             Some(Field::Absent) => Some(None),

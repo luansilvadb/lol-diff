@@ -1,7 +1,7 @@
 // One counter-pick: champion, score and its two main points in a few words. When the draft changes
 // the order, the cards that stay move to their new places.
 import * as m from 'motion/react-m';
-import type { CounterPick } from '../../../core/engine/types.ts';
+import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { cascadeDelay } from '../../../shared/lib/cascade.ts';
 import { cx } from '../../../shared/lib/format.ts';

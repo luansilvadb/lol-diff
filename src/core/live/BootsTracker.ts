@@ -5,7 +5,6 @@
 // and reads gold the visible inventory does not explain (hiddenSpend.ts) as boots bought or
 // upgraded in that slot.
 import type { Db } from '../data/types.ts';
-import { isFinishedBoots } from '../engine/live/purchases.ts';
 import { hiddenSpend } from './hiddenSpend.ts';
 import type { HiddenBoots, LiveGame } from './types.ts';
 
@@ -44,15 +43,16 @@ export class BootsTracker {
 
   reset() { this.seen = null; this.last = null; }
 
-  track(game: LiveGame, db: Db): LiveGame {
+  // `finished`: the database's boots past plain Boots.
+  track(game: LiveGame, db: Db, finished: ReadonlySet<number>): LiveGame {
     const me = game.me;
     if (!me) return game;
     if (this.last && game.gameTime < this.last.t - 30) this.reset();
-    const visible = me.items.find((id) => isFinishedBoots(db, id)) ?? me.items.find((id) => id === BOOTS || id === RUNE_BOOTS);
+    const visible = me.items.find((id) => finished.has(id)) ?? me.items.find((id) => id === BOOTS || id === RUNE_BOOTS);
     const prev = this.last;
     this.last = { t: game.gameTime, gold: me.gold, items: me.items.slice() };
     if (visible !== undefined) {
-      this.seen = { id: visible, finished: isFinishedBoots(db, visible) };
+      this.seen = { id: visible, finished: finished.has(visible) };
       return game;
     }
     if (!this.seen && runeBootsGranted(game)) this.seen = { id: RUNE_BOOTS, finished: false };

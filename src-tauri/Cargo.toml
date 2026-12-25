@@ -21,8 +21,11 @@ tauri-plugin-opener = "2"
 # Installer and self-update. The build scripts install the global vpk at this exact version.
 velopack = "=1.2.161"
 gamedata-client = { path = "crates/gamedata-client" }
+# The recommendations the screens ask for (src/engine).
+engine = { path = "crates/engine" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# preserve_order: the engine walks the objects of a request in the order they were written.
+serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 base64 = "0.22"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
@@ -46,3 +49,9 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# The data robot catches a panic of the engine and holds the data it happened on; the app's
+# release profile aborts instead: `cargo build --profile robot -p gamedata-publisher`.
+[profile.robot]
+inherits = "release"
+panic = "unwind"

@@ -9,6 +9,7 @@ use crate::knowledge::COUNTERS;
 use crate::{Db, EngineError, JsMap, Overrides};
 
 #[derive(Debug, Default, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Matchups {
     pub strong: Vec<String>,
     pub weak: Vec<String>,

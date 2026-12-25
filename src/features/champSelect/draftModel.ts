@@ -1,12 +1,8 @@
-// The draft as the screen shows it: live from champion select or set by hand, the lane
-// opponent, and the queries for counter-picks, team notes and the rune guide.
+// The draft as the screen shows it, live from champion select or set by hand, and as the engine
+// reads it.
 import { ROLES } from '../../core/data/types.ts';
-import type { RuneGuideQuery } from '../../core/engine/runes.ts';
-import type { TeamQuery } from '../../core/engine/team/teamNotes.ts';
-import type { Build } from '../../core/engine/types.ts';
 import type { Draft } from '../../core/lcu/types.ts';
-import type { GameData } from '../database/index.ts';
-import type { DraftModel, ManualDraft, Member, Source } from './types.ts';
+import type { DraftModel, DraftState, ManualDraft, Member, Source } from './types.ts';
 
 const TEAM = ROLES.length;
 
@@ -39,6 +35,12 @@ export function liveModel(d: Draft, manual: ManualDraft): DraftModel {
   };
 }
 
+// The draft the screen is showing; no model: the live view without a champion select.
+export function currentDraft(draft: Draft | null | undefined, state: DraftState): { source: Source; model: DraftModel | null } {
+  const source = sourceOf(state.source, !!draft);
+  return { source, model: source === 'manual' ? manualModel(state) : draft ? liveModel(draft, state) : null };
+}
+
 // A counter is clicked in champion select (by hand it takes the player's slot), so the draft
 // set by hand never has it in focus.
 export const previewOf = (model: DraftModel, preview: string | null) => (model.live ? preview : null);
@@ -56,40 +58,13 @@ export function manualModel(m: ManualDraft): DraftModel {
   };
 }
 
-export function opponentOf(data: GameData, model: DraftModel, override: string | null): string | null {
-  // By hand, the enemy slot of the player's lane is the opponent.
-  if (!model.live) return model.enemies.find((x) => x.role === model.myRole)?.championId ?? null;
-  if (override && model.enemies.some((e) => e.championId === override)) return override;
-  const e = model.enemies.find((x) => x.championId && x.role === model.myRole);
-  if (!e || !e.championId) return null;
-  // While enemies are still picking, an off-role guess (Teemo jungle) is not shown as the opponent.
-  const rates = data.champ(e.championId)?.positionRates;
-  const complete = model.enemies.filter((x) => x.championId).length === TEAM;
-  return complete || !rates || (rates[model.myRole] || 0) > 0 ? e.championId : null;
-}
-
 export const championIds = (list: Member[]) => known(list.map((m) => m.championId));
 
-export function counterQuery(model: DraftModel, opponent: string | null) {
-  const picked = [...championIds(model.allies), ...championIds(model.enemies)];
+// The draft as the engine reads it.
+export function draftInput(model: DraftModel, marked: string | null) {
+  const seat = (m: Member) => ({ championId: m.championId || null, role: m.role || null, isMe: !!m.isMe, hovering: !!m.hovering });
   return {
-    role: model.myRole,
-    enemyId: opponent,
-    allyIds: championIds(model.allies.filter((a) => !a.isMe && !a.hovering)),
-    enemyIds: championIds(model.enemies),
-    excludeIds: [...picked.filter((id) => !model.allies.some((a) => a.isMe && a.championId === id)), ...model.bans],
-    useClient: model.live,
-    limit: 12,
+    live: model.live, allies: model.allies.map(seat), enemies: model.enemies.map(seat),
+    bans: model.bans, myRole: model.myRole, marked,
   };
-}
-
-// `mine` is the champion the notes are written for: the player's own, or the one in focus.
-export function teamQuery(model: DraftModel, mine: string | null): TeamQuery {
-  const pick = (m: Member) => ({ championId: m.championId || null, role: m.role || null });
-  return { me: { championId: mine, role: model.myRole }, allies: model.allies.filter((a) => !a.isMe).map(pick), enemies: model.enemies.map(pick) };
-}
-
-// The tip for the recommended keystone and the lane opponent's typical keystone (no enemy runes in Draft).
-export function draftGuideQuery(build: Build, model: DraftModel, opponent: string | null): RuneGuideQuery {
-  return { keystones: build.runes ? [build.runes.selectedPerkIds[0]] : [], enemies: opponent ? [{ championId: opponent, role: model.myRole }] : [] };
 }

@@ -30,7 +30,7 @@ fn similarity(g: &LearningEntry, context: &Context) -> Result<f64, EngineError> 
     let mut shared = 0u32;
     for enemy in enemies {
         let enemy = enemy.as_ref().ok_or(EngineError::MissingValue("an enemy of a history entry"))?;
-        // An unknown champion (null) matches an unknown one in the request, as in TypeScript.
+        // An unknown champion (null) matches an unknown one in the request.
         let among = match &enemy.champion_id {
             Field::Absent => false,
             Field::Null => context.enemy_ids.iter().any(Option::is_none),

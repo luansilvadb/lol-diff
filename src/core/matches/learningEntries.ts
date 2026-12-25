@@ -1,7 +1,7 @@
-// Client games as learning entries for the engine (engine/history), merged with the matches
+// Client games as learning entries for the engine (the engine, in Rust), merged with the matches
 // the app recorded itself.
 import type { Db } from '../data/types.ts';
-import type { LearningEntry } from '../engine/types.ts';
+import type { LearningEntry } from '../history/types.ts';
 import { REMAKE_SECONDS, type CompactGame } from './types.ts';
 
 // Role-based Summoner's Rift queues teach the engine; other modes play differently.

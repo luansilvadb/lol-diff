@@ -40,6 +40,14 @@ pub(super) fn attack_takes_health(effect: &Effect) -> bool {
     regex!(r"(?i)\b(?:attacks deal|energized attack deals) #[0-9]+%").is_match(&effect.bare)
 }
 
+// How many attacks share what an empowered one adds; 1 for what every attack adds.
+fn attacks_per_proc(effect: &Effect) -> f64 {
+    let sometimes = regex!(
+        r"(?i)next (?:\w+ )?(?:basic )?attacks?\b|Energized|every (?:third|fifth) attack|at [0-9]+ stacks"
+    );
+    if sometimes.is_match(&effect.bare) { ATTACKS_PER_PROC } else { 1.0 }
+}
+
 // Bonus damage of the owner's attacks: not of a spell or item of its own, and not an ally's.
 fn of_attacks(sentence: &str) -> bool {
     regex!(r"(?i)\battacks?\b|Energized|On-Hit").is_match(sentence)
@@ -69,14 +77,11 @@ pub(super) fn on_hit(effect: &Effect) -> Option<f64> {
             found = Some(found.unwrap_or(0.0).max(damage));
         }
     }
-    let sometimes = regex!(
-        r"(?i)next (?:\w+ )?(?:basic )?attacks?\b|Energized|every (?:third|fifth) attack|at [0-9]+ stacks"
-    );
-    let share = if sometimes.is_match(&effect.bare) { ATTACKS_PER_PROC } else { 1.0 };
-    found.filter(|damage| *damage > 0.0).map(|damage| damage / share)
+    found.filter(|damage| *damage > 0.0).map(|damage| damage / attacks_per_proc(effect))
 }
 
-/// Damage in % of the target's health; over time, all the ticks together.
+/// Damage in % of the target's health; over time, all the ticks together; of an empowered
+/// attack, its share of each attack.
 pub(super) fn target_hp(effect: &Effect) -> Option<f64> {
     let damage = regex!(
         r"(?i)#([0-9]+)% (?:of )?(?:(?:the )?(?:target's|enemy's|their) )?(?:max|maximum|current) Health(?: (?:physical|magic|true))?(?: damage| as bonus (?:(?:physical|magic|true) )?damage)"
@@ -85,5 +90,5 @@ pub(super) fn target_hp(effect: &Effect) -> Option<f64> {
     let (whole, index) = (found.get(0)?, found.get(1)?);
     let over = regex!(r"(?i)^ per second for #([0-9]+) seconds").captures(&effect.bare[whole.end()..]);
     let ticks = over.and_then(|over| over.get(1)).map_or(1.0, |index| effect.number(index.as_str()));
-    Some(effect.number(index.as_str()) * ticks)
+    Some(effect.number(index.as_str()) * ticks / attacks_per_proc(effect))
 }

@@ -1,8 +1,7 @@
 // The loading screen's short texts.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { gist, headlineTip, lowerFirst, rankName, sentences, shortBrief, splitTip } from '../../../src/features/liveGame/loadingText.ts';
-import { ALLY_RULES, type AllyTip } from '../../../src/core/engine/team/allyTips.ts';
+import { gist, lowerFirst, rankName, sentences, shortBrief, splitTip } from '../../../src/features/liveGame/loadingText.ts';
 import en from '../../../src/lang/en.json';
 import pt from '../../../src/lang/pt-BR.json';
 
@@ -77,13 +76,6 @@ test('every brief class has its short line in both languages', () => {
     assert.ok(short in pt, short);
     assert.ok(short in en, short);
   }
-});
-
-test('the tip to show first is the highest ranked rule among all allies', () => {
-  const [top, next] = [ALLY_RULES[0][0], ALLY_RULES[1][0]];
-  const ally = (...keys: string[]): AllyTip => ({ championId: 'X', role: null, tips: keys.map((key) => ({ key })) });
-  assert.strictEqual(headlineTip([ally(next), ally(top)])?.key, top);
-  assert.strictEqual(headlineTip([ally()]), null);
 });
 
 test('rank names', () => {

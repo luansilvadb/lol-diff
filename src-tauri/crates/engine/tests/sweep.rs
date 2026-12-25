@@ -1,5 +1,5 @@
-//! Timing, run by hand in release: the sweep of scripts/lib/engineCheck.ts (what the data robot
-//! runs before publishing) and single answers. ENGINE_SWEEP_CANDIDATE and
+//! Timing, run by hand in release: every build and counter list of a database (what the data robot
+//! works out before publishing) and single answers. ENGINE_SWEEP_CANDIDATE and
 //! ENGINE_SWEEP_PUBLISHED name two database folders.
 
 use std::collections::BTreeSet;

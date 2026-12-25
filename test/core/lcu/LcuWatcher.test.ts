@@ -3,8 +3,10 @@ import { test, vi } from 'vitest';
 import assert from 'node:assert';
 import { loadDatabase } from '../../helpers.ts';
 import { LcuWatcher } from '../../../src/core/lcu/LcuWatcher.ts';
+import { fakeLanes } from './fakeLanes.ts';
 
 const db = loadDatabase();
+const inferRoles = fakeLanes(db);
 const session = (id, extra = {}) => ({ gameData: { queue: { id, gameMode: id === 450 ? 'ARAM' : 'CLASSIC' }, ...extra } });
 
 // A custom game as the gameflow session reports it: no queue id, map and game mode on the queue.
@@ -12,7 +14,7 @@ const customSession = (mapId, gameMode) => ({ gameData: { isCustomGame: true, qu
 
 test('the watcher roster takes the role the player chooses in Draft later', () => {
   const sent = [];
-  const watcher = new LcuWatcher({ getDb: () => null, getPuuid: () => 'me', send: (channel, payload) => sent.push([channel, payload]) });
+  const watcher = new LcuWatcher({ inferRoles, getDb: () => null, getPuuid: () => 'me', send: (channel, payload) => sent.push([channel, payload]) });
   watcher.setRoster([{ puuid: 'me', championId: 'Ahri', team: 'ORDER', position: null, rank: null }]);
 
   watcher.setMyRole('JUNGLE');
@@ -26,7 +28,7 @@ test('the watcher draft keeps the chosen lane for the player, also after they ch
   let emit = (_event) => {};
   const none = () => Promise.reject(new Error('not answered'));
   const lcu = { start() {}, onStatus() {}, onEvent(fn) { emit = fn; }, get: none, request: none };
-  const watcher = new LcuWatcher({ lcu, getDb: () => db, send: (channel, payload) => sent.push([channel, payload]) });
+  const watcher = new LcuWatcher({ inferRoles, lcu, getDb: () => db, send: (channel, payload) => sent.push([channel, payload]) });
   watcher.setMyRole('MIDDLE');
   const myTeam = [{ cellId: 0, championId: Number(db.byId.Annie.key) }, { cellId: 1, championId: 0 }];
 
@@ -35,7 +37,7 @@ test('the watcher draft keeps the chosen lane for the player, also after they ch
 
   assert.deepStrictEqual([watcher.draft.allyRoles[1], watcher.draft.allyRoles[0] !== 'MIDDLE'], ['MIDDLE', true]);
 
-  watcher.setMyRole('SUPPORT');
+  await watcher.setMyRole('SUPPORT');
 
   assert.deepStrictEqual([watcher.draft.allyRoles[0], watcher.draft.allyRoles[1]], ['MIDDLE', 'SUPPORT']);
   assert.deepStrictEqual(sent.at(-1), ['lcu:draft', watcher.draft]);
@@ -53,7 +55,7 @@ test('a champion select seen before there was a database is read once one arrive
       throw new Error('404');
     },
   };
-  const watcher = new LcuWatcher({ lcu, getDb: () => current, send: () => {} });
+  const watcher = new LcuWatcher({ inferRoles, lcu, getDb: () => current, send: () => {} });
   status({ connected: true });
   emit({ uri: '/lol-champ-select/v1/session', eventType: 'Update', data: champSelect });
   await new Promise((resolve) => setTimeout(resolve, 0));

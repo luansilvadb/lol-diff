@@ -1,5 +1,5 @@
 // One item with its price, the stats that matter for this champion and the reasons for it.
-import type { BuildItem } from '../../../core/engine/types.ts';
+import type { BuildItem } from '../../../core/recommendation/generatedTypes.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { ItemIcon, useGameData } from '../../database/index.ts';
 

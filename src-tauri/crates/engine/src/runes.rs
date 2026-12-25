@@ -14,6 +14,7 @@ use crate::loadout::typical_keystone;
 use crate::{Db, EngineError, Field};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct KeystoneTip {
     pub id: u32,
     #[serde(rename = "use")]
@@ -22,6 +23,7 @@ pub struct KeystoneTip {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct EnemyKeystone {
     pub champion_id: String,
@@ -51,7 +53,9 @@ pub struct RuneGuideQuery {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RuneGuide {
+    #[cfg_attr(test, ts(type = "Record<number, KeystoneTip>"))]
     pub tips: BTreeMap<u32, KeystoneTip>,
     pub enemies: Vec<EnemyKeystone>,
 }
@@ -90,7 +94,7 @@ fn enemy_keystone(db: &Db, enemy: &GuideEnemy, champion: &Champion) -> Result<En
     let played = enemy.keystone.value().copied();
     let real = keystone_by_id(db, played)?.and(played);
     let role = enemy.role.value().map(String::as_str).filter(|role| !role.is_empty());
-    // A keystone numbered 0 counts as none, as in TypeScript.
+    // A keystone numbered 0 counts as none.
     let keystone = match real.filter(|&id| id != 0.0) {
         Some(id) => Some(id),
         None => predict_keystone(db, Some(champion), role)?.map(f64::from),

@@ -23,7 +23,8 @@ fn values_of(effect: &Effect) -> Vec<(&'static str, f64)> {
     values
 }
 
-/// The strongest of each kind over the item's effects, to two decimals.
+/// The strongest of each kind over the item's effects, to two decimals: what an effect yields on
+/// average in a fight, not its maximum (`conditions`).
 pub fn effect_values(effects: &[Markup]) -> OrderedMap<f64> {
     let mut out: OrderedMap<f64> = OrderedMap::new();
     for markup in effects {

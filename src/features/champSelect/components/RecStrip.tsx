@@ -1,6 +1,6 @@
 // The six counter-picks under the draft: against the lane opponent, or safe without one.
 import type { Role } from '../../../core/data/types.ts';
-import type { CounterPick } from '../../../core/engine/types.ts';
+import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RecCard } from './RecCard.tsx';
 

@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/loadout.
+//! Tests of src/loadout.
 
 #[path = "../common/mod.rs"]
 mod common;

@@ -1,5 +1,5 @@
 // The recommended runes at a glance: the keystone with both trees, then the other five.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import type { ClientRunePage } from '../../../core/lcu/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RuneIcon, useGameData } from '../../database/index.ts';

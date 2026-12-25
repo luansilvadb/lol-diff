@@ -6,6 +6,7 @@ mod fakes;
 mod game;
 mod optional;
 mod sample;
+mod slim;
 mod world;
 
 use std::cell::Cell;
@@ -22,6 +23,7 @@ use gamedata_publisher::{Env, Result};
 pub use fakes::{FakeEngine, FakeNetwork};
 pub use game::*;
 pub use sample::Sample;
+pub use slim::Slim;
 pub use world::World;
 
 pub struct Robot {

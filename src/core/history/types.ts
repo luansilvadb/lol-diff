@@ -1,6 +1,15 @@
-// A match the app followed and recorded itself (with the purchase timeline).
-import type { LearningEntry } from '../engine/types.ts';
+// What the engine learns from: a match the app recorded or a game from the client's history.
+export interface LearningEntry {
+  id: string;
+  championId: string;
+  role?: string | null;
+  opponentId: string | null;
+  enemies: { championId: string | null; position?: string | null; items?: number[] }[];
+  items: number[];
+  win: boolean | null;
+}
 
+// A match the app followed and recorded itself (with the purchase timeline).
 export interface HistoryEntry extends LearningEntry {
   date: string;
   queueId: number | null;

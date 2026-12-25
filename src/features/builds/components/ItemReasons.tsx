@@ -1,6 +1,6 @@
 // Why each item: the core with the stats that matter and its reasons, and the items to buy
 // instead when the match asks for them.
-import type { Build, BuildItem } from '../../../core/engine/types.ts';
+import type { Build, BuildItem } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useGameData } from '../../database/index.ts';
 import { ReasonRow } from './ReasonRow.tsx';

@@ -1,5 +1,5 @@
 // The lane opponent's keystone: what to watch out for and what the rune does.
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
+import type { EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useGameData } from '../../database/index.ts';
 import { WatchLine } from '../../builds/index.ts';

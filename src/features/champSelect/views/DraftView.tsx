@@ -9,6 +9,7 @@ import { ChampSelectService } from '../ChampSelectService.ts';
 import { DraftOrigin } from '../components/DraftOrigin.tsx';
 import { LiveEmpty } from '../components/LiveEmpty.tsx';
 import { UnsupportedNotice } from '../components/UnsupportedNotice.tsx';
+import { useDraft } from '../hooks/useDraft.ts';
 import { useDraftSource } from '../hooks/useDraftSource.ts';
 import { DraftStage } from './DraftStage.tsx';
 
@@ -16,9 +17,12 @@ export function DraftView({ unsupported }: { unsupported: boolean }) {
   const service = useService(ChampSelectService);
   const client = useService(ClientService);
   const { source, model } = useDraftSource();
+  // Above the stage, so that the draft on screen stays while another origin is worked out.
+  const { value: screen, error } = useDraft(source, model);
+  if (error) throw error;
   // Without a champion select, a chosen origin does not outlast the visit: the screen opens by hand.
   useEffect(() => () => { if (!client.store.get().draft) service.setSource(null); }, [service, client]);
-  if (model) return <DraftStage key={source} model={model} source={source} unsupported={unsupported} />;
+  if (model) return screen ? <DraftStage key={screen.source} screen={screen} model={model} source={source} unsupported={unsupported} /> : null;
   return (
     <EmptyScreen bar={<StageBar left={<DraftOrigin source={source} />} />}>
       {unsupported ? <UnsupportedNotice /> : null}

@@ -1,7 +1,6 @@
 // The recommended rune page in full, with its export button, the player's own page compared
 // with it, the keystone guide and the enemies' keystones.
-import type { RuneGuide } from '../../../core/engine/runes.ts';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build, RuneGuide } from '../../../core/recommendation/generatedTypes.ts';
 import type { ClientRunePage } from '../../../core/lcu/types.ts';
 import type { LiveRunePage } from '../../../core/live/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';

@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/live.
+//! Tests of src/live.
 
 #[path = "../common/mod.rs"]
 mod common;

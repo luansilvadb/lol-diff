@@ -28,7 +28,7 @@ export function WidgetDetails({ game, model, purchase }: { game: PlayingGame; mo
           <div key={`${s.id}-${i}`} className={cx(s.owned && 'owned', s.next && 'next')}><ItemIcon id={s.id} nameOnly /></div>
         ))}
       </div>
-      <WidgetSkill game={game} build={model.build} />
+      <WidgetSkill game={game} skill={model.nextSkill} />
       <WidgetOpponent opp={model.opp} />
     </>
   );

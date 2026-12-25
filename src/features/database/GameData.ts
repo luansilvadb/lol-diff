@@ -1,6 +1,6 @@
 // The loaded database for the UI: champions, items, runes and summoner spells with the texts of
 // one language, lookups by id, and icon URLs. The engine works on `db` (language independent).
-import type { Db, DbMeta, DbTexts } from '../../core/data/types.ts';
+import type { BaseAnswer, Db, DbMeta, DbTexts } from '../../core/data/types.ts';
 import { cleanItemText } from './itemText.ts';
 import type { UiChampion, UiItem, UiRune, UiSummoner } from './types.ts';
 
@@ -17,9 +17,16 @@ export class GameData {
   private readonly iconUrl: (rel: string) => string;
   // Tells one loaded database from another, for what is worked out from it and kept.
   readonly version: number;
+  // The base as Rust knows it: an answer of the engine says which one it was worked out with.
+  readonly release: number;
+  readonly revision: number;
+  readonly finishedBoots: ReadonlySet<number>;
 
-  constructor(db: Db, texts: DbTexts, iconUrl: (rel: string) => string, version = 0) {
+  constructor(db: Db, texts: DbTexts, iconUrl: (rel: string) => string, version = 0, base: Partial<BaseAnswer> = {}) {
     this.version = version;
+    this.release = base.release ?? 0;
+    this.revision = base.revision ?? 0;
+    this.finishedBoots = new Set(base.finishedBoots);
     this.db = db;
     this.meta = db.meta;
     this.iconUrl = iconUrl;

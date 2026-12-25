@@ -1,7 +1,7 @@
 // Converts the raw /lol-champ-select/v1/session payload into a compact draft state
 // (teams, positions, bans, current action) keyed by Data Dragon champion ids.
 import type { Db, Role } from '../data/types.ts';
-import { inferRoles } from '../engine/roles.ts';
+import type { RolePick } from '../recommendation/generatedTypes.ts';
 import type { RawJson } from '../shared/json.ts';
 import type { Draft, DraftMember } from './types.ts';
 
@@ -10,16 +10,19 @@ const POSITION: Record<string, Role> = { top: 'TOP', jungle: 'JUNGLE', middle: '
 // The draft without the inferred roles and rune page (LcuWatcher adds those).
 export type SessionDraft = Omit<Draft, 'enemyRoles' | 'allyRoles' | 'myRunes'>;
 
-// The lane of every ally. The player holds the one the client assigned or, without it, the one
-// chosen in Draft; the others share what is left, so nobody is deduced into the player's lane.
-export function allyRoles(db: Db, team: DraftMember[], chosen: Role | null): Record<number, Role> {
+// What the engine deduces the lanes of the allies from. The player holds the one the client
+// assigned or, without it, the one chosen in Draft; the others share what is left, so nobody is
+// deduced into the player's lane.
+export function allyPicks(team: DraftMember[], chosen: Role | null): RolePick[] {
   const mine = team.find((m) => m.isMe)?.role || chosen;
-  return inferRoles(db, team.map((m) => ({
+  return team.map((m) => ({
     cellId: m.cellId,
     championId: m.championId || m.hoverId,
     role: m.isMe ? mine : m.role === mine ? null : m.role,
-  })));
+  }));
 }
+
+export const enemyPicks = (team: DraftMember[]): RolePick[] => team.map((m) => ({ cellId: m.cellId, championId: m.championId, role: m.role }));
 
 export function normalizeSession(session: RawJson, db: Db): SessionDraft | null {
   if (!session || !session.myTeam) return null;

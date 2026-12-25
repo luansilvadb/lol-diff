@@ -2,8 +2,7 @@
 // `current` (the player's own runes and spells) adds a verdict to each panel; parts: which
 // panels to show (the champion page shows the runes only); apply: whether the runes panel carries
 // its own export button (the champion page has one at the top).
-import type { RuneGuide } from '../../../core/engine/runes.ts';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build, RuneGuide } from '../../../core/recommendation/generatedTypes.ts';
 import type { ClientRunePage } from '../../../core/lcu/types.ts';
 import type { LiveRunePage } from '../../../core/live/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';

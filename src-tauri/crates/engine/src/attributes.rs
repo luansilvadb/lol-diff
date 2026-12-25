@@ -1,5 +1,5 @@
-//! Reading the numbers of champions and items. A key a record lacks is NaN, as `undefined` is
-//! in the TypeScript engine: it fails every comparison instead of counting as zero.
+//! Reading the numbers of champions and items. A key a record lacks is NaN: it fails every
+//! comparison instead of counting as zero.
 
 use gamedata::{Champion, GoldValue, Item, OrderedMap};
 

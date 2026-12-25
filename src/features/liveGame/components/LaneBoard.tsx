@@ -1,7 +1,6 @@
 // Lane against lane: one column per role, the player's side on top, the player's lane lit.
 import { useRef, type CSSProperties } from 'react';
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import type { EnemyKeystone, TeamNotes } from '../../../core/recommendation/generatedTypes.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';

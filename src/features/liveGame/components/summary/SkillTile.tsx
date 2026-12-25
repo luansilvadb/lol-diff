@@ -1,11 +1,10 @@
 // The ability to level next, with a nudge when a point is waiting, and the points in each one.
 import { useRef } from 'react';
-import type { Build } from '../../../../core/engine/types.ts';
 import type { PlayingGame } from '../../../../core/live/types.ts';
+import type { NextSkill } from '../../../../core/recommendation/generatedTypes.ts';
 import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { useGameData, type UiChampion } from '../../../database/index.ts';
-import { nextSkill } from '../../gameModel.ts';
 import { SkillPoint } from './SkillPoint.tsx';
 
 const KEYS = ['Q', 'W', 'E', 'R'];
@@ -25,10 +24,9 @@ function SkillPoints({ spells, levels }: { spells: UiChampion['spells']; levels:
   );
 }
 
-export function SkillTile({ build, game }: { build: Build; game: PlayingGame }) {
+export function SkillTile({ next, game }: { next: NextSkill | null; game: PlayingGame }) {
   const t = useT();
   const data = useGameData();
-  const next = nextSkill(build, game);
   const spells = data.champ(game.me.championId)?.spells ?? [];
   const spell = next ? spells.find((s) => s.key === next.key) : undefined;
   const levels = game.me.abilities;

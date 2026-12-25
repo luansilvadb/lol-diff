@@ -3,7 +3,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { loadDatabase } from '../../helpers.ts';
-import { allyRoles, normalizeSession } from '../../../src/core/lcu/champselect.ts';
+import { allyPicks, normalizeSession } from '../../../src/core/lcu/champselect.ts';
 
 const db = loadDatabase();
 const keyOf = (id) => Number(db.byId[id].key);
@@ -47,21 +47,15 @@ const allies = (positions: string[] = []) => normalizeSession({
   myTeam: ['Annie', 'LeeSin', null, 'Jinx', 'Thresh'].map((id, cellId) => ({ cellId, championId: id ? keyOf(id) : 0, assignedPosition: positions[cellId] ?? '' })),
 }, db).myTeam;
 
-test('an ally who would be deduced into the chosen lane is deduced into another', () => {
-  const roles = allyRoles(db, allies(), 'MIDDLE');
+test('the player holds the chosen lane in what the lanes are deduced from', () => {
+  const picks = allyPicks(allies(), 'MIDDLE');
 
-  assert.strictEqual(allyRoles(db, allies(), null)[0], 'MIDDLE');
-  assert.deepStrictEqual([roles[2], new Set(Object.values(roles)).size], ['MIDDLE', 5]);
+  assert.deepStrictEqual(picks.map((p) => p.role), [null, null, 'MIDDLE', null, null]);
+  assert.deepStrictEqual(picks.map((p) => p.championId), ['Annie', 'LeeSin', null, 'Jinx', 'Thresh']);
 });
 
 test('the lanes the client assigned stand, whatever the player chose', () => {
-  const roles = allyRoles(db, allies(['top', 'jungle', 'middle', 'bottom', 'utility']), 'SUPPORT');
+  const picks = allyPicks(allies(['top', 'jungle', 'middle', 'bottom', 'utility']), 'SUPPORT');
 
-  assert.deepStrictEqual(roles, { 0: 'TOP', 1: 'JUNGLE', 2: 'MIDDLE', 3: 'BOTTOM', 4: 'SUPPORT' });
-});
-
-test('a client lane equal to the one chosen by an unassigned player is deduced again', () => {
-  const roles = allyRoles(db, allies(['middle']), 'MIDDLE');
-
-  assert.deepStrictEqual([roles[2], roles[0] !== 'MIDDLE'], ['MIDDLE', true]);
+  assert.deepStrictEqual(picks.map((p) => p.role), ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT']);
 });

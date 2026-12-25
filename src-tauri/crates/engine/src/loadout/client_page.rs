@@ -12,14 +12,19 @@ pub trait PageIds {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ClientPage {
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(type = "number"))]
     pub primary_style_id: Field<f64>,
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(type = "number"))]
     pub sub_style_id: Field<f64>,
+    #[cfg_attr(test, ts(type = "number[]"))]
     pub selected_perk_ids: Vec<Option<f64>>,
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(type = "number[]"))]
     pub spells: Field<Vec<Option<f64>>>,
 }
 

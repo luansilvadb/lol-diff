@@ -25,6 +25,8 @@ export interface BaseAnswer {
   runes: RuneData | null;
   summoners: SummonerSpell[] | null;
   texts: DbTexts | null;
+  // The boots past plain Boots: which ones they are is a rule of the engine, in Rust.
+  finishedBoots?: number[];
 }
 
 // Why the data on screen is not the newest (gamedata-client, status.rs).

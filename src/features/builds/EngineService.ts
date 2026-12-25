@@ -1,0 +1,105 @@
+// The recommendation engine (Rust) in the app's context: each screen's question with the player's
+// champion pool, counter lists, mastery, history and, with the client connected, its rune pages.
+// An answer from another database than the one on screen is refused.
+import type {
+  Answered, ChampionAnswer, ChampionRequest, DraftBoard, DraftFocus, DraftRequest, LoadingAnswer, LoadingRequest,
+  MatchAnswer, MatchRequest, WantedPages,
+} from '../../core/recommendation/generatedTypes.ts';
+import type { EngineSource } from '../../platform/index.ts';
+import type { ClientService } from '../client/index.ts';
+import type { DatabaseService } from '../database/index.ts';
+import type { MatchHistoryService } from '../matchHistory/index.ts';
+import type { SettingsService } from '../settings/index.ts';
+import { Answers } from './Answers.ts';
+import { ClientPages, type ReadPages } from './ClientPages.ts';
+import { SentHistory } from './SentHistory.ts';
+import { StaleBase } from './StaleBase.ts';
+
+export type DraftInput = Pick<DraftRequest, 'live' | 'allies' | 'enemies' | 'bans' | 'myRole' | 'marked'>;
+export type ChampionInput = Pick<ChampionRequest, 'championId' | 'enemyId' | 'enemyIds' | 'role'>;
+export type MatchInput = Pick<MatchRequest, 'me' | 'allies' | 'enemies' | 'buildGold'>;
+
+export class EngineService {
+  // What the screens were last shown, for one mounted again with nothing changed.
+  readonly views = new Answers();
+  private readonly answers = new Answers();
+  private readonly pages: ClientPages;
+  private readonly sent: SentHistory;
+  private readonly histories = new WeakMap<object, number>();
+  private counted = 0;
+
+  constructor(
+    private readonly source: EngineSource,
+    private readonly database: DatabaseService,
+    private readonly settings: SettingsService,
+    private readonly client: ClientService,
+    private readonly history: MatchHistoryService,
+  ) {
+    this.pages = new ClientPages(client);
+    this.sent = new SentHistory(source, history);
+  }
+
+  // The database and the history of an answer; the history is too long to compare at every render.
+  private stamp(): string {
+    const learned = this.history.learnFrom();
+    if (!this.histories.has(learned)) this.histories.set(learned, ++this.counted);
+    return `${this.database.data?.version ?? 0}.${this.histories.get(learned)}`;
+  }
+
+  // What a screen's answer depends on beyond what the screen asks about.
+  depends(): string {
+    return JSON.stringify([this.stamp(), this.context(), this.client.connected]);
+  }
+
+  private ask<T>(kind: string, shown: object, run: () => Promise<Answered<T>>): Promise<T> {
+    const data = this.database.data;
+    return this.answers.ask(`${kind} ${this.stamp()} ${JSON.stringify(shown)}`, async () => {
+      const { release, revision, answer } = await run();
+      if (release !== data?.release || revision !== data.revision) throw new StaleBase();
+      return answer;
+    });
+  }
+
+  private context() {
+    const s = this.settings.value;
+    return { pool: s.pool, overrides: s.counterOverrides, mastery: this.client.mastery, pickableIds: this.client.pickable };
+  }
+
+  draftBoard(input: DraftInput): Promise<DraftBoard> {
+    const request = { ...input, ...this.context() };
+    return this.ask('draft', request, () => this.sent.with((history) => this.source.draft({ ...request, history })));
+  }
+
+  draftFocus(input: DraftInput, focus: string | null, mine: string | null, partial: (answer: DraftFocus) => void): Promise<DraftFocus> {
+    const draft = { ...input, ...this.context() };
+    return this.withPages(focus, (pages) => this.ask('focus', { draft, focus, mine, pages }, () => this.sent.with(
+      (history) => this.source.focus({ draft: { ...draft, history }, focus, mine, pages }))), partial);
+  }
+
+  champion(input: ChampionInput, partial: (answer: ChampionAnswer) => void): Promise<ChampionAnswer> {
+    const overrides = this.settings.value.counterOverrides;
+    return this.withPages(input.championId, (pages) => this.ask('champion', { ...input, overrides, pages }, () => this.sent.with(
+      (history) => this.source.champion({ ...input, overrides, pages, history }))), partial);
+  }
+
+  match(input: MatchInput): Promise<MatchAnswer> {
+    return this.withPages(input.me.championId, (pages) => this.ask('match', { ...input, pages }, () => this.sent.with(
+      (history) => this.source.match({ ...input, pages, history }))));
+  }
+
+  loading(request: LoadingRequest): Promise<LoadingAnswer> {
+    return this.ask('loading', request, () => this.source.loading(request));
+  }
+
+  // The engine asks for the pages of the role it built for when they were not sent: they are read
+  // and the question asked again. `partial` gets the first answer, which has everything else.
+  private async withPages<T extends { wantedPages: WantedPages | null }>(
+    championId: string | null, ask: (pages: ReadPages) => Promise<T>, partial?: (answer: T) => void,
+  ): Promise<T> {
+    const key = this.database.data?.champ(championId)?.key ?? 0;
+    const first = await ask(this.pages.of(key));
+    if (!first.wantedPages) return first;
+    partial?.(first);
+    return ask(await this.pages.read(first.wantedPages));
+  }
+}

@@ -1,8 +1,7 @@
 // One player in a lane column: champion, name in the team's colour, rank and the champion in a
 // line. Hover previews the full brief; click or Enter opens it.
 import type { Role } from '../../../core/data/types.ts';
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
-import type { Brief } from '../../../core/engine/team/briefs.ts';
+import type { Brief, EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';

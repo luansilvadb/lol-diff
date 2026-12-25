@@ -150,22 +150,22 @@ looks. Updates are off in development and fail in a program Velopack did not ins
 ### Project layout
 | Path | Contents |
 |---|---|
-| `src/core/` | Pure logic with tests in `test/core`: database types and lookups, counter scoring, item builds, runes/spells/skills, in-game adjustments, learning from history, team notes, LCU and live-game parsing, match history, settings, simulated match |
+| `src/core/` | Pure logic with tests in `test/core`: database types and lookups, LCU and live-game parsing, match history, settings, simulated match |
 | `src/features/` | One folder per feature (services, hooks, components, views; public API in `index.ts`) |
 | `src/platform/` | The only code using the Tauri API: Rust commands, events, storage, windows, hotkeys, updater |
 | `src/shared/` | UI building blocks (icons, charts, modal/tooltip/toast), hooks, i18n, small libraries |
 | `src/app/` | Window entries, service wiring, start-up, title bar, navigation |
 | `src/lang/`, `src/styles/` | Translations, CSS |
 | `src-tauri/` | Rust: LCU connection, live game, widget window, file access, app updates, game data |
-| `src-tauri/crates/` | The game data: its contract, builder, publishing robot and the player's download client |
-| `scripts/` | Data download, installer build and release, icon generation, the robot's engine check |
+| `src-tauri/crates/` | The game data (contract, builder, publishing robot, the player's download client) and the recommendation engine (counter scoring, item builds, runes/spells/skills, in-game adjustments, learning from history, team notes), which the robot runs over new data before publishing it |
+| `scripts/` | Data download, installer build and release, icon generation |
 
 ### Conventions
 - Code and comments in English; every user-facing text is a translation key in `src/lang`.
 - New language: add `src/lang/<code>.json`, register it in `src/shared/i18n/Translator.ts` and add an entry
   in `src/core/data/locales.ts` (maps the app language to a Data Dragon locale).
-- Matchup knowledge lives in `src/core/engine/knowledge/counters.ts` (enemy → champions that do well against
-  it); ids are Data Dragon ids and are validated by the tests.
+- Matchup knowledge lives in `src-tauri/crates/engine/src/knowledge/counter_table.rs` (enemy → champions that
+  do well against it); ids are Data Dragon ids and are validated by the tests.
 - Code structure rules (file size, folders, typing): see [CLAUDE.md](CLAUDE.md).
 
 ## Versioning

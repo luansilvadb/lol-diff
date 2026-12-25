@@ -1,5 +1,5 @@
 // The headline reasons of the champion in focus, each with its weight in the score.
-import type { Reason } from '../../../core/engine/types.ts';
+import type { Reason } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 
 const weight = (delta = 0) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '');

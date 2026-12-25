@@ -1,6 +1,6 @@
 // The whole team plan: style, every line of how to play it, the team's gaps and what the
 // enemies want.
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import type { TeamNotes } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 
 export function PlanDetail({ composition }: { composition: TeamNotes['composition'] }) {

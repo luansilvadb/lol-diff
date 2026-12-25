@@ -1,5 +1,5 @@
 // What the Library lists: champions and items under their filters, and the pool cards.
-import type { LearningEntry } from '../../core/engine/types.ts';
+import type { LearningEntry } from '../../core/history/types.ts';
 import { recordFor } from './record.ts';
 import { matches } from './search.ts';
 

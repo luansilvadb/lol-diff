@@ -67,7 +67,7 @@ export class DatabaseService {
       runes: answer.runes ?? { trees: [], shards: [] },
       summoners: answer.summoners ?? [],
     });
-    const data = new GameData(db, answer.texts ?? NO_TEXTS, (rel) => this.source.assetUrl(dir, rel, revision), ++this.shown);
+    const data = new GameData(db, answer.texts ?? NO_TEXTS, (rel) => this.source.assetUrl(dir, rel, revision), ++this.shown, answer);
     this.i18n.setChampionNames((id) => data.champName(id));
     this.store.set({ data });
   }

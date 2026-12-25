@@ -1,6 +1,6 @@
 // The order to level the skills, over the champion's abilities (given by the page).
 import type { ReactNode } from 'react';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { priorityText } from '../skills.ts';
 import { SkillTable } from './SkillTable.tsx';

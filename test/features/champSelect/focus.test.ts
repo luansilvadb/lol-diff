@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CounterPick, Reason } from '../../../src/core/engine/types.ts';
+import type { CounterPick, Reason } from '../../../src/core/recommendation/generatedTypes.ts';
 import { cardReasons, focusOf, hasLongName, headlineReasons, shortKey } from '../../../src/features/champSelect/focus.ts';
 import { fixture } from '../../helpers.ts';
 

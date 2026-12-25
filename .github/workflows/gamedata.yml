@@ -43,12 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          # The engine check has no dependencies to install.
-          package-manager-cache: false
-
       - uses: actions/cache@v6
         with:
           path: |
@@ -58,8 +52,9 @@ jobs:
           key: gamedata-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/crates/**') }}
           restore-keys: gamedata-${{ runner.os }}-
 
+      # The `robot` profile: unlike the app's, it lets the publisher catch a panic of the engine.
       - name: Build the publisher
-        run: cargo build --release --locked --manifest-path src-tauri/Cargo.toml --package gamedata-publisher
+        run: cargo build --profile robot --locked --manifest-path src-tauri/Cargo.toml --package gamedata-publisher
 
       - name: Check out the published site
         run: |
@@ -89,14 +84,15 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           set -euo pipefail
-          # The builder's code decides what is built; the engine and the check script decide what
-          # is publishable, and a held build is looked at again when they change.
+          # The builder's code decides what is built; the engine and the publisher's rules decide
+          # what is publishable, and a held build is looked at again when they change.
           builder_id=$(git rev-parse HEAD:src-tauri/crates)
-          checker_id=$(git rev-parse HEAD:src/core HEAD:scripts | git hash-object --stdin)
-          engine=(--work "$RUNNER_TEMP/gamedata" --engine scripts/engine-check.ts)
+          checker_id=$(git rev-parse HEAD:src-tauri/crates/engine HEAD:src-tauri/crates/gamedata-publisher |
+            git hash-object --stdin)
+          work=(--work "$RUNNER_TEMP/gamedata")
           case "$COMMAND" in
-            check) args=(check "${engine[@]}" --builder-id "$builder_id" --checker-id "$checker_id") ;;
-            approve) args=(approve "${engine[@]}") ;;
+            check) args=(check "${work[@]}" --builder-id "$builder_id" --checker-id "$checker_id") ;;
+            approve) args=(approve "${work[@]}") ;;
             rollback)
               args=(rollback)
               if [ -n "$RELEASE" ]; then
@@ -107,7 +103,7 @@ jobs:
             *) echo "::error::unknown command"; exit 1 ;;
           esac
           code=0
-          src-tauri/target/release/gamedata-publisher "${args[@]}" --site site || code=$?
+          src-tauri/target/robot/gamedata-publisher "${args[@]}" --site site || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # 3 (new data held) and 4 (sources down) still publish what changed; the verdict job
           # fails the run afterwards. Anything else is a fault: nothing is committed.

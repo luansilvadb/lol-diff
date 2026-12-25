@@ -1,5 +1,6 @@
-//! Requests and results, as src/core/engine/types.ts (and the files that declare their own)
-//! write them in JSON. Fields are declared in the order TypeScript builds its objects in.
+//! Requests and results as they are written in JSON; the app's types of the screens are generated
+//! from them (screens/typescript.rs). Fields are declared in the order of the recorded answers
+//! (tests/data), which are compared byte for byte.
 
 mod build;
 mod class;

@@ -2,6 +2,10 @@
 // sections of the champion page, the build route and the loadout panels (runes, spells, skills)
 // the Draft view reuses.
 export { BuildService, type BuildTarget } from './BuildService.ts';
+export { EngineService, type MatchInput } from './EngineService.ts';
+export { StaleBase } from './StaleBase.ts';
+export { useEngine } from './hooks/useEngine.ts';
+export { prepare, type Question } from './question.ts';
 export { ExportService } from './ExportService.ts';
 export { BuildView } from './views/BuildView.tsx';
 export { BuildActions } from './components/BuildActions.tsx';

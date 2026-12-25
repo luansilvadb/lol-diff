@@ -28,7 +28,12 @@ fn files_that_do_not_read_and_numbers_that_are_not_numbers() {
         assert_eq!(sample.unread(file, |_| "{".into()), ["unreadable"], "{file}");
     }
     assert_eq!(sample.unread("champions.json", |t| t.replace(r#""hp":600"#, r#""hp":null"#)), ["bad-number"]);
-    assert_eq!(sample.unread("items.json", |t| t.replace(r#""total":300}"#, r#""total":null}"#)), ["bad-number"]);
+    // The order of the keys follows the source, and the fake one's depends on how serde_json was
+    // built (`cargo test --workspace` turns preserve_order on): `total` may or may not be last.
+    let no_total = |t: String| {
+        t.replace(r#""total":300}"#, r#""total":null}"#).replace(r#""total":300,"#, r#""total":null,"#)
+    };
+    assert_eq!(sample.unread("items.json", no_total), ["bad-number"]);
 }
 
 #[test]

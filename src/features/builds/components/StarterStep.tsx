@@ -1,5 +1,5 @@
 // The first step of the buy order: the starting items with how many of each.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { ItemIcon, joinList, useGameData } from '../../database/index.ts';
 

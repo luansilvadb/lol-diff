@@ -1,4 +1,4 @@
-//! Counter-picks: the request of counters/suggestCounters.ts and its answer.
+//! Counter-picks: the request and its answer.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,6 +11,7 @@ pub type Overrides = JsMap<Option<Names>>;
 pub type Pool = JsMap<Option<Names>>;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CounterPick {
     pub id: String,
     pub score: f64,

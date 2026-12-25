@@ -15,7 +15,7 @@ impl Formatter for JsNumbers {
     }
 }
 
-/// The text the TypeScript engine's answer would be written as.
+/// The text JavaScript would write the answer as, numbers included.
 pub fn to_json<T: Serialize>(value: &T) -> Result<String, serde_json::Error> {
     let mut bytes = Vec::new();
     value.serialize(&mut Serializer::with_formatter(&mut bytes, JsNumbers))?;

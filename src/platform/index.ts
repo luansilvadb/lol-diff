@@ -5,6 +5,7 @@ export { nativeEvents, windowMessages, type Unlisten } from './events.ts';
 export { TauriStorage } from './TauriStorage.ts';
 export { TauriLcuConnection } from './TauriLcuConnection.ts';
 export { databaseSource, type DatabaseSource } from './database.ts';
+export { engineSource, isStaleHistory, type EngineSource } from './engine.ts';
 export { mainWindow, widgetWindow } from './windows.ts';
 export { windowFrame } from './windowFrame.ts';
 export { registerHotkeys } from './shortcuts.ts';

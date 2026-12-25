@@ -1,5 +1,5 @@
 // A champion's brief: the class line and the standout traits.
-import type { Brief } from '../../../core/engine/team/briefs.ts';
+import type { Brief } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 
 export function BriefLine({ brief }: { brief: Brief | null | undefined }) {

@@ -1,0 +1,55 @@
+// What the champion select screen asks the engine: the board, from which the screen chooses its
+// champion in focus, then everything about that champion. The answer carries the draft it was
+// worked out for, so the screen is never half of one draft and half of another.
+import type { CounterPick, DraftFocus } from '../../core/recommendation/generatedTypes.ts';
+import { StaleBase, type EngineService, type Question } from '../builds/index.ts';
+import type { GameData } from '../database/index.ts';
+import { draftInput, previewOf } from './draftModel.ts';
+import { focusOf } from './focus.ts';
+import type { DraftModel, Source } from './types.ts';
+
+export interface DraftScreen extends DraftFocus {
+  source: Source;
+  model: DraftModel;
+  opponent: string | null;
+  all: CounterPick[];
+  // The player's own champion, when the database knows it.
+  mine: string | null;
+  focus: string | null;
+}
+
+export interface Asked {
+  source: Source;
+  model: DraftModel;
+  marked: string | null;
+  preview: string | null;
+  // The champion the details window is about; the screen chooses its own.
+  championId?: string;
+}
+
+export function draftQuestion(engine: EngineService, data: GameData, asked: Asked): Question<DraftScreen> {
+  const { source, model, marked, championId } = asked;
+  const me = model.allies.find((a) => a.isMe);
+  const mine = me && data.champ(me.championId) ? me.championId : null;
+  const preview = previewOf(model, asked.preview);
+  const depends = engine.depends();
+  const keyFor = (about: string | null) => `draft ${depends} ${JSON.stringify([about, source, model, marked, preview])}`;
+  return {
+    key: keyFor(championId ?? null),
+    // The screen's answer is also the one of the details of its focus.
+    alsoFor: (screen) => (!championId && screen.focus ? [keyFor(screen.focus)] : []),
+    ask: async (publish, last) => {
+      const input = draftInput(model, marked);
+      const board = await engine.draftBoard(input);
+      const focus = championId ?? focusOf(mine, preview, board.all);
+      const screen = (answer: DraftFocus): DraftScreen => ({ ...answer, source, model, opponent: board.opponent, all: board.all, mine, focus });
+      // While the client's rune pages are read, the kit of the same champion stays.
+      const kept = last?.focus === focus ? last.kit : null;
+      const answer = await engine.draftFocus(input, focus, mine, (partial) => publish(screen({ ...partial, kit: kept })));
+      // The board and the focus must have been worked out over the same data.
+      if (engine.depends() !== depends) throw new StaleBase();
+      if (answer.kitError) console.error('[engine]', answer.kitError);
+      return screen(answer.kitError ? { ...answer, kit: kept } : answer);
+    },
+  };
+}

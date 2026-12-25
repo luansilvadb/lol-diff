@@ -2,11 +2,12 @@
 // preview / move mode), hidden with a global hotkey, moved after a press on its move button,
 // placed where the player left it.
 // The widget window itself only renders what it is sent (WidgetApp).
+import type { PlayingGame } from '../../core/live/types.ts';
 import { nativeEvents, registerHotkeys, widgetWindow, windowMessages } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
-import type { BuildService } from '../builds/index.ts';
+import type { EngineService } from '../builds/index.ts';
 import type { DatabaseService } from '../database/index.ts';
-import { buildForGame, isPlaying, type GameBuild, type LiveGameService } from '../liveGame/index.ts';
+import { gameBuild, isPlaying, matchInput, type GameBuild, type LiveGameService } from '../liveGame/index.ts';
 import type { SettingsService } from '../settings/index.ts';
 import { SCALE_MAX, SCALE_MIN, WIDGET_READY, WIDGET_SCALE, WIDGET_UPDATE, type WidgetState, type WidgetUpdate } from './types.ts';
 import { widgetKey } from './widgetKey.ts';
@@ -17,12 +18,14 @@ export class OverlayService {
   readonly store = new Store<WidgetState>({ gameActive: false, moveMode: false, preview: false, userHidden: false, opacity: 0.92 });
   private model: GameBuild | null = null;
   private modelKey = '';
+  // The gold the build is worked out with: that of the last change of what it depends on.
+  private built = { key: '', gold: 0 };
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly settings: SettingsService,
     private readonly live: LiveGameService,
-    private readonly builds: BuildService,
+    private readonly engine: EngineService,
     private readonly database: DatabaseService,
   ) {}
 
@@ -87,13 +90,18 @@ export class OverlayService {
     const playing = isPlaying(game) && !game.demo && !game.result ? game : null;
     const data = this.database.data;
     if (playing && data) {
-      const key = `${data.version} ${widgetKey(playing)}`;
+      const build = `${data.version} ${widgetKey(playing)}`;
+      // The points spent change which ability is next without changing the build.
+      const key = `${build} ${JSON.stringify(playing.me.abilities)}`;
       if (key !== this.modelKey || !this.model) {
         this.modelKey = key;
-        const model = await buildForGame(this.builds, data, playing);
+        if (build !== this.built.key) this.built = { key: build, gold: playing.me.gold };
+        const model = await this.ask(playing);
         // A later push asked for something else meanwhile, and sends it.
         if (key !== this.modelKey) return;
-        this.model = model;
+        // Without an answer the widget keeps what it had, and the next poll asks again.
+        if (model) this.model = model;
+        else this.modelKey = '';
       }
     } else {
       this.model = null;
@@ -102,6 +110,15 @@ export class OverlayService {
     const { language, overlay } = this.settings.value;
     const update: WidgetUpdate = { state: this.store.get(), language, overlay, game: playing, model: this.model };
     await windowMessages.send('overlay', WIDGET_UPDATE, update).catch(() => {});
+  }
+
+  private async ask(game: PlayingGame): Promise<GameBuild | null> {
+    try {
+      return gameBuild(game, await this.engine.match(matchInput(game, this.built.gold)));
+    } catch (error) {
+      console.error('[engine]', error);
+      return null;
+    }
   }
 
   toggleVisible() {

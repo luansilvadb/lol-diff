@@ -25,6 +25,14 @@ pub fn is_finished_boots(db: &Db, id: f64) -> bool {
         || item.from.iter().any(|&part| db.item(part).is_some_and(|part| part.category == "boots"))
 }
 
+/// Every id `is_finished_boots` says yes to: the app follows the running match, and so the boots
+/// slot the game does not report, without asking the engine at each poll.
+pub fn finished_boots(db: &Db) -> Vec<u32> {
+    let unlisted = UNLISTED_BOOTS.iter().map(|&id| id as u32);
+    let listed = db.items().iter().map(|item| item.id).filter(|&id| is_finished_boots(db, f64::from(id)));
+    unlisted.chain(listed).collect()
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PlanNode {
     pub id: u32,

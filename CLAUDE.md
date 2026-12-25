@@ -12,7 +12,8 @@ src/
   features/       one folder per feature; other features import only its index.ts
     account/        the League account the data belongs to (profile folders)
     appUpdate/      self-update: service (downloads by itself), banner, Settings section
-    builds/         engine in the app's context, exports to the client, Build view, loadout panels
+    builds/         the engine's questions in the app's context (EngineService, useEngine), exports to
+                    the client, Build view, loadout panels
     champSelect/    Now, draft step (Draft view): counter-picks, team notes, manual draft
     client/         League client state (LcuWatcher over the Rust connection)
     database/       champion/item database: loading (it follows Rust by itself), UI model, icons,
@@ -22,10 +23,12 @@ src/
     settings/       settings service and Settings view (four tabs)
     widget/         in-game widget: behaviour (OverlayService) and its window (WidgetApp)
   core/           pure logic, no React or Tauri imports; every module has tests in test/core
-    data/ engine/ lcu/ live/ matches/ history/ navigation/ settings/ profiles/ demo/ shared/
-    (data/generatedTypes.ts is written by the gamedata crate: never by hand)
+    data/ lcu/ live/ matches/ history/ navigation/ settings/ profiles/ demo/ shared/
+    recommendation/ (the types of what the screens ask the engine and are answered)
+    (data/generatedTypes.ts is written by the gamedata crate, recommendation/generatedTypes.ts by
+    the engine crate: never by hand)
   platform/       the only place importing @tauri-apps/* (commands, events, storage, windows,
-                  hotkeys, updater, database)
+                  hotkeys, updater, database, engine)
   shared/         ui/ (components, charts, motion/ (Motion: transitions, sliding marks, entrances),
                   modal/tooltip/toast, art backdrop, title bar), hooks/,
                   i18n/, lib/
@@ -34,9 +37,12 @@ src/
                   main.tsx and overlay.tsx set the order
 src-tauri/src/
   main.rs lib.rs setup.rs error.rs
-  commands/       thin #[tauri::command] wrappers (client, files, widget, update, database, dev)
+  commands/       thin #[tauri::command] wrappers (client, files, widget, update, database, engine,
+                  dev)
   database/       the game data: the thread that owns gamedata-client, what it shows (state.rs),
                   the answer to a window (payload.rs), removal of the old format (legacy.rs)
+  engine/         what the recommendations are worked out over: the base on screen, read into
+                  crates/engine (load.rs), and the saved matches the windows uploaded (history.rs)
   lcu/            lockfile/process discovery, HTTPS + WebSocket with Riot's self-signed cert, live game
   storage/        data folder paths (no path may leave it), atomic writes
   updater/        Velopack: check GitHub Releases, download, apply after exit
@@ -46,13 +52,18 @@ src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build
   gamedata/       the contract of the database: its types (serde), SCHEMA, locales; cdn/ (how it
                   is published: index, manifests, files named by hash, safe paths). Its tests
                   compare src/core/data/generatedTypes.ts with the types
+  engine/         the recommendation engine, pure functions over the database: builds/,
+                  counters/, loadout/, live/, team/, history/ (learning), knowledge/ (curated
+                  tables), types/; screens/ = what each screen asks and is answered (its tests
+                  write src/core/recommendation/generatedTypes.ts)
   gamedata-builder/  library + binary that builds the database: source/ (HTTP or recorded answers),
                   model/ (source shapes), text/ (reading the texts), assemble/ (records), output/
                   (files, icons), js/ (JavaScript behaviour the output depends on)
   gamedata-publisher/  library + binary, the data robot: net/ (sources, retries, recorded answers),
                   candidate/ (build, icon reuse), validate/ (hard rules, then change rules),
                   commands/ (check, approve, rollback), site/ (the published tree), state/,
-                  report/; every threshold is in limits.rs
+                  report/, engine/ (crates/engine swept over a candidate, in this process); every
+                  threshold is in limits.rs
   gamedata-client/  library + binary for the player's PC: Bases (install, repair, cleanup of
                   `<root>/<release>/`, choosing between them and the bundled one), Keeper (what the
                   app's thread runs), net/ (https only; http for this machine), status and schedule;
@@ -60,17 +71,24 @@ src-tauri/crates/ Cargo workspace members (no Tauri, no Windows: they also build
                   built here
 test/             tests mirroring src (core/, features/, shared/, lang/) and scripts/
 publicar.ps1      the release command: a short entry point to scripts/release.ts
-scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1,
-                  engine-check.ts (the publisher runs the TS engine over a candidate database)
+scripts/          fetch-data.ts, dist.ts, release.ts, make-icon.ps1
   lib/            shared by dist and release: tools, tests, vpk, Velopack pack, git, release plan,
-                  the installer's database (bundledDatabase.ts); fetchData.ts and engineCheck.ts
-                  (what those two scripts do)
+                  the installer's database (bundledDatabase.ts); fetchData.ts (what that script
+                  does)
 .github/workflows/gamedata.yml  hourly: runs gamedata-publisher and deploys GitHub Pages
 ```
 
 The database is built only in Rust (gamedata-builder), by the robot; the app never builds it. The
 app stays the root package of the workspace, so `cargo build` and `tauri build` do not compile the
-builder. The recommendations (core/engine) stay in TypeScript.
+builder.
+
+The recommendations are in Rust too (crates/engine): the screens are only the interface, and what
+is in focus or selected is all they decide. One command per screen (commands/engine.rs), all over
+the same base, each answer naming its release and revision so a screen drops one from a base it no
+longer shows. The frontend asks through EngineService and useEngine (features/builds), which keep
+the previous answer on screen until the new one arrives. The saved matches are uploaded once per
+change (engine_history) and named by version in each request. The League client's pages of
+recommended runes are read in TypeScript and chosen among in Rust.
 
 Its sources (gamedata-builder `source/`, `model/`):
 - Data Dragon: the champion list, stats, texts, items, runes and spells.
@@ -87,6 +105,9 @@ A malformed entry of the fork, of the item records or among the game's champion 
 with a warning (more than 5% of them is an error). A number of an item that cannot be worked out
 leaves that language's effects of the item out (the app shows Data Dragon's description), with a
 warning; a formula type the builder does not know in more than 5% of the items is an error.
+An item's `features.values` are what its effects yield on average in a fight, not their maximum:
+a bonus that grows with a condition counts as half, one against targets below H% health as H% of
+it, an empowered attack's damage as a third per attack (text/effects/).
 
 How the app gets it (src-tauri/src/database): at start, one plain thread (never the async runtime:
 the client blocks) picks the newest usable base, repairs what is damaged and then looks at the
@@ -103,6 +124,9 @@ memory. A new database format (SCHEMA) gets a new folder, and the old one stays 
 New data that fails a check is held (one run fails for each problem, the same one at most once a
 day): the workflow's `approve` publishes it unless
 a hard rule failed; `rollback` publishes an earlier release again and pins it until `approve`.
+The engine check is a hard rule: crates/engine computes every build and counter list, and an error
+or a panic of it is a failure. So the publisher is built with the `robot` cargo profile (release,
+but panics unwind) and refuses to compile with the app's `panic = "abort"`.
 
 Data folder: `%APPDATA%\LoL Diff` (settings.json, profiles/<puuid>/…, gamedata/<release>/ =
 downloaded databases, webview/ = the WebView2 profile of both windows; the windows are created in
@@ -152,11 +176,13 @@ Velopack version is written: dist and release install the global `vpk` tool at t
 - in src-tauri: `cargo test --workspace`, `cargo clippy --workspace --all-targets`
 - in src-tauri: `UPDATE_TYPES=1 cargo test -p gamedata` — rewrites generatedTypes.ts after a change
   to the types of the database
+- in src-tauri: `UPDATE_TYPES=1 cargo test -p engine` — the same for the types of the screens'
+  requests and answers
 - in src-tauri: `cargo run --release -p gamedata-builder -- --out <folder>` — builds a database
   (`--inputs`, `--record`, `--no-icons`; `--help` lists them)
-- in src-tauri: `cargo run --release -p gamedata-publisher -- check --site target/sim/site
-  --work target/sim/work --engine ../scripts/engine-check.ts --builder-id local` — a local run of
-  the robot (`approve`, `rollback`, `--inputs`, `--record`; `--help` lists them)
+- in src-tauri: `cargo run --profile robot -p gamedata-publisher -- check --site target/sim/site
+  --work target/sim/work --builder-id local` — a local run of the robot (`approve`, `rollback`,
+  `--inputs`, `--record`; `--help` lists them)
 - in src-tauri: `cargo run --release -p gamedata-client -- --out <folder>` — downloads the published
   database into a folder, with its manifest.json (`--url` for another site; `--seal <folder>`
   writes the manifest of a database built here)

@@ -1,13 +1,18 @@
 // Exports to the League client against a fake LCU: rune pages, summoner spells, item sets.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { loadDatabase } from '../../helpers.ts';
+import { fixture } from '../../helpers.ts';
 import { exportRunePage, exportSummonerSpells, recommendedPages, spellOrder } from '../../../src/core/lcu/perks.ts';
 import { exportItemSet, toItemSet } from '../../../src/core/lcu/itemsets.ts';
-import { recommendBuild } from '../../../src/core/engine/builds/recommendBuild.ts';
+import type { Build } from '../../../src/core/recommendation/generatedTypes.ts';
 import type { Lcu } from '../../../src/core/lcu/types.ts';
 
-const db = loadDatabase();
+// A build as the engine answers it, with what the item set is made of.
+const item = (id: number) => ({ id, reasons: [] });
+const build = fixture<Build>({
+  starters: [{ id: 1056, count: 1 }, { id: 2003, count: 2 }], boots: { id: 3020, upgrade: null, reason: '' },
+  core: [item(6655)], situational: [item(3157)], full: [6655, 3157],
+});
 const runes = { primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8139, 8138, 8135, 8226, 8210, 5008, 5008, 5001] };
 
 function fakeLcu(responses: Record<string, unknown>, failPost = false) {
@@ -52,7 +57,6 @@ test('client-recommended pages keep only complete ones', async () => {
 });
 
 test('an item set replaces only the app\'s own set', async () => {
-  const build = recommendBuild(db, { championId: 'Ahri', role: 'MIDDLE' });
   const names = { start: 'S', boots: 'B', core: 'C', situational: 'X', full: 'F' };
   assert.strictEqual(toItemSet(build, 103, 'Ahri', names).blocks[0].type, 'S');
   const sets = { itemSets: [{ uid: 'loldiff-103' }, { uid: 'mine' }] };

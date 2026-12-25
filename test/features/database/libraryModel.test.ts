@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
-import type { LearningEntry } from '../../../src/core/engine/types.ts';
+import type { LearningEntry } from '../../../src/core/history/types.ts';
 import { filterChampions, filterItems, isFiltered, itemCategories, poolCards } from '../../../src/features/database/libraryModel.ts';
 import { fixture } from '../../helpers.ts';
 

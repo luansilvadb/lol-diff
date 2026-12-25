@@ -1,6 +1,6 @@
 // Export actions with their feedback: a toast on success or failure, and a confirmation before
 // a rune page overwrites the selected one when the account has no free page.
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { errorKey } from '../../../core/shared/errorKey.ts';
 import { errorMessage } from '../../../platform/index.ts';
 import { useService } from '../../../shared/hooks/services.tsx';

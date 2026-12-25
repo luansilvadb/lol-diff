@@ -1,6 +1,6 @@
 // The keystone of the player's page: its name and trees, what is suggested instead and the verdict
 // on the whole page.
-import type { RunePage } from '../../../../core/engine/types.ts';
+import type { RunePage } from '../../../../core/recommendation/generatedTypes.ts';
 import type { LiveRunePage } from '../../../../core/live/types.ts';
 import type { Translator } from '../../../../shared/i18n/Translator.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';

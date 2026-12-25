@@ -1,4 +1,4 @@
-//! What the engine refuses to answer. The TypeScript engine throws in the same cases.
+//! What the engine refuses to answer.
 
 use serde::{Serialize, Serializer};
 

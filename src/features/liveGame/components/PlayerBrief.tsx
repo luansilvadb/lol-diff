@@ -1,7 +1,6 @@
 // Everything known about a player before the match: champion, role, rank with record, the full
 // champion brief and, for the lane opponent, the keystone to watch out for.
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
-import type { Brief } from '../../../core/engine/team/briefs.ts';
+import type { Brief, EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RankBadge } from '../../../shared/ui/RankBadge.tsx';

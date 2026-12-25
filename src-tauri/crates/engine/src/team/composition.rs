@@ -21,11 +21,15 @@ const MAX_LOW_CC: usize = 1;
 pub(super) const MIXED: &str = "MIXED";
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Composition {
     pub style: String,
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub plan: Vec<TextKey>,
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub warnings: Vec<TextKey>,
+    #[cfg_attr(test, ts(type = "TextKey"))]
     pub enemy_line: TextKey,
 }
 

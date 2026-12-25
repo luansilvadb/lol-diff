@@ -9,7 +9,9 @@ mod state;
 mod worker;
 
 pub use payload::payload;
-pub use state::GameData;
+#[cfg(test)]
+pub use state::Published;
+pub use state::{GameData, Shown};
 pub use worker::start;
 
 /// Under the data folder.

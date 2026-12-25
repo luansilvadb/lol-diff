@@ -1,6 +1,7 @@
 // The League client as observable state: connection, game phase, game mode, champion select
 // and the match roster (core LcuWatcher over the Rust connection).
 import type { Db, Role } from '../../core/data/types.ts';
+import type { InferRoles } from '../../core/lcu/DraftLanes.ts';
 import { LcuWatcher, type WatcherMessage } from '../../core/lcu/LcuWatcher.ts';
 import type { Draft, GameMode, Lcu, LcuConnection, LcuStatus, RosterEntry } from '../../core/lcu/types.ts';
 import { Store } from '../../shared/lib/Store.ts';
@@ -22,11 +23,12 @@ export class ClientService {
   private readonly phaseListeners: PhaseListener[] = [];
   private readonly connectListeners: (() => void)[] = [];
 
-  constructor(connection: LcuConnection, getDb: () => Db | null, getPuuid: () => string | null) {
+  constructor(connection: LcuConnection, getDb: () => Db | null, getPuuid: () => string | null, inferRoles: InferRoles) {
     this.watcher = new LcuWatcher({
       lcu: connection,
       getDb,
       getPuuid,
+      inferRoles,
       send: (...message) => this.receive(message),
       onPhase: (phase, mode) => this.phaseListeners.forEach((fn) => fn(phase, mode)),
     });
@@ -56,7 +58,7 @@ export class ClientService {
   get pickable() { return this.watcher.pickable; }
 
   // The player's position in modes without assigned roles comes from the role chosen in Draft.
-  setMyRole(role: Role) { this.watcher.setMyRole(role); }
+  setMyRole(role: Role) { return this.watcher.setMyRole(role); }
 
   databaseChanged() { void this.watcher.reread(); }
 

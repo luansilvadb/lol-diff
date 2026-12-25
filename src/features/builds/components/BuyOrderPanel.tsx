@@ -1,7 +1,7 @@
 // The buy order: the starting items, then each item in order with why it is there, what it is
 // made of and what it costs. Another opponent that changes the order plays it again.
 import { useRef, type CSSProperties } from 'react';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { ItemIcon, useGameData } from '../../database/index.ts';

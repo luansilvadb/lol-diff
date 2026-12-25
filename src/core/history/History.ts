@@ -1,5 +1,5 @@
 // Matches the app recorded, saved to history.json in the account's profile folder (up to
-// LIMIT, newest first). The engine learns from them (engine/history).
+// LIMIT, newest first). The engine learns from them.
 import { joinPath, queueWrite, readJson, type Storage } from '../shared/storage.ts';
 import type { HistoryEntry } from './types.ts';
 

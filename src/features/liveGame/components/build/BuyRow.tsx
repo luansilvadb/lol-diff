@@ -1,12 +1,12 @@
 // One item of the buy order: its parts (the bought ones ticked), why, and where it stands.
 import { useRef } from 'react';
+import type { BuyStep } from '../../../../core/recommendation/generatedTypes.ts';
 import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { ActivePill } from '../../../../shared/ui/motion/ActivePill.tsx';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import { reasonTexts } from '../../reasons.ts';
-import type { BuyStep } from '../../types.ts';
 
 export function BuyRow({ step, n }: { step: BuyStep; n: number }) {
   const t = useT();

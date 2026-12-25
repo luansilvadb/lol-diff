@@ -2,9 +2,9 @@
 // match roster with ranks) and reports every change through `send`. The connection itself
 // (lockfile discovery, HTTPS, WebSocket events) lives in Rust and is passed in.
 import type { Db, Role } from '../data/types.ts';
-import { inferRoles } from '../engine/roles.ts';
 import type { RawJson } from '../shared/json.ts';
-import { allyRoles, normalizeSession } from './champselect.ts';
+import { normalizeSession, type SessionDraft } from './champselect.ts';
+import { DraftLanes, type InferRoles } from './DraftLanes.ts';
 import { modeOf } from './queues.ts';
 import { fetchRoster, withMyPosition } from './roster.ts';
 import type { ClientRunePage, Draft, GameMode, LcuConnection, LcuEvent, LcuStatus, RosterEntry } from './types.ts';
@@ -19,6 +19,8 @@ export interface WatcherOptions {
   lcu?: LcuConnection;
   getDb: () => Db | null;
   getPuuid?: () => string | null;
+  // The engine's deduction of lanes, one answer per team asked.
+  inferRoles: InferRoles;
   send: (...message: WatcherMessage) => void;
   onPhase?: (phase: string, mode: GameMode | null) => void;
 }
@@ -50,10 +52,14 @@ export class LcuWatcher {
   mastery: Record<number, number> = {};
   pickable: number[] = [];
   private runePage: RawJson = null;
+  // The champion select the draft is made from, kept to deduce its lanes again.
+  private session: SessionDraft | null = null;
+  private readonly lanes: DraftLanes;
   private readonly options: WatcherOptions;
 
   constructor(options: WatcherOptions) {
     this.options = options;
+    this.lanes = new DraftLanes(options.inferRoles);
     this.lcu = options.lcu || offline;
     this.lcu.onStatus((s) => { void this.handleStatus(s); });
     this.lcu.onEvent((e) => this.handleEvent(e));
@@ -129,12 +135,11 @@ export class LcuWatcher {
   }
 
   // The player chose their role in Draft; a roster without their position takes it, and the
-  // champion select deduces the allies around it again.
-  setMyRole(role: Role | null) {
+  // champion select deduces the allies around it again (null without one to wait for).
+  setMyRole(role: Role | null): Promise<void> | null {
     this.myRole = role || null;
     if (this.clientRoster) this.setRoster(this.clientRoster);
-    const db = this.options.getDb();
-    if (db && this.draft) this.setDraft({ ...this.draft, allyRoles: allyRoles(db, this.draft.myTeam, this.myRole) });
+    return this.session ? this.show(this.session) : null;
   }
 
   private async refreshSession(session: RawJson) {
@@ -146,12 +151,13 @@ export class LcuWatcher {
       try { this.pickable = await this.lcu.get('/lol-champ-select/v1/pickable-champion-ids'); } catch { this.pickable = []; }
       try { this.runePage = await this.lcu.get('/lol-perks/v1/currentpage'); } catch { this.runePage = null; }
     }
-    this.setDraft({
-      ...base,
-      enemyRoles: inferRoles(db, base.theirTeam.map((m) => ({ cellId: m.cellId, championId: m.championId, role: m.role }))),
-      allyRoles: allyRoles(db, base.myTeam, this.myRole),
-      myRunes: pageOf(this.runePage),
-    });
+    await this.show(base);
+  }
+
+  private async show(session: SessionDraft) {
+    this.session = session;
+    const lanes = await this.lanes.of(session, this.myRole, this.draft);
+    if (lanes) this.setDraft({ ...session, ...lanes, myRunes: pageOf(this.runePage) });
   }
 
   // The database changed, or arrived: what was worked out with it is read from the client again.
@@ -168,6 +174,7 @@ export class LcuWatcher {
   }
 
   private setDraft(draft: Draft | null) {
+    if (!draft) { this.session = null; this.lanes.drop(); }
     this.draft = draft;
     this.send('lcu:draft', draft);
   }

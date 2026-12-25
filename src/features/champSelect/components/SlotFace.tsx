@@ -1,7 +1,7 @@
 // The portrait of a team slot, lit by what the slot is: it jumps when a champion takes the place,
 // and hovering it tells what the champion does.
 import { useRef } from 'react';
-import type { Brief } from '../../../core/engine/team/briefs.ts';
+import type { Brief } from '../../../core/recommendation/generatedTypes.ts';
 import { useBump } from '../../../shared/hooks/useBump.ts';
 import { cx } from '../../../shared/lib/format.ts';
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';

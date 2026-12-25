@@ -48,11 +48,14 @@ pub(crate) fn params_of<const N: usize>(params: [(&str, ParamValue); N]) -> Para
 
 /// A counter-pick reason; delta is the score change it brought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Reason {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub delta: Option<f64>,
     pub key: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional, type = "Record<string, string | number>"))]
     pub params: Option<Params>,
 }
 

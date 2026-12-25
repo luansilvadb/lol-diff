@@ -15,8 +15,6 @@ gamedata-publisher <command> --site <folder> [options]
 
   --site <folder>      the published tree, which is also the robot's memory
   --work <folder>      scratch space (check, approve)
-  --engine <script>    the engine check script (check, approve)
-  --node <program>     what runs it (default: node)
   --builder-id <id>    identifies the builder's code; a new one builds again (check)
   --checker-id <id>    identifies the checks; new ones look again at a held build (check)
   --inputs <folder>    read recorded answers instead of the network (check)
@@ -37,8 +35,6 @@ pub struct Args {
     pub command: Command,
     pub site: PathBuf,
     pub work: Option<PathBuf>,
-    pub engine: Option<PathBuf>,
-    pub node: PathBuf,
     pub builder_id: Option<String>,
     pub checker_id: String,
     pub inputs: Option<PathBuf>,
@@ -65,9 +61,8 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         if name == "--help" || name == "-h" {
             return Ok(None);
         }
-        const KNOWN: [&str; 9] = [
-            "--site", "--work", "--engine", "--node", "--builder-id", "--checker-id", "--inputs", "--record", "--release",
-        ];
+        const KNOWN: [&str; 7] =
+            ["--site", "--work", "--builder-id", "--checker-id", "--inputs", "--record", "--release"];
         if !KNOWN.contains(&name.as_str()) {
             return Err(usage(format!("unknown argument {name} (see --help)")));
         }
@@ -86,16 +81,14 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         command,
         site: path("--site").ok_or_else(|| usage("--site <folder> is required"))?,
         work: path("--work"),
-        engine: path("--engine"),
-        node: path("--node").unwrap_or_else(|| "node".into()),
         builder_id: text(&options, "--builder-id"),
         checker_id: text(&options, "--checker-id").unwrap_or_default(),
         inputs: path("--inputs"),
         record: path("--record"),
         release,
     };
-    if args.command != Command::Rollback && (args.work.is_none() || args.engine.is_none()) {
-        return Err(usage("--work <folder> and --engine <script> are required"));
+    if args.command != Command::Rollback && args.work.is_none() {
+        return Err(usage("--work <folder> is required"));
     }
     if args.command == Command::Check && args.builder_id.is_none() {
         return Err(usage("--builder-id <id> is required"));

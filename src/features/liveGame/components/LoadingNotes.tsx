@@ -1,22 +1,23 @@
 // What to remember before the match, in four columns: the team plan and the best ally tip on
 // the player's side, the lane opponent's keystone and the enemy plan on the other.
 import { useRef } from 'react';
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import type { EnemyKeystone, TeamNotes } from '../../../core/recommendation/generatedTypes.ts';
+import type { TextKey } from '../../../core/shared/json.ts';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useGameData } from '../../database/index.ts';
-import { gist, headlineTip, lowerFirst, sentences, splitTip } from '../loadingText.ts';
+import { gist, lowerFirst, sentences, splitTip } from '../loadingText.ts';
 import { KeystoneDetail } from './KeystoneDetail.tsx';
 import { LoadingNote } from './LoadingNote.tsx';
 import { PlanDetail } from './PlanDetail.tsx';
 import { TipsDetail } from './TipsDetail.tsx';
 
-export function LoadingNotes({ notes, keystone }: { notes: TeamNotes; keystone: EnemyKeystone | null }) {
+interface Props { notes: TeamNotes; tip: TextKey | null; keystone: EnemyKeystone | null }
+
+export function LoadingNotes({ notes, tip, keystone }: Props) {
   const t = useT();
   const data = useGameData();
   const { allies, enemies } = notes.composition;
-  const tip = headlineTip(notes.allyTips);
   const ally = tip ? splitTip(t(tip.key, tip.params), t('loading.tipTitle', { champ: String(tip.params?.champ ?? '') })) : null;
   const style = (key: string) => lowerFirst(t(`comp.style.${key}`));
   const list = useRef<HTMLElement>(null);

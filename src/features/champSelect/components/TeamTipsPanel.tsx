@@ -1,5 +1,5 @@
 // How the player plays with each ally; nothing when no rule applies to anyone.
-import type { TeamNotes } from '../../../core/engine/team/teamNotes.ts';
+import type { TeamNotes } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { ChampIcon, useGameData } from '../../database/index.ts';

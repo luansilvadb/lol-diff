@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/builds.
+//! Tests of src/builds.
 
 #[path = "../common/mod.rs"]
 mod common;

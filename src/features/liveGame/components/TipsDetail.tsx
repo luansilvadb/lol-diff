@@ -1,5 +1,5 @@
 // How the player plays with each ally: every tip, by champion.
-import type { AllyTip } from '../../../core/engine/team/allyTips.ts';
+import type { AllyTip } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RoleBadge } from '../../../shared/ui/RoleBadge.tsx';
 import { ChampIcon, useGameData } from '../../database/index.ts';

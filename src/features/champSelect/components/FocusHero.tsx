@@ -1,7 +1,7 @@
 // The champion in focus: name, title, score against the lane opponent and the main reasons.
 // Another champion comes in from the side, and the score rolls from one to the other.
 import { useRef } from 'react';
-import type { CounterPick } from '../../../core/engine/types.ts';
+import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { cx } from '../../../shared/lib/format.ts';

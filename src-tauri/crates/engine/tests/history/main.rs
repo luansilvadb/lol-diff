@@ -1,4 +1,4 @@
-//! Ported from test/core/engine/history.
+//! Tests of src/history.
 
 #[path = "../common/mod.rs"]
 mod common;

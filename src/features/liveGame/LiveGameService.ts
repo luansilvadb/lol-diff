@@ -80,7 +80,7 @@ export class LiveGameService {
     if (!db) return;
     try {
       const data = await this.snapshot();
-      if (data && data.activePlayer && data.allPlayers) this.setGame(this.boots.track(this.tracker.track(normalize(data, db.db, this.roster())), db.db));
+      if (data && data.activePlayer && data.allPlayers) this.setGame(this.boots.track(this.tracker.track(normalize(data, db.db, this.roster())), db.db, db.finishedBoots));
     } catch { /* game still loading or already closed */ }
   }
 

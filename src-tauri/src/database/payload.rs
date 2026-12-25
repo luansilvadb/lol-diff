@@ -1,5 +1,6 @@
 //! The base on screen in one language as one JSON answer, put together from its files as they are
-//! so that nothing is parsed and written again.
+//! so that nothing is parsed and written again, with the boots that are finished ones (a rule of
+//! the engine the windows follow the running match by).
 
 use super::state::Shown;
 use crate::error::Result;
@@ -16,9 +17,10 @@ fn file(shown: &Shown, path: &str) -> Result<String> {
     Ok(std::fs::read_to_string(shown.dir.join(path))?)
 }
 
-pub fn payload(shown: &Shown, lang: &str) -> Result<String> {
+pub fn payload(shown: &Shown, lang: &str, finished_boots: &[u32]) -> Result<String> {
     let dir = serde_json::to_string(&shown.dir.to_string_lossy())?;
     let mut body = format!("{{\"release\":{},\"revision\":{},\"dir\":{dir}", shown.release, shown.revision);
+    body += &format!(",\"finishedBoots\":{}", serde_json::to_string(finished_boots)?);
     for name in DATA {
         body += &format!(",\"{name}\":{}", file(shown, &format!("{name}.json"))?);
     }
@@ -49,7 +51,7 @@ mod tests {
     }
 
     fn read(shown: &Shown, lang: &str) -> Value {
-        serde_json::from_str(&payload(shown, lang).unwrap()).unwrap()
+        serde_json::from_str(&payload(shown, lang, &[3006, 3013]).unwrap()).unwrap()
     }
 
     #[test]
@@ -63,6 +65,7 @@ mod tests {
         assert_eq!(answer["revision"], 2);
         assert_eq!(answer["dir"], base.dir.to_string_lossy().as_ref());
         assert_eq!(answer["meta"], json!({ "version": "16.1.1" }));
+        assert_eq!(answer["finishedBoots"], json!([3006, 3013]));
         assert_eq!((&answer["champions"], &answer["texts"]), (&json!([1]), &json!("pt")));
     }
 

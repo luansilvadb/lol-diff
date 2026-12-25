@@ -8,11 +8,14 @@ use crate::js::or_zero;
 use crate::{Db, JsMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RolePick {
+    #[cfg_attr(test, ts(type = "number"))]
     pub cell_id: i64,
     pub champion_id: Option<String>,
     // A role the client assigned (fixed), else null.
+    #[cfg_attr(test, ts(type = "Role | null"))]
     pub role: Option<String>,
 }
 

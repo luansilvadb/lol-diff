@@ -13,17 +13,20 @@ const id = (name: string) => db.items.find((i) => i.nameEn === name)!.id;
 const ids = { ring: id("Doran's Ring"), potion: id('Health Potion'), luden: id("Luden's Echo"), zhonya: id("Zhonya's Hourglass"), rod: id('Needlessly Large Rod') };
 
 const game = (gold: number, items: number[] = [ids.luden]) => fixture<PlayingGame>({ me: { gold, items } });
-const model = (next: unknown = { id: ids.zhonya, cost: 2850, buy: { id: ids.rod, cost: 1200 } }, owned = [ids.luden]) =>
-  fixture<GameBuild>({ owned, fullIds: [ids.luden, ids.zhonya], build: { starters: [{ id: ids.ring, count: 1 }, { id: ids.potion, count: 2 }], next } });
-
 const startersGold = db.itemById[ids.ring].gold.total + 2 * db.itemById[ids.potion].gold.total;
+// `starting`: nothing bought yet, as the engine answers it.
+const model = (next: unknown = { id: ids.zhonya, cost: 2850, buy: { id: ids.rod, cost: 1200 } }, starting = false) => fixture<GameBuild>({
+  owned: [ids.luden], fullIds: [ids.luden, ids.zhonya], starting, startersCost: startersGold,
+  build: { starters: [{ id: ids.ring, count: 1 }, { id: ids.potion, count: 2 }], next },
+});
+const starting = () => model(undefined, true);
 
 test('before the first item it is the starting set, priced whole', () => {
-  const view = purchaseView(data, game(startersGold - 50, []), model());
+  const view = purchaseView(data, game(startersGold - 50, []), starting());
   assert.deepStrictEqual([view.state, view.cost, view.missing, view.part], ['starters', startersGold, 50, null]);
   assert.strictEqual(view.items.length, 2);
   assert.strictEqual(readyToBuy(view), false);
-  assert.strictEqual(readyToBuy(purchaseView(data, game(startersGold, []), model())), true);
+  assert.strictEqual(readyToBuy(purchaseView(data, game(startersGold, []), starting())), true);
 });
 
 test('the next item with the gold missing and the part already affordable', () => {
@@ -63,5 +66,5 @@ test('the buy order marks what is bought and the item being saved for', () => {
     { id: ids.luden, owned: true, next: false },
     { id: ids.zhonya, owned: false, next: true },
   ]);
-  assert.ok(stripView(m, purchaseView(data, game(500, []), m)).every((s) => !s.next));
+  assert.ok(stripView(m, purchaseView(data, game(500, []), starting())).every((s) => !s.next));
 });

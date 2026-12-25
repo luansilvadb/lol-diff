@@ -94,7 +94,7 @@ fn level_up(order: &[String]) -> Vec<String> {
             order.get(level as usize - 1).map_or("", String::as_str)
         } else {
             let cap = (f64::from(level) / 2.0).ceil();
-            // An empty key counts as no key, as in TypeScript.
+            // An empty key counts as no key.
             let found = |cap| order.iter().find(|k| open(&ranks, k, cap)).filter(|k| !k.is_empty());
             found(cap).or_else(|| found(5.0)).or_else(|| order.first()).map_or("", String::as_str)
         };

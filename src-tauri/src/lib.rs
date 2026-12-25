@@ -5,6 +5,7 @@
 
 mod commands;
 mod database;
+mod engine;
 mod error;
 mod lcu;
 mod setup;
@@ -12,7 +13,7 @@ mod storage;
 mod updater;
 mod window;
 
-use commands::{client, database as base, dev, files, update, widget};
+use commands::{client, database as base, dev, engine as screens, files, update, widget};
 
 pub fn run() {
     let app = tauri::Builder::default()
@@ -23,6 +24,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             client::lcu_start, client::lcu_status, client::lcu_request, client::live_game_data,
             base::database_load, base::database_status,
+            screens::engine_history, screens::engine_draft, screens::engine_focus, screens::engine_champion, screens::engine_match,
+            screens::engine_loading, screens::engine_roles,
             files::data_read_text, files::data_write_text, files::data_exists, files::data_rename, files::data_list,
             files::data_modified,
             widget::overlay_apply, widget::overlay_place, widget::overlay_resize, widget::overlay_scale, widget::overlay_reload,

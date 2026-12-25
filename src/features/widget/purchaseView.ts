@@ -3,7 +3,7 @@
 // left to buy. Also how far the gold got and where the purchase sits in the buy order.
 import type { PlayingGame } from '../../core/live/types.ts';
 import type { GameData } from '../database/index.ts';
-import { needsStarters, startersCost, type GameBuild } from '../liveGame/index.ts';
+import type { GameBuild } from '../liveGame/index.ts';
 
 export interface Purchase {
   state: 'starters' | 'item' | 'done';
@@ -14,10 +14,9 @@ export interface Purchase {
   part: { id: number; cost: number } | null;
 }
 
-export function purchaseView(data: GameData, game: PlayingGame, { build }: GameBuild): Purchase {
+export function purchaseView(data: GameData, game: PlayingGame, { build, starting, startersCost: cost }: GameBuild): Purchase {
   const gold = game.me.gold;
-  if (needsStarters(data, game)) {
-    const cost = startersCost(data, build);
+  if (starting) {
     return { state: 'starters', items: build.starters, cost, missing: Math.max(0, cost - gold), part: null };
   }
   const next = build.next;

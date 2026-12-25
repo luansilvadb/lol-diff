@@ -20,6 +20,7 @@ impl HttpSource {
         let client = Client::builder()
             // Said explicitly: a workspace build also turns on the app's native TLS.
             .use_rustls_tls()
+            .gzip(true)
             .user_agent("gamedata-builder")
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(TIMEOUT)

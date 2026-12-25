@@ -11,12 +11,14 @@ fn gold<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Starter {
     pub id: u32,
     pub count: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Boots {
     pub id: u32,
     pub upgrade: Option<u32>,
@@ -24,16 +26,21 @@ pub struct Boots {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct BuildItem {
     pub id: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub stats: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub owned: Option<bool>,
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub reasons: Vec<TextKey>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Purchase {
     pub id: u32,
     #[serde(deserialize_with = "gold")]
@@ -41,6 +48,7 @@ pub struct Purchase {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Part {
     pub id: u32,
     pub owned: bool,
@@ -49,6 +57,7 @@ pub struct Part {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct NextPurchase {
     pub id: u32,
     #[serde(deserialize_with = "gold")]
@@ -57,20 +66,24 @@ pub struct NextPurchase {
     pub parts: Vec<Part>,
     // Why this item, the strongest reason first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional, type = "TextKey[]"))]
     pub reasons: Option<Vec<TextKey>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Build {
     pub champion_id: String,
     pub enemy_id: Option<String>,
     // Absent for a champion without a position when the request names none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(type = "Role"))]
     pub role: Option<String>,
     pub cls: BuildClass,
     // The style the items were picked for (the class unless the kit says otherwise).
     pub style: ItemStyle,
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub threats: Vec<TextKey>,
     pub starters: Vec<Starter>,
     pub boots: Option<Boots>,
@@ -83,5 +96,6 @@ pub struct Build {
     pub skills: SkillOrder,
     // Absent outside a match, null when there is nothing left to buy.
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<NextPurchase>", optional = nullable))]
     pub next: Field<NextPurchase>,
 }

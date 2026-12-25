@@ -8,6 +8,8 @@ rust-version = "1.90"
 publish = false
 
 [dependencies]
+# The app's recommendation engine: the robot runs it over every candidate.
+engine = { path = "../engine" }
 gamedata = { path = "../gamedata" }
 gamedata-builder = { path = "../gamedata-builder" }
 # rustls, not OpenSSL: the robot runs on Linux without system packages.

@@ -1,5 +1,5 @@
 // The counter-picks beyond the six of the screen.
-import type { CounterPick } from '../../../core/engine/types.ts';
+import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 

@@ -2,7 +2,7 @@
 // Every exported rune page is a new page: earlier ones (the app's too) are kept. Only when the
 // account has no free page can the caller confirm overwriting the currently selected page.
 import type { Role } from '../data/types.ts';
-import type { RunePage } from '../engine/types.ts';
+import type { RunePage } from '../recommendation/generatedTypes.ts';
 import type { RawJson } from '../shared/json.ts';
 import type { Lcu } from './types.ts';
 

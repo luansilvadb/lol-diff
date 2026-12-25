@@ -7,7 +7,13 @@
 //! - `problems`: what tells one held reason from another, for the warnings
 //! - `site`: the published files and their order of writing
 //! - `state`: what one run leaves for the next
-//! - `net`, `engine`: the outside world, replaceable in tests
+//! - `net`: the outside world, replaceable in tests
+//! - `engine`: the app's recommendations over a database, replaceable in tests
+
+// A panic of the engine has to hold the data it happened on; a build that aborts on a panic
+// cannot do that.
+#[cfg(panic = "abort")]
+compile_error!("build the publisher with `--profile robot`: it has to catch a panic of the engine");
 
 pub mod candidate;
 pub mod commands;

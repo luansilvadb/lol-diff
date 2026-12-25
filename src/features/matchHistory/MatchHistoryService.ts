@@ -2,9 +2,8 @@
 // from the client's match history, cached per profile. The engine learns from both. It also tells
 // which match has just ended, until the client lists it.
 import * as demo from '../../core/demo/index.ts';
-import type { LearningEntry } from '../../core/engine/types.ts';
 import { History } from '../../core/history/History.ts';
-import type { HistoryEntry } from '../../core/history/types.ts';
+import type { HistoryEntry, LearningEntry } from '../../core/history/types.ts';
 import { analyzeGames, type Analysis } from '../../core/matches/analyzeGames.ts';
 import { matchDetail, PlayerLookup, syncMatches } from '../../core/matches/clientHistory.ts';
 import { learningHistory } from '../../core/matches/learningEntries.ts';
@@ -30,6 +29,7 @@ export class MatchHistoryService {
   private readonly matches: MatchStore;
   private readonly players = new PlayerLookup();
   private puuid: string | null = null;
+  private learned: { db: object | null; entries: LearningEntry[] } | null = null;
 
   constructor(storage: Storage, private readonly client: ClientService, private readonly database: DatabaseService) {
     this.history = new History(storage);
@@ -54,6 +54,7 @@ export class MatchHistoryService {
   }
 
   private publish(syncing = this.store.get().matches.syncing) {
+    this.learned = null;
     const games = this.matches.list();
     this.store.set({
       history: this.history.list(),
@@ -62,10 +63,15 @@ export class MatchHistoryService {
     this.wait.settle();
   }
 
-  // Everything the engine learns from: the app's own records plus the client's history.
+  // Everything the engine learns from: the app's own records plus the client's history. The same
+  // list until one of them or the database changes: what is asked of the engine is kept by it.
   learnFrom(): LearningEntry[] {
-    const db = this.database.data;
-    return db && this.puuid ? learningHistory(db.db, this.history.list(), this.matches.list(), this.puuid) : this.history.list();
+    const data = this.database.data;
+    if (!this.learned || this.learned.db !== data) {
+      const entries = data && this.puuid ? learningHistory(data.db, this.history.list(), this.matches.list(), this.puuid) : [...this.history.list()];
+      this.learned = { db: data, entries };
+    }
+    return this.learned.entries;
   }
 
   async refresh({ deep = false } = {}) {

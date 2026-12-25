@@ -3,6 +3,7 @@
 pub mod client;
 pub mod database;
 pub mod dev;
+pub mod engine;
 pub mod files;
 pub mod update;
 pub mod widget;

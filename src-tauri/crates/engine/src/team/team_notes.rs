@@ -10,25 +10,32 @@ use super::composition::{team_composition, Composition};
 use crate::{Db, EngineError, Field, JsMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TeamQuery {
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<Pick>", optional = nullable))]
     pub me: Field<Pick>,
     // Without the player.
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<Vec<Option<Pick>>>", optional = nullable))]
     pub allies: Field<Vec<Option<Pick>>>,
     #[serde(default, skip_serializing_if = "Field::is_absent")]
+    #[cfg_attr(test, ts(as = "Option<Vec<Option<Pick>>>", optional = nullable))]
     pub enemies: Field<Vec<Option<Pick>>>,
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Compositions {
     pub allies: Option<Composition>,
     pub enemies: Option<Composition>,
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TeamNotes {
+    #[cfg_attr(test, ts(type = "Record<string, Brief | null>"))]
     pub briefs: JsMap<Option<Brief>>,
     pub ally_tips: Vec<AllyTip>,
     pub composition: Compositions,

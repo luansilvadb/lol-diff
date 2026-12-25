@@ -13,6 +13,7 @@ const cleared = () => ({ myTeam: empty(), theirTeam: empty(), myBans: empty(), t
 export class ChampSelectService {
   readonly store = new Store<DraftState>({ ...cleared(), myRole: 'MIDDLE', source: null });
   private selection: number | null = null;
+  private chosen = 0;
 
   constructor(private readonly client: ClientService) {}
 
@@ -31,9 +32,14 @@ export class ChampSelectService {
     this.store.set({ source: null, preview: null, opponent: null });
   }
 
+  // In champion select the lanes of the allies are deduced again around the role; it changes on
+  // screen together with them.
   setRole(role: Role) {
-    this.store.set({ myRole: role, opponent: null });
-    this.client.setMyRole(role);
+    const apply = () => this.store.set({ myRole: role, opponent: null });
+    const deducing = this.client.setMyRole(role);
+    const turn = ++this.chosen;
+    if (!deducing) apply();
+    else void deducing.then(() => { if (turn === this.chosen) apply(); });
   }
 
   setAlly(i: number, id: string | null) { this.store.set((s) => ({ myTeam: put(s.myTeam, i, id) })); }

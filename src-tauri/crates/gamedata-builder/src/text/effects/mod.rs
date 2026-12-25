@@ -3,6 +3,7 @@
 //! are firmer than the prose, and their numbers set apart (`text::Markup`).
 
 mod boosts;
+mod conditions;
 mod damage;
 mod flags;
 mod reading;

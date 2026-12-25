@@ -1,5 +1,5 @@
 // The buy order as the champion page shows it: each item with why it is there.
-import type { Build } from '../../core/engine/types.ts';
+import type { Build } from '../../core/recommendation/generatedTypes.ts';
 import type { TextKey } from '../../core/shared/json.ts';
 
 export interface BuyStep {

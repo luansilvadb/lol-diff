@@ -3,6 +3,7 @@
 
 use lazy_regex::regex;
 
+use super::conditions::{growth_share, low_health_share};
 use super::reading::Effect;
 
 // The number of times the effect stacks, 1 when it does not.
@@ -11,26 +12,36 @@ fn stacks(effect: &Effect) -> f64 {
     times.and_then(|found| found.get(1)).map_or(1.0, |index| effect.number(index.as_str()))
 }
 
-/// Increased damage: the percentage itself, or the total it stacks up to.
-pub(super) fn amp(effect: &Effect) -> Option<f64> {
+// The increase one sentence speaks of, before what a condition on the target leaves of it.
+fn amp_in(effect: &Effect, sentence: &str) -> Option<f64> {
     // "damage" in lower case: "increased Attack Damage" is a stat, not more damage dealt.
     let said = regex!(r"#([0-9]+)% (?i:(bonus|increased|more)) (?:(\w+) )?damage\b");
-    let mut found: Vec<&str> = Vec::new();
-    for hit in said.captures_iter(&effect.bare) {
+    let mut found: Vec<f64> = Vec::new();
+    for hit in said.captures_iter(sentence) {
         // "5% bonus true damage" is an amount of damage, not an increase.
         let typed = hit.get(3).is_some_and(|kind| ["physical", "magic", "true"].contains(&kind.as_str()));
-        if !(typed && hit.get(2).is_some_and(|word| word.as_str() == "bonus")) {
-            found.extend(hit.get(1).map(|index| index.as_str()));
+        if typed && hit.get(2).is_some_and(|word| word.as_str() == "bonus") {
+            continue;
         }
+        let (Some(whole), Some(index)) = (hit.get(0), hit.get(1)) else { continue };
+        found.push(effect.number(index.as_str()) * growth_share(sentence, &sentence[..whole.start()]));
     }
-    let total = if found.is_empty() { None } else { regex!(r"damage, up to #([0-9]+)%").captures(&effect.bare) };
-    found.extend(total.and_then(|hit| hit.get(1)).map(|index| index.as_str()));
-    let vulnerable = regex!(r"#([0-9]+)% Vulnerable").captures(&effect.bare);
-    found.extend(vulnerable.and_then(|hit| hit.get(1)).map(|index| index.as_str()));
-    let best = found.into_iter().map(|index| effect.number(index)).reduce(f64::max);
-    let stacked = regex!(r"(?i)\bincreases your .{0,60}?damage by #([0-9]+)%").captures(&effect.bare);
+    let total = if found.is_empty() { None } else { regex!(r"damage, up to #([0-9]+)%").captures(sentence) };
+    let vulnerable = regex!(r"#([0-9]+)% Vulnerable").captures(sentence);
+    let also = [total, vulnerable].into_iter().filter_map(|hit| hit?.get(1));
+    found.extend(also.map(|index| effect.number(index.as_str())));
+    let stacked = regex!(r"(?i)\bincreases your .{0,60}?damage by #([0-9]+)%").captures(sentence);
     let stacked = stacked.and_then(|hit| hit.get(1)).map(|index| effect.number(index.as_str()) * stacks(effect));
-    [best, stacked].into_iter().flatten().reduce(f64::max)
+    found.into_iter().chain(stacked).reduce(f64::max)
+}
+
+/// Increased damage: the percentage itself, or the total it stacks up to; of a conditional one,
+/// what it yields on average.
+pub(super) fn amp(effect: &Effect) -> Option<f64> {
+    let each = Effect::sentences(&effect.bare).filter_map(|sentence| {
+        amp_in(effect, sentence).map(|amp| amp * low_health_share(effect, sentence))
+    });
+    each.reduce(f64::max)
 }
 
 /// Percent reduction of the target's resistance at full stacks, with which one.

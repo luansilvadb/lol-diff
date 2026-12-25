@@ -1,7 +1,7 @@
 // Keystone, summoner spells and starting items of the champion in focus, with what can be done
 // with them: apply the runes and, in champion select, the spells (by hand: see the build).
 import { useRef } from 'react';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';

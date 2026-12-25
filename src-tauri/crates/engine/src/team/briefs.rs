@@ -12,6 +12,7 @@ use crate::knowledge::BRIEFS;
 const MAX_TRAITS: usize = 3;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Brief {
     pub key: String,
     pub traits: Vec<String>,

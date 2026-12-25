@@ -1,7 +1,7 @@
 // What the build is for (opponent and role) and what can be sent to the client, with why not
 // when it cannot.
 import { ROLES, type Role } from '../../../core/data/types.ts';
-import type { Build } from '../../../core/engine/types.ts';
+import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import type { BuildTarget } from '../BuildService.ts';
 import { useExports } from '../hooks/useExports.ts';

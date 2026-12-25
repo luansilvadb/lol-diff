@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use gamedata_publisher::commands::{approve, check, rollback, Ids};
-use gamedata_publisher::engine::NodeEngine;
+use gamedata_publisher::engine::RustEngine;
 use gamedata_publisher::limits::RETRY_PAUSE;
 use gamedata_publisher::net::{HttpNetwork, Network, RecordedNetwork, Retrying};
 use gamedata_publisher::report::{markdown, text, Report};
@@ -27,12 +27,11 @@ fn execute(args: Args) -> Result<u8> {
         Some(folder) => Box::new(RecordedNetwork::new(folder)),
         None => Box::new(Retrying::new(HttpNetwork::new(args.record.as_deref())?, RETRY_PAUSE)),
     };
-    let engine = NodeEngine { node: args.node, script: args.engine };
     let env = Env {
         site: Site::new(args.site),
         work: args.work.unwrap_or_default(),
         network: network.as_ref(),
-        engine: &engine,
+        engine: &RustEngine,
         now: SystemTime::now(),
         // A step quotes the version a source gave: on a line of its own it could pass as a
         // command to GitHub Actions.

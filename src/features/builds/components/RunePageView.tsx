@@ -1,7 +1,6 @@
 // A rune page: both trees with the keystone, the runes with their short descriptions and the
 // stat shards; with a guide, how to use the keystone.
-import type { KeystoneTip as Tip } from '../../../core/engine/runes.ts';
-import type { RunePage } from '../../../core/engine/types.ts';
+import type { KeystoneTip as Tip, RunePage } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { RuneIcon, useGameData, type UiRune } from '../../database/index.ts';
 import { KeystoneTip } from './KeystoneTip.tsx';

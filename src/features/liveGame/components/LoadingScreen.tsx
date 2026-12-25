@@ -10,13 +10,15 @@ import { VersusArt } from './VersusArt.tsx';
 
 export function LoadingScreen({ roster, puuid }: { roster: RosterEntry[]; puuid: string | null }) {
   const t = useT();
-  const { me, opponent, lanes, notes, keystone } = useLoadingMatch(roster, puuid);
+  const match = useLoadingMatch(roster, puuid);
+  if (!match) return null;
+  const { me, opponent, lanes, notes, keystone, headlineTip } = match;
   return (
     <>
       <VersusArt mine={me?.championId ?? null} theirs={opponent?.championId ?? null} />
       <div className="ld-space" />
       <LoadingHero me={me} opponent={opponent} />
-      {me ? <LoadingNotes notes={notes} keystone={keystone} /> : <p className="ld-no-notes">{t('loading.noAccount')}</p>}
+      {me ? <LoadingNotes notes={notes} tip={headlineTip} keystone={keystone} /> : <p className="ld-no-notes">{t('loading.noAccount')}</p>}
       <LaneBoard lanes={lanes} notes={notes} me={me} opponent={opponent} keystone={keystone} />
     </>
   );

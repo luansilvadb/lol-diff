@@ -3,4 +3,4 @@
 export { LiveGameService, type DevSwitches } from './LiveGameService.ts';
 export { LiveView } from './views/LiveView.tsx';
 export { LoadingView } from './views/LoadingView.tsx';
-export { buildForGame, buildInputs, isPlaying, needsStarters, nextSkill, startersCost, type GameBuild } from './gameModel.ts';
+export { buildInputs, gameBuild, isPlaying, matchInput, type GameBuild } from './gameModel.ts';

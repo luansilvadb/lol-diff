@@ -1,5 +1,5 @@
 // The champion the screen is about and how its reasons are shown.
-import type { CounterPick, Reason } from '../../core/engine/types.ts';
+import type { CounterPick, Reason } from '../../core/recommendation/generatedTypes.ts';
 
 const HEADLINE = 4;
 // A weak point worth a place on a counter's card.

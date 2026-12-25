@@ -14,7 +14,7 @@ export function SummaryTab({ game, data, onOpponent }: { game: PlayingGame; data
       <div className="lv-top">
         <SuggestionCard game={game} data={data} />
         <div className="lv-right">
-          <SkillTile build={data.build} game={game} />
+          <SkillTile next={data.nextSkill} game={game} />
           <OpponentCard game={game} data={data} onOpen={onOpponent} />
         </div>
       </div>

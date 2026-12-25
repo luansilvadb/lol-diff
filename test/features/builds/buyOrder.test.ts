@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
-import type { Build } from '../../../src/core/engine/types.ts';
+import type { Build } from '../../../src/core/recommendation/generatedTypes.ts';
 import { buySteps } from '../../../src/features/builds/buyOrder.ts';
 import { fixture } from '../../helpers.ts';
 

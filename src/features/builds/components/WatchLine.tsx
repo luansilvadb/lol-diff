@@ -1,5 +1,5 @@
 // One enemy's keystone and what to watch out for; predicted keystones are marked as typical.
-import type { EnemyKeystone } from '../../../core/engine/runes.ts';
+import type { EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampIcon, RuneIcon, useGameData } from '../../database/index.ts';
 
