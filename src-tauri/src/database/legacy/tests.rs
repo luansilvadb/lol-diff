@@ -28,6 +28,61 @@ fn all(files: &[String]) -> Vec<&str> {
     files.iter().map(String::as_str).collect()
 }
 
+/// What a build that stopped had written: the texts, then the icons, then these files, meta.json
+/// last of all.
+const HALF_BUILT: [&[&str]; 4] = [
+    &["texts/pt-BR.tmp-write"],
+    &["texts/pt-BR.json", "texts/en.json", "img/champion/Annie.png", "img/passive/Annie_Passive.png"],
+    &[
+        "texts/pl.json", "img/spell/AnnieQ.png", "img/item/1001.png", "img/summoner/SummonerFlash.png",
+        "img/perk-images/Styles/7200_Domination.png", "img/perk-images/Styles/Domination/Electrocute/Electrocute.png",
+        "img/perk-images/StatMods/StatModsAdaptiveForceIcon.png", "champions.json", "runes.tmp-write",
+    ],
+    &["champions.json", "items.json", "runes.json", "summoners.json", "meta.tmp-write", "texts/en.json"],
+];
+
+#[test]
+fn a_build_that_stopped_half_way_goes_and_the_same_under_another_name_stays() {
+    for (number, stopped) in HALF_BUILT.iter().enumerate() {
+        let mut files = under("data-tmp", stopped);
+        let mut kept = under("data", stopped);
+        kept.extend(under("data-tmp2", stopped));
+        files.extend(kept.clone());
+        let root = data_folder(&format!("half-{number}"), &all(&files));
+
+        remove(&root);
+
+        assert!(!root.join("data-tmp").exists(), "{number}");
+        for file in kept {
+            assert!(root.join(&file).is_file(), "{number}: {file}");
+        }
+    }
+    // Stopped before its first file.
+    let root = data_folder("half-folders", &["settings.json"]);
+    fs::create_dir_all(root.join("data-tmp").join("texts")).unwrap();
+    remove(&root);
+    assert!(!root.join("data-tmp").exists());
+}
+
+#[test]
+fn a_half_built_folder_with_anything_the_builder_did_not_write_stays_whole() {
+    let strangers = [
+        "notes.txt", "backup.json", "champions.bak", "gamedata/x.json", "texts/de.json", "texts/a.png", "texts/old/en.json",
+        "img/a.png", "img/mine/a.png", "img/champion/notes.txt", "img/champion/mine/a.png", "img/perk-images/a.png",
+        "img/perk-images/mine/a.png", "img/perk-images/StatMods/mine/a.png", "img/perk-images/Styles/notes.txt",
+    ];
+    for (number, stranger) in strangers.iter().enumerate() {
+        let files = under("data-tmp", &["texts/en.json", "img/champion/Annie.png", stranger]);
+        let root = data_folder(&format!("half-stranger-{number}"), &all(&files));
+
+        remove(&root);
+
+        for file in &files {
+            assert!(root.join(file).is_file(), "{stranger}: {file}");
+        }
+    }
+}
+
 #[test]
 fn the_old_base_and_its_unfinished_build_go_and_nothing_else_does() {
     let mut files = under("data", &OLD_BASE);
@@ -102,4 +157,27 @@ fn a_link_is_neither_followed_nor_removed() {
     junction(&root.join("data"), &elsewhere.join("data"));
     remove(&root);
     assert!(elsewhere.join("data").join("meta.json").is_file());
+
+    // A half built folder, with a link where the builder had a folder of its own.
+    let outside = data_folder("junction-half-outside", &["mine.png"]);
+    let root = data_folder("junction-half", &["data-tmp/texts/en.json", "data-tmp/img/item/1001.png"]);
+    junction(&root.join("data-tmp").join("img").join("champion"), &outside);
+    remove(&root);
+    assert!(outside.join("mine.png").is_file());
+    assert!(root.join("data-tmp").join("texts").join("en.json").is_file());
+
+    // A link named as a file the builder wrote is still a link, and the folder stays.
+    let root = data_folder("junction-named", &["data-tmp/texts/en.json", "data-tmp/img/item/1001.png"]);
+    junction(&root.join("data-tmp").join("img").join("item").join("1002.png"), &outside);
+    remove(&root);
+    assert!(outside.join("mine.png").is_file());
+    assert!(root.join("data-tmp").join("img").join("item").join("1001.png").is_file());
+
+    // data-tmp itself being a link to a half built folder somewhere else.
+    let elsewhere = data_folder("junction-half-target", &["data-tmp/texts/en.json"]);
+    let root = data_folder("junction-half-root", &["settings.json"]);
+    junction(&root.join("data-tmp"), &elsewhere.join("data-tmp"));
+    remove(&root);
+    assert!(elsewhere.join("data-tmp").join("texts").join("en.json").is_file());
+    assert!(root.join("data-tmp").exists());
 }

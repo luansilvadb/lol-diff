@@ -10,7 +10,7 @@ import type { ClientService } from '../client/index.ts';
 import type { DatabaseService } from '../database/index.ts';
 import type { MatchHistoryService } from '../matchHistory/index.ts';
 import type { SettingsService } from '../settings/index.ts';
-import { Answers } from './Answers.ts';
+import { Answers, type Unread } from './Answers.ts';
 import { ClientPages, type ReadPages } from './ClientPages.ts';
 import { SentHistory } from './SentHistory.ts';
 import { StaleBase } from './StaleBase.ts';
@@ -18,6 +18,10 @@ import { StaleBase } from './StaleBase.ts';
 export type DraftInput = Pick<DraftRequest, 'live' | 'allies' | 'enemies' | 'bans' | 'myRole' | 'marked'>;
 export type ChampionInput = Pick<ChampionRequest, 'championId' | 'enemyId' | 'enemyIds' | 'role'>;
 export type MatchInput = Pick<MatchRequest, 'me' | 'allies' | 'enemies' | 'buildGold'>;
+
+// The client usually answers within this, and then the first build drawn already has its page:
+// drawing its own runes before would swap them right under the player's eyes.
+export const PATIENCE = 150;
 
 export class EngineService {
   // What the screens were last shown, for one mounted again with nothing changed.
@@ -70,19 +74,21 @@ export class EngineService {
     return this.ask('draft', request, () => this.sent.with((history) => this.source.draft({ ...request, history })));
   }
 
-  draftFocus(input: DraftInput, focus: string | null, mine: string | null, partial: (answer: DraftFocus) => void): Promise<DraftFocus> {
+  draftFocus(
+    input: DraftInput, focus: string | null, mine: string | null, partial: (answer: DraftFocus) => void,
+  ): Promise<DraftFocus & Unread> {
     const draft = { ...input, ...this.context() };
     return this.withPages(focus, (pages) => this.ask('focus', { draft, focus, mine, pages }, () => this.sent.with(
       (history) => this.source.focus({ draft: { ...draft, history }, focus, mine, pages }))), partial);
   }
 
-  champion(input: ChampionInput, partial: (answer: ChampionAnswer) => void): Promise<ChampionAnswer> {
+  champion(input: ChampionInput, partial: (answer: ChampionAnswer) => void): Promise<ChampionAnswer & Unread> {
     const overrides = this.settings.value.counterOverrides;
     return this.withPages(input.championId, (pages) => this.ask('champion', { ...input, overrides, pages }, () => this.sent.with(
       (history) => this.source.champion({ ...input, overrides, pages, history }))), partial);
   }
 
-  match(input: MatchInput): Promise<MatchAnswer> {
+  match(input: MatchInput): Promise<MatchAnswer & Unread> {
     return this.withPages(input.me.championId, (pages) => this.ask('match', { ...input, pages }, () => this.sent.with(
       (history) => this.source.match({ ...input, pages, history }))));
   }
@@ -92,14 +98,18 @@ export class EngineService {
   }
 
   // The engine asks for the pages of the role it built for when they were not sent: they are read
-  // and the question asked again. `partial` gets the first answer, which has everything else.
+  // and the question asked again. A client slow with them does not hold the build back: past
+  // PATIENCE, `partial` gets the first answer, whose build has its own runes.
   private async withPages<T extends { wantedPages: WantedPages | null }>(
     championId: string | null, ask: (pages: ReadPages) => Promise<T>, partial?: (answer: T) => void,
-  ): Promise<T> {
+  ): Promise<T & Unread> {
     const key = this.database.data?.champ(championId)?.key ?? 0;
     const first = await ask(this.pages.of(key));
     if (!first.wantedPages) return first;
-    partial?.(first);
-    return ask(await this.pages.read(first.wantedPages));
+    const slow = partial && setTimeout(() => partial(first), PATIENCE);
+    const { pages, failed } = await this.pages.read(first.wantedPages);
+    clearTimeout(slow);
+    const answer = await ask(pages);
+    return failed ? { ...answer, pagesUnread: true } : answer;
   }
 }

@@ -1,11 +1,8 @@
 // The draft on screen: both teams around the champion in focus (or the champion selector) and
 // the counter-picks below.
-import { useEffect } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
-import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
 import { ChampionSelector } from '../components/ChampionSelector.tsx';
 import { DraftControls } from '../components/DraftControls.tsx';
@@ -29,15 +26,12 @@ interface Props { screen: DraftScreen; model: DraftModel; source: Source; unsupp
 
 export function DraftStage({ screen, model, source, unsupported }: Props) {
   const t = useT();
-  const modal = useService(ModalController);
   const { opponent, all, mine, focus, pick, notes, briefs, kit } = screen;
   const picker = usePickerTarget();
   const openDetails = useDetails();
   const choose = useRecAction(model, mine, openDetails);
   const showBuild = useShowBuild(model, opponent);
   useBackdrop(focus, 'stage');
-  // The details window belongs to this draft: leaving it closes the window.
-  useEffect(() => () => modal.close(), [modal]);
   const team = { model: screen.model, focus, opponent, briefs, target: picker.target, onTarget: picker.open };
   return (
     <div className="draft">

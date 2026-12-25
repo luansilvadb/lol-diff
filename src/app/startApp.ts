@@ -5,7 +5,6 @@ import { errorKey } from '../core/shared/errorKey.ts';
 import { devOptions, errorMessage, mainWindow, UpdaterAdapter } from '../platform/index.ts';
 import type { ServiceRegistry } from '../shared/hooks/services.tsx';
 import { I18nService } from '../shared/i18n/I18nService.ts';
-import { ModalController } from '../shared/ui/overlays/ModalController.tsx';
 import { ToastController } from '../shared/ui/overlays/ToastController.ts';
 import { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
 import { AccountService } from '../features/account/index.ts';
@@ -36,7 +35,7 @@ export async function startApp(): Promise<StartedApp> {
   const { language, leagueDir, alwaysOnTop } = settings.value;
   i18n.setLanguage(language);
   await database.load(language);
-  followDatabase({ database, client, history: r.get(MatchHistoryService), tooltip: r.get(TooltipController), modal: r.get(ModalController) });
+  followDatabase({ database, client, history: r.get(MatchHistoryService), tooltip: r.get(TooltipController) });
   // Until the client reports the logged-in account, the last one played is shown.
   await account.restoreLastPlayed();
 

@@ -1,5 +1,5 @@
-// Who sits where on the loading screen: the player's side on top, both teams in lane columns
-// and the lane opponent. Without a known account the sides are blue and red, as in the client.
+// Who sits where on the loading screen: the player's side on top and both teams in lane columns.
+// Without a known account the sides are blue and red, as in the client.
 import { ROLES, type Role } from '../../core/data/types.ts';
 import type { RosterEntry } from '../../core/lcu/types.ts';
 
@@ -8,7 +8,6 @@ export interface LoadingSides {
   // The player's team (blue without a known account) and the other one.
   first: RosterEntry[];
   second: RosterEntry[];
-  opponent: RosterEntry | null;
 }
 
 export interface Lane {
@@ -24,8 +23,18 @@ export function loadingSides(roster: RosterEntry[], puuid: string | null | undef
   const mine = me ? me.team : 'ORDER';
   const first = roster.filter((p) => p.team === mine);
   const second = roster.filter((p) => p.team !== mine);
-  const opponent = me?.position ? second.find((p) => p.position === me.position) ?? null : null;
-  return { me, first, second, opponent };
+  return { me, first, second };
+}
+
+const pick = (p: RosterEntry) => ({ championId: p.championId, role: p.position });
+
+// The roster as the engine is asked about it. It names the lane opponent by their place among the
+// enemies of the request, and `opponentAt` gives the player there.
+export function loadingQuery({ me, first, second }: LoadingSides) {
+  // Without the player both sides count as enemies, so there is no own plan nor ally tips.
+  const enemies = me ? second : [...first, ...second];
+  const team = { me: me ? pick(me) : {}, allies: me ? first.filter((p) => p !== me).map(pick) : [], enemies: enemies.map(pick) };
+  return { request: { team }, opponentAt: (index: number | null) => (index === null ? null : enemies[index] ?? null) };
 }
 
 // One seat per role; players without a role, or sharing one, take the free seats.

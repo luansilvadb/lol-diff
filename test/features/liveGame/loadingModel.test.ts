@@ -1,28 +1,38 @@
 // Who sits where on the loading screen.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { laneColumns, loadingSides } from '../../../src/features/liveGame/loadingModel.ts';
+import { laneColumns, loadingQuery, loadingSides } from '../../../src/features/liveGame/loadingModel.ts';
 import type { RosterEntry } from '../../../src/core/lcu/types.ts';
 import { fixture } from '../../helpers.ts';
 
-const player = (puuid: string, team: string, position: string | null) => fixture<RosterEntry>({ puuid, team, position });
+const player = (puuid: string, team: string, position: string | null) => fixture<RosterEntry>({ puuid, championId: `champion-${puuid}`, team, position });
 const roster = [
   player('a', 'ORDER', 'MIDDLE'), player('b', 'ORDER', 'TOP'),
   player('me', 'CHAOS', 'MIDDLE'), player('c', 'CHAOS', 'JUNGLE'),
 ];
 
-test('the player\'s team comes first and the opponent is the same position', () => {
+const asked = (puuid: string, position: string) => ({ championId: `champion-${puuid}`, role: position });
+
+test('the player\'s team comes first and the engine is asked about the other one as enemies', () => {
   const sides = loadingSides(roster, 'me');
   assert.deepStrictEqual(sides.first.map((p) => p.puuid), ['me', 'c']);
   assert.deepStrictEqual(sides.second.map((p) => p.puuid), ['a', 'b']);
-  assert.strictEqual(sides.opponent?.puuid, 'a');
+
+  const { request, opponentAt } = loadingQuery(sides);
+  assert.deepStrictEqual(request.team, {
+    me: asked('me', 'MIDDLE'), allies: [asked('c', 'JUNGLE')], enemies: [asked('a', 'MIDDLE'), asked('b', 'TOP')],
+  });
+  // The engine names the lane opponent by their place in that list.
+  assert.deepStrictEqual([0, 1, 2, null].map((i) => opponentAt(i)?.puuid ?? null), ['a', 'b', null, null]);
 });
 
 test('without a known account the sides are blue and red', () => {
   const sides = loadingSides(roster, null);
   assert.strictEqual(sides.me, null);
-  assert.strictEqual(sides.opponent, null);
   assert.deepStrictEqual(sides.first.map((p) => p.puuid), ['a', 'b']);
+  // Nobody is the player, so the engine has no position to find an opponent by.
+  const { request } = loadingQuery(sides);
+  assert.deepStrictEqual([request.team.me, request.team.allies, request.team.enemies.length], [{}, [], 4]);
 });
 
 test('columns follow the roles and mark the player\'s', () => {

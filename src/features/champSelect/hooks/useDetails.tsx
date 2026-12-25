@@ -1,4 +1,7 @@
-// Opens the details window of a champion in this draft.
+// The details window of a champion in this draft. It belongs to the screen that opens it: leaving
+// that screen closes it. One still being prepared is dropped by leaving, and by another choice of
+// the player's (a champion, an opponent): it was asked for over the draft as it was.
+import { useEffect } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
 import { EngineService, prepare } from '../../builds/index.ts';
@@ -15,14 +18,18 @@ export function useDetails() {
   const engine = useService(EngineService);
   const client = useService(ClientService);
   const champSelect = useService(ChampSelectService);
+  useEffect(() => {
+    const unsubscribe = champSelect.store.subscribe(() => modal.abandon());
+    return () => { unsubscribe(); modal.close(); };
+  }, [champSelect, modal]);
   const open = (championId: string) => {
-    const show = () => { modal.open({ title: data.champName(championId), body: <DraftDetails championId={championId} onOpen={open} /> }); };
+    const spec = () => ({ title: data.champName(championId), body: <DraftDetails championId={championId} onOpen={open} /> });
     const state = champSelect.store.get();
     const { source, model } = currentDraft(client.store.get().draft, state);
-    if (!model) return show();
+    if (!model) { modal.open(spec()); return; }
     // Worked out before the window opens, so that it does not open empty and then grow.
     const asked = { source, model, marked: state.opponent, preview: state.preview, championId };
-    void prepare(engine, draftQuestion(engine, data, asked)).then(show);
+    void modal.openWhen(prepare(engine, draftQuestion(engine, data, asked)), spec);
   };
   return open;
 }

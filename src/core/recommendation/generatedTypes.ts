@@ -123,9 +123,9 @@ export type BuyStep = { id: number, state: StepState, cost: number, missing: num
 
 export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, guide: RuneGuide, wantedPages: WantedPages | null, };
 
-export type LoadingRequest = { team: TeamQuery, opponent: SeatPick | null, };
+export type LoadingRequest = { team: TeamQuery, };
 
-export type LoadingAnswer = { notes: TeamNotes, keystone: EnemyKeystone | null, headlineTip: TextKey | null, };
+export type LoadingAnswer = { notes: TeamNotes, opponent: number | null, keystone: EnemyKeystone | null, headlineTip: TextKey | null, };
 
 export type RolePick = { cellId: number, championId: string | null, role: Role | null, };
 

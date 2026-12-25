@@ -7,10 +7,7 @@ import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useGameData } from '../../database/index.ts';
 import { gist, lowerFirst, sentences, splitTip } from '../loadingText.ts';
-import { KeystoneDetail } from './KeystoneDetail.tsx';
 import { LoadingNote } from './LoadingNote.tsx';
-import { PlanDetail } from './PlanDetail.tsx';
-import { TipsDetail } from './TipsDetail.tsx';
 
 interface Props { notes: TeamNotes; tip: TextKey | null; keystone: EnemyKeystone | null }
 
@@ -26,14 +23,18 @@ export function LoadingNotes({ notes, tip, keystone }: Props) {
     <section ref={list} className="ld-notes" aria-label={t('loading.notesLabel')}>
       {allies ? (
         <LoadingNote slot={1} side="ally" title={t('loading.plan', { style: style(allies.style) })}
-          body={sentences(t(allies.plan[0].key, allies.plan[0].params))} detail={() => <PlanDetail composition={notes.composition} />} />
+          body={sentences(t(allies.plan[0].key, allies.plan[0].params))}
+          more={{ subject: { kind: 'plan' }, detail: { kind: 'plan', composition: notes.composition } }} />
       ) : null}
-      {ally ? <LoadingNote slot={2} side="ally" title={ally.title} body={ally.body} detail={() => <TipsDetail allies={notes.allyTips} />} /> : null}
+      {ally ? (
+        <LoadingNote slot={2} side="ally" title={ally.title} body={ally.body}
+          more={{ subject: { kind: 'tips' }, detail: { kind: 'tips', allies: notes.allyTips } }} />
+      ) : null}
       {keystone ? (
         <LoadingNote slot={3} side="enemy" title={t('loading.keystone', { champ: keystone.championId, rune: data.rune(keystone.keystone)?.name ?? '' })}
           body={keystone.watch ? gist(t(keystone.watch)) : t('loading.noWatch')}
           tag={keystone.predicted ? <span className="chip" title={t('rune.typicalHint')}>{t('rune.typical')}</span> : null}
-          detail={() => <KeystoneDetail entry={keystone} />} />
+          more={{ subject: { kind: 'keystone', championId: keystone.championId }, detail: { kind: 'keystone', entry: keystone } }} />
       ) : null}
       {enemies ? (
         <LoadingNote slot={4} side="enemy" title={t('loading.enemyPlan', { style: style(enemies.style) })}

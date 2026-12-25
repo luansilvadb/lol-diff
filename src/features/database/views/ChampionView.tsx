@@ -1,4 +1,4 @@
-// The champion page of one champion: the sheet, once the engine has answered for it.
+// The champion page of one champion.
 import { useChampionBuild } from '../../builds/index.ts';
 import { ChampionSheet } from '../components/ChampionSheet.tsx';
 import { useGameData } from '../hooks/useGameData.ts';
@@ -6,7 +6,8 @@ import type { UiChampion } from '../types.ts';
 
 function Page({ champion, atBuild }: { champion: UiChampion; atBuild: boolean }) {
   const page = useChampionBuild(champion.id, champion.positions);
-  return page.answered ? <ChampionSheet champion={champion} page={page} atBuild={atBuild} /> : null;
+  if (page.error) throw page.error;
+  return <ChampionSheet champion={champion} page={page} atBuild={atBuild} />;
 }
 
 // atBuild: opened through the build route, so the page starts at the build.

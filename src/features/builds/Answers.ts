@@ -2,20 +2,43 @@
 // its answer is on the way. A failed one is asked again.
 
 const KEPT = 64;
+const HANDED = 8;
+
+// Set on an answer worked out without the client's rune pages because reading them failed: it
+// serves the screen that asked, and is not kept, so the next one tries the client again.
+export interface Unread { pagesUnread?: boolean }
+
+// Sets `key` as the newest of the map and drops the oldest one past `size`.
+function latest(map: Map<string, unknown>, key: string, value: unknown, size: number) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > size) map.delete(map.keys().next().value as string);
+}
 
 export class Answers {
   private readonly given = new Map<string, unknown>();
   private readonly coming = new Map<string, Promise<unknown>>();
+  private readonly handed = new Map<string, unknown>();
 
   peek<T>(key: string): T | undefined {
     return this.given.get(key) as T | undefined;
   }
 
+  // Worked out ahead of a screen about to show it, whole or still partial: the screen draws it in
+  // its first frame and, unless it is also kept, asks for itself. By question, so that one prepared
+  // late does not take the place of a newer one.
+  hand(key: string, answer: unknown) {
+    latest(this.handed, key, answer, HANDED);
+  }
+
+  handedTo<T>(key: string): T | undefined {
+    return this.handed.get(key) as T | undefined;
+  }
+
   keep(key: string, answer: unknown) {
-    this.given.delete(key);
-    this.given.set(key, answer);
+    if ((answer as Unread | null | undefined)?.pagesUnread) return;
     // A match asks again for every change of gold: only the latest are worth keeping.
-    if (this.given.size > KEPT) this.given.delete(this.given.keys().next().value as string);
+    latest(this.given, key, answer, KEPT);
   }
 
   ask<T>(key: string, run: () => Promise<T>): Promise<T> {

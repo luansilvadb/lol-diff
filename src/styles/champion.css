@@ -1,6 +1,8 @@
 /* The champion page: the art behind, the way back, the hero with what the build is for, and the
    buy order. The sections below are in champion-cards.css. */
 .cp { display: flex; flex-direction: column; gap: 16px; padding-bottom: 4px; }
+/* Groups what arrives with the answer; its cards are laid out as the page's own. */
+.cp-body { display: contents; }
 .cp ul, .cp ol { margin: 0; padding: 0; list-style: none; }
 .cp button { cursor: pointer; }
 

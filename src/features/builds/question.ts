@@ -10,12 +10,18 @@ export interface Question<T> {
   alsoFor?: (answer: T) => string[];
 }
 
-// A window is not held back longer than this: a slow client then shows it loading.
+// Only a safety net, past the wait for a client slow with its rune pages (PATIENCE): by then the
+// engine has answered, and a window it has not answered opens loading.
 const LONGEST = 300;
 
+// Ready with the first answer the screen would show: the whole one, or from a client slow with its
+// rune pages the one whose build has its own runes.
 export function prepare<T>(engine: EngineService, { key, ask }: Question<T>): Promise<void> {
   if (engine.views.peek(key) !== undefined) return Promise.resolve();
-  // A failure is the screen's to show, when it asks for itself.
-  const answered = ask(() => {}, undefined).then((answer) => engine.views.keep(key, answer), () => {});
-  return Promise.race([answered, new Promise<void>((done) => setTimeout(done, LONGEST))]);
+  return new Promise<void>((done) => {
+    const hand = (answer: T) => { engine.views.hand(key, answer); done(); };
+    setTimeout(done, LONGEST);
+    // A failure is the screen's to show, when it asks for itself.
+    ask(hand, undefined).then((answer) => { hand(answer); engine.views.keep(key, answer); }, () => done());
+  });
 }

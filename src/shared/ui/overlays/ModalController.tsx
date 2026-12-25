@@ -10,12 +10,12 @@ export interface ModalSpec {
   confirm?: { label: string; yes: () => void };
   // Runs once however the modal is closed (button, backdrop, Escape or code).
   onClose?: () => void;
-  // Its body was worked out when it opened and does not follow what it came from.
-  captured?: boolean;
 }
 
 export class ModalController {
   readonly store = new Store<{ modal: ModalSpec | null }>({ modal: null });
+  // Grows with everything asked of the modal, so that an opening still waiting knows it is old.
+  private asked = 0;
 
   // Returns a function closing this modal (a no-op once another one replaced it).
   open(spec: ModalSpec): () => void {
@@ -25,15 +25,25 @@ export class ModalController {
   }
 
   close() {
+    this.abandon();
     const { modal } = this.store.get();
     if (!modal) return;
     this.store.set({ modal: null });
     modal.onClose?.();
   }
 
-  // For when what captured bodies came from is replaced.
-  closeCaptured() {
-    if (this.store.get().modal?.captured) this.close();
+  // Drops a window still waiting to open; the one on screen, if any, stays.
+  abandon() {
+    this.asked++;
+  }
+
+  // Opens once `ready` is done, unless something else was asked of the modal meanwhile: another
+  // window, to abandon or to close (also with none open, as by leaving the screen it was asked
+  // from).
+  async openWhen(ready: Promise<unknown>, spec: () => ModalSpec): Promise<void> {
+    const mine = ++this.asked;
+    await ready;
+    if (mine === this.asked) this.open(spec());
   }
 
   // Resolves true when confirmed, false otherwise.

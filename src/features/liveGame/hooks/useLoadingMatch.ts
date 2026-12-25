@@ -1,25 +1,26 @@
 // Everything the loading screen shows about the roster: sides, lane columns, briefs, team plan,
-// ally tips and the lane opponent's typical keystone. Null until the engine has answered.
+// ally tips and the lane opponent with their typical keystone. Null until the engine has answered,
+// and without a roster.
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { EngineService, useEngine } from '../../builds/index.ts';
-import { laneColumns, loadingSides } from '../loadingModel.ts';
+import { laneColumns, loadingQuery, loadingSides } from '../loadingModel.ts';
 
-const pick = (p: RosterEntry) => ({ championId: p.championId, role: p.position });
-
-export function useLoadingMatch(roster: RosterEntry[], puuid: string | null) {
-  const engine = useService(EngineService);
+function loadingQuestion(engine: EngineService, roster: RosterEntry[], puuid: string | null) {
   const sides = loadingSides(roster, puuid);
-  const { me, first, second, opponent } = sides;
-  // Without the player both sides count as enemies, so there is no own plan nor ally tips.
-  const team = me
-    ? { me: pick(me), allies: first.filter((p) => p !== me).map(pick), enemies: second.map(pick) }
-    : { me: {}, allies: [], enemies: [...first, ...second].map(pick) };
-  const request = { team, opponent: opponent ? pick(opponent) : null };
-  const { value, error } = useEngine({
+  const { request, opponentAt } = loadingQuery(sides);
+  return {
     key: `loading ${engine.depends()} ${JSON.stringify([roster, puuid])}`,
-    ask: async () => ({ ...sides, lanes: laneColumns(sides), ...(await engine.loading(request)) }),
-  });
+    ask: async () => {
+      const answer = await engine.loading(request);
+      return { ...sides, lanes: laneColumns(sides), ...answer, opponent: opponentAt(answer.opponent) };
+    },
+  };
+}
+
+export function useLoadingMatch(roster: RosterEntry[] | null, puuid: string | null) {
+  const engine = useService(EngineService);
+  const { value, error } = useEngine(roster ? loadingQuestion(engine, roster, puuid) : null);
   if (error) throw error;
   return value ?? null;
 }

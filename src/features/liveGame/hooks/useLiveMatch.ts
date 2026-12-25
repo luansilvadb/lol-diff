@@ -4,12 +4,12 @@
 import { useRef } from 'react';
 import type { LiveGame, PlayingGame } from '../../../core/live/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
-import { EngineService, useEngine, type Question } from '../../builds/index.ts';
+import { EngineService, useEngine, type Question, type Unread } from '../../builds/index.ts';
 import { useGameData } from '../../database/index.ts';
 import { gameBuild, isPlaying, matchInput, type GameBuild } from '../gameModel.ts';
 import { buildKey, viewKey } from '../liveKeys.ts';
 
-interface Shown { game: PlayingGame; data: GameBuild }
+interface Shown extends Unread { game: PlayingGame; data: GameBuild }
 
 export function useLiveMatch(game: LiveGame | null, charts: boolean): Shown | null {
   const engine = useService(EngineService);
@@ -23,7 +23,10 @@ export function useLiveMatch(game: LiveGame | null, charts: boolean): Shown | nu
     const match = [game.me.championId, game.enemies.map((e) => e.championId), !!game.demo, viewKey(game, charts, version)];
     question = {
       key: `live ${engine.depends()} ${JSON.stringify(match)}`,
-      ask: async () => ({ game, data: gameBuild(at, await engine.match(matchInput(game, at.me.gold))) }),
+      ask: async () => {
+        const answer = await engine.match(matchInput(game, at.me.gold));
+        return { game, data: gameBuild(at, answer), pagesUnread: answer.pagesUnread };
+      },
     };
   } else built.current = null;
   return useEngine(question).value ?? null;

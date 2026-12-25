@@ -94,6 +94,63 @@ test('a base that cannot be read leaves what is on screen', async () => {
   error.mockRestore();
 });
 
+// A service whose base stops being readable when the test says; `reads` counts the tries.
+async function failing() {
+  vi.useFakeTimers();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const state = { broken: false, patch: '16.1.1', reads: 0 };
+  const rust = fakeSource(() => {
+    state.reads++;
+    if (state.broken) throw new Error('unreadable');
+    return answer(state.patch);
+  });
+  const service = new DatabaseService(new I18nService(), rust.source);
+  await service.load('en');
+  const after = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); return state.reads; };
+  const done = () => { vi.useRealTimers(); error.mockRestore(); };
+  return { service, rust, state, after, done };
+}
+
+test('a reload that fails is tried again by itself, later each time, and then given up', async () => {
+  const { rust, state, after, done } = await failing();
+  state.broken = true;
+  rust.change();
+
+  const waits = [0, 999, 1, 3999, 1, 15999, 1, 600_000];
+  const reads: number[] = [];
+  for (const wait of waits) reads.push(await after(wait));
+  assert.deepStrictEqual(reads, [2, 2, 3, 3, 4, 4, 5, 5]);
+  done();
+});
+
+test('a new try that reads the base shows it', async () => {
+  const { service, rust, state, after, done } = await failing();
+  Object.assign(state, { broken: true, patch: '16.2.1' });
+  rust.change();
+  await after(0);
+  state.broken = false;
+  await after(1000);
+
+  assert.strictEqual(service.data?.meta?.version, '16.2.1');
+  assert.strictEqual(await after(600_000), 3);
+  done();
+});
+
+test('a newer request ends the tries of the one before and has its own', async () => {
+  const { rust, state, after, done } = await failing();
+  state.broken = true;
+  rust.change();
+  await after(500);
+  rust.change();
+
+  assert.strictEqual(await after(500), 3);
+  assert.strictEqual(await after(500), 4);
+  state.broken = false;
+  rust.change();
+  assert.strictEqual(await after(600_000), 5);
+  done();
+});
+
 test('the situation follows the events, which are newer than the first answer', async () => {
   const rust = fakeSource();
   const service = new DatabaseService(new I18nService(), rust.source);

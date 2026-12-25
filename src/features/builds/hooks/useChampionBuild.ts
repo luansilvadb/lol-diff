@@ -27,12 +27,12 @@ export function useChampionBuild(championId: string, positions: Role[]) {
   const { value, error } = useEngine<ChampionAnswer>({
     key: `champion ${engine.depends()} ${JSON.stringify(query)}`,
     ask: async (publish, last) => {
-      // While the client's rune pages are read, the build on screen stays.
-      const kept = last?.kit?.build.championId === championId ? last.kit : null;
-      const answer = await engine.champion(query, (partial) => publish({ ...partial, kit: kept }));
+      // A partial answer comes from a client slow with its rune pages: its build is shown as it is.
+      const answer = await engine.champion(query, publish);
       if (!answer.kitError) return answer;
       console.error('[engine]', answer.kitError);
-      return { ...answer, kit: kept };
+      // A build that cannot be worked out leaves the one of the same champion on screen.
+      return { ...answer, kit: last?.kit?.build.championId === championId ? last.kit : null };
     },
   });
   const connected = client.lcu.connected;
@@ -40,8 +40,9 @@ export function useChampionBuild(championId: string, positions: Role[]) {
   const me = draft?.myTeam.find((m) => m.isMe);
   const kit = value?.kit?.build.championId === championId ? value.kit : null;
   return {
-    // False until the engine has answered, one way or the other.
-    answered: !!value || !!error,
+    // False until the engine has answered.
+    answered: !!value,
+    error,
     matchups: value?.matchups ?? { strong: [], weak: [] },
     choice,
     choose: (patch: Partial<BuildTarget>) => service.setTarget({ ...choice, ...patch }),

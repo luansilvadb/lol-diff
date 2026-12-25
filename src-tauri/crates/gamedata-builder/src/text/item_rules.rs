@@ -1,5 +1,5 @@
 //! The item texts carry no numbers for most effects, so a rule only says which kind of effect an
-//! item has; what the kind is worth is the engine's knowledge (engine/builds/itemEffects.ts).
+//! item has; what the kind is worth is the engine's knowledge (crates/engine/src/builds/item_effects.rs).
 
 use lazy_regex::{regex, Regex};
 

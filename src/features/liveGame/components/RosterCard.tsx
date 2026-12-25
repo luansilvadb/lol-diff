@@ -9,7 +9,9 @@ import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx
 import { TooltipController } from '../../../shared/ui/overlays/TooltipController.ts';
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
+import { playerSubject } from '../loadingDetail.ts';
 import { rankName, shortBrief } from '../loadingText.ts';
+import { LoadingDetail } from './LoadingDetail.tsx';
 import { PlayerBrief } from './PlayerBrief.tsx';
 
 interface Props {
@@ -27,11 +29,10 @@ export function RosterCard({ player: p, side, me, column, brief, watch }: Props)
   const data = useGameData();
   const modal = useService(ModalController);
   const tooltip = useService(TooltipController);
-  const detail = () => <PlayerBrief player={p} side={side} me={me} brief={brief} watch={watch} />;
-  const preview = useTooltip(detail);
+  const preview = useTooltip(() => <PlayerBrief player={p} side={side} me={me} brief={brief} watch={watch} />);
   const open = () => {
     tooltip.hide();
-    modal.open({ title: t('loading.details'), body: detail(), captured: true });
+    modal.open({ title: t('loading.details'), body: <LoadingDetail subject={playerSubject(p)} /> });
   };
   const rank = rankName(p.rank, t);
   const own = column && p.position !== column ? (p.position ? t(`role.${p.position}`) : t('loading.unknownRole')) : '';

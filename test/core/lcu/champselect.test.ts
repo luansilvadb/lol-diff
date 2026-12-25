@@ -59,3 +59,10 @@ test('the lanes the client assigned stand, whatever the player chose', () => {
 
   assert.deepStrictEqual(picks.map((p) => p.role), ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT']);
 });
+
+test('a client lane equal to the one chosen by an unassigned player is deduced again', () => {
+  const picks = allyPicks(allies(['middle']), 'MIDDLE');
+
+  // Sent without a role, so the engine gives that ally another lane than the player's.
+  assert.deepStrictEqual(picks.map((p) => p.role), [null, null, 'MIDDLE', null, null]);
+});

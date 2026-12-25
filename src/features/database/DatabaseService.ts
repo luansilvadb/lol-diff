@@ -12,6 +12,10 @@ export interface DatabaseState { data: GameData | null; situation: DatabaseSitua
 
 const NO_TEXTS: DbTexts = { champions: {}, items: {}, runes: {}, summoners: {} };
 
+// Waits before each new try of a base that could not be read; after the last one, the next change
+// of the database reads it again.
+const RETRIES = [1_000, 4_000, 16_000];
+
 export class DatabaseService {
   readonly store = new Store<DatabaseState>({ data: null, situation: null });
   private readonly i18n: I18nService;
@@ -47,13 +51,17 @@ export class DatabaseService {
   }
 
   // Only the answer to the latest request is shown: the language and the base may change at once.
-  // Whoever waited for an older one waits for that one instead.
-  private reload(): Promise<void> {
-    const request = ++this.request;
+  // Whoever waited for an older one waits for that one instead. Nobody waits for the new tries of a
+  // failed one, which a newer request ends.
+  private reload(request = ++this.request, tried = 0): Promise<void> {
     this.loading = this.source.load(this.lang)
       .then((answer) => (request === this.request ? this.show(answer) : this.loading))
-      // What is on screen stays: Rust mends the files and says so.
-      .catch((error) => { console.error('[database]', error); });
+      // What is on screen stays.
+      .catch((error) => {
+        console.error('[database]', error);
+        if (request !== this.request || tried === RETRIES.length) return;
+        setTimeout(() => { if (request === this.request) void this.reload(request, tried + 1); }, RETRIES[tried]);
+      });
     return this.loading;
   }
 

@@ -3,6 +3,7 @@
 // the Draft view reuses.
 export { BuildService, type BuildTarget } from './BuildService.ts';
 export { EngineService, type MatchInput } from './EngineService.ts';
+export type { Unread } from './Answers.ts';
 export { StaleBase } from './StaleBase.ts';
 export { useEngine } from './hooks/useEngine.ts';
 export { prepare, type Question } from './question.ts';

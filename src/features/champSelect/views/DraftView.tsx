@@ -22,7 +22,11 @@ export function DraftView({ unsupported }: { unsupported: boolean }) {
   if (error) throw error;
   // Without a champion select, a chosen origin does not outlast the visit: the screen opens by hand.
   useEffect(() => () => { if (!client.store.get().draft) service.setSource(null); }, [service, client]);
-  if (model) return screen ? <DraftStage key={screen.source} screen={screen} model={model} source={source} unsupported={unsupported} /> : null;
+  if (model) {
+    if (screen) return <DraftStage key={screen.source} screen={screen} model={model} source={source} unsupported={unsupported} />;
+    // The tabs stay where they are while the first answer is on its way: without them they blink.
+    return <div className="draft"><StageBar left={<DraftOrigin source={source} />} /></div>;
+  }
   return (
     <EmptyScreen bar={<StageBar left={<DraftOrigin source={source} />} />}>
       {unsupported ? <UnsupportedNotice /> : null}

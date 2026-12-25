@@ -18,3 +18,33 @@ describe('ModalController.confirm', () => {
     await expect(answer).resolves.toBe(false);
   });
 });
+
+describe('ModalController.openWhen', () => {
+  const window = (title: string) => () => ({ title, body: null });
+
+  async function opening() {
+    const modal = new ModalController();
+    let ready!: () => void;
+    const done = modal.openWhen(new Promise<void>((resolve) => { ready = resolve; }), window('waiting'));
+    return { modal, arrive: async () => { ready(); await done; return modal.store.get().modal?.title; } };
+  }
+
+  it('opens once what it waits for is there', async () => {
+    const { modal, arrive } = await opening();
+    expect(modal.store.get().modal).toBeNull();
+    await expect(arrive()).resolves.toBe('waiting');
+  });
+
+  it('is abandoned when anything else is asked of the modal meanwhile, also with none open', async () => {
+    const asked: [string | undefined, (modal: ModalController) => unknown][] = [
+      [undefined, (modal) => modal.close()],
+      ['other', (modal) => modal.open(window('other')())],
+      ['newer', (modal) => modal.openWhen(Promise.resolve(), window('newer'))],
+    ];
+    for (const [left, ask] of asked) {
+      const { modal, arrive } = await opening();
+      await ask(modal);
+      await expect(arrive()).resolves.toBe(left);
+    }
+  });
+});

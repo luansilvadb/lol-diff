@@ -8,8 +8,12 @@ import type { ClientService } from '../client/index.ts';
 // By role ('' without one); null without a client, and the build keeps its own runes.
 export type ReadPages = Record<string, ClientPage[]> | null;
 
+export interface PagesRead { pages: ReadPages; failed: boolean }
+
 export class ClientPages {
   private readonly cache = new Map<number, Record<string, ClientPage[]>>();
+  // Reads on their way: a window and whoever prepared it share one.
+  private readonly coming = new Map<string, Promise<PagesRead>>();
 
   constructor(private readonly client: ClientService) {}
 
@@ -18,13 +22,23 @@ export class ClientPages {
   }
 
   // The pages to send along with the next question. A failed read sends none and is not kept.
-  async read({ championKey, role }: WantedPages): Promise<ReadPages> {
+  read(wanted: WantedPages): Promise<PagesRead> {
+    const id = `${wanted.championKey} ${wanted.role ?? ''}`;
+    let read = this.coming.get(id);
+    if (!read) {
+      read = this.fetch(wanted).finally(() => this.coming.delete(id));
+      this.coming.set(id, read);
+    }
+    return read;
+  }
+
+  private async fetch({ championKey, role }: WantedPages): Promise<PagesRead> {
     try {
       const pages = await recommendedPages(this.client.lcu, championKey, role as Role | null);
       this.cache.set(championKey, { ...this.cache.get(championKey), [role ?? '']: pages });
-      return this.of(championKey);
+      return { pages: this.of(championKey), failed: false };
     } catch {
-      return { ...this.of(championKey), [role ?? '']: [] };
+      return { pages: { ...this.of(championKey), [role ?? '']: [] }, failed: true };
     }
   }
 }

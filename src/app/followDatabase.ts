@@ -3,7 +3,6 @@
 import type { ClientService } from '../features/client/index.ts';
 import type { DatabaseService } from '../features/database/index.ts';
 import type { MatchHistoryService } from '../features/matchHistory/index.ts';
-import type { ModalController } from '../shared/ui/overlays/ModalController.tsx';
 import type { TooltipController } from '../shared/ui/overlays/TooltipController.ts';
 
 export interface Followers {
@@ -11,17 +10,15 @@ export interface Followers {
   client: ClientService;
   history: MatchHistoryService;
   tooltip: TooltipController;
-  modal: ModalController;
 }
 
-export function followDatabase({ database, client, history, tooltip, modal }: Followers) {
+export function followDatabase({ database, client, history, tooltip }: Followers) {
   let seen = database.data;
   database.store.subscribe(() => {
     const { data } = database;
     if (data === seen) return;
     seen = data;
     tooltip.hide();
-    modal.closeCaptured();
     if (!data) return;
     client.databaseChanged();
     void history.refresh();
