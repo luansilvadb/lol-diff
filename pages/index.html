@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoL Diff: o que escolher e o que comprar no League of Legends</title>
+  <meta name="description" content="Programa grátis para Windows: mostra o que escolher contra o seu oponente de rota no League of Legends e o que comprar durante a partida.">
+  <meta name="theme-color" content="#080d13">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://luansilvadb.github.io/lol-diff/">
+  <meta property="og:title" content="LoL Diff: o que escolher e o que comprar">
+  <meta property="og:description" content="Programa grátis para Windows: mostra o que escolher contra o seu oponente de rota no League of Legends e o que comprar durante a partida.">
+  <meta property="og:image" content="https://luansilvadb.github.io/lol-diff/img/social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LoL Diff: tela de draft com Malphite indicado contra Zed, com nota 92.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+  <link rel="apple-touch-icon" href="img/icon-256.png">
+  <link rel="preload" as="font" type="font/woff2" href="fonts/commissioner-latin-full-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="patch.js" defer></script>
+</head>
+<body>
+  <main>
+    <div class="intro">
+      <h1>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path class="upper" d="M6 18a16 16 0 0 1 32 0z"/>
+          <path class="lower" d="M2 23h26a13 13 0 0 1-26 0z"/>
+        </svg>
+        LoL Diff
+      </h1>
+      <p class="lead">Mostra o que escolher contra o seu oponente de rota no League of Legends e o que comprar durante a partida.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/luansilvadb/lol-diff/releases/latest/download/LoLDiff-win-Setup.exe">Baixar para Windows</a>
+        <a class="source" href="https://github.com/luansilvadb/lol-diff">Ver no GitHub</a>
+      </div>
+    </div>
+
+    <picture class="shot">
+      <source media="(max-width: 599px)" srcset="img/draft-center.webp" width="732" height="650">
+      <img src="img/draft.webp" width="1360" height="820" fetchpriority="high"
+        alt="Tela de draft do LoL Diff: Malphite indicado contra Zed com nota 92, os motivos da nota e as runas sugeridas.">
+    </picture>
+
+    <div class="notes">
+      <p class="facts">Grátis, em português e inglês, e atualiza sozinho.</p>
+      <p>O instalador não é assinado, então o Windows pode mostrar um alerta: clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</p>
+      <p class="patch" id="patch"></p>
+    </div>
+  </main>
+
+  <footer>
+    <p>O LoL Diff não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou gestão de League of Legends. League of Legends e Riot Games são marcas comerciais ou marcas registradas da Riot Games, Inc.</p>
+  </footer>
+</body>
+</html>

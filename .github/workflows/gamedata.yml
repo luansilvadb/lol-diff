@@ -2,6 +2,7 @@
 # files on CommunityDragon and the fork of Meraki's champions file, checks it and publishes it to
 # GitHub Pages (src-tauri/crates/gamedata-publisher). The published
 # tree, with the robot's memory, is the orphan branch `gamedata`, created on the first run.
+# The home page of the site (pages/, from the branch the run started on) is published beside it.
 #
 # A run fails when new data is held (run it again with `approve` to publish it) or when the
 # sources have been unreachable for a day.
@@ -124,6 +125,32 @@ jobs:
             git push origin HEAD:gamedata
           fi
 
+      # The home page joins the tree only now, after the commit: the gamedata branch holds data
+      # alone. It may only add, and it never holds the data back: without pages/, with a name that
+      # is already in the tree or one kept for the data, or when the copy fails, the run warns and
+      # goes on without it (a deployment then takes the page off the site until that is mended).
+      - name: Add the home page
+        run: |
+          set -euo pipefail
+          shopt -s dotglob nullglob
+          leave_out() {
+            echo "::warning::$1: going on without the home page"
+            exit 0
+          }
+          [ -d pages ] || leave_out "pages/ is not there"
+          entries=(pages/*)
+          for entry in "${entries[@]}"; do
+            name=${entry#pages/}
+            if [[ -e "site/$name" || "$name" == v[0-9]* || "$name" == robot ]]; then
+              leave_out "pages/$name would overwrite the published data"
+            fi
+          done
+          if ! cp -r pages/. site/; then
+            # None of these names was in the tree before: half a page goes too.
+            for entry in "${entries[@]}"; do rm -rf "site/${entry#pages/}" || true; done
+            leave_out "pages/ could not be copied"
+          fi
+
       # Compared with what is being served rather than with the last commit, so that a run whose
       # deployment failed is made up for by the next one.
       - name: Compare with the live site
@@ -132,11 +159,14 @@ jobs:
           deploy=false
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           # Every database format: a new one gets a folder of its own, beside those older apps read.
-          for index in site/v*/index.json; do
-            [ -f "$index" ] || continue
-            url="$base/${index#site/}?run=$GITHUB_RUN_ID"
-            if ! curl --fail --silent --location --max-time 30 "$url" --output "$RUNNER_TEMP/live-index.json" ||
-              ! cmp --silent "$RUNNER_TEMP/live-index.json" "$index"; then
+          # And every file of the home page, so that a change to it alone is published too. Hidden
+          # ones are not uploaded (below), so they would look changed in every run.
+          mapfile -t page < <(find pages -type f ! -path '*/.*' -printf 'site/%P\n')
+          for file in site/v*/index.json "${page[@]}"; do
+            [ -f "$file" ] || continue
+            url="$base/${file#site/}?run=$GITHUB_RUN_ID"
+            if ! curl --fail --silent --location --max-time 30 "$url" --output "$RUNNER_TEMP/live-file" ||
+              ! cmp --silent "$RUNNER_TEMP/live-file" "$file"; then
               deploy=true
             fi
           done
