@@ -1,8 +1,12 @@
 //! The conditions of a piece: those settled before the fight, and those the simulator watches.
 
-use combat::Condition as Live;
-use gamedata::gear::{Condition, Piece};
+use std::borrow::Cow;
 
+use combat::Condition as Live;
+use gamedata::gear::{Condition, Effect as Does, Piece};
+use gamedata::kit::{Hit, When};
+
+use super::size;
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -17,7 +21,8 @@ pub(super) fn known(ctx: &Ctx, piece: &Piece) -> bool {
         Condition::AfterDash(_) => who.casts.dashing != 0,
         Condition::ImmobilizingAbility => who.casts.immobilizing != 0,
         Condition::InRiver | Condition::TargetDiesWithin(_) => {
-            ctx.note(|| LeftOut::new(&piece.name, format!("{condition:?}"), Why::Conditional, 0.0));
+            let size = size::of_piece(ctx, piece);
+            ctx.note(|| LeftOut::new(&piece.name, format!("{condition:?}"), Why::Conditional, size));
             false
         }
         _ => true,
@@ -34,6 +39,35 @@ pub(super) fn holds(ctx: &Ctx, piece: &Piece) -> bool {
         }
         _ => true,
     })
+}
+
+/// What it does here. An item's best case is several champions near, which is the ordinary one
+/// in a fight of teams: there it stands in for the figure beside it.
+pub(super) fn chosen<'p>(ctx: &Ctx, piece: &'p Piece) -> Vec<Cow<'p, Does>> {
+    let best = |does: &Does| hit(does).is_some_and(|hit| hit.when == When::AtBest);
+    if ctx.who.alone || !piece.effects.iter().any(best) {
+        return piece.effects.iter().map(Cow::Borrowed).collect();
+    }
+    let ordinary = |does: &Does| {
+        let of = |other: &Does| std::mem::discriminant(other) == std::mem::discriminant(does);
+        !best(does) && piece.effects.iter().any(|other| best(other) && of(other))
+    };
+    let always = |does: &'p Does| match does {
+        Does::Shield { hit, of, seconds, decays } if best(does) => {
+            let hit = Hit { when: When::Always, ..hit.clone() };
+            Cow::Owned(Does::Shield { hit, of: *of, seconds: *seconds, decays: *decays })
+        }
+        Does::Hit(hit) if best(does) => Cow::Owned(Does::Hit(Hit { when: When::Always, ..hit.clone() })),
+        _ => Cow::Borrowed(does),
+    };
+    piece.effects.iter().filter(|does| !ordinary(does)).map(always).collect()
+}
+
+fn hit(does: &Does) -> Option<&Hit> {
+    match does {
+        Does::Hit(hit) | Does::Shield { hit, .. } => Some(hit),
+        _ => None,
+    }
 }
 
 /// The units of growth it waits for.

@@ -17,6 +17,8 @@ pub(super) fn ability(of: &Ability) -> String {
     if let Shape::Area { targets } = of.shape {
         add(true, format!("hits {} enemies", short(targets)));
     }
+    add(of.aimed && of.width <= 0.0, "aimed".to_string());
+    add(of.aimed && of.width > 0.0, format!("aimed, {} wide", short(of.width)));
     add(of.on_hit > 0.0, format!("on-hit {}", short(of.on_hit)));
     add(of.resets_attack, "resets the attack".to_string());
     if let Some(channel) = &of.channel {

@@ -2,11 +2,19 @@ use gamedata::kit::BoostStat::{AttackDamage, AttackRange, AttackSpeed, Lethality
 use gamedata::kit::ControlKind::{Root, Slow};
 use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::Q;
+use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of, Said};
+
+// The weapons come round in turn and two are in hand, so a fight can fall on any pair. The key and
+// the attacks are the average of the five: each weapon is on a fifth of the attacks, and with both
+// keys used in one cooldown each Q is cast two times in five.
+const fn a_share_of(of: Take) -> Piece {
+    Piece::Fix(Fix::AddPartOf { at: "Q", of, share: None, count: Hundredths(40), kind: None })
+}
 
 pub const PIECES: &[Piece] = &[
     // Points go into stats, not ranks, and each stat takes six.
@@ -57,29 +65,43 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("ApheliosGravitumQ", "tooltip")),
     Piece::Fix(Fix::Explained("ApheliosInfernumQ", "tooltip")),
     Piece::Fix(Fix::Explained("ApheliosCrescendumQ", "tooltip")),
-    // What the attacks of each weapon add. Crescendum's grow with the chakrams he holds.
+    a_share_of(Take("ApheliosCalibrumQ", "SpellDamage")),
+    a_share_of(Take("ApheliosCalibrumQ", "BonusDamagePerMark")),
+    a_share_of(Take("ApheliosSeverumQ", "TotalDamage")),
+    a_share_of(Take("ApheliosGravitumQ", "Damage")),
+    a_share_of(Take("ApheliosInfernumQ", "QWaveDamage")),
+    a_share_of(Take("ApheliosInfernumQ", "AttackDamage")),
+    a_share_of(Take("ApheliosCrescendumQ", "TurretDamage")),
+    // One attack in each of two of them, three to six in Severum: about one a cast.
+    Piece::Fix(Fix::OnHit("Q", "AttackDamage")),
+    // What an attack of each adds, a fifth of it: Infernum's 10%, and four chakrams of Crescendum,
+    // each weaker than the last (3.45 times the first one in all).
+    Piece::Fix(Fix::AddShareOfAttack(
+        "P",
+        Physical,
+        "spell.ApheliosInfernumQ:InfernumDamageMultiplier*20+-20+spell.ApheliosCrescendumQ:MiniDamageRatioMax*69",
+    )),
+    Piece::Drain { slot: None, seconds: None, on: &[Attack], share: ("ApheliosSeverumQ", "HealAmount*0.2") },
     Piece::Fix(Fix::DropBoost("ApheliosE", AttackRange)),
     Piece::Fix(Fix::Explained("ApheliosE", "boost AttackRange")),
-    Piece::InForm {
-        form: Some("CalibrumQ"),
-        hits: &[],
-        controls: &[],
-        gains: &[Gain { at: "ApheliosCalibrumQ", stat: AttackRange, value: "BonusRange", less: None }],
-    },
+    Piece::Fix(Fix::Grant(Gain {
+        at: "P",
+        stat: AttackRange,
+        value: "spell.ApheliosCalibrumQ:BonusRange*0.2",
+        less: None,
+    })),
     Piece::Fix(Fix::AddSlow {
         at: "P",
         percent: "spell.ApheliosGravitumQ:SlowAmountInitial",
         seconds: Of("ApheliosGravitumQ", "SlowDuration"),
     }),
-    Piece::InForm { form: Some("GravitumQ"), hits: &[], controls: &[("P", Slow)], gains: &[] },
-    Piece::Fix(Fix::Add("P", Physical, "spell.ApheliosInfernumQ:AttackDamage", Always)),
-    Piece::Fix(Fix::ReplacesAttack("P", "AttackDamage")),
-    Piece::Fix(Fix::Crit("P", "AttackDamage")),
-    Piece::InForm { form: Some("InfernumQ"), hits: &[Take("P", "AttackDamage")], controls: &[], gains: &[] },
+    Piece::EveryNth { counted: &[Attack], every: Said(5), hits: &[], per_stack: &[], controls: &[("P", Slow)] },
     // The blast, then an attack of the weapon in hand on everyone it caught.
     Piece::Fix(Fix::PlusAttack("R", "MaxDamage")),
     Piece::Fix(Fix::When("R", "CalibrumRMarkBonusDamage", IfCondition)),
     Piece::Fix(Fix::Add("R", Physical, "InfernumRBonusDamage", IfCondition)),
+    // It grows by itself, so that all eighteen points go to the three stats.
+    Piece::Fix(Fix::FollowsUltimate("R")),
     Piece::Fix(Fix::When("ApheliosE", "BonusDamagePerMark", IfCondition)),
     Piece::Fix(Fix::Cooldown("ApheliosCalibrumQ", "CalibrumQCD")),
     Piece::Fix(Fix::Cooldown("ApheliosSeverumQ", "SeverumQCD")),

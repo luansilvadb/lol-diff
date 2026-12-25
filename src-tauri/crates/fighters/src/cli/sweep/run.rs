@@ -10,6 +10,7 @@ pub struct Row {
     pub champion: String,
     pub level: u8,
     pub item: Option<String>,
+    pub id: Option<u32>,
     pub of: Measures,
 }
 
@@ -45,7 +46,13 @@ pub fn everyone(sheets: &Sheets) -> (Vec<Row>, Vec<String>) {
                 let held: Vec<(u32, f64)> = item.iter().map(|item| (item.id, 0.0)).collect();
                 let name = item.map(|item| item.name.clone());
                 match measure::of(&prepared.with(&held)) {
-                    Ok(of) => rows.push(Row { champion: champion.to_string(), level, item: name, of }),
+                    Ok(of) => rows.push(Row {
+                        champion: champion.to_string(),
+                        level,
+                        item: name,
+                        id: item.map(|item| item.id),
+                        of,
+                    }),
                     Err(why) => wrong.push(format!("{champion} {level} {}: {why}", name.unwrap_or_default())),
                 }
             }

@@ -13,7 +13,7 @@ mod rule;
 mod stats;
 mod trigger;
 
-pub use ability::{Ability, Channel, Recast, Shape};
+pub use ability::{Ability, Channel, Recast, Shape, Shared};
 pub use bonus::Bonus;
 pub use control::{Control, ControlKind, Crowd, Slow};
 pub use effect::Effect;

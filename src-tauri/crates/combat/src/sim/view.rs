@@ -19,9 +19,15 @@ pub(crate) struct View {
     pub out: f64,
     /// Share of the step in which it can act (present, not stunned, already reacting).
     pub free: f64,
+    /// Share of the step it was expected to act in before falling or leaving.
+    pub lasts: f64,
     /// Movement per second, and the share of normal walking it can do.
     pub speed: f64,
+    /// The same with nothing slowing or holding it.
+    pub pace: f64,
     pub mobility: f64,
+    /// Share of the step in which nothing keeps it from moving.
+    pub unheld: f64,
     /// How much attention it can draw, and the share of what is aimed at it that lands.
     pub weight: f64,
     /// Share of the step in which there is someone to aim at: 0 when dead or out of reach.
@@ -59,26 +65,32 @@ impl View {
     }
 }
 
-/// `ready` is the share of the step each side has left after its reaction delay.
 /// Share of the step someone about to fall is expected to act in, or falling a hair sooner or
 /// later would give or take a whole step of its damage. Only while the fight would go on without
-/// it (an ally standing, or a revival to come): the end of the fight already cuts the step at the
-/// moment of the last death.
+/// it: the end of the fight already cuts the step at the moment of the last death.
 fn lasting(roster: &Roster, board: &Board, i: usize, dt: f64) -> f64 {
-    let state = &board.state[i];
+    let (state, memory) = (&board.state[i], &board.memory[i]);
+    let unit = &roster.units[i];
     // Steadies the ratio when what is left and what is being lost are both next to nothing.
-    let slack = LAST_BREATH * roster.units[i].stats.health;
-    let expected = ((state.health + slack) / (state.losing * dt + slack)).min(1.0);
+    let slack = LAST_BREATH * unit.stats.health;
+    // Whoever leaves to come back does it at its line, and the fight always goes on without it.
+    let lines = unit.defense.stasis.iter().zip(&memory.stasis);
+    let line = lines
+        .filter(|(_, unused)| **unused > 0.0)
+        .map(|((_, below, _), _)| below * (unit.stats.health + state.extra))
+        .fold(0.0, f64::max);
+    let returns = line > 0.0 || memory.revive > 0.0;
+    let left = (state.health - line).max(0.0);
+    let expected = ((left + slack) / (state.losing * dt + slack)).min(1.0);
+    if returns {
+        return expected;
+    }
     let team = roster.team(roster.side(i)).filter(|&j| j != i);
     let allies = ramp(team.map(|j| board.state[j].health).sum(), 0.0, slack);
-    let company = if board.memory[i].revive > 0.0 {
-        1.0
-    } else {
-        allies
-    };
-    1.0 - company * (1.0 - expected)
+    1.0 - allies * (1.0 - expected)
 }
 
+/// `ready` is the share of the step each side has left after its reaction delay.
 pub(crate) fn look(
     roster: &Roster,
     board: &Board,
@@ -136,7 +148,9 @@ pub(crate) fn look(
         let gone = is(StateKind::Untargetable).max(stasis);
         let stunned = covered(state.stun, dt);
         let lasts = lasting(roster, board, i, dt);
-        view.free = ready[roster.side(i)] * (1.0 - stunned) * (1.0 - stasis) * lasts;
+        view.lasts = lasts;
+        let idle = covered(state.kinds[StateKind::Stasis as usize] + state.owed, dt);
+        view.free = ready[roster.side(i)] * (1.0 - stunned) * (1.0 - idle) * lasts;
         view.dodge = is(StateKind::Evasive);
         view.undying = is(StateKind::Undying);
         let burst: f64 = unit
@@ -148,9 +162,11 @@ pub(crate) fn look(
         let slowed = 1.0 - state.slow_share * covered(state.slow_left, dt);
         let held = (1.0 - covered(state.root, dt)) * view.free;
         let base = unit.stats.move_speed + view.bonus.flat_move_speed;
-        let raw = base * (1.0 + view.bonus.move_speed + burst) * slowed;
-        view.speed = soft_capped(raw) * held;
+        let raw = base * (1.0 + view.bonus.move_speed + burst);
+        view.pace = soft_capped(raw);
+        view.speed = soft_capped(raw * slowed) * held;
         view.mobility = slowed * held;
+        view.unheld = held;
         // A fighter draws less attention as it runs out of health, but never none while up.
         view.weight = if state.health > 0.0 {
             let seen = 1.0 - 0.8 * is(StateKind::Invisible);

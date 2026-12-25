@@ -1,9 +1,11 @@
+use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::R;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, AtBest};
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -28,4 +30,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Instantly("W", "InitialHeal")),
     Piece::Fix(Fix::When("W", "MaxHeal", AtBest)),
     Piece::EnemyStasis { slot: R, seconds: ("R", "RStasisDuration") },
+    Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::AllyOrSelf)),
 ];

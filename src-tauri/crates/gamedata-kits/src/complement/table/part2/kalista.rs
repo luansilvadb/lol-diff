@@ -27,4 +27,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "MaxHealthDamage", IfCondition)),
     Piece::Fix(Fix::Conditional("R", KnockBack)),
     Piece::Fix(Fix::NoCast(&["R"])),
+    // The bound ally is thrown along a line.
+    Piece::Fix(Fix::AimedAs("R", "KalistaRMis")),
+    // The words speak of the dash of the passive, not of one of its own.
+    Piece::Fix(Fix::DropDash("Q")),
 ];

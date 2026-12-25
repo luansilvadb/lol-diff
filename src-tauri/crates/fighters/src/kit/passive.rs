@@ -4,7 +4,7 @@
 use combat::{Against, Aim, AllyPick, Effect, Event, Filter, PacketEffect, Rule};
 use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, When};
 
-use super::mechanics::{burn, of_what_was_dealt, on_hit};
+use super::mechanics::{again, burn, is_a_blow, of_what_was_dealt, on_hit};
 use super::{boost, control, hits};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
@@ -21,13 +21,15 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
         let guessed =
             |what: &str| ctx.note(|| LeftOut::new(&from, format!("{}: {what}", hit.source), Why::Guessed, 0.0));
         match (&hit.timing, words::damage(hit.kind).is_some()) {
-            (Timing::PerAttack, true) => {
-                out.extend(on_hit(ctx, hits::strikes(ctx, std::slice::from_ref(hit), rank, 1.0)));
-            }
+            (Timing::PerAttack, true) => out.extend(on_attacks(ctx, hit, rank)),
             (Timing::PerAttack, false) => {
                 let each = Event::Counted(combat::Counted::ATTACKS);
                 let instant = Hit { timing: Timing::Instant, ..hit.clone() };
-                out.extend(hits::whenever(each, 0.0, hits::aid(ctx, std::slice::from_ref(&instant), rank)));
+                out.extend(hits::whenever(
+                    each,
+                    0.0,
+                    hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank),
+                ));
             }
             (Timing::NextAttack, _) => {
                 guessed("on the attack after each cast");
@@ -54,9 +56,21 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
         let packets = boost::shred(ctx, shred, rank, Aim::Enemy);
         out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, packets));
     }
+    if let Some(leap) = &sheet.dash {
+        ctx.note(|| LeftOut::new(&from, "a dash no key makes", Why::NoWord, leap.distance.unwrap_or(0.0)));
+    }
     for state in &sheet.states {
         ctx.note(|| LeftOut::new(&from, format!("{:?}", state.kind), Why::Conditional, 0.0));
     }
+    out
+}
+
+/// What a hit adds to every attack; one that is a blow of its own applies on-hit effects again.
+fn on_attacks(ctx: &Ctx, hit: &Hit, rank: u8) -> Vec<Effect> {
+    let blows = if is_a_blow(hit) { hit.count } else { 0.0 };
+    // It is an on-hit effect there, which those of the second blow would raise with the rest.
+    let mut out = on_hit(ctx, hits::strikes(ctx, std::slice::from_ref(hit), rank, 1.0 / (1.0 + blows)));
+    out.extend(again(blows));
     out
 }
 
@@ -113,6 +127,8 @@ fn timed(ctx: &Ctx, from: &str, sheet: &Ability, rank: u8) -> Vec<Effect> {
             if words::boost(raised.stat).is_some_and(|stat| words::stack(&mut each, stat, amount)) {
                 out.push(Effect::Aura { each });
             }
+        } else if raised.ally {
+            ctx.note(|| LeftOut::new(from, named, Why::NoAlly, 0.0));
         } else {
             out.extend(always(ctx, raised.stat, number(ctx, &raised.amount, rank)));
         }
@@ -142,13 +158,13 @@ fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> {
 }
 
 /// Damage a pressed ability adds to every attack for good: its passive half.
-pub(super) fn half(ctx: &Ctx, key: &super::Key, way: &hits::Way) -> Vec<Effect> {
+pub(super) fn half(ctx: &Ctx, kit: &Kit, key: &super::Key, way: &hits::Way) -> Vec<Effect> {
     let stays = key.sheet.hits.iter().filter(|hit| super::cast::stays(hit, way) && hit.when == When::Always);
     let mut out = Vec::new();
     for hit in stays {
-        out.extend(on_hit(ctx, hits::strikes(ctx, std::slice::from_ref(hit), key.rank, 1.0)));
+        out.extend(on_attacks(ctx, hit, key.rank));
         let instant = Hit { timing: Timing::Instant, ..hit.clone() };
-        let aid = hits::aid(ctx, std::slice::from_ref(&instant), key.rank);
+        let aid = hits::aid(ctx, kit, Some(key.slot), std::slice::from_ref(&instant), key.rank);
         let heals = aid.into_iter().filter(|packet| !matches!(packet.effect, PacketEffect::Damage(_))).collect();
         out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, heals));
     }

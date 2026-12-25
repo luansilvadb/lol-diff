@@ -95,14 +95,17 @@ pub enum Effect {
         flight_seconds: f64,
         hits: Vec<Strike>,
     },
-    /// Units that attack with `hits` at the holder's attack speed, within the ability's range.
-    /// Without an `ability` they are there from the start.
+    /// Units that attack with `hits` in the ability's range; without one, from the start.
     Proxy {
         ability: Option<u8>,
         max: u8,
         seconds: f64,
         hits: Vec<Strike>,
         replaces_attacks: bool,
+        /// Seconds between the blows of one unit; 0 strikes at the holder's attack speed.
+        interval: f64,
+        /// Share of the holder's on-hit effects each blow applies.
+        on_hit: f64,
     },
     /// For `seconds` after a cast of `ability`, casts of those in `copied` also deal `hits`.
     Echo {

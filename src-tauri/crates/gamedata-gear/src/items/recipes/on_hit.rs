@@ -111,6 +111,7 @@ pub fn winds_fury(r: &Reader, out: &mut Out) -> Read<()> {
     // "Affected by critical strike modifiers".
     damage.crit = true;
     let bolts = constant(r.effect(3)?);
-    out.piece(r.name, Trigger::Attack, On::Splash, vec![on_hit(damage)]).targets = Some(bolts);
+    let effects = vec![on_hit(damage), Effect::OnHitBeside { share: 1.0 }];
+    out.piece(r.name, Trigger::Attack, On::Splash, effects).targets = Some(bolts);
     Ok(())
 }

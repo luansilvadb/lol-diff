@@ -3,9 +3,9 @@
 
 mod common;
 
-use combat::{Ability, Channel, Recast, Stats};
+use combat::{Ability, Aim, AllyPick, Channel, PacketEffect, Recast, Shared, Stats};
 use common::coverage::{all_matter, bruiser, duel, mine, pairs, wide, Case};
-use common::dummy::instant_bolt;
+use common::dummy::{instant_bolt, packet};
 use common::hurt;
 
 #[test]
@@ -64,6 +64,33 @@ fn ability(name: &str, base: &Case, change: impl Fn(&mut Ability)) -> common::co
 #[test]
 fn every_field_of_an_ability_matters() {
     let base = duel();
+    let flying = {
+        let mut case = duel();
+        case.0[0].abilities[0].aimed = true;
+        case
+    };
+    // Two allies who protect the whole team with the same thing, one of them marked so already.
+    let guarded = {
+        let mut case = pairs();
+        let mut ability = instant_bolt(0.0, 6.0);
+        ability.packets = vec![packet(
+            PacketEffect::Shield {
+                seconds: 3.0,
+                magic_only: false,
+            },
+            200.0,
+            Aim::Ally(AllyPick::All),
+        )];
+        for (fighter, shared) in case.0.iter_mut().zip([None, Some(5.0)]) {
+            ability.shared = shared.map(|seconds| Shared {
+                group: 1,
+                seconds,
+                share: 0.2,
+            });
+            fighter.abilities.insert(0, ability.clone());
+        }
+        case
+    };
     // A far enemy that does not come closer: only reach gets to it.
     let far = {
         let mut case = duel();
@@ -107,6 +134,13 @@ fn every_field_of_an_ability_matters() {
             per_second: 3.0,
             on_hit: 0.0,
             replaces_attacks: false,
+        })),
+        aimed => ability("aimed", &base, |a| a.aimed = true),
+        width => ability("width", &flying, |a| a.width = 400.0),
+        shared => ability("shared", &guarded, |a| a.shared = Some(Shared {
+            group: 1,
+            seconds: 5.0,
+            share: 0.2,
         })),
     );
     all_matter(&cases.into_iter().map(|(_, c)| c).collect::<Vec<_>>());

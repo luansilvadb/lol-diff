@@ -5,7 +5,7 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // Each cast arms one attack: it comes faster and is magic as a whole.
@@ -25,4 +25,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropState("W", AttackReset)),
     Piece::Fix(Fix::DropState("R", AttackReset)),
     Piece::Fix(Fix::AddControl("E", Stun, Of("E", "KnockUpDuration"))),
+    // No record holds how far the lunge goes.
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("SylasE2")), blink: false }),
 ];

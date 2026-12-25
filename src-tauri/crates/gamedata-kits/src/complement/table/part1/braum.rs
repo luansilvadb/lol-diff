@@ -1,9 +1,11 @@
+use gamedata::kit::BoostStat::{Armor, MagicResist};
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -22,4 +24,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::PerAttack("P", "OnHitDamage")),
     Piece::Fix(Fix::When("P", "OnHitDamage", IfCondition)),
     Piece::BlocksFirst { slot: E, seconds: ("E", "ShieldHoldDuration") },
+    Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
+    Piece::Goes(Goes::Boost("W", MagicResist, Whom::Both)),
 ];

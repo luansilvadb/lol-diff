@@ -37,7 +37,7 @@ pub(crate) struct Actor {
     pub level: f64,
     pub player: Player,
     /// Their purchases from here on.
-    timeline: Timeline,
+    pub(super) timeline: Timeline,
 }
 
 impl Actor {

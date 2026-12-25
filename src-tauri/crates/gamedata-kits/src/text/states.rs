@@ -74,6 +74,11 @@ fn own<'a>(tooltip: &'a Tooltip, wording: &Regex) -> (bool, Option<&'a Sentence>
     (said.is_none() && (others || upgraded), said)
 }
 
+/// The sentence that gives the state, where the words do.
+pub fn said(tooltip: &Tooltip, kind: StateKind) -> Option<&Sentence> {
+    wording(kind).and_then(|wording| own(tooltip, wording).1)
+}
+
 pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Vec<State> {
     use StateKind::*;
     let kinds = [

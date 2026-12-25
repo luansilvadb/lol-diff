@@ -3,7 +3,8 @@
 
 use super::constants::MAX_SIDE;
 use super::inbox::Grant;
-use super::ledger::{Deed, Ledger};
+use super::ledger::Ledger;
+use super::shared::{give, Gift, Waiting};
 use super::status::wound;
 use super::step::Step;
 use crate::model::parcel::Parcel;
@@ -36,29 +37,40 @@ pub(crate) fn put<L: Ledger>(
     if parcel.wound > 0.0 {
         wound(step, to, parcel.wound, times);
     }
+    if parcel.heal.is_some() || !parcel.shields.is_empty() {
+        let mut gift = Gift {
+            from: i,
+            to,
+            by,
+            local,
+            ..Gift::default()
+        };
+        if let Some(heal) = &parcel.heal {
+            let amount = heal.on(heal.user(&live), to, missing) * times + heal.of_dealt * dealt;
+            gift.heal = amount * power;
+        }
+        for (amount, seconds, magic_only) in &parcel.shields {
+            let value = amount.on(amount.user(&live), to, missing) * times * shields;
+            if *magic_only {
+                gift.ward += value;
+                gift.ward_weight += value * seconds;
+            } else {
+                gift.shield += value;
+                gift.shield_weight += value * seconds;
+            }
+        }
+        match parcel.shared {
+            Some((shared, per_use)) => step.waiting.push(Waiting {
+                gift,
+                shared,
+                uses: times / per_use,
+            }),
+            None => give(step, &gift, 1.0),
+        }
+    }
     let inbox = &mut step.inbox[to];
     if let Some(mana) = &parcel.mana {
         inbox.mana += mana.on(mana.user(&live), to, missing) * times;
-    }
-    if let Some(heal) = &parcel.heal {
-        let amount = heal.on(heal.user(&live), to, missing) * times + heal.of_dealt * dealt;
-        inbox.heal[local] += amount * power;
-        if L::ACTIVE {
-            step.ledger.add(i, by, Deed::Aid, amount * power);
-        }
-    }
-    for (amount, seconds, magic_only) in &parcel.shields {
-        let value = amount.on(amount.user(&live), to, missing) * times * shields;
-        if L::ACTIVE {
-            step.ledger.add(i, by, Deed::Aid, value);
-        }
-        if *magic_only {
-            inbox.ward[local] += value;
-            inbox.ward_weight += value * seconds;
-        } else {
-            inbox.shield[local] += value;
-            inbox.shield_weight += value * seconds;
-        }
     }
     for hit in &parcel.costs {
         let stats = &step.roster.units[to].stats;

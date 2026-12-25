@@ -1,7 +1,7 @@
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Refunded;
-use gamedata::kit::Slot::W;
-use gamedata::kit::Trigger::{Attack, Takedown};
+use gamedata::kit::Slot::{R, W};
+use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -9,13 +9,15 @@ use super::super::super::piece::{Fix, Num, Piece, Take};
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // The packmates strike at Naafiri's own attack speed: every attack of hers is one of each.
-    Piece::Fix(Fix::Times("P", "PackmateTotalDamage", "PackmateCap")),
+    // The packmates strike about as fast as Naafiri: every attack of hers is one of each. They have 80
+    // to 300 health and take double from melee, and the next one comes in 10 to 30 seconds, less 4
+    // for each ability that lands: seven in ten are alive through an average fight.
+    Piece::Fix(Fix::Times("P", "PackmateTotalDamage", "PackmateCap*0.7")),
     // After a cast, one more powerful strike of each: only what it adds.
     Piece::Fix(Fix::Add(
         "P",
         Physical,
-        "FrenzyDamageTooltipOnly*PackmateCap+PackmateTotalDamage*PackmateCap*-1",
+        "FrenzyDamageTooltipOnly*PackmateCap*0.7+PackmateTotalDamage*PackmateCap*-0.7",
         Always,
     )),
     Piece::AfterCast {
@@ -54,7 +56,8 @@ pub const PIECES: &[Piece] = &[
     // What heals is the pack.
     Piece::Fix(Fix::Explained("E", "healing")),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "DashDistance")), blink: false }),
-    Piece::Fix(Fix::Times("R", "PackmateDamage", "spell.NaafiriP:PackmateCap")),
+    Piece::Fix(Fix::Times("R", "PackmateDamage", "spell.NaafiriP:PackmateCap*0.7")),
+    Piece::Extends { slot: W, on: &[Cast(R)], seconds: ("R", "WRefreshOnCast") },
     // Only the second cast, which a takedown opens, shields.
     Piece::Fix(Fix::When("R", "ShieldTotal", IfCondition)),
 ];

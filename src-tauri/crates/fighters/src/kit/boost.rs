@@ -34,17 +34,21 @@ fn stat(ctx: &Ctx, from: &str, boost: &Boost, rank: u8) -> Option<(Fight, f64)> 
     }
 }
 
-/// `boost` for `seconds`, on whoever the sheet gives it to.
-pub(crate) fn timed(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64) -> Option<Packet> {
+/// `boost` for `seconds`, on the champion.
+pub(crate) fn own(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64) -> Option<Packet> {
     let (stat, share) = stat(ctx, from, boost, rank)?;
-    let aim = match (boost.ally, ctx.who.alone) {
-        (true, false) => Aim::Ally(AllyPick::Strongest),
-        // An ally's bonus with nobody to give it to.
-        (true, true) => return None,
-        (false, _) => Aim::Caster,
-    };
     let amount = scaled(lower(ctx, &boost.amount, rank), share);
-    Some(packet(PacketEffect::Boost { stat, seconds }, amount, aim))
+    Some(packet(PacketEffect::Boost { stat, seconds }, amount, Aim::Caster))
+}
+
+/// The same, on an ally when it is an ally's.
+pub(crate) fn timed(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64) -> Option<Packet> {
+    if boost.ally && ctx.who.alone {
+        ctx.note(|| LeftOut::new(from, format!("{:?}", boost.stat), Why::NoAlly, 0.0));
+        return None;
+    }
+    let aim = if boost.ally { Aim::Ally(AllyPick::Strongest) } else { Aim::Caster };
+    Some(Packet { aim, ..own(ctx, from, boost, rank, seconds)? })
 }
 
 /// `boost` taken away from the enemy: the simulator takes what is aimed at one, so the amounts

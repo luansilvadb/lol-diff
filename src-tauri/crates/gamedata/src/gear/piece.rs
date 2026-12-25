@@ -38,9 +38,23 @@ pub struct Piece {
     /// How many units it can touch at once, where limited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub targets: Option<Formula>,
+    /// What a unit gets of it that already has it from another owner. Without one, copies held by
+    /// different owners add up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared: Option<Shared>,
     /// The same piece with a ranged owner's figures, where they differ.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranged: Option<Box<Piece>>,
+}
+
+/// How the same piece of a second owner counts on a unit the first one's is on.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Shared {
+    /// For this long after the first; `None` is for as long as the first one holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<f64>,
+    /// What is left of the next one: 0 when the two do not add up at all.
+    pub share: f64,
 }
 
 impl Piece {

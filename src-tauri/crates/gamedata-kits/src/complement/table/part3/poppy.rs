@@ -1,10 +1,11 @@
 use gamedata::kit::ControlKind::{Ground, KnockBack, KnockUp, Slow};
+use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, AtBest, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     // The buckler comes back as a shield.
@@ -25,4 +26,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("R", "HalfDamage", Always)),
     Piece::Fix(Fix::When("R", "Damage", AtBest)),
     Piece::Fix(Fix::Conditional("R", KnockBack)),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
+    Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
 ];

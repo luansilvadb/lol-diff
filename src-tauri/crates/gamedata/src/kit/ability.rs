@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Dash, Hit, State, Trigger};
+use super::{Boost, Control, Help, Hit, Leap, State, Trigger, Whom};
 use crate::gear::{Refund, Shred};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -33,14 +33,27 @@ pub struct Ability {
     pub range: Option<f64>,
     pub missile_speed: Option<f64>,
     pub target: Target,
+    /// Whether an enemy can walk out of it: a line, a cone or an area put on the ground. What is
+    /// clicked on somebody, or happens around the champion, is not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub aimed: bool,
+    /// The whole width of the line, the radius of the area or the width of the cone halfway along.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charges: Option<Charges>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hits: Vec<Hit>,
+    /// Who gets the heals, shields and states that are not for the champion alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub helps: Vec<Help>,
+    /// Each use either gives its heals and shields or harms an enemy, never both.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub either: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<Control>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dash: Option<Dash>,
+    pub dash: Option<Leap>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boosts: Vec<Boost>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -66,6 +79,13 @@ pub struct Ability {
     /// What could not be worked out. Nothing is left as a silent zero.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<Unresolved>,
+}
+
+impl Ability {
+    /// Who gets the heal or shield read from `what`, or the state of that name.
+    pub fn whom(&self, what: &str) -> Whom {
+        self.helps.iter().find(|help| help.what == what).map_or(Whom::Caster, |help| help.whom)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,6 +1,6 @@
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
 use Num::{Of, Said};
 
@@ -13,4 +13,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // Channeled for three seconds, in words, before it lands.
     Piece::Fix(Fix::CastTime("R", Said(3))),
+    // Across the way, which is what has to be walked around.
+    Piece::Goes(Goes::Width("W", Of("W", "TT_WallWidth"))),
 ];

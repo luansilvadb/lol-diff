@@ -6,7 +6,7 @@ use gamedata::kit::Scope;
 
 use super::assemble::assemble;
 use super::rule::value;
-use super::{Bag, Body, CritRule, How, Rule};
+use super::{Bag, Body, CritRule, How, Pace, Rule};
 use crate::context::{Final, Who};
 
 /// Attack damage one point of adaptive force is worth; it is one point of ability power.
@@ -34,6 +34,7 @@ pub(crate) struct Sources<'s, 'a> {
     pub who: &'s Who,
     pub body: &'s Body,
     pub crit: &'s CritRule,
+    pub pace: Option<Pace>,
     /// Flat sums of champion, runes, shards and items.
     pub bag: Bag,
     pub rules: &'s [Rule<'a>],
@@ -74,6 +75,11 @@ fn run(from: &Sources, bag: &mut Bag) -> Final {
                 let excess = (bag.get(G::CritChance) * from.crit.chance - 1.0).max(0.0);
                 bag.add(G::AttackDamage, excess * from.crit.excess_attack_damage);
                 bag.add(G::LifeSteal, excess * from.crit.excess_life_steal);
+                if let Some(pace) = &from.pace {
+                    let past = past(pace, from.body, bag);
+                    bag.add(G::AttackSpeed, -past);
+                    bag.add(G::AttackDamage, past * pace.excess_attack_damage);
+                }
             }
             G::AbilityPower => {
                 adding(bag, &|to| to == G::AdaptiveForce);
@@ -99,6 +105,12 @@ fn run(from: &Sources, bag: &mut Bag) -> Final {
         mana_regen: bag.get(G::BaseManaRegenPercent),
         energy: 0.0,
     }
+}
+
+/// The bonus attack speed that does nothing for a champion with a limit of its own.
+fn past(pace: &Pace, body: &Body, bag: &Bag) -> f64 {
+    let useful = (pace.cap - body.base_attack_speed) / body.attack_speed_ratio.max(0.01);
+    (body.level_attack_speed + bag.get(G::AttackSpeed) - useful).max(0.0)
 }
 
 /// Turns adaptive force into whichever the fighter has more of, and says whether that is attack

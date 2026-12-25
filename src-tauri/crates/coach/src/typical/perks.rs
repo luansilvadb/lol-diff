@@ -17,7 +17,7 @@ const SHARD_ROWS: [[u32; 3]; 3] = [[5008, 5005, 5007], [5008, 5010, 5001], [5011
 /// Nobody plays without Flash, for what it does outside of the fights simulated here.
 const FLASH: u32 = 4;
 /// The jungle's item needs it.
-const SMITE: u32 = 11;
+pub(crate) const SMITE: u32 = 11;
 
 struct Trial<'a, 'b> {
     judge: &'a MatchJudge<'b>,

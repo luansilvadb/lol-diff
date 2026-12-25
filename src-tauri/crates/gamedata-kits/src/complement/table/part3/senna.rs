@@ -1,9 +1,10 @@
-use gamedata::kit::BoostStat::{AttackRange, CritChance};
+use gamedata::kit::BoostStat::{AttackRange, CritChance, MoveSpeed};
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::Invisible;
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -42,4 +43,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("Q", Hundredths(40))),
     Piece::Fix(Fix::DropState("W", Invisible)),
     Piece::Fix(Fix::StateFor("E", Invisible, Of("E", "BuffDuration"))),
+    Piece::Goes(Goes::State("E", Invisible, Whom::Team)),
+    Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::Team)),
 ];

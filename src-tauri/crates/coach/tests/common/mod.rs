@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 pub mod compare;
+pub mod matches;
 
 use std::path::Path;
 use std::sync::OnceLock;

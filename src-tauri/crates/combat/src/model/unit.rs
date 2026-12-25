@@ -22,6 +22,8 @@ pub(crate) struct Unit {
     /// Extra share of damage granted by allies.
     pub damage_share: f64,
     pub casts: Vec<Cast>,
+    /// How many of them move it when it wants to.
+    pub leaps: usize,
     pub offense: Offense,
     pub defense: Defense,
 }

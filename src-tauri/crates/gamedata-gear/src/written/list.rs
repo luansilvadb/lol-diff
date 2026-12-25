@@ -31,6 +31,8 @@ pub const AERY_AWAY: Written = unquoted("Summon Aery", 3.0, "returns after {} se
 pub const SQUALL_RADIUS: Written = unquoted("Squall", 600.0, "within {} units", WIKI);
 /// The share of health that has to be missing for the most regeneration.
 pub const ENDURING_FULL_AT: Written = unquoted("Enduring Focus", 0.75, "{}% missing", WIKI);
+/// Seconds the healing past full health stays as maximum health.
+pub const LIGHTSHIELD_EXCESS: Written = unquoted("Lightshield Strike", 8.0, "bonus health for {} seconds", WIKI);
 pub const SEETHING_EVERY: Written = quoted("Seething Strike", 3.0, "every {} Attack");
 /// Light and dark attacks take turns.
 pub const JUXTAPOSITION_EVERY: Written = quoted("Juxtaposition", 2.0, "Alternate between");
@@ -70,6 +72,7 @@ pub const ALL: &[&Written] = &[
     &ROCKETBELT_DASH,
     &SQUALL_RADIUS,
     &ENDURING_FULL_AT,
+    &LIGHTSHIELD_EXCESS,
     &SEETHING_EVERY,
     &JUXTAPOSITION_EVERY,
     &CLAWING_HITS,

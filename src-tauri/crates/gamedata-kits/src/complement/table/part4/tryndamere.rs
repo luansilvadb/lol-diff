@@ -9,17 +9,29 @@ use super::super::super::piece::{Fix, Gain, Num, Piece};
 use Num::{Of, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
-    // An attack gives 5 of the 100 fury, and so does the spin; each point is critical chance.
+    // An attack gives 5 of the 100 fury and a critical strike 10, so seven on average in the middle of
+    // a match; the spin gives 5. Each point is critical chance.
     Piece::Fix(Fix::DropBoosts("P")),
     Piece::Stacking {
         counted: &[Attack, Hit(E)],
-        max: Said(20),
+        max: Said(14),
         seconds: Said(8),
         boosts_of: None,
-        gains: &[Gain { at: "P", stat: CritChance, value: "PassiveCritConversionTooltip*5", less: None }],
+        gains: &[Gain { at: "P", stat: CritChance, value: "PassiveCritConversionTooltip*7", less: None }],
     },
     // Used with the fury of a fight, not without any; the bar holds 100.
     Piece::Fix(Fix::ResourceIs("Q", "MaximumHeal", Said(100))),
+    // It spends all of it: the critical chance of a whole bar goes and comes back attack by attack,
+    // half of it missing on average for the eight seconds that takes.
+    Piece::Fix(Fix::Boost(
+        Gain {
+            at: "Q",
+            stat: CritChance,
+            value: "spell.TryndamerePassive:PassiveCritConversionTooltip*-50",
+            less: None,
+        },
+        Some(Said(8)),
+    )),
     Piece::Fix(Fix::When("Q", "MaximumHeal", Always)),
     Piece::Fix(Fix::When("Q", "BaseHeal", IfCondition)),
     Piece::Fix(Fix::BoostFullAt { at: "Q", stat: AttackDamage, full: Rest("Q", "RemainingHealthThreshold") }),

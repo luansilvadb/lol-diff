@@ -5,20 +5,23 @@ mod cast;
 mod control;
 mod cooldown;
 mod hits;
+mod kept;
 mod keys;
+mod leap;
 mod mechanics;
 mod milestone;
 mod passive;
 mod permanent;
 mod rank;
 mod slot;
+mod whom;
 
 use combat::Effect;
 use gamedata::kit::{Kit, Slot};
 
 use crate::context::Ctx;
 use crate::late::Late;
-use crate::stats::{Bag, CritRule, Rule};
+use crate::stats::{Bag, CritRule, Pace, Rule};
 
 pub(crate) use boost::{packet, shred, state};
 pub(crate) use cast::give_back;
@@ -33,6 +36,7 @@ pub(crate) struct Champion<'a> {
     pub effects: Vec<Late<'a, Vec<Effect>>>,
     pub rules: Vec<Rule<'a>>,
     pub crit: CritRule,
+    pub pace: Option<Pace>,
     /// Flat extras.
     pub bag: Bag,
 }
@@ -59,7 +63,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     }
     for &key in &keys {
         effects.push(Late::new(ctx, move |ctx| {
-            let mut out = passive::half(ctx, &key, &cast::way(ctx, kit, &key));
+            let mut out = passive::half(ctx, kit, &key, &cast::way(ctx, kit, &key));
             out.extend(cast::rules(ctx, &key));
             out
         }));
@@ -76,7 +80,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
 
     let rules = permanent::rules(ctx, kit, &passive);
     let bag = permanent::drains(ctx, kit, &passive);
-    Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), bag }
+    Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), pace: permanent::pace(ctx, kit), bag }
 }
 
 /// How long what a key leaves lasts, when its sheet tells.

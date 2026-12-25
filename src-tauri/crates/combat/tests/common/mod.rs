@@ -11,6 +11,7 @@ pub mod dummy;
 pub mod effects;
 pub mod nudges;
 pub mod only;
+pub mod profiles;
 pub mod raises;
 pub mod random;
 pub mod rng;
@@ -19,6 +20,8 @@ use combat::{
     simulate, Ability, Aim, DamageType, Delivery, Fighter, Formula, Outcome, Packet, PacketEffect,
     Scene, Stats,
 };
+
+pub use nudges::Purchase;
 
 /// A melee body with nothing but health.
 pub fn body(health: f64) -> Fighter {

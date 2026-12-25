@@ -36,4 +36,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "EDashRange")), blink: false }),
     // Held until the gust takes them, 0.3 seconds later.
     Piece::Fix(Fix::AddControl("R", Stun, Hundredths(30))),
+    // Only the third thrust carries him, behind whoever it knocks up: not a way in for each cast.
+    Piece::Fix(Fix::DropDash("Q")),
 ];

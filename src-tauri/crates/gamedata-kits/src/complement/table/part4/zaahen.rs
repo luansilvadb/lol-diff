@@ -5,7 +5,7 @@ use gamedata::kit::Stat;
 use gamedata::kit::StateKind::Stasis;
 use gamedata::kit::Trigger::{self, AbilityHit, Attack, Hit};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
 use Num::{Hundredths, Of, Ratio, Said};
 
@@ -48,4 +48,5 @@ pub const PIECES: &[Piece] = &[
     // The cast, and the 0.6 seconds he is in the air.
     Piece::Fix(Fix::BoostLasts("R", DamageReduction, Hundredths(110))),
     Piece::Fix(Fix::CertainBoost("R", DamageReduction)),
+    Piece::Goes(Goes::Width("E", Of("E", "MaximumRadius"))),
 ];

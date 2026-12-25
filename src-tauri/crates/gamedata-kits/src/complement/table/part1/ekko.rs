@@ -1,9 +1,10 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -33,4 +34,9 @@ pub const PIECES: &[Piece] = &[
         most: Of("R", "PercentHealAmpPerPercentMissingHealth"),
         full: Said(1),
     }),
+    // He enters his own field: that is what it is thrown for.
+    Piece::Fix(Fix::When("W", "TotalShield", Always)),
+    // He goes back to where he was four seconds before, which no file says how far is.
+    Piece::Fix(Fix::Dash { at: "R", distance: None, blink: true }),
+    Piece::Goes(Goes::Leap("R", LeapTo::Away)),
 ];

@@ -44,4 +44,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddControl("R", KnockUp, Of("R", "RStunDuration"))),
     // The range is the elemental's.
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
+    // He charges the elemental, not an enemy.
+    Piece::Fix(Fix::DropDash("R")),
 ];

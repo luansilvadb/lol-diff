@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed, Health};
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Trigger::{Attack, Takedown};
 use gamedata::kit::When::IfCondition;
 
@@ -25,6 +25,12 @@ pub const PIECES: &[Piece] = &[
     },
     // Four directions, each waiting on its own; the key's cooldown is the pause between two.
     Piece::Fix(Fix::SideBySide { at: "Q", held: Said(4), each: "PerSideCooldown" }),
+    // 0.2 of ability haste for each percent of attack speed: close to 15% less for each 100%.
+    Piece::Fix(Fix::CooldownByAttackSpeed {
+        at: "Q",
+        per_bonus: Of("Q", "PerSideCDAttackSpeedMultiplier*0.75"),
+        at_most: Of("Q", "PerSideCDAttackSpeedMultiplier*2"),
+    }),
     Piece::Fix(Fix::Crit("Q", "BaseDamage")),
     Piece::Fix(Fix::Count("E", "DamagePerStrike", Said(1))),
     Piece::Fix(Fix::Count("E", "MaxDamagePerStrikeTooltip", Said(1))),
@@ -51,23 +57,23 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("R", "RPassiveStackDuration")),
         hits: &[Take("R", "FinalOnHitDamage")],
     },
-    // The key needs a Void Coral, which a takedown leaves.
+    // The key needs a Void Coral, which only a takedown leaves: its cooldown of a second is not a
+    // pace, and until then she has nothing from it but what it adds to attacks.
+    Piece::Gate { slot: R, counted: &[Takedown], count: Said(1) },
     Piece::Fix(Fix::When("R", "TotalExplosionDamage", IfCondition)),
     Piece::Fix(Fix::DropControl("R", Slow)),
     Piece::Fix(Fix::DropBoosts("R")),
-    Piece::Fix(Fix::Boost(
-        Gain { at: "R", stat: Health, value: "MaxHealthOnDevour", less: None },
-        Some(Of("R", "SteroidDuration")),
-    )),
-    Piece::Fix(Fix::Boost(
-        Gain { at: "R", stat: AttackRange, value: "BonusAARange", less: None },
-        Some(Of("R", "SteroidDuration")),
-    )),
-    Piece::Fix(Fix::Boost(
-        Gain { at: "R", stat: AttackSpeed, value: "TotalASMod*100", less: None },
-        Some(Of("R", "SteroidDuration")),
-    )),
-    Piece::Fix(Fix::ConditionalBoost("R", Health)),
-    Piece::Fix(Fix::ConditionalBoost("R", AttackRange)),
-    Piece::Fix(Fix::ConditionalBoost("R", AttackSpeed)),
+    Piece::Fix(Fix::Explained("R", "boost ")),
+    Piece::Transform {
+        slot: None,
+        forms: &[],
+        seconds: Some(Of("R", "SteroidDuration")),
+        boosts_of: None,
+        gains: &[
+            Gain { at: "R", stat: Health, value: "MaxHealthOnDevour", less: None },
+            Gain { at: "R", stat: AttackSpeed, value: "TotalASMod*100", less: None },
+            Gain { at: "R", stat: AttackRange, value: "BonusAARange", less: None },
+        ],
+        attack_range: None,
+    },
 ];

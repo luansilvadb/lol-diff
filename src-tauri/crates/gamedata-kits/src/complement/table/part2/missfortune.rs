@@ -1,13 +1,14 @@
 use gamedata::kit::BoostStat::FlatMoveSpeed;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::Trigger::Attack;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // Only the first attack on a target she was not on already, and so is the time it gives back.
-    Piece::Fix(Fix::When("P", "TotalDamage", IfCondition)),
+    // Only the first attack on a target she was not on already, and so is the time it gives back: once
+    // in a duel of ordinary length, and in a longer fight whenever she turns to another.
+    Piece::OnCooldown { counted: &[Attack], cooldown: Said(8), hits: &[Take("P", "TotalDamage")] },
     Piece::Fix(Fix::Explained("P", "refund")),
     Piece::Fix(Fix::Explained("W", "refund")),
     // Only the bounce can be a critical strike.

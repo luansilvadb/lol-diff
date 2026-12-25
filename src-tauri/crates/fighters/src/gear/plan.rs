@@ -4,7 +4,7 @@ use combat::{Ability, Effect};
 use gamedata::gear::{Effect as Does, GearStat, Growth, ItemSheet, Piece, RuneSheet, ShardSheet, SpellSheet, Trigger};
 use gamedata::kit::{Hit, Unresolved};
 
-use super::{always, keep, single, trigger};
+use super::{always, keep, shared, single, trigger};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::late::Late;
@@ -64,6 +64,7 @@ pub(crate) fn spell<'a>(ctx: &Ctx, sheet: &'a SpellSheet) -> Option<Late<'a, Abi
     let pieces: Vec<&'a Piece> = sheet.pieces.iter().map(|piece| piece.for_owner(ctx.who.ranged)).collect();
     let (cooldown, range) = (sheet.cooldown, sheet.range);
     let charges = sheet.charges.as_ref();
+    pieces.iter().for_each(|piece| shared::told(ctx, piece));
     let made = Late::new(ctx, move |ctx| {
         let mut out = trigger::pressed(ctx, &pieces);
         out.cooldown = charges.and_then(|c| c.recharge.first().copied()).unwrap_or(cooldown);
@@ -131,6 +132,7 @@ fn group<'a>(ctx: &Ctx, name: &'a str, pieces: Vec<&'a Piece>, kind: Kind) -> Gr
     let mut pressed = Vec::new();
     let mut set_off: Vec<&'a Piece> = Vec::new();
     for piece in pieces {
+        shared::told(ctx, piece);
         match piece.trigger {
             Trigger::Always => always::piece(ctx, piece, &mut out),
             Trigger::Active if kind == Kind::Item => pressed.push(piece),

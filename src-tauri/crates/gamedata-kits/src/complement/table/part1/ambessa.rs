@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed};
+use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{AbilityHit, AnyCast, Attack};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -39,4 +40,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Drain { slot: None, seconds: None, on: &[AbilityHit], share: ("R", "Calc_Omnivamp") },
     // Not the short lockouts the records time.
     Piece::Fix(Fix::NoCast(&["W", "E"])),
+    Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
 ];

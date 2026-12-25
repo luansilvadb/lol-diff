@@ -1,10 +1,12 @@
 use gamedata::kit::BoostStat::AttackRange;
 use gamedata::kit::Slot::{Q, W};
+use gamedata::kit::StateKind::Undying;
 use gamedata::kit::Trigger::{Attack, Takedown};
+use gamedata::kit::Whom::Team;
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 const MARKS: &str = "KindredMarks";
 
@@ -42,21 +44,26 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "WMarkBonus")),
     Piece::Fix(Fix::Drop("P", "EMarkBonus")),
     further(Of("P", "InitialMarkThreshold"), FIRST),
-    further(Said(7), NEXT),
-    further(Said(10), NEXT),
-    further(Said(13), NEXT),
+    further(Of("P", "InitialMarkThreshold+AdditionalMarkThreshold"), NEXT),
+    further(Of("P", "InitialMarkThreshold+AdditionalMarkThreshold*2"), NEXT),
+    further(Of("P", "InitialMarkThreshold+AdditionalMarkThreshold*3"), NEXT),
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
-    // Wolf bites by himself for as long as the territory lasts.
+    // Nobody dies on the blessed ground, as nobody goes without the heal at its end.
+    Piece::Goes(Goes::State("R", Undying, Team)),
+    // Wolf bites by himself for as long as the territory lasts, at a pace of his own: his record says
+    // 0.558 a second, 2.7% more each level, and he has a quarter of the attack speed Lamb buys. With
+    // hers of the middle of a match that is 0.7 to 0.8, whatever else she buys.
     Piece::Proxy {
         slot: W,
         max: Said(1),
         seconds: Some(Of("W", "ZoneDuration")),
-        interval: None,
+        interval: Some(Hundredths(140)),
         hits: &[Take("W", "BaseWolfDamage"), Take("W", "PercentWolfDamage")],
         replaces: false,
     },
     Piece::CooldownDuring { slot: W, seconds: ("W", "ZoneDuration"), key: Q, becomes: ("Q", "CDNewValue") },
-    // A hundred stacks at five an attack; the heal is whole with 80% of her health missing.
+    // A hundred stacks at five an attack and as many again from walking between two of them, one for
+    // each 27 units; the heal is whole with 80% of her health missing.
     Piece::Fix(Fix::ForEachMissing { at: "W", value: "AttackHeal", each: "0.8" }),
-    every_nth(&[Attack], Said(20), &[Take("W", "AttackHeal")]),
+    every_nth(&[Attack], Said(10), &[Take("W", "AttackHeal")]),
 ];

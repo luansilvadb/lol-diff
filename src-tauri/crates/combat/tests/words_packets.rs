@@ -4,8 +4,9 @@
 mod common;
 
 use combat::{Aim, BoostStat, DamageType, Delivery, Fighter, Packet, PacketEffect, Resist};
-use common::dummy::{caster, dealt, dummy, gunner, instant_bolt, near, packet, turret, versus};
-use common::fight;
+use common::dummy::{
+    all_of, caster, dealt, dummy, gunner, instant_bolt, near, packet, turret, versus,
+};
 
 fn against(mine: &Fighter, theirs: &Fighter) -> f64 {
     versus(mine, theirs).mine[0].damage_dealt
@@ -79,7 +80,7 @@ fn around_and_splash_reach_the_others() {
     let total = |mine: &Fighter| {
         let team = [dummy(), dummy(), dummy()];
         let mine = std::slice::from_ref(mine);
-        fight(combat::Scene::TeamFight, mine, &team).mine[0].damage_dealt
+        all_of(mine, &team).mine[0].damage_dealt
     };
     let alone = total(&turret());
     // Four casts: all three, only the two beside, or only one of them.

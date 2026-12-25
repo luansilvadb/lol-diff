@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Stat, StatRef, Timing, Trigger};
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{boost, control, milestone};
+use super::{boost, control, cooldown, kept, milestone, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -18,8 +18,8 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
     let from = format!("{:?}", key.slot);
     match mechanic {
         M::Recast { slot, times, hits, .. } if *slot == key.slot => {
-            let packets = hits.iter().map(|hit| hits::packet(ctx, hit, way, 1.0)).collect();
-            out.recast = Some(Recast { times: *times, packets });
+            let packets = hits.iter().map(|hit| (hit.source.as_str(), hits::packet(ctx, hit, way, 1.0))).collect();
+            out.recast = Some(Recast { times: *times, packets: whom::sent(ctx, kit, Some(key.slot), packets) });
         }
         M::Boomerang { slot, .. } if *slot == key.slot => {
             // Its hits are what each weapon thrown does, counted there.
@@ -63,19 +63,8 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             let seconds = number(ctx, seconds, rank);
             out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
         }
-        M::KeepsDamage { slot, share, max, seconds, .. } if *slot == key.slot => {
-            // What it is missing stands for what it has taken.
-            let lost = StatRef { stat: Stat::MissingHealth, scope: Default::default(), target: false };
-            let share = number(ctx, share, rank);
-            let term = gamedata::kit::Term {
-                coef: vec![share],
-                level: Vec::new(),
-                factors: vec![gamedata::kit::Factor::Stat(lost)],
-            };
-            let mut kept = lower(ctx, &gamedata::kit::Formula { terms: vec![term], ..Default::default() }, rank);
-            kept.ceiling = max.as_ref().map(|max| number(ctx, max, rank));
-            let shield = PacketEffect::Shield { seconds: *seconds, magic_only: false };
-            out.packets.push(boost::packet(shield, kept, Aim::Caster));
+        M::KeepsDamage { slot, .. } | M::Banks { slot, .. } if *slot == key.slot => {
+            kept::put(ctx, &from, key, mechanic, out);
         }
         M::OnHitShare { slot, share, .. } if *slot == key.slot => out.on_hit = number(ctx, share, rank).max(0.0),
         M::Cleanse { slot, only_slows } if *slot == key.slot => {
@@ -96,7 +85,9 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             out.packets.push(boost::packet(state, combat::Formula::default(), Aim::Caster));
         }
         M::SpendsCharges { slot, .. } if *slot == key.slot => {
-            let held = key.sheet.charges.as_ref().map_or(1, |charges| charges.max.max(1));
+            // What the sheet gives for each charge is already counted for all of them.
+            let by_charge = key.sheet.hits.iter().any(|hit| hit.timing == Timing::PerStack);
+            let held = if by_charge { 1 } else { cooldown::held(key.sheet, rank).unwrap_or(1).max(1) };
             let damages = |packet: &&mut Packet| matches!(packet.effect, PacketEffect::Damage(_) | PacketEffect::Heal);
             for packet in out.packets.iter_mut().filter(damages) {
                 packet.amount = scaled(std::mem::take(&mut packet.amount), f64::from(held));

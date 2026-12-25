@@ -1,7 +1,7 @@
 //! Mechanics that change how the champion's own attacks and damage work all fight long.
 
 use combat::{Effect, Filter, Rule, Strike};
-use gamedata::kit::{Hit, HitKind, Mechanic};
+use gamedata::kit::{Hit, HitKind, Kit, Mechanic, Slot, Target};
 
 use super::PASSIVE;
 use crate::context::{ordinary, Ctx};
@@ -9,8 +9,9 @@ use crate::formula::{number, scaled};
 use crate::guess;
 use crate::kit::{control, hits};
 use crate::left_out::{LeftOut, Why};
+use crate::words;
 
-pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
+pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     let casts = &ctx.who.casts;
     match mechanic {
         Mechanic::Magazine { shots, reload_seconds, last } => vec![Effect::Magazine {
@@ -36,7 +37,15 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
             let haste = number(ctx, amount, rank);
             vec![Effect::Rule(Rule::Haste { abilities: casts.of(*slot), haste })]
         }
+        Mechanic::SplitsAttack { every, share, kind } => {
+            let part = number(ctx, share, rank).clamp(0.0, 1.0) / f64::from((*every).max(1));
+            vec![Effect::AttackIs { hits: split(part, *kind) }]
+        }
         Mechanic::Revive { health, seconds, .. } => {
+            // A key cast on allies: the simulator brings back only whoever has the effect.
+            if !ctx.who.alone && kit.abilities.iter().any(|a| a.slot == Slot::R && a.target == Target::Ally) {
+                ctx.note(|| LeftOut::new("R", "bringing an ally back", Why::NoWord, 0.0));
+            }
             let share = number(ctx, health, rank) / ctx.stats().health.max(1.0);
             vec![Effect::Revive { health_share: share.clamp(0.01, 1.0), delay: seconds.unwrap_or(guess::MARK_SECONDS) }]
         }
@@ -60,6 +69,23 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
             Vec::new()
         }
     }
+}
+
+/// An attack of which `part` is another kind of damage: of some attacks, on average.
+fn split(part: f64, kind: HitKind) -> Vec<Strike> {
+    let whole = combat::Term {
+        coef: 1.0,
+        stat: combat::Stat::AttackDamage,
+        scope: combat::Scope::Total,
+        target: false,
+        times: None,
+    };
+    let strike = |kind, share: f64| {
+        let damage = combat::Formula { terms: vec![combat::Term { coef: share, ..whole }], ..Default::default() };
+        Strike { kind, damage, crit: true }
+    };
+    let other = words::damage(kind).unwrap_or(combat::DamageType::Physical);
+    vec![strike(combat::DamageType::Physical, 1.0 - part), strike(other, part)]
 }
 
 pub(crate) fn on_hit(ctx: &Ctx, strikes: Vec<Strike>) -> Vec<Effect> {

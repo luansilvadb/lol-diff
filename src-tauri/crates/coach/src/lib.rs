@@ -1,5 +1,7 @@
 //! The judge of LoL Diff: how many seconds of fighting a set of items is worth in this match.
 //!
+//! A second is what `combat` means by it: a tenth of a health bar the other side loses over mine.
+//!
 //! It brings the other crates together: `fighters` turns everyone on the field into numbers,
 //! `combat` runs the fights, `advisor` plans the purchases. Here is what lies between them: who
 //! is in each fight, what is assumed of whoever is unknown, and what everyone else will hold
@@ -12,6 +14,7 @@ mod advise;
 mod answer;
 mod book;
 mod effort;
+pub mod facts;
 mod future;
 mod judge;
 mod known;
@@ -19,6 +22,7 @@ mod lineup;
 mod parallel;
 mod reasons;
 mod signals;
+pub mod tune;
 mod typical;
 
 pub use advise::{advise_match, advise_with};

@@ -51,4 +51,6 @@ pub const PIECES: &[Piece] = &[
         charges: None,
         execute_below: None,
     },
+    // Who fights one enemy up close stands in the blast.
+    Piece::Fix(Fix::When("W", "HealAmount", Always)),
 ];

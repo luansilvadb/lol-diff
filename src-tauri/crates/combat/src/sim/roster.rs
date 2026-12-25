@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use crate::model::modifier::Mod;
 use crate::model::unit::Unit;
+use crate::tuning::Tuning;
 
 /// Both teams, which do not change during the fight. The fighters of side A come first.
 pub(crate) struct Roster {
@@ -9,6 +10,7 @@ pub(crate) struct Roster {
     /// The temporary attribute changes any cast of the fight can put on someone.
     pub mods: Vec<Mod>,
     pub split: usize,
+    pub tuning: Tuning,
 }
 
 impl Roster {

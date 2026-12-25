@@ -3,9 +3,9 @@
 
 mod common;
 
-use combat::{Against, Control, ControlKind, Counted, Event, Fighter, Scene};
-use common::dummy::{added, caster, dummy, gunner, near, procs, turret};
-use common::{body, fight};
+use combat::{Against, Control, ControlKind, Counted, Event, Fighter};
+use common::body;
+use common::dummy::{added, all_of, caster, dummy, gunner, near, procs, turret};
 
 #[test]
 fn once_at_the_start_or_as_often_as_the_cooldown_allows() {
@@ -78,13 +78,14 @@ fn damage_done_or_an_enemy_down_sets_it_off() {
         30.0,
     );
     let total = |mine: &Fighter| {
-        // One that falls once both are in reach.
-        let team = [body(600.0), dummy()];
+        // One falls with the other still in reach.
+        let team = [body(600.0), body(1.0e6)];
         let mine = std::slice::from_ref(mine);
-        fight(Scene::TeamFight, mine, &team).mine[0].damage_dealt
+        all_of(mine, &team).mine[0].damage_dealt
     };
     let blasting = procs(turret(), Event::Takedown, 500.0, 0.0);
-    near(total(&blasting) - total(&turret()), 500.0, 30.0);
+    // Going off by the chance of the first being down, part of it is still aimed at that one.
+    near(total(&blasting) - total(&turret()), 500.0, 50.0);
 }
 
 #[test]

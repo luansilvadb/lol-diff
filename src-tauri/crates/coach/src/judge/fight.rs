@@ -70,7 +70,8 @@ impl Fight {
         answer
     }
 
-    /// Seconds my side wins by. A fight the simulator refuses counts for nothing and is told.
+    /// How much more the fight costs the other side than mine, in the seconds of `combat`. A fight
+    /// the simulator refuses counts for nothing and is told.
     pub fn margin(&self, me: &Fighter, run: Simulator, refused: &AtomicUsize) -> f64 {
         match self.with(me, |mine, theirs| run(self.scene, mine, theirs)) {
             Ok(outcome) if outcome.margin.is_finite() => outcome.margin,

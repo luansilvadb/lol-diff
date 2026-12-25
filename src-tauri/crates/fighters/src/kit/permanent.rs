@@ -9,7 +9,7 @@ use super::rank;
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::left_out::{LeftOut, Why};
-use crate::stats::{Bag, CritRule, How, Rule};
+use crate::stats::{Bag, CritRule, How, Pace, Rule};
 use crate::words;
 
 pub(super) fn crit(kit: &Kit) -> CritRule {
@@ -24,6 +24,18 @@ pub(super) fn crit(kit: &Kit) -> CritRule {
         _ => None,
     });
     rule.unwrap_or_default()
+}
+
+/// The attack speed the champion never goes past before a fight.
+pub(super) fn pace(ctx: &Ctx, kit: &Kit) -> Option<Pace> {
+    kit.mechanics.iter().find_map(|mechanic| match mechanic {
+        Mechanic::SpeedCap { cap, excess_to_attack_damage } => {
+            ctx.note(|| LeftOut::new("P", "the limit on attack speed gained in the fight", Why::NoWord, *cap));
+            // The sheet counts each percent of speed.
+            Some(Pace { cap: *cap, excess_attack_damage: excess_to_attack_damage * 100.0 })
+        }
+        _ => None,
+    })
 }
 
 /// Bonuses of the passive sheets that never end, and those of each stack kept over the match.

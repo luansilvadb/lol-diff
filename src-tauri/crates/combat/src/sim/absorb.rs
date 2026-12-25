@@ -25,6 +25,7 @@ pub(crate) fn redirect<L: Ledger>(step: &mut Step<L>, side: usize) {
             inbox.damage.iter_mut().for_each(|damage| *damage *= keep);
             inbox.attack_damage.iter_mut().for_each(|hit| *hit *= keep);
             inbox.magic *= keep;
+            inbox.stays *= keep;
             let onto = &mut step.inbox[protector];
             for (slot, damage) in onto.damage.iter_mut().zip(from.damage) {
                 *slot += damage * taken;
@@ -33,6 +34,7 @@ pub(crate) fn redirect<L: Ledger>(step: &mut Step<L>, side: usize) {
                 *slot += hit * taken;
             }
             onto.magic += from.magic * taken;
+            onto.stays += from.stays * taken;
         }
     }
 }

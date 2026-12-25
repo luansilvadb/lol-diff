@@ -1,14 +1,43 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::R;
+use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // The active gives the passive's bonuses for 8 seconds, whatever the enemy's health.
-    Piece::Fix(Fix::Boost(Gain { at: "W", stat: MoveSpeed, value: "PassiveMSBonus", less: None }, Some(Said(8)))),
-    Piece::Fix(Fix::Boost(Gain { at: "W", stat: AttackSpeed, value: "PassiveASBonus", less: None }, Some(Said(8)))),
+    // The bite heals him by what it deals under half of his health, and 2.5 times that under a quarter:
+    // a quarter of a fight is spent in each, and a target's magic resist takes some 30% of it.
+    Piece::Fix(Fix::AddPartOf {
+        at: "P",
+        of: Take("P", "OnHitDamage"),
+        share: Some("HealingRatio*0.18+EmpoweredHealingRatio*0.18"),
+        count: Said(1),
+        kind: Some(Heal),
+    }),
+    // The active gives the passive's bonuses for a while, whatever the enemy's health.
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: MoveSpeed, value: "PassiveMSBonus", less: None },
+        Some(Of("W", "Duration")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: AttackSpeed, value: "PassiveASBonus", less: None },
+        Some(Of("W", "Duration")),
+    )),
+    // Without it they need a target under half of its health. That is about half of the attacks of a
+    // fight, each worth a little over a second of attack speed.
+    Piece::Rhythm {
+        counted: &[Attack],
+        per_attack: None,
+        every: Said(2),
+        wait: None,
+        hits: &[],
+        controls: &[],
+        gains: &[Gain { at: "W", stat: AttackSpeed, value: "PassiveASBonus", less: None }],
+        lasts: Some(Of("W", "PassiveASDuration")),
+    },
     Piece::Fix(Fix::HealsDealt("R", 100)),
     // Three attacks, each with everything that comes on hit.
     Piece::OnHitShare { slot: R, take: Take("R", "DamageCumulative"), share: Said(3), times: None },

@@ -7,8 +7,8 @@ use common::random::{fighter, team};
 use common::rng::Rng;
 use common::{body, fight};
 
-/// The asymptote of the margin.
-const BOUND: f64 = 24.0;
+/// What a fighter can lose at most, in seconds: its bar and a death, at 10 s each.
+const EACH: f64 = 20.0;
 
 const SCENES: [Scene; 3] = [Scene::Lane, Scene::Encounter, Scene::TeamFight];
 
@@ -21,9 +21,11 @@ fn finite(outcome: &Outcome) -> bool {
                 c.damage_absorbed,
                 c.damage_prevented,
                 c.control_seconds,
+                c.deaths,
             ]
             .iter()
             .all(|v| v.is_finite() && *v >= 0.0)
+                && c.deaths <= 1.0
         })
 }
 
@@ -36,8 +38,8 @@ fn every_answer_is_finite() {
         for scene in SCENES {
             let outcome = fight(scene, &mine, &theirs);
             assert!(finite(&outcome));
-            // A rout must not drown the other scenes when they are weighed together.
-            assert!(outcome.margin.abs() <= BOUND, "{}", outcome.margin);
+            let most = EACH * sizes.0.max(sizes.1) as f64;
+            assert!(outcome.margin.abs() <= most, "{}", outcome.margin);
         }
     }
 }
@@ -121,7 +123,7 @@ fn the_most_one_sided_fights_stay_within_bounds() {
         for (mine, theirs, sign) in [(&giants[..], &crumbs[..], 1.0), (&crumbs, &giants, -1.0)] {
             let margin = fight(scene, mine, theirs).margin;
             assert!(
-                (0.0..=BOUND).contains(&(sign * margin)),
+                (0.0..=EACH).contains(&(sign * margin)),
                 "{scene:?}: {margin}"
             );
         }

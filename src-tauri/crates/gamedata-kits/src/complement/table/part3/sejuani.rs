@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{Armor, MagicResist};
 use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::Slot::{E, R, W};
-use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::Of;
 
@@ -15,9 +15,22 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("R", "EmpoweredStunDuration")),
         hits: &[Take("P", "PercentHPDamage")],
     },
-    // The armor is gone soon after the first blow, for as long as the fight goes on.
-    Piece::Fix(Fix::BoostLasts("P", Armor, Of("P", "FrostArmorDuration"))),
-    Piece::Fix(Fix::BoostLasts("P", MagicResist, Of("P", "FrostArmorDuration"))),
+    // The armor is gone soon after the first blow, and forms again only out of a fight: five times that
+    // wait is once in any fight.
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Rhythm {
+        counted: &[Attack, AbilityHit],
+        per_attack: None,
+        every: Num::Said(1),
+        wait: Some(("P", "FrostArmorOOC*5")),
+        hits: &[],
+        controls: &[],
+        gains: &[
+            Gain { at: "P", stat: Armor, value: "TotalArmorTooltip", less: None },
+            Gain { at: "P", stat: MagicResist, value: "TotalMRTooltip", less: None },
+        ],
+        lasts: Some(Of("P", "FrostArmorDuration")),
+    },
     Piece::Fix(Fix::Dash { at: "Q", distance: Some(Of("Q", "MaxTravelDistance")), blink: false }),
     Piece::Fix(Fix::NoCast(&["Q"])),
     // Two swings, a second from the first to the end of the second.

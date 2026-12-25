@@ -1,12 +1,13 @@
 use gamedata::kit::BoostStat::Damage;
 use gamedata::kit::HitKind::Physical;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // The slam of the tentacle that Q swings; W has the one standing near do the same.
@@ -34,4 +35,7 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "E", stat: Damage, value: "EchoPercent*0.01", less: None },
         Some(Of("E", "SpiritDuration")),
     )),
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Reach("W")), blink: false }),
+    Piece::Goes(Goes::Leap("W", LeapTo::Enemy)),
+    Piece::Goes(Goes::Width("R", Of("R", "BuffRadius"))),
 ];

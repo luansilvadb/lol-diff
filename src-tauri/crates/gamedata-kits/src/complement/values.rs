@@ -30,6 +30,8 @@ pub enum Num {
     Flight(Name),
     /// How long the key is channeled.
     Channel(At),
+    /// The cooldown the record of a spell holds: a passive's has no key to be read from.
+    Wait(Name),
     /// So many times the value ("every 100", for the third time).
     Multiple(At, Name, u8),
     /// A count the tooltip writes in words ("every third attack").
@@ -37,7 +39,7 @@ pub enum Num {
     /// A number the champion's own files do not hold (a script's, a summon's own), in hundredths.
     /// No patch moves it: only where there is no name to point at.
     Hundredths(u8),
-    /// How far the key reaches, as its record says.
+    /// How far the key, or a spell of the champion's, reaches, as its record says.
     Reach(At),
 }
 

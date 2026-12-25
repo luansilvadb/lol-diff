@@ -3,7 +3,7 @@
 mod common;
 
 use combat::{Aim, AllyPick, BoostStat, Formula, PacketEffect, Resist, Scope, Stat};
-use common::dummy::{caster, dealt, dummy, near, packet, turret, versus};
+use common::dummy::{all_of, caster, dealt, dummy, near, packet, turret, versus};
 
 fn boost(stat: BoostStat, amount: f64, seconds: f64, aim: Aim) -> combat::Packet {
     packet(PacketEffect::Boost { stat, seconds }, amount, aim)
@@ -35,9 +35,9 @@ fn an_ally_takes_the_boost_and_hits_harder() {
     );
     let mut carry = turret();
     carry.stats.base_attack_damage = 200.0;
-    let outcome = common::fight(combat::Scene::TeamFight, &[helper, carry], &[dummy()]);
-    // Less the second or so the carry spends walking into range.
-    near(outcome.mine[1].damage_dealt, 9000.0 - 300.0, 100.0);
+    let outcome = all_of(&[helper, carry], &[dummy()]);
+    // Both start within range, whatever their place in the team.
+    near(outcome.mine[1].damage_dealt, 9000.0, 100.0);
 }
 
 #[test]

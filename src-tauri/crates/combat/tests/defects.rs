@@ -5,7 +5,9 @@ mod common;
 use combat::{
     Ability, Aim, Bonus, Counted, DamageType, Delivery, Effect, Packet, PacketEffect, StateKind,
 };
-use common::dummy::{dealt, dummy, flat, gunner, instant_bolt, near, packet, turret, versus, with};
+use common::dummy::{
+    all_of, dealt, dummy, flat, gunner, instant_bolt, near, packet, turret, versus, with,
+};
 use common::{body, fight, hurt};
 
 #[test]
@@ -92,7 +94,7 @@ fn damage_over_time_only_hurts_whom_it_landed_on() {
     let mut shy = body(1.0e6);
     shy.stats.attack_range = 1500.0;
     shy.stats.move_speed = 400.0;
-    let outcome = fight(combat::Scene::TeamFight, &[mine], &[walker, shy]);
+    let outcome = all_of(&[mine], &[walker, shy]);
     near(outcome.theirs[0].damage_absorbed, 1000.0, 1.0);
     near(outcome.theirs[1].damage_absorbed, 0.0, 1.0);
 }

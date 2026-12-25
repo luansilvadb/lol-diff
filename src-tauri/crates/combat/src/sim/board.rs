@@ -6,11 +6,13 @@ use super::roster::Roster;
 use super::state::State;
 use crate::model::amount::Live;
 
-/// Where the fight starts from and how late each side reacts.
+/// Where the fight starts from, how late each side reacts and how long such fights last.
 pub(crate) struct Opening {
     /// Distance between each pair, mine by theirs.
     pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
     pub delay: [f64; 2],
+    /// Seconds of contact by which half of the fights like it are over.
+    pub half: f64,
 }
 
 pub(crate) struct Board {

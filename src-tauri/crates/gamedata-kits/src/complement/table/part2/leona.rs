@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::{Armor, FlatReduction, MagicResist};
 use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::LeapTo;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
 use Num::{Multiple, Of, Reach};
 
@@ -20,4 +21,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     // The centre stuns instead.
     Piece::Fix(Fix::Conditional("R", Slow)),
+    Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
 ];

@@ -8,11 +8,12 @@ use Num::{Hundredths, Of, Said};
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "PlantDamage")),
     // Each of the two keys wakes the seeds it touches. A plant attacks 0.8 times a second, and
-    // those that join another on the same target deal half.
+    // those that join another on the same target deal half. Two attacks from afar kill one, or a single
+    // one from near: they live for six tenths of their time.
     Piece::Summons {
         slot: Q,
         max: Said(2),
-        seconds: Some(Of("P", "PlantDuration")),
+        seconds: Some(Of("P", "PlantDuration*0.6")),
         interval: Some(Hundredths(125)),
         hits: &[Take("Q", "PlantDamage")],
         replaces: false,
@@ -22,7 +23,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Summons {
         slot: E,
         max: Said(1),
-        seconds: Some(Of("P", "PlantDuration")),
+        seconds: Some(Of("P", "PlantDuration*0.6")),
         interval: Some(Hundredths(125)),
         hits: &[Take("E", "PlantDamage")],
         replaces: false,

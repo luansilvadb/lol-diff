@@ -1,5 +1,5 @@
-//! The development command: asks for a build on the command line, runs a list of situations, and
-//! makes the table of usual builds.
+//! The development command: asks for a build on the command line, runs a list of situations, makes
+//! the table of usual builds, and holds the simulator against real matches.
 
 mod cli;
 

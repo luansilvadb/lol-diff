@@ -10,10 +10,12 @@ use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::AfterCast { seconds: Some(Said(5)), hits: &[Take("P", "PassiveDamage")] },
-    // Thrown back and redirected: halfway between the least and the most it can deal.
+    // It gains 150% with the distance flown, all of it 800 behind her and 800 ahead. Thrown back and
+    // redirected at somebody 500 away it has flown some three quarters of that, which is 85% of the
+    // most; one throw in three or four has no time for it.
     Piece::Fix(Fix::When("Q", "TotalDamageTooltip", IfCondition)),
     Piece::Fix(Fix::When("Q", "MaxDamageTooltip", Always)),
-    Piece::Fix(Fix::UsuallyLess("Q", "MaxDamageTooltip", Hundredths(70))),
+    Piece::Fix(Fix::UsuallyLess("Q", "MaxDamageTooltip", Hundredths(80))),
     // Three missiles for each spell taken from an enemy or summoner spell of hers: one a fight, as
     // long as she can hold a spell.
     Piece::Fix(Fix::Count("W", "MissileDamageTooltip", Said(3))),

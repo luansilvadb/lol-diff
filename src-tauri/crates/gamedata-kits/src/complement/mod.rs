@@ -10,6 +10,7 @@ mod evolve;
 mod find;
 mod fix;
 mod fixes;
+mod goes;
 mod grants;
 mod growth;
 mod mechanics;
@@ -55,15 +56,18 @@ pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<Str
     let mut sheet = Sheet { records, abilities };
     let mut said = |why: String| notes.push(format!("complement: {why}"));
     for piece in pieces {
-        if let Piece::Fix(fix) = piece {
-            if let Err(why) = fixes::apply(&mut sheet, *fix) {
-                said(why);
-            }
+        let corrected = match piece {
+            Piece::Fix(fix) => fixes::apply(&mut sheet, *fix),
+            Piece::Goes(goes) => goes::apply(&mut sheet, *goes),
+            _ => Ok(()),
+        };
+        if let Err(why) = corrected {
+            said(why);
         }
     }
     let mut taken = Taken::default();
     let mut mechanics = Vec::new();
-    for piece in pieces.iter().filter(|p| !matches!(p, Piece::Fix(_))) {
+    for piece in pieces.iter().filter(|p| !matches!(p, Piece::Fix(_) | Piece::Goes(_))) {
         match mechanics::build(&mut sheet, &mut taken, *piece) {
             Ok(mechanic) => mechanics.push(mechanic),
             Err(why) => said(why),

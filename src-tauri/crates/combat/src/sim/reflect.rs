@@ -38,6 +38,7 @@ pub(crate) fn reflect<L: Ledger>(step: &mut Step<L>, i: usize, k: usize, attacks
         let dealt = raw * [armor, magic, 1.0][hit.kind] * through;
         let inbox = &mut step.inbox[i];
         inbox.damage[from] += dealt;
+        inbox.stays += dealt;
         if hit.kind == 1 {
             inbox.magic += dealt;
         }

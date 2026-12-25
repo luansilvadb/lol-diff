@@ -1,9 +1,9 @@
 use gamedata::kit::ControlKind::{Root, Silence};
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Resource;
 use gamedata::kit::When::{Always, AtBest};
+use gamedata::kit::{Resource, Whom};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
 use Num::Of;
 
@@ -16,4 +16,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("E", "TotalDamage", Always)),
     Piece::Fix(Fix::Add("E", Magic, "TotalDamage+TotalDamage", AtBest)),
     Piece::Fix(Fix::Conditional("E", Root)),
+    Piece::Goes(Goes::To("R", "AmpedHealing", Whom::Team)),
 ];

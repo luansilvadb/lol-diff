@@ -31,4 +31,7 @@ pub const PIECES: &[Piece] = &[
         share: Of("R", "StatStealPercentScalar*100"),
         seconds: Some(Of("R", "SpiritRealmDuration")),
     },
+    // The bounds of what W keeps, not shields beside it.
+    Piece::Fix(Fix::Drop("W", "MinHealthTooltip")),
+    Piece::Fix(Fix::Drop("W", "MaxHealthTooltip")),
 ];

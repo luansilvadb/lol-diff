@@ -106,7 +106,9 @@ fn limits_on_how_often() {
 fn what_was_missing_or_only_told_in_part() {
     let kraken = piece(&item(6672).pieces, "Bring It Down");
     assert!(kraken.effects.contains(&Effect::LifeStealApplies { share: 1.0 }));
-    assert!(item(6610).unresolved.iter().any(|u| u.why.contains("maximum health")));
+    let sky = piece(&item(6610).pieces, "Lightshield Strike");
+    assert!(sky.effects.contains(&Effect::ExcessHealth { seconds: 8.0 }));
+    assert!(item(6610).unresolved.is_empty());
     let growth = &item(3084).growth[0];
     assert!(growth.sources.iter().all(|s| s.event == GrowthEvent::ChampionHit));
     let health = growth.per_unit.iter().find_map(|e| match e {

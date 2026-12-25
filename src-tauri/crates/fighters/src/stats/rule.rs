@@ -38,6 +38,14 @@ impl Default for CritRule {
     }
 }
 
+/// Attacks that never come faster than `cap` a second.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Pace {
+    pub cap: f64,
+    /// What each whole point (100%) of bonus attack speed past it gives.
+    pub excess_attack_damage: f64,
+}
+
 /// A formula over the stats as they stand while the fighter is being put together.
 pub(super) fn value(who: &Who, stats: &Stats, bag: &Bag, formula: &Formula, rank: u8) -> f64 {
     let value = formula.value(rank, who.level, &|factor| match factor {

@@ -33,9 +33,7 @@ pub fn dummy() -> Fighter {
     fighter(Stats { health: DUMMY, ..body() }, Vec::new())
 }
 
-const DUMMY: f64 = 6000.0;
-/// Seconds the simulator fights at most.
-const HORIZON: f64 = 30.0;
+pub const DUMMY: f64 = 6000.0;
 
 /// Hits back with a bit of everything.
 pub fn enemy() -> Fighter {
@@ -82,10 +80,9 @@ pub fn of(fighter: &Fighter) -> Result<Measures, String> {
     let mut tireless = enemy();
     tireless.stats.health = DUMMY;
     let back = fight(&tireless)?;
-    // Past its horizon the simulator only estimates, so what was dealt until then is what counts.
-    let fought = still.time_to_kill.clamp(0.05, HORIZON);
-    let dealt = still.mine.first().map_or(0.0, |done| done.damage_dealt);
-    let measures = [dealt / fought, combo(fighter), back.time_to_die];
+    // The damage of a contribution is weighed by the chance of the fight lasting so long, so the
+    // pace comes from the time it takes, which is as if nobody left.
+    let measures = [DUMMY / still.time_to_kill.max(0.05), combo(fighter), back.time_to_die];
     match measures.iter().all(|m| m.is_finite() && *m >= 0.0) {
         true => Ok(measures),
         false => Err(format!("measures {measures:?}")),

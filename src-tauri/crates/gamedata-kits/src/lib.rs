@@ -52,6 +52,7 @@ pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit,
         sheet::limit_passive(&mut abilities, &mut mechanics, wait);
     }
     sheet::ceiling::count(&mut abilities);
+    sheet::settle(&records, &mut abilities, &mechanics);
     let mut review = review::of(&abilities);
     review.extend(notes);
     review.extend(unplaced.into_iter().map(|name| format!("ability {name} belongs to no key")));

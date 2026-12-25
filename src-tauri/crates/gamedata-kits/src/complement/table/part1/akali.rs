@@ -1,11 +1,12 @@
 use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::{Rest, Said};
+use Num::{Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // The ring opens on a champion an ability hurts; leaving it readies the attack.
@@ -25,4 +26,7 @@ pub const PIECES: &[Piece] = &[
         target: true,
         full: Rest("R", "MaxExecuteThreshold"),
     }),
+    // She flips away and, if the shuriken lands, comes back on whoever it marked: in a fight, on them.
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
+    Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
 ];

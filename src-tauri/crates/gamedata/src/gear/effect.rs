@@ -70,8 +70,14 @@ pub enum Effect {
         amount: Formula,
         seconds: f64,
     },
-    /// The attack's on-hit effects apply once more, at this share of their strength.
+    /// The attack's on-hit effects apply once more, at this share of their strength: the
+    /// champion's own too, and what counts hits (three marks, a stack a hit) counts one more.
     OnHitAgain {
+        share: f64,
+    },
+    /// Whoever the piece hits beside the attack's own target takes the attack's on-hit effects as
+    /// well, the champion's own included, at this share of their strength.
+    OnHitBeside {
         share: f64,
     },
     /// The next `attacks` critically strike, for this share of the usual multiplier; one that
@@ -94,6 +100,10 @@ pub enum Effect {
     /// Healing past full health (life steal above all) is kept as a shield, up to `cap`.
     Overheal {
         cap: Formula,
+    },
+    /// What the heals of this piece give past full health is maximum health for this long.
+    ExcessHealth {
+        seconds: f64,
     },
     /// The heal or shield also lands on another ally, at these shares.
     Chain {
@@ -124,6 +134,11 @@ pub enum Effect {
     /// Effects that hold for this long from the trigger, such as a damage on every attack lent
     /// for a while.
     Lasting {
+        seconds: f64,
+        effects: Vec<Effect>,
+    },
+    /// The same, once for each champion the piece has hit in that time: two of them, twice.
+    ForEachHit {
         seconds: f64,
         effects: Vec<Effect>,
     },

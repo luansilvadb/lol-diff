@@ -1,9 +1,10 @@
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
-use Num::{Rest, Said};
+use Num::{Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "Takedown")),
@@ -44,4 +45,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Said(0))),
     // A spear that lands gives the change of shape back.
     Piece::Fix(Fix::Renewed("R", Hit(Q))),
+    Piece::Goes(Goes::To("E", "TotalHealing", Whom::AllyOrSelf)),
+    Piece::Goes(Goes::To("E", "MaxHealing", Whom::AllyOrSelf)),
+    Piece::Fix(Fix::Dash { at: "Pounce", distance: Some(Reach("Pounce")), blink: false }),
 ];

@@ -10,4 +10,4 @@ mod rule;
 pub(crate) use bag::Bag;
 pub(crate) use body::Body;
 pub(crate) use finish::{finish, Sources, ADAPTIVE_ATTACK_DAMAGE};
-pub(crate) use rule::{CritRule, How, Rule};
+pub(crate) use rule::{CritRule, How, Pace, Rule};

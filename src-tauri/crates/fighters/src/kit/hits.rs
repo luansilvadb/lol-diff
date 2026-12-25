@@ -1,8 +1,9 @@
 //! What an ability's numbers put on a health bar.
 
 use combat::{Aim, AllyPick, Delivery, Effect, Event, Formula, Packet, PacketEffect, Strike, Term};
-use gamedata::kit::{Factor, Hit, HitKind, Stat, Timing, When};
+use gamedata::kit::{Factor, Hit, HitKind, Kit, Slot, Stat, Timing, When};
 
+use super::whom;
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, sum};
 use crate::guess;
@@ -19,8 +20,6 @@ pub(crate) struct Way {
     pub attacks: Option<f64>,
     /// Stacks an ability that counts them finds.
     pub stacks: f64,
-    /// It is cast on an ally.
-    pub ally: bool,
 }
 
 /// The hits an ordinary use counts, each with the share of it that does. Where the sheet has only
@@ -90,7 +89,8 @@ pub(crate) fn amount(ctx: &Ctx, hit: &Hit, rank: u8) -> Formula {
     sum(whole, plain)
 }
 
-/// The hit as part of an ability, `share` of it.
+/// The hit as part of an ability, `share` of it; what heals or shields is the champion's until
+/// `whom` says who gets it.
 pub(crate) fn packet(ctx: &Ctx, hit: &Hit, way: &Way, share: f64) -> Packet {
     let amount = amount(ctx, hit, way.rank);
     let (delivery, times) = match &hit.timing {
@@ -114,7 +114,7 @@ pub(crate) fn packet(ctx: &Ctx, hit: &Hit, way: &Way, share: f64) -> Packet {
             (Delivery::OverTime { seconds }, ticks(seconds, *interval))
         }
     };
-    let (effect, aim) = lands(hit, way.ally);
+    let (effect, aim) = lands(hit, false);
     let effect = match (effect, way.seconds) {
         (PacketEffect::Shield { magic_only, .. }, Some(seconds)) => PacketEffect::Shield { seconds, magic_only },
         (effect, _) => effect,
@@ -159,13 +159,14 @@ pub(crate) fn strikes(ctx: &Ctx, hits: &[Hit], rank: u8, share: f64) -> Vec<Stri
         .collect()
 }
 
-/// The heals and shields of `hits`, for an effect to give on an event of its own.
-pub(crate) fn aid(ctx: &Ctx, hits: &[Hit], rank: u8) -> Vec<Packet> {
+/// The heals and shields of `hits`, for an effect to give on an event of its own; those of a
+/// mechanic have no `slot`.
+pub(crate) fn aid(ctx: &Ctx, kit: &Kit, slot: Option<Slot>, hits: &[Hit], rank: u8) -> Vec<Packet> {
     let way = Way { rank, ..Way::default() };
-    hits.iter()
-        .filter(|hit| words::damage(hit.kind).is_none() && hit.when != When::Total)
-        .map(|hit| packet(ctx, hit, &way, if hit.when == When::Always { 1.0 } else { guess::AT_BEST }))
-        .collect()
+    let share = |hit: &Hit| if hit.when == When::Always { 1.0 } else { guess::AT_BEST };
+    let given = hits.iter().filter(|hit| words::damage(hit.kind).is_none() && hit.when != When::Total);
+    let packets = given.map(|hit| (hit.source.as_str(), packet(ctx, hit, &way, share(hit)))).collect();
+    whom::sent(ctx, kit, slot, packets)
 }
 
 /// `packets` whenever `on` happens, every `cooldown` seconds at most.

@@ -1,0 +1,32 @@
+//! Walking out of what is aimed: how much of a skill shot lands.
+
+use super::constants::MAX_SIDE;
+use super::ledger::Ledger;
+use super::smooth::covered;
+use super::step::Step;
+
+/// Takes off `on` what each enemy walks out of between the start of slot `c` and its arrival, for
+/// `uses` of it. A target that covers the room it has in that time is missed half of the time; one
+/// that stands still, held or not, is always hit.
+pub(crate) fn dodge<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    c: usize,
+    uses: f64,
+    on: &mut [f64; MAX_SIDE],
+) {
+    let Some(shot) = &step.roster.units[i].casts[c].shot else {
+        return;
+    };
+    let (aim, dt) = (step.aim[i], step.dt);
+    let memory = &mut step.board.memory[i].casts[c];
+    for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
+        let them = &step.view[aim.first + k];
+        // One use comes out over several steps. What its first part holds must not help the rest
+        // of the same shot to land.
+        let speed = (them.speed + them.pace * covered(memory.hold[k], dt)).min(them.pace);
+        let walked = speed * (shot.delay + aim.distance[k] * shot.per_unit) / shot.room;
+        *hit /= 1.0 + walked * walked;
+        memory.holding[k] += *hit * uses * shot.holds;
+    }
+}

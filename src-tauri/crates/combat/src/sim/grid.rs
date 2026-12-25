@@ -4,7 +4,7 @@
 use super::constants::HORIZON;
 
 /// (end of the segment, step) in seconds.
-const SEGMENTS: [(f64, f64); 3] = [(2.0, 0.25), (14.0, 0.5), (HORIZON, 1.0)];
+const SEGMENTS: [(f64, f64); 3] = [(2.0, 0.25), (10.0, 0.5), (HORIZON, 1.0)];
 
 /// `(time, step)` pairs. `scale` shrinks every step, which is how precision is measured.
 pub(crate) fn steps(scale: f64) -> impl Iterator<Item = (f64, f64)> {

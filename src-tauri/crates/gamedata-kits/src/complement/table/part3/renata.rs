@@ -1,10 +1,11 @@
-use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::StateKind::Undying;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::IfCondition;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -22,4 +23,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::State("W", Undying, Some(Said(3)))),
     // The berserk enemy is the one that attacks faster.
     Piece::Fix(Fix::DropBoost("R", AttackSpeed)),
+    // Only if the ally takes someone down with it.
+    Piece::Fix(Fix::When("W", "TriumphPercent", IfCondition)),
+    Piece::Goes(Goes::State("W", Undying, Whom::AllyOrSelf)),
+    Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::AllyOrSelf)),
+    Piece::Goes(Goes::Boost("W", AttackSpeed, Whom::AllyOrSelf)),
 ];

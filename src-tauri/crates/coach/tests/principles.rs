@@ -4,8 +4,8 @@
 mod common;
 
 use coach::Seat;
-use common::compare::{allies, alone, altered, finished, holds, me, mean};
-use common::{holding, midgame, team, world, worth, Draw};
+use common::compare::{allies, alone, altered, finished, holds, me, next_to_the_rest};
+use common::{holding, midgame, team, world, Draw};
 use gamedata::gear::{Effect, GearStat, ItemSheet, On};
 use gamedata::{Champion, DamageType};
 
@@ -106,7 +106,7 @@ fn penetration_is_worth_more_against_resistance() {
                 let mut enemies = enemies.clone();
                 enemies.iter_mut().for_each(|e| e.items = holding(held));
                 let known = midgame(me.clone(), mine.clone(), enemies);
-                alone(world, &other, &known, &ids)
+                next_to_the_rest(world, &other, &known, &ids)
             };
             let who = me.champion.clone().unwrap_or_default();
             (who, against(&walls), against(&[]))
@@ -154,10 +154,7 @@ fn helping_an_ally_is_worth_more_when_the_ally_is_strong() {
                     .filter(bottom)
                     .for_each(|ally| ally.items = holding(held));
                 let known = midgame(me.clone(), mine, enemies.clone());
-                // Next to what the rest of the item gives: with a strong ally fights are shorter,
-                // and a second of them is harder to win for whatever is bought.
-                let rest = mean(&worth(&other, &known, &ids));
-                alone(world, &other, &known, &ids) / rest.max(0.1)
+                next_to_the_rest(world, &other, &known, &ids)
             };
             (
                 me.champion.clone().unwrap_or_default(),

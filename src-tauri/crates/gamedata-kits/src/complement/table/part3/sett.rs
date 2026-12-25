@@ -1,8 +1,8 @@
 use gamedata::kit::HitKind::{Physical, True};
-use gamedata::kit::Slot::W;
+use gamedata::kit::Slot::{P, W};
 use gamedata::kit::When::AtBest;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -11,6 +11,8 @@ pub const PIECES: &[Piece] = &[
     // every attack at his own pace he adds 78% of another, and 89% of a hook's bonus.
     Piece::Fix(Fix::AddShareOfAttack("P", Physical, "JabDamagePercent*78")),
     Piece::Fix(Fix::OnHit("P", "JabDamagePercent")),
+    // The hook applies on-hit effects whole, as many more times as it adds attacks.
+    Piece::OnHitShare { slot: P, take: Take("P", "JabDamagePercent"), share: Hundredths(78), times: None },
     Piece::Fix(Fix::Scale("P", "RightPunchBonus", Hundredths(89))),
     Piece::Fix(Fix::PerAttack("P", "RightPunchBonus")),
     Piece::Fix(Fix::Explained("P", "trigger")),

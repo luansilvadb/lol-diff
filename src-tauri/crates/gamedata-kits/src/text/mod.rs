@@ -28,6 +28,7 @@ mod tokens;
 mod totals;
 mod untagged;
 mod when;
+mod whom;
 mod words;
 
 use gamedata::kit::{
@@ -37,6 +38,7 @@ use gamedata::kit::{
 use lazy_regex::regex;
 
 pub use tokens::{read as tokenize, Tooltip};
+pub use whom::helps;
 
 use crate::formula::{self, Context};
 use crate::game::Spell;

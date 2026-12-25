@@ -1,9 +1,9 @@
-//! What an ability is aimed at and whether it moves the champion.
+//! What an ability is aimed at.
 
-use gamedata::kit::{Dash, Target};
+use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Target, Timing};
 use lazy_regex::regex;
 
-use crate::formula::{algebra, Context};
+use super::{given, numbers, skillshot};
 use crate::game::{Records, Spell};
 
 pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
@@ -28,39 +28,68 @@ pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
     }
 }
 
-/// Where a spell that hurts reaches, how fast it flies and what it is aimed at.
-pub fn of(records: &Records, spell: Spell) -> (Option<f64>, Option<f64>, Target) {
-    let speed = super::numbers::missile_speed(&records.family(spell));
-    (super::numbers::range(spell), speed, target(spell, "", true))
+/// Where a spell reaches, how fast it flies, what it is aimed at and whether that can be dodged.
+#[derive(Clone, Copy, Debug)]
+pub struct Aim {
+    pub range: Option<f64>,
+    pub missile_speed: Option<f64>,
+    pub target: Target,
+    pub aimed: bool,
+    pub width: Option<f64>,
 }
 
-fn distance(ctx: &Context, spell: Spell, goes_to_target: bool) -> Option<f64> {
-    let names = ctx.family.iter().flat_map(|s| s.data_names());
-    let named = names.into_iter().find(|name| {
-        let name = name.to_ascii_lowercase();
-        let moving = ["dash", "leap", "blink", "jump", "roll", "lunge", "teleport"].iter().any(|w| name.contains(w));
-        moving && (name.ends_with("distance") || name.ends_with("range")) && !name.contains("attack")
-    });
-    let data = named.and_then(|name| algebra::by_rank(&ctx.data(name)?)?.first().copied());
-    // The cast range is where a dash or blink ends only when the champion goes where it aims.
-    let reach = || goes_to_target.then(|| super::numbers::range(spell)).flatten();
-    data.or_else(reach).filter(|d| *d > 0.0 && *d <= 3000.0)
-}
-
-/// The champion's own movement, when the tooltip says it moves.
-pub fn dash(ctx: &Context, spell: Spell, text: &str) -> Option<Dash> {
-    let text = text.to_lowercase();
-    let blink = regex!(r"\b(?:blinks|teleports|teleporting|blinking)\b").is_match(&text);
-    let moves = regex!(
-        r"\b(?:dashes|dashing|dash|leaps|leaping|lunges|lunging|tumbles|rolls a|vaults|jumps|charges forward|hops|swings around|pushing (?:her|him|them)(?:self)? backwards)\b"
-    );
-    // A dash the words give to an ally or an enemy is not the champion's.
-    let others = regex!(r"\b(?:ally|allies|enemy|enemies|oathsworn) (?:can|may|to) (?:dash|leap)");
-    if !blink && (!moves.is_match(&text) || others.is_match(&text)) {
-        return None;
+impl Aim {
+    /// `target` is what the words and the record's own targeting make of it.
+    pub fn new(family: &[Spell], spell: Spell, target: Target) -> Self {
+        let (range, aimed) = (numbers::range(spell), skillshot::pointed(spell));
+        let target = if aimed { skillshot::shape(family, target) } else { target };
+        Self {
+            range,
+            missile_speed: numbers::missile_speed(family),
+            target,
+            aimed,
+            width: skillshot::width(family, target, range),
+        }
     }
-    let goes =
-        blink || regex!(r"\b(?:dashes|dashing|leaps|leaping|lunges|jumps|tumbles|hops|rolls|vaults)\b").is_match(&text);
-    let recoil = text.contains("backwards");
-    Some(Dash { distance: distance(ctx, spell, goes && !recoil), blink })
+
+    /// The same for a spell known to hurt, from its records alone.
+    pub fn of(records: &Records, spell: Spell) -> Self {
+        Self::new(&records.family(spell), spell, target(spell, "", true))
+    }
+
+    pub fn put(self, on: &mut Ability) {
+        (on.range, on.missile_speed, on.target) = (self.range, self.missile_speed, self.target);
+        (on.aimed, on.width) = (self.aimed, self.width);
+    }
+}
+
+/// Whether it does something to the enemy it reaches, and not only through later attacks.
+fn harms(ability: &Ability, mechanics: &[Mechanic]) -> bool {
+    let lands = |hit: &Hit| {
+        !matches!(hit.kind, HitKind::Heal | HitKind::Shield)
+            && !matches!(hit.timing, Timing::NextAttack | Timing::PerAttack)
+    };
+    let released = |mechanic: &Mechanic| match mechanic {
+        Mechanic::Stored { release, .. } => *release == Some(ability.slot),
+        Mechanic::Echo { slot, .. } | Mechanic::EnemyStasis { slot, .. } => *slot == ability.slot,
+        _ => false,
+    };
+    ability.hits.iter().any(lands)
+        || !ability.controls.is_empty()
+        || !ability.shreds.is_empty()
+        || mechanics.iter().any(released)
+}
+
+/// Once the whole sheet is known: whom its bonuses are for, and that what harms nobody is not dodged
+/// and has no width to dodge.
+pub fn settle(records: &Records, abilities: &mut [Ability], mechanics: &[Mechanic]) {
+    for ability in abilities {
+        given::settle(ability);
+        let homing = || records.named(&ability.spell).is_some_and(|s| skillshot::throws_homing(&records.family(s)));
+        let finds_its_way = ability.dash.is_some() && homing();
+        ability.aimed &= harms(ability, mechanics) && !finds_its_way;
+        if !ability.aimed {
+            ability.width = None;
+        }
+    }
 }

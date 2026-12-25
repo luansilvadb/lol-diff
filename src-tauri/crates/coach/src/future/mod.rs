@@ -2,6 +2,8 @@
 
 mod actor;
 mod imagined;
+mod past;
 mod shopping;
 
 pub(crate) use actor::{Actor, Perks};
+pub(crate) use past::Ended;

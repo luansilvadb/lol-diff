@@ -10,6 +10,7 @@ mod table;
 mod traits;
 
 pub use generate::{generate, Progress, ROUNDS};
+pub(crate) use perks::SMITE;
 pub(crate) use simple::holding;
 pub(crate) use table::lane_name;
 pub use table::{Build, Extra, Spread, Typical};

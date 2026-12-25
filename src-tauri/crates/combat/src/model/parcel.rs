@@ -2,6 +2,7 @@
 
 use super::amount::Amount;
 use super::payload::{Granted, Hit};
+use crate::input::Shared;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Parcel {
@@ -21,6 +22,8 @@ pub(crate) struct Parcel {
     pub refunds: Vec<(u16, bool, Amount)>,
     pub retreat: Option<Amount>,
     pub clear_deferred: bool,
+    /// Whom its heal and shields are shared with, and how many times one use puts it.
+    pub shared: Option<(Shared, f64)>,
 }
 
 impl Parcel {

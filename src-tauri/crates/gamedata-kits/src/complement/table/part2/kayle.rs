@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -29,4 +30,5 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "PassiveWaveDamage")],
         times: None,
     },
+    Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::Both)),
 ];

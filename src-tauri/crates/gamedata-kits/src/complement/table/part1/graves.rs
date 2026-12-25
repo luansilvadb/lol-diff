@@ -1,10 +1,11 @@
 use gamedata::kit::ControlKind::KnockBack;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::E;
 use gamedata::kit::StateKind::AttackReset;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -39,4 +40,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     Piece::Fix(Fix::When("R", "FalloffDamage", IfCondition)),
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "RKnockbackDistance")), blink: false }),
+    // Two stacks towards an enemy, but it goes wherever he points it.
+    Piece::Goes(Goes::Leap("E", LeapTo::Free)),
+    // The recoil.
+    Piece::Goes(Goes::Leap("R", LeapTo::Away)),
 ];

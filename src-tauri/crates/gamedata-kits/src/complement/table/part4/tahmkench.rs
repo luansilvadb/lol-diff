@@ -2,11 +2,12 @@ use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::{Ground, Slow, Stun, Suppress};
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::Always;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     // The stun spends three stacks of the passive, which attacks and the tongue leave.
@@ -28,12 +29,12 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("E", "ShieldDuration"),
         healed: Some(("E", "GreyHealthHealingRatio")),
     },
-    // Devouring an enemy suppresses them; the slow and the grounding are his own, the shield and
-    // the speed are for carrying an ally.
+    // Devouring an enemy suppresses them; the slow and the grounding are his own, the speed is for
+    // carrying an ally.
     Piece::Fix(Fix::DropControl("R", Slow)),
     Piece::Fix(Fix::DropControl("R", Ground)),
     Piece::Fix(Fix::AddControl("R", Suppress, Of("R", "EnemyDuration"))),
-    Piece::Fix(Fix::When("R", "TotalShield", IfCondition)),
+    Piece::Fix(Fix::When("R", "TotalShield", Always)),
     Piece::Fix(Fix::ConditionalBoost("R", MoveSpeed)),
     Piece::Charged {
         slot: R,
@@ -41,4 +42,8 @@ pub const PIECES: &[Piece] = &[
         count: Of("P", "MaxStacks"),
         seconds: Some(Of("P", "Duration")),
     },
+    // Swallows a friend, to shield, or an enemy, to hurt.
+    Piece::Goes(Goes::To("R", "TotalShield", Whom::OtherAlly)),
+    Piece::Goes(Goes::Either("R")),
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Reach("W")), blink: true }),
 ];

@@ -1,12 +1,12 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Fear;
-use gamedata::kit::Refunded;
 use gamedata::kit::StateKind::{CcImmune, SpellShield};
 use gamedata::kit::Trigger::Attack;
+use gamedata::kit::{LeapTo, Refunded};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ReplacesAttack("P", "TotalDamageNoCrit")),
@@ -36,4 +36,6 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::ConditionalBoost("E", MoveSpeed)),
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Reach("R")), blink: false }),
+    Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
 ];

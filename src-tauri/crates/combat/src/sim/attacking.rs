@@ -1,5 +1,6 @@
 //! Basic attacks as a steady stream: attack speed times the time not spent casting.
 
+use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, strikes, Dose};
 use super::events::Events;
@@ -64,18 +65,18 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     } else {
         for (source, hit) in &unit.offense.attack_is {
             let by = Source::Effect(usize::from(*source));
-            step.volley(i, std::slice::from_ref(hit), &landing, true, by);
+            step.volley(i, std::slice::from_ref(hit), &landing, Blow::ATTACK, by);
         }
     }
     for (source, hit) in &unit.offense.on_hit {
         let by = Source::Effect(usize::from(*source));
-        step.volley(i, std::slice::from_ref(hit), &counts, true, by);
+        step.volley(i, std::slice::from_ref(hit), &counts, Blow::ATTACK, by);
     }
     // One attack in every magazine is its last one; spread evenly, it never arrives in a lump.
     if let Some(magazine) = &unit.offense.magazine {
         let last = counts.map(|count| count / magazine.shots);
         let by = Source::Effect(usize::from(magazine.source));
-        step.volley(i, &magazine.last, &last, true, by);
+        step.volley(i, &magazine.last, &last, Blow::ATTACK, by);
     }
     empowered(step, i, events);
     extras::while_ready(step, i, &counts);
@@ -86,6 +87,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         }
         if let Some((share, lasts)) = unit.offense.slow_on_hit {
             slow(step, aim.first + k, share, lasts, count * view.out);
+            step.impaired[i] += count;
         }
         reflect(step, i, k, count);
     }
@@ -133,7 +135,14 @@ fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
         let j = aim.first + k;
         let cut = step.roster.units[j].defense.take_crit;
         let expected = 1.0 - chance + chance * critical * cut;
-        step.strike(i, k, 0, damage * expected * count, true, Source::Attack);
+        step.strike(
+            i,
+            k,
+            0,
+            damage * expected * count,
+            Blow::ATTACK,
+            Source::Attack,
+        );
         step.inbox[j].blocked += damage * chance * critical * (1.0 - cut) * count;
     }
 }
@@ -175,7 +184,7 @@ fn carry<L: Ledger>(
 ) {
     let on = events.attacks.map(|count| count * used / events.swings);
     let before = dealt_by(step, i);
-    strikes(step, i, bundle, &on, true, by);
+    strikes(step, i, bundle, &on, Blow::ATTACK, by);
     let dealt = dealt_by(step, i) - before;
     let dose = Dose {
         uses: used,

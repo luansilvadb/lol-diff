@@ -1,12 +1,12 @@
-use gamedata::kit::BoostStat::AttackRange;
+use gamedata::kit::BoostStat::{AttackRange, MoveSpeed, Tenacity};
 use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, R, W};
-use gamedata::kit::Stat;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::Always;
+use gamedata::kit::{Stat, Whom};
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -26,4 +26,7 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::OfOwn("W", AttackRange, Stat::AttackRange)),
     Piece::Cleanse { slot: R, only_slows: false },
+    Piece::Goes(Goes::Boost("W", AttackRange, Whom::Team)),
+    Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::AllyOrSelf)),
+    Piece::Goes(Goes::Boost("R", Tenacity, Whom::Team)),
 ];

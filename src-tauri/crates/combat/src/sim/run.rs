@@ -1,21 +1,27 @@
-//! The loop: picture, everyone acts, everything lands, measure, until one team is down.
+//! The loop: picture, everyone acts, everything lands, measure, until one team is down or the
+//! fight is over anyway.
 
 use super::act::act;
 use super::aim::{aims, Aim};
 use super::board::{Board, Opening};
+use super::clock::Clock;
 use super::coef::coefs;
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::escape::Leaving;
+use super::focus::pulls;
 use super::grid::steps;
 use super::inbox::Inbox;
 use super::ledger::Ledger;
-use super::measure::Measure;
+use super::measure::{Measure, Seen};
 use super::motion::{advance, dashes};
 use super::roster::Roster;
 use super::settle::{leech, settle};
+use super::shared::hand_out;
 use super::smooth::ramp;
+use super::standing::standing;
 use super::statuses;
 use super::step::Step;
-use super::surplus::surplus;
+
 use super::tally::Tally;
 use super::view::{look, View};
 
@@ -26,11 +32,14 @@ pub(crate) fn run<L: Ledger>(
     ledger: &mut L,
 ) -> Measure {
     let mut board = Board::new(roster, opening);
-    let mut grants = Vec::new();
+    let (mut grants, mut waiting) = (Vec::new(), Vec::new());
     // Who is within reach, as of the latest step: nobody yet.
     let mut aim = [Aim::default(); MAX_UNITS];
-    let mut measure = Measure::new(totals(roster, &health(roster, &board)));
     let mut end = health(roster, &board);
+    let mut measure = Measure::new(standing(roster, &board, &end), totals(roster, &end));
+    let mut clock = Clock::new(opening.half);
+    let mut leaving = Leaving::default();
+    let pulls = pulls(roster);
     // Second half of the previous step, still to be walked.
     let mut walked = 0.0;
     for (from, dt) in steps(scale) {
@@ -41,7 +50,7 @@ pub(crate) fn run<L: Ledger>(
             memory.is_some_and(|m| m.revive > 0.0)
         });
         let alive = totals(roster, &before);
-        if alive[0] <= 0.0 || alive[1] <= 0.0 {
+        if alive[0] <= 0.0 || alive[1] <= 0.0 || clock.over() {
             break;
         }
         let ready = opening.delay.map(|delay| ramp(from + dt - delay, 0.0, dt));
@@ -51,7 +60,7 @@ pub(crate) fn run<L: Ledger>(
         // Everyone walks to where they stand in the middle of this step, so reach is judged there.
         advance(roster, &mut board, &view, &aim, walked + 0.5 * dt);
         walked = 0.5 * dt;
-        aim = aims(roster, &board, &view);
+        aim = aims(roster, &board, &view, &pulls);
         let coef = coefs(roster, &board.state, &view, &aim, time);
         let mut step = Step {
             roster,
@@ -61,6 +70,7 @@ pub(crate) fn run<L: Ledger>(
             coef,
             inbox: [Inbox::default(); MAX_UNITS],
             grants: &mut grants,
+            waiting: &mut waiting,
             control: [0.0; MAX_UNITS],
             impaired: [0.0; MAX_UNITS],
             immobilized: [0.0; MAX_UNITS],
@@ -74,6 +84,7 @@ pub(crate) fn run<L: Ledger>(
         for i in 0..roster.units.len() {
             act(&mut step, i);
         }
+        hand_out(&mut step);
         let mut tally = Tally::default();
         leech(&step, &mut tally);
         let excess = [0, 1].map(|side| settle(&mut step, side, &mut tally));
@@ -87,21 +98,29 @@ pub(crate) fn run<L: Ledger>(
             let memory = board.memory.get(i);
             unrevived[i] && memory.is_some_and(|m| m.revive <= 0.0)
         });
-        let share = cut_at_death(roster, &before, &mut end, (&excess, &revived));
-        board.fallen = [0, 1].map(|side| {
-            let team = roster.team(side);
-            let died = team.filter(|&i| before[i] > 0.0 && end[i] <= 0.0);
-            died.count() as f64
-        });
+        let now = standing(roster, &board, &end);
+        let (share, parts) = cut_at_death(roster, &before, &mut end, (&excess, &revived));
+        let lost = [0, 1].map(|side| measure.loss(roster, side));
+        let touching = contact * dt * share;
+        let still = leaving.pass(roster, &board, (&view, &aim), lost, touching);
+        let chance = clock.pass(touching);
+        let seen = Seen {
+            tally: &tally,
+            control: &control,
+            seconds: dt * share,
+            share,
+            parts,
+            chance: still.map(|still| still * chance),
+            so_far: chance,
+            clock: &clock,
+        };
         let left = totals(roster, &end);
-        measure.add(roster, &tally, &control, left, contact, (dt, share));
-        ledger.commit(share, &tally.dealt);
-        let done = totals(roster, &end);
-        if done[0] <= 0.0 || done[1] <= 0.0 {
+        board.fallen = measure.add(roster, &seen, &now, left);
+        ledger.commit(roster.split, seen.chance.map(|c| c * share), &tally.dealt);
+        if left[0] <= 0.0 || left[1] <= 0.0 {
             break;
         }
     }
-    measure.surplus = [0, 1].map(|side| surplus(roster, &board, &end, side));
     measure
 }
 
@@ -120,13 +139,13 @@ fn hold_bonus_health(roster: &Roster, board: &mut Board, view: &[View; MAX_UNITS
 }
 
 /// A team that fell did so part of the way through the step: everything stops at that moment.
-/// Returns that part, and puts `end` as it stood then.
+/// Returns that part, for the step and for the health of each side, and puts `end` as it stood.
 fn cut_at_death(
     roster: &Roster,
     before: &[f64; MAX_UNITS],
     end: &mut [f64; MAX_UNITS],
     (excess, revived): (&[f64; 2], &[bool; MAX_UNITS]),
-) -> f64 {
+) -> (f64, [f64; 2]) {
     let (alive, after) = (totals(roster, before), totals(roster, end));
     // The share of the step each team lasted.
     let lasted = [0, 1].map(|side| {
@@ -137,14 +156,10 @@ fn cut_at_death(
         }
     });
     let share = lasted[0].min(lasted[1]);
+    // A fallen team's end is clamped to zero, so its own death is the measure of time.
+    let parts = [0, 1].map(|side| (share / lasted[side]).min(1.0));
     if share < 1.0 {
-        for side in 0..2 {
-            // A fallen team's end is clamped to zero, so its own death is the measure of time.
-            let part = if after[side] > 0.0 {
-                share
-            } else {
-                (share / lasted[side]).min(1.0)
-            };
+        for (side, part) in parts.into_iter().enumerate() {
             // Healing stops with the fight as damage does; a revival is kept whole, being owed
             // either way.
             for i in roster.team(side) {
@@ -154,7 +169,7 @@ fn cut_at_death(
             }
         }
     }
-    share
+    (share, parts)
 }
 
 /// How much of each side some enemy can hurt right now.

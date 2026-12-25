@@ -1,7 +1,9 @@
+use gamedata::kit::BoostStat::AttackDamage;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Goes, Piece};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::PerAttack("P", "BonusDamage")),
@@ -11,4 +13,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(W), share: "ECDRefundforCC*100" }),
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(R), share: "ECDRefundforCC*100" }),
     Piece::Fix(Fix::NoCast(&["E"])),
+    Piece::Goes(Goes::Boost("E", AttackDamage, Whom::AllyOrSelf)),
 ];

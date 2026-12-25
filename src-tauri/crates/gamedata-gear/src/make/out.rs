@@ -1,6 +1,6 @@
 //! What the recipes of one sheet fill in.
 
-use gamedata::gear::{Condition, Effect, Growth, On, Piece, Trigger, Utility, UtilityKind};
+use gamedata::gear::{Condition, Effect, Growth, On, Piece, Shared, Trigger, Utility, UtilityKind};
 use gamedata::kit::{Formula, Unresolved};
 
 #[derive(Debug, Default)]
@@ -37,6 +37,9 @@ impl Out {
     }
 }
 
+/// Why a review is due where a buff lent to allies is taken not to add up.
+pub const ONE_BUFF: &str = "two owners' are taken as one buff started over, which no text says";
+
 pub trait PieceExt {
     fn cooldown(&mut self, seconds: Formula) -> &mut Self;
     fn cooldown_each(&mut self, seconds: Formula) -> &mut Self;
@@ -44,6 +47,10 @@ pub trait PieceExt {
     fn radius(&mut self, units: f64) -> &mut Self;
     fn range(&mut self, units: f64) -> &mut Self;
     fn active(&mut self) -> &mut Self;
+    /// What a second owner's copy leaves on a unit within `seconds` of the first.
+    fn less_after(&mut self, seconds: f64, share: f64) -> &mut Self;
+    /// A second owner's copy does nothing to a unit that has the first one's.
+    fn one_at_a_time(&mut self) -> &mut Self;
 }
 
 impl PieceExt for Piece {
@@ -74,6 +81,16 @@ impl PieceExt for Piece {
 
     fn active(&mut self) -> &mut Self {
         self.active = true;
+        self
+    }
+
+    fn less_after(&mut self, seconds: f64, share: f64) -> &mut Self {
+        self.shared = Some(Shared { seconds: Some(seconds), share });
+        self
+    }
+
+    fn one_at_a_time(&mut self) -> &mut Self {
+        self.shared = Some(Shared { seconds: None, share: 0.0 });
         self
     }
 }

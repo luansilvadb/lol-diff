@@ -33,6 +33,16 @@ pub(super) fn part_taken(of: DamageFilter) -> f64 {
     }
 }
 
+/// The same for damage the whole team deals: the owner's and an ordinary ally's.
+pub(super) fn part_of_team(ctx: &Ctx, of: DamageFilter) -> f64 {
+    let own = part(ctx, of);
+    if ctx.who.alone {
+        own
+    } else {
+        (own + part_taken(of)) / 2.0
+    }
+}
+
 /// More damage all fight long, while `when` holds.
 pub(super) fn lasting(ctx: &Ctx, more: &Amplify, when: &[Live]) -> Effect {
     let mut share = number(ctx, &more.amount, 1);

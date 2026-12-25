@@ -37,7 +37,7 @@ fn catalogue() -> Vec<(String, Effect)> {
         AttackIs => Effect::AttackIs { hits: flat(40.0) },
         Armed => Effect::Armed { ability: 0, held: 2, flight_seconds: 2.0, hits: flat(80.0) },
         Proxy => Effect::Proxy {
-            ability: None, max: 2, seconds: 5.0, hits: flat(20.0), replaces_attacks: false,
+            ability: None, max: 2, seconds: 5.0, hits: flat(20.0), replaces_attacks: false, interval: 0.0, on_hit: 0.0,
         },
         Echo => Effect::Echo {
             ability: 0, copied: Counted::ability(0).abilities, seconds: 6.0, hits: flat(100.0),

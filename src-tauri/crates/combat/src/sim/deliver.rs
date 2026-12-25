@@ -2,6 +2,7 @@
 //! hit, around the caster, on the caster and on allies.
 
 use super::aid::to_allies;
+use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::ledger::Ledger;
 use super::put::put;
@@ -26,13 +27,13 @@ pub(crate) fn strikes<L: Ledger>(
     i: usize,
     bundle: &Bundle,
     on: &[f64; MAX_SIDE],
-    attack: bool,
+    blow: Blow,
     by: Source,
 ) {
-    step.volley(i, &bundle.damage, on, attack, by);
+    step.volley(i, &bundle.damage, on, blow, by);
     for wide in &bundle.wide {
         let there = reach(step, i, wide.reach, on);
-        step.volley(i, &wide.damage, &there, attack, by);
+        step.volley(i, &wide.damage, &there, blow.staying(), by);
     }
 }
 

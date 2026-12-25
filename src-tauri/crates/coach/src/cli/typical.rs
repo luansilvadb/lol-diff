@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use coach::{generate, Progress, Typical, ROUNDS};
 
-use super::load::{data, Data};
+use super::load::{data, write, Data};
 
 pub fn make(data: &Data, rounds: usize) -> Typical {
     // A fight allocates, and threads wait for each other at the allocator: on a machine with 24 of
@@ -20,15 +20,6 @@ pub fn make(data: &Data, rounds: usize) -> Typical {
         );
     };
     generate(&data.sheets, &data.gear, threads, rounds, &mut report)
-}
-
-pub fn write(path: &Path, table: &Typical) -> Result<(), String> {
-    let told = |e: std::io::Error| format!("{}: {e}", path.display());
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(told)?;
-    }
-    let text = serde_json::to_string(table).map_err(|e| e.to_string())?;
-    std::fs::write(path, text + "\n").map_err(told)
 }
 
 pub fn run(output: &str, rounds: Option<&String>) -> Result<(), String> {

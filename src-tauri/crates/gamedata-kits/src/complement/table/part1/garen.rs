@@ -1,5 +1,6 @@
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece};
 
@@ -27,4 +28,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CritWeight("E", "TotalDamage", Of("E", "CritMod"))),
     Piece::Fix(Fix::Over("E", "TotalDamage", Of("E", "Duration"))),
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    // Only out of combat.
+    Piece::Fix(Fix::When("P", "RegenCalc", IfCondition)),
 ];

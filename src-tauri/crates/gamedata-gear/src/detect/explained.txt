@@ -64,11 +64,9 @@ Verdant Barrier|cooldownreductionamount magicresistperstack maxmr period|unsaid|
 Shurelya's Battlesong|activecooldown|same cooldown|the active's cooldown
 Shurelya's Battlesong|perchampcd|unsaid|no such wait is spoken of
 Zeke's Convergence|readyduration|noted|the storm starts with the ultimate, the fight having enemies near
-Locket of the Iron Solari|diminishedeffectmulitplier diminishedtimer|noted|declared unresolved in the sheet
 Echoes of Helia|minimumhealtotrigger|noted|heals that small do not spend the charges
 Bandlepipes|asduration|noted|the allies' attack speed is held as long as Fanfare
 Bandlepipes|enemydetectrange|unsaid|no such range is spoken of
-Redemption|diminishedeffect diminishedtimer|noted|declared unresolved in the sheet
 Redemption|basemanaregen|noted|the item's own stats hold its regeneration
 Redemption|hpregenincrease|unsaid|the item gives no health regeneration
 Knight's Vow|cooldown|outside|the ally is chosen before the fight
@@ -187,7 +185,6 @@ Adaptive Force|statgain1|noted|the attack damage figure of the same adaptive for
 Ignite|inverseduration|noted|the burn's duration, inverted for the tooltip
 Ignite|sightradius|outside|sight
 Heal|cursorforgiveness|noted|how the ally is picked
-Heal|debuffduration stackinghealdebuff|noted|declared unresolved in the sheet
 Smite|aoesmiteratio smitecomebackxp|outside|monsters and experience
 Smite|secondpvpdamage|same firstpvpdamage|the same damage to champions
 Teleport|maxtraveltime travelspeed upgrademinute|outside|travel across the map

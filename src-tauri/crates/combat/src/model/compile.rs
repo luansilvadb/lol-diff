@@ -1,6 +1,6 @@
 //! Builds every unit of a fight. Attributes come first, since formulas may read the others'.
 
-use super::cast::{Trigger, Waits};
+use super::cast::{Cast, Trigger, Waits};
 use super::defense::Defense;
 use super::lower::Against;
 use super::modifier::Mod;
@@ -108,8 +108,11 @@ fn unit(
         .filter(|cast| cast.waits == Waits::Foe && cast.trigger.is_none())
         .map(|cast| cast.range)
         .fold(stats.attack_range, f64::max);
+    let moves = |cast: &&Cast| cast.trigger.is_none() && cast.dash + cast.retreat > 0.0;
+    let leaps = casts.iter().filter(moves).count();
     Unit {
         reach,
+        leaps,
         start_health: start(fighter.current_health, stats.health),
         start_mana: start(fighter.current_mana, stats.mana),
         stance,

@@ -11,5 +11,5 @@ pub use seat::{Item, Match, Seat};
 
 pub(crate) use earned::{earned, spent};
 pub(crate) use fill::{fill, Filled, Placed};
-pub(crate) use lanes::{rate, LANES};
+pub(crate) use lanes::{assign, rate, Claim, LANES};
 pub(crate) use since::dated;

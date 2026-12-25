@@ -13,4 +13,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "RedDamage", IfCondition)),
     Piece::Fix(Fix::ReplacesAttack("W", "GoldDamage")),
     Piece::Fix(Fix::Conditional("W", Slow)),
+    // Three cards; the records of the key itself fly nowhere.
+    Piece::Fix(Fix::AimedAs("Q", "SealFateMissile")),
 ];

@@ -29,9 +29,11 @@ pub fn spellblade(r: &Reader, out: &mut Out) -> Read<()> {
         own.push(gamedata::gear::Effect::Restore { mana: r.calc("TotalManaRefund")? });
     }
     if r.has("MeleeDamageAmp") {
-        // The mark goes on first: the empowered attack already gets it.
+        // The mark goes on first: the empowered attack already gets it. A second owner's hit adds
+        // to the damage and only starts the mark over, so each is a piece of its own.
         let amount = r.split_num("MeleeDamageAmp", "RangedDamageAmp")?;
-        effects.insert(0, expose(amount, DamageFilter::All, Some(r.v("DebuffDuration")?)));
+        let mark = expose(amount, DamageFilter::All, Some(r.v("DebuffDuration")?));
+        out.piece(r.name, trigger, On::Target, vec![mark]).cooldown(cooldown.clone()).one_at_a_time();
     }
     out.piece(r.name, trigger, On::Target, effects).cooldown(cooldown.clone());
     if !own.is_empty() {

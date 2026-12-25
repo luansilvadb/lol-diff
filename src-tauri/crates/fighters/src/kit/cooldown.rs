@@ -1,13 +1,14 @@
 //! How often a key can be used: its cooldown or charges, what it waits for instead of one, and
 //! what shortens it.
 
-use gamedata::kit::{Charges, Kit, Mechanic, Timing, Trigger, When};
+use gamedata::kit::{Ability, Charges, Kit, Mechanic, Slot, Timing, Trigger, When};
 
 use super::hits::Way;
 use super::keys::Key;
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::guess;
+use crate::left_out::{LeftOut, Why};
 
 pub(super) fn at(list: &[f64], rank: u8) -> Option<f64> {
     list.get(usize::from(rank.max(1)) - 1).or(list.last()).copied()
@@ -36,19 +37,39 @@ pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::
             {
                 let by = ctx.who.rank(*slot).max(1);
                 let lasts = seconds.as_ref().map_or(guess::LASTING_SECONDS, |given| number(ctx, given, by));
-                let wait = kit.abilities.iter().find(|a| a.slot == *slot).and_then(|a| at(&a.cooldown, by));
-                let share = (lasts / wait.unwrap_or(lasts).max(lasts).max(0.1)).min(1.0);
-                out.cooldown * (1.0 - number(ctx, less, by).clamp(0.0, 1.0) * share)
+                out.cooldown * (1.0 - number(ctx, less, by).clamp(0.0, 1.0) * uptime(ctx, kit, *slot, lasts))
+            }
+            Mechanic::QuickerBy { slot, name, every, less } if *slot == key.slot => {
+                let Some(count) = ctx.who.count(name) else {
+                    ctx.note(|| LeftOut::new(format!("{slot:?}"), format!("sooner by {name}"), Why::UnknownCount, 0.0));
+                    continue;
+                };
+                // Each step takes its share of what the ones before left.
+                let steps = (count / f64::from((*every).max(1))).floor();
+                out.cooldown * (1.0 - number(ctx, less, rank).clamp(0.0, 0.99)).powf(steps)
             }
             _ => out.cooldown,
         };
     }
 }
 
+/// The share of a fight that something lasting `lasts` seconds from each cast of `slot` is there.
+pub(super) fn uptime(ctx: &Ctx, kit: &Kit, slot: Slot, lasts: f64) -> f64 {
+    let rank = ctx.who.rank(slot).max(1);
+    let wait = kit.abilities.iter().find(|a| a.slot == slot).and_then(|a| at(&a.cooldown, rank));
+    (lasts / wait.unwrap_or(lasts).max(lasts).max(0.1)).min(1.0)
+}
+
+/// How many charges the key holds at `rank`.
+pub(super) fn held(sheet: &Ability, rank: u8) -> Option<u8> {
+    let by_rank = &sheet.charges_by_rank;
+    let given = by_rank.get(usize::from(rank.max(1)) - 1).or(by_rank.last()).copied();
+    given.or(sheet.charges.as_ref().map(|charges| charges.max))
+}
+
 fn charged(kit: &Kit, key: &Key, charges: &Charges, own: f64, out: &mut combat::Ability) {
     let recharge = at(&charges.recharge, key.rank).unwrap_or(own);
-    let by_rank = &key.sheet.charges_by_rank;
-    let held = by_rank.get(usize::from(key.rank) - 1).or(by_rank.last()).copied().unwrap_or(charges.max);
+    let held = held(key.sheet, key.rank).unwrap_or(charges.max);
     let all_at_once = |m: &Mechanic| matches!(m, Mechanic::SpendsCharges { slot, .. } if *slot == key.slot);
     if kit.mechanics.iter().any(all_at_once) {
         // Its hits are counted once for each charge, so it waits for all of them.

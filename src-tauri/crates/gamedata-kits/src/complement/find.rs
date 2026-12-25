@@ -51,7 +51,8 @@ pub fn key(at: At) -> Option<Slot> {
 
 /// "Rhaast/Q" is what Q becomes in that form.
 fn in_form(ability: &Ability, at: At) -> bool {
-    at.split_once('/').is_some_and(|(form, slot)| ability.form.as_deref() == Some(form) && key(slot) == Some(ability.slot))
+    at.split_once('/')
+        .is_some_and(|(form, slot)| ability.form.as_deref() == Some(form) && key(slot) == Some(ability.slot))
 }
 
 impl Sheet<'_, '_> {
@@ -103,8 +104,16 @@ impl Sheet<'_, '_> {
                 let found = spell.and_then(|s| s.field("mChannelDuration")?.as_array()?.first()?.as_f64());
                 found.map(algebra::round).ok_or_else(|| format!("no channel in {at}"))
             }
+            Num::Wait(spell) => {
+                let held =
+                    self.records.named(spell).and_then(|s| s.field("cooldownTime")?.as_array()?.first()?.as_f64());
+                held.map(algebra::round).ok_or_else(|| format!("no cooldown in {spell}"))
+            }
             Num::Reach(at) => {
-                let found = self.abilities.get(self.index(at)?).and_then(|a| a.range);
+                let found = match self.index(at) {
+                    Ok(i) => self.abilities.get(i).and_then(|a| a.range),
+                    Err(_) => self.records.named(at).and_then(crate::sheet::range),
+                };
                 found.ok_or_else(|| format!("no range in {at}"))
             }
             Num::Flight(spell) => {

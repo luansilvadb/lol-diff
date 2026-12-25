@@ -1,9 +1,11 @@
+use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::IfCondition;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -34,4 +36,5 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Explained("P", "refund")),
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
+    Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::Team)),
 ];

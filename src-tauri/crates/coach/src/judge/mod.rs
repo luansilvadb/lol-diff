@@ -17,6 +17,7 @@ use advisor::{Held, Judge, Scene};
 pub(crate) use fight::Simulator;
 pub(crate) use reach::{approach, escape, farthest, reach};
 pub(crate) use stage::Stage;
+pub(crate) use threat::{hunters, threats, MOST_THREATS};
 
 use crate::book::Book;
 use crate::future::Actor;

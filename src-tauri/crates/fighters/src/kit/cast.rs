@@ -6,7 +6,7 @@ use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, Trig
 
 use super::keys::Key;
 use super::mechanics::event;
-use super::{boost, control, cooldown, hits, slot};
+use super::{boost, control, cooldown, hits, leap, slot, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
@@ -21,11 +21,14 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         cast_time: if waits_for_an_attack(sheet) { 0.0 } else { sheet.cast_time },
         range: reach(sheet),
         projectile_speed: sheet.missile_speed.unwrap_or(0.0),
-        dash: sheet.dash.map_or(0.0, |dash| dash.distance.unwrap_or(guess::DASH)),
+        aimed: sheet.aimed,
+        width: sheet.width.unwrap_or(0.0),
         resets_attack: boost::resets(&sheet.states),
         ..Default::default()
     };
+    leap::put(ctx, &from, &kit.attack, sheet, &mut out);
     cooldown::set(ctx, kit, key, &way, &mut out);
+    let mut gifts: Vec<whom::Gift> = Vec::new();
 
     for (hit, share) in hits::counting(ctx, &from, &sheet.hits, rank) {
         if stays(hit, &way) {
@@ -34,7 +37,12 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         if hit.on_hit && matches!(hit.timing, Timing::Instant | Timing::Over(_) | Timing::Every { .. }) {
             out.on_hit = out.on_hit.max(1.0);
         }
-        out.packets.push(hits::packet(ctx, hit, &way, share));
+        let packet = hits::packet(ctx, hit, &way, share);
+        if packet.aim == Aim::Caster {
+            gifts.push((sheet.whom(&hit.source), packet));
+        } else {
+            out.packets.push(packet);
+        }
     }
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
     let lasts = way.seconds.unwrap_or(guess::LASTING_SECONDS);
@@ -47,9 +55,14 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
             ctx.note(|| LeftOut::new(&from, format!("how long {:?} lasts", raised.stat), Why::Guessed, lasts));
         }
         let seconds = boost::seconds(ctx, raised.duration.as_ref(), rank, lasts);
-        out.packets.extend(boost::timed(ctx, &from, raised, rank, seconds));
+        let packet = boost::own(ctx, &from, raised, rank, seconds);
+        gifts.extend(packet.map(|packet| (whom::named(sheet, &raised.stat), packet)));
     }
-    out.packets.extend(sheet.states.iter().filter_map(|s| boost::state(ctx, &from, s, rank, way.seconds)));
+    for given in &sheet.states {
+        let packet = boost::state(ctx, &from, given, rank, way.seconds);
+        gifts.extend(packet.map(|packet| (whom::named(sheet, &given.kind), packet)));
+    }
+    out.packets.extend(whom::settle(ctx, &from, gifts));
     out.packets.extend(sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)));
     let by_itself = |on: Trigger| matches!(on, Trigger::Hit(s) | Trigger::Cast(s) if s == key.slot);
     for refund in sheet.refunds.iter().filter(|refund| by_itself(refund.on)) {
@@ -61,6 +74,9 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         }
     }
     out.shape = shape(sheet, &out);
+    if sheet.either {
+        whom::one_use(ctx, &from, &mut out);
+    }
     out
 }
 
@@ -81,7 +97,7 @@ pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
     for raised in sheet.boosts.iter().filter(|raised| !raised.conditional) {
         longer(raised.duration.as_ref().map(|given| number(ctx, given, rank)));
     }
-    let mut stacks = f64::from(sheet.charges.as_ref().map_or(1, |charges| charges.max.max(1)));
+    let mut stacks = f64::from(cooldown::held(sheet, rank).unwrap_or(1).max(1));
     for mechanic in &kit.mechanics {
         match mechanic {
             Mechanic::During { slot, seconds, .. } if *slot == key.slot => {
@@ -97,7 +113,7 @@ pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
         }
     }
     let attacks = sheet.empowered.map(|empowered| f64::from(empowered.attacks));
-    hits::Way { rank, seconds, attacks, stacks, ally: sheet.target == Target::Ally && !ctx.who.alone }
+    hits::Way { rank, seconds, attacks, stacks }
 }
 
 fn mana(sheet: &Ability, rank: u8) -> f64 {

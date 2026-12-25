@@ -1,4 +1,6 @@
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
+use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::When::Always;
 
 use Num::Said;
 
@@ -7,4 +9,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("W", "MultiFireDamage", Said(2))),
     Piece::Fix(Fix::CastTime("W", Said(0))),
     Piece::Fix(Fix::Times("R", "RCalculatedDamage", "RMaxCasts")),
+    // For each champion she helps take down.
+    Piece::Fix(Fix::When("P", "ChampionHeal", Always)),
+    Piece::OnCooldown { counted: &[Takedown], cooldown: Said(0), hits: &[Take("P", "ChampionHeal")] },
 ];

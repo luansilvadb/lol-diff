@@ -4,29 +4,31 @@ use combat::{Ability, Effect, Event};
 use gamedata::gear::Refunded;
 use gamedata::kit::{Factor, Formula, Hit, HitKind, Kit, Mechanic, Slot, Stat, Trigger};
 
-use super::PASSIVE;
+use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
-use crate::kit::{control, cooldown, hits};
+use crate::kit::{control, cooldown, hits, whom};
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     match mechanic {
         Mechanic::OnCooldown { counted, cooldown, hits: dealt, controls } => {
             let wait = shortened(ctx, kit, number(ctx, cooldown, rank));
-            on_cooldown(ctx, counted, wait, 1, dealt, controls, rank)
+            on_cooldown(ctx, kit, counted, (wait, 1), dealt, controls, rank)
         }
         Mechanic::EachOnCooldown { count, counted, cooldown, hits: dealt } => {
-            on_cooldown(ctx, counted, number(ctx, cooldown, rank), *count, dealt, &[], rank)
+            on_cooldown(ctx, kit, counted, (number(ctx, cooldown, rank), *count), dealt, &[], rank)
         }
         Mechanic::AfterCast { hits: dealt, controls, .. } => {
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
             let struck = hits::strikes(ctx, dealt, rank, 1.0);
             let mut out = vec![Effect::AfterCast { hits: struck, cooldown: 0.0, crowd }];
+            // The blow after each cast.
+            out.extend(again::from(ctx, dealt, &[Trigger::AnyCast], 1.0));
             let pace = 1.0 / ctx.who.casts.hits_per_second.max(0.1);
             let on = Event::Counted(combat::Counted::ATTACKS);
-            out.extend(hits::whenever(on, pace, hits::aid(ctx, dealt, rank)));
+            out.extend(hits::whenever(on, pace, hits::aid(ctx, kit, None, dealt, rank)));
             out
         }
         Mechanic::Lifeline { below, hits: given, .. } => vec![lifeline(ctx, *below, given, rank)],
@@ -36,9 +38,9 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
 
 fn on_cooldown(
     ctx: &Ctx,
+    kit: &Kit,
     counted: &[Trigger],
-    cooldown: f64,
-    charges: u8,
+    (cooldown, charges): (f64, u8),
     dealt: &[Hit],
     controls: &[gamedata::kit::Control],
     rank: u8,
@@ -52,8 +54,9 @@ fn on_cooldown(
     let way = hits::Way { rank, ..Default::default() };
     let packets = hits::counting(ctx, PASSIVE, dealt, rank)
         .into_iter()
-        .map(|(hit, share)| hits::packet(ctx, hit, &way, share))
+        .map(|(hit, share)| (hit.source.as_str(), hits::packet(ctx, hit, &way, share)))
         .collect();
+    let packets = whom::sent(ctx, kit, None, packets);
     let mut does = Ability { cooldown, charges, packets, range: guess::FAR, ..Default::default() };
     held.join(&mut does);
     let when = Vec::new();

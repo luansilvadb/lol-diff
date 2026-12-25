@@ -53,6 +53,8 @@ fn healer() -> Fighter {
             seconds: 10.0,
             hits: hits.clone(),
             replaces_attacks: false,
+            interval: 0.0,
+            on_hit: 0.0,
         },
         Effect::OnCooldown {
             counted: Counted::ability(0),

@@ -1,3 +1,4 @@
+use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{Q, R, W};
@@ -28,4 +29,6 @@ pub const PIECES: &[Piece] = &[
     }),
     // On himself when he fights alone.
     Piece::RevivedBy { slot: R, health: Take("R", "RTotalHeal"), seconds: Of("R", "ReviveStateDuration") },
+    // Speed for a friend or a slow for an enemy: the slow is the one counted.
+    Piece::Fix(Fix::ConditionalBoost("E", MoveSpeed)),
 ];

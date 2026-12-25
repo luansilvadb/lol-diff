@@ -2,7 +2,7 @@ use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
 use gamedata::kit::Trigger::{Attack, Attacked};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Channel, Of};
 
@@ -35,4 +35,6 @@ pub const PIECES: &[Piece] = &[
     // The shield it gives is the W's.
     Piece::Fix(Fix::Explained("R", "shield")),
     Piece::Fix(Fix::CastTime("R", Channel("R"))),
+    // Not at an enemy, but he lands seconds later, for all to see.
+    Piece::Goes(Goes::Aimed("R", true)),
 ];

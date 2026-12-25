@@ -1,5 +1,6 @@
 //! Effects that count: every n-th event, marks to spend and burns to keep up.
 
+use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::ledger::Ledger;
@@ -29,8 +30,8 @@ pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             done = landed.map(|new| all * new / total);
         }
         let by = Source::Effect(usize::from(cycle.source));
-        step.volley(i, &cycle.per_stack, &landed, false, by);
-        step.volley(i, &cycle.hits, &done, false, by);
+        step.volley(i, &cycle.per_stack, &landed, Blow::AIMED, by);
+        step.volley(i, &cycle.hits, &done, Blow::AIMED, by);
         apply(
             step,
             i,
@@ -55,7 +56,7 @@ pub(crate) fn marks<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             marks[k] = (on - spent[k] - step.dt / mark.seconds).max(0.0);
         }
         let by = Source::Effect(usize::from(mark.source));
-        step.volley(i, &mark.hits, &spent, false, by);
+        step.volley(i, &mark.hits, &spent, Blow::AIMED, by);
         apply(step, i, &mark.crowd.controls, &mark.crowd.slows, &spent, by);
     }
 }
@@ -72,6 +73,6 @@ pub(crate) fn burns<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             *left = (*left - step.dt).max(0.0);
         }
         let by = Source::Effect(usize::from(burn.source));
-        step.volley(i, &burn.hits, &on, false, by);
+        step.volley(i, &burn.hits, &on, Blow::STAYS, by);
     }
 }

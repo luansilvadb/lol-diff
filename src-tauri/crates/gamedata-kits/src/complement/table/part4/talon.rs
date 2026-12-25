@@ -1,6 +1,7 @@
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
@@ -17,4 +18,8 @@ pub const PIECES: &[Piece] = &[
         controls: &[],
     },
     Piece::Fix(Fix::DropState("R", Untargetable)),
+    // Only if it kills.
+    Piece::Fix(Fix::When("Q", "TotalHealing", IfCondition)),
+    // Only over walls, which a fight in the open has none of.
+    Piece::Fix(Fix::DropDash("E")),
 ];

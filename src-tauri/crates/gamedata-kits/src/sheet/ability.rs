@@ -2,7 +2,8 @@
 
 use gamedata::kit::{Ability, Boost, HitKind, Slot, Unresolved};
 
-use super::{aim, numbers};
+use super::aim::{self, Aim};
+use super::{leap, numbers};
 use crate::formula::{self, algebra, Context};
 use crate::game::{Records, Spell};
 use crate::strings::Strings;
@@ -103,6 +104,10 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     unresolved.dedup();
     let mut boosts = effects.boosts;
     mark_alternatives(&mut boosts);
+    let dash = leap::leap(&ctx, spell, slot, &plain);
+    let target = aim::target(spell, &plain, hurts || !effects.controls.is_empty());
+    let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);
+    let helps = text::helps(spell, slot, target, &text::tokenize(&text), &hits, &effects.states);
     Ability {
         slot,
         spell: spell.name.to_string(),
@@ -112,12 +117,16 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         cost: if passive { Vec::new() } else { cost },
         resource: if passive { Default::default() } else { resource },
         cast_time: if passive { 0.0 } else { numbers::cast_time(spell) },
-        range: numbers::range(spell),
-        missile_speed: numbers::missile_speed(&family),
-        target: aim::target(spell, &plain, hurts || !effects.controls.is_empty()),
+        range,
+        missile_speed,
+        target,
+        aimed: aimed && !passive,
+        width,
         charges,
-        dash: aim::dash(&ctx, spell, &plain),
+        dash,
         hits,
+        helps,
+        either: false,
         controls: effects.controls,
         boosts,
         states: effects.states,

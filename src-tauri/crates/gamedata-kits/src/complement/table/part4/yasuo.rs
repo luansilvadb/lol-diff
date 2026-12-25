@@ -4,7 +4,7 @@ use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
 use Num::{Hundredths, Of, Past, Said};
 
@@ -34,4 +34,6 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "RBuffDuration")),
     )),
     Piece::Fix(Fix::ConditionalBoost("R", ArmorPenPercent)),
+    // Only on whoever is in the air already: nothing to walk out of.
+    Piece::Goes(Goes::Aimed("R", false)),
 ];

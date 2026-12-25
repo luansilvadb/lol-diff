@@ -44,6 +44,9 @@ pub(crate) struct State {
     /// Seconds of the next step already spent, and swings owed to it.
     pub busy: f64,
     pub extra_swings: f64,
+    /// Seconds it acted for after leaving the fight part of the way through a step, given back by
+    /// staying idle once it returns.
+    pub owed: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]

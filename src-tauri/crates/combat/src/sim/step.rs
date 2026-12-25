@@ -1,12 +1,14 @@
 //! Everything one step works with, and the two ways damage leaves a fighter.
 
 use super::aim::Aim;
+use super::blow::Blow;
 use super::board::Board;
 use super::coef::Coef;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::inbox::{Grant, Inbox};
 use super::ledger::{Deed, Ledger};
 use super::roster::Roster;
+use super::shared::Waiting;
 use super::view::View;
 use crate::model::payload::Hit;
 use crate::outcome::Source;
@@ -19,6 +21,8 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub coef: [Coef; MAX_UNITS],
     pub inbox: [Inbox; MAX_UNITS],
     pub grants: &'a mut Vec<Grant>,
+    /// Heals and shields that allies share, given once everyone has acted.
+    pub waiting: &'a mut Vec<Waiting>,
     /// Seconds of control each fighter applied.
     pub control: [f64; MAX_UNITS],
     /// Times each fighter slowed or immobilized an enemy, immobilized one, and aided an ally.
@@ -38,10 +42,10 @@ pub(crate) struct Step<'a, L: Ledger> {
 impl<L: Ledger> Step<'_, L> {
     /// `raw` damage of type `kind` from unit `i` on its enemy `k`, before anything multiplies it.
     #[inline]
-    pub fn strike(&mut self, i: usize, k: usize, kind: usize, raw: f64, attack: bool, by: Source) {
+    pub fn strike(&mut self, i: usize, k: usize, kind: usize, raw: f64, blow: Blow, by: Source) {
         let coef = &self.coef[i];
         let j = self.aim[i].first + k;
-        let mut cut = if attack { coef.attack[k] } else { 1.0 };
+        let mut cut = if blow.attack { coef.attack[k] } else { 1.0 };
         if let Source::Ability(index) = by {
             cut *= self.roster.units[j].defense.take_abilities;
             for &(mask, more) in &self.roster.units[i].offense.empower.masks {
@@ -55,8 +59,11 @@ impl<L: Ledger> Step<'_, L> {
         let local = self.roster.local(i);
         let inbox = &mut self.inbox[j];
         inbox.damage[local] += dealt;
-        if attack {
+        if blow.attack {
             inbox.attack_damage[local] += dealt;
+        }
+        if blow.stays {
+            inbox.stays += dealt;
         }
         if kind == 1 {
             inbox.magic += dealt;
@@ -69,14 +76,7 @@ impl<L: Ledger> Step<'_, L> {
     }
 
     /// Damage `hits` on every enemy, `on[k]` times on enemy `k`.
-    pub fn volley(
-        &mut self,
-        i: usize,
-        hits: &[Hit],
-        on: &[f64; MAX_SIDE],
-        attack: bool,
-        by: Source,
-    ) {
+    pub fn volley(&mut self, i: usize, hits: &[Hit], on: &[f64; MAX_SIDE], blow: Blow, by: Source) {
         if hits.is_empty() {
             return;
         }
@@ -88,7 +88,7 @@ impl<L: Ledger> Step<'_, L> {
                 if times > 0.0 {
                     let missing = self.view[first + k].missing;
                     let raw = hit.amount.on(user, first + k, missing) * times;
-                    self.strike(i, k, hit.kind, raw, attack, by);
+                    self.strike(i, k, hit.kind, raw, blow, by);
                 }
             }
         }

@@ -7,7 +7,7 @@ use super::aims::How;
 use super::carry::carry;
 use super::event::{event, never};
 use super::wait::wait;
-use super::{keep, single, stacking};
+use super::{keep, lent_hits, shared, single, size, stacking};
 use crate::context::Ctx;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
@@ -21,7 +21,14 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
             continue;
         }
         let Some(on) = event(ctx, piece) else {
-            ctx.note(|| LeftOut::new(&piece.name, format!("{:?}", piece.trigger), Why::OutsideFights, 0.0));
+            ctx.note(|| {
+                LeftOut::new(
+                    &piece.name,
+                    format!("{:?}", piece.trigger),
+                    Why::OutsideFights,
+                    size::of_piece(ctx, piece),
+                )
+            });
             continue;
         };
         if never(on) {
@@ -33,18 +40,20 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
             ..Default::default()
         };
         // Those the same thing sets off act at once, and share the wait.
+        let together = |other: &Piece| {
+            other.trigger == piece.trigger && other.conditions == piece.conditions && other.cooldown == piece.cooldown
+        };
+        does.shared = shared::rule(pieces.iter().copied().skip(n).filter(|other| together(other)));
         for (m, other) in pieces.iter().enumerate().skip(n) {
-            let together = other.trigger == piece.trigger
-                && other.conditions == piece.conditions
-                && other.cooldown == piece.cooldown;
-            if done[m] || !together {
+            if done[m] || !together(other) {
                 continue;
             }
             done[m] = true;
-            for effect in &other.effects {
-                match single::effect(ctx, other, effect, does.cooldown) {
+            out.extend(lent_hits::effects(ctx, other, on, &keep::live(&piece.conditions), does.cooldown));
+            for effect in keep::chosen(ctx, other) {
+                match single::effect(ctx, other, &effect, does.cooldown) {
                     Some(special) => out.extend(special),
-                    None => carry(ctx, effect, &How::of(ctx, other), &mut does),
+                    None => carry(ctx, &effect, &How::of(ctx, other), &mut does),
                 }
             }
         }
@@ -86,7 +95,9 @@ fn ready_from_the_start(on: Event, does: &Ability) -> Option<Effect> {
     if !matches!(on, Event::Energized { .. }) || packets.is_empty() {
         return None;
     }
-    let does = Ability { packets, range: guess::FAR, ..Default::default() };
+    // What lands with it, instead of waiting for the attack, waits for someone in reach.
+    let range = if does.on_hit > 0.0 { 0.0 } else { guess::FAR };
+    let does = Ability { packets, range, on_hit: does.on_hit, ..Default::default() };
     Some(Effect::Triggered { on: Event::Start, when: Vec::new(), does: Box::new(does) })
 }
 
@@ -95,12 +106,13 @@ pub(super) fn nothing(does: &Ability) -> bool {
         && does.controls.is_empty()
         && does.slows.is_empty()
         && does.dash == 0.0
+        && does.on_hit == 0.0
         && !does.resets_attack
 }
 
 /// Everything one press does.
 pub(super) fn pressed(ctx: &Ctx, pieces: &[&Piece]) -> Ability {
-    let mut out = Ability::default();
+    let mut out = Ability { shared: shared::rule(pieces.iter().copied()), ..Default::default() };
     for piece in pieces.iter().filter(|piece| keep::holds(ctx, piece)) {
         out.cooldown = out.cooldown.max(wait(ctx, piece, pieces));
         out.range = out.range.max(piece.range.or(piece.radius).unwrap_or(0.0));

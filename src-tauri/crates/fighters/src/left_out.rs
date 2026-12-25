@@ -28,8 +28,10 @@ pub enum Why {
     UnknownCount,
     /// Past the simulator's limit of abilities or triggered effects.
     NoRoom,
-    /// Another ability of the same key is used instead.
+    /// Another ability, or another use, of the same key is counted instead.
     OtherForm,
+    /// Only an ally gets it, and the champion fights alone.
+    NoAlly,
     /// What the sheet itself could not work out.
     Unresolved,
 }

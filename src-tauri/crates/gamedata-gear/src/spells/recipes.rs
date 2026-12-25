@@ -1,6 +1,6 @@
 //! How each summoner spell works, by the game's alias.
 
-use gamedata::gear::{DamageFilter, Effect, GearStat, On, Trigger, UtilityKind};
+use gamedata::gear::{DamageFilter, Effect, GearStat, On, Piece, Trigger, UtilityKind};
 use gamedata::kit::{BoostStat, Dash, Factor, HitKind};
 
 use crate::make::*;
@@ -9,8 +9,8 @@ pub const TELEPORT: &str = "SummonerTeleport";
 pub const UPGRADED_TELEPORT: &str = "Shared/Spells/S12_SummonerTeleportUpgrade";
 
 // Every summoner spell is pressed by the player.
-fn press(r: &Reader, out: &mut Out, on: On, effects: Vec<Effect>) {
-    out.piece(r.name, Trigger::Active, on, effects).active();
+fn press<'o>(r: &Reader, out: &'o mut Out, on: On, effects: Vec<Effect>) -> &'o mut Piece {
+    out.piece(r.name, Trigger::Active, on, effects).active()
 }
 
 fn barrier(r: &Reader, out: &mut Out) -> Read<()> {
@@ -31,7 +31,8 @@ fn ignite(r: &Reader, out: &mut Out) -> Read<()> {
     let lasts = r.v("DotDuration")?;
     let burn = over(r.hit(HitKind::True, "TooltipTrueDamageCalculation")?, lasts);
     let wounds = grievous(r.v("GrievousAmount")?, lasts);
-    press(r, out, On::Target, vec![burn, wounds]);
+    // A second one on the same champion only starts the first over; so does a second Exhaust.
+    press(r, out, On::Target, vec![burn, wounds]).one_at_a_time();
     Ok(())
 }
 
@@ -41,7 +42,7 @@ fn exhaust(r: &Reader, out: &mut Out) -> Read<()> {
     let slowed = slow(r.v("Slow")? / 100.0, lasts);
     let less = crate::calc::constant(r.v("DamageReduction")? / 100.0);
     let weak = Effect::Weaken { amount: less, seconds: Some(lasts) };
-    press(r, out, On::Target, vec![slowed, weak]);
+    press(r, out, On::Target, vec![slowed, weak]).one_at_a_time();
     out.review(format!("{}: true damage is not reduced", r.name));
     Ok(())
 }
@@ -64,12 +65,11 @@ fn heal(r: &Reader, out: &mut Out) -> Read<()> {
     let share = r.num("MoveSpeed")?;
     let lasts = Some(r.v("MoveSpeedDuration")?);
     let speed = boost(BoostStat::MoveSpeed, share, lasts);
-    let both = out.piece(r.name, Trigger::Active, On::OwnerAndAlly, vec![amount, speed]);
-    both.radius(r.v("AllyRange")?).active();
-    // It takes two casts of it on one unit, which no piece can tell apart.
-    let less = r.v("StackingHealDebuff")? * 100.0;
-    let why = format!("heals {less:.0}% less on whoever was healed by it in the last {} s", r.v("DebuffDuration")?);
-    out.unresolved(r.name, &why);
+    let reach = r.v("AllyRange")?;
+    // Whoever was healed by one lately gets less of the next, not less speed.
+    let (again, left) = (r.v("DebuffDuration")?, 1.0 - r.v("StackingHealDebuff")?);
+    press(r, out, On::OwnerAndAlly, vec![amount]).radius(reach).less_after(again, left);
+    press(r, out, On::OwnerAndAlly, vec![speed]).radius(reach);
     Ok(())
 }
 

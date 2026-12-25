@@ -30,6 +30,8 @@ fn units_beside_or_in_place_of_the_holder_attack() {
         seconds: 1.0,
         hits: flat(10.0),
         replaces_attacks,
+        interval: 0.0,
+        on_hit: 0.0,
     };
     // Two units at one attack a second for 10.
     near(dealt(&with(turret(), proxy(false))), 3000.0 + 600.0, 1.0e-6);
@@ -44,6 +46,8 @@ fn units_come_with_each_cast_up_to_their_number() {
         seconds: 1000.0,
         hits: flat(10.0),
         replaces_attacks: false,
+        interval: 0.0,
+        on_hit: 0.0,
     };
     let extra = |max| dealt(&with(gunner(5.0), proxy(max))) - dealt(&gunner(5.0));
     // One unit from the first cast on, then up to three of them.
@@ -100,4 +104,27 @@ fn a_cast_can_give_another_ability_back() {
     let with_reset = dealt(&with(mine, Effect::Reset { by: 0, reset: 1 }));
     // Two uses of the big bolt become about one per cast of the small one.
     assert!(with_reset > without + 2000.0, "{without} -> {with_reset}");
+}
+
+#[test]
+fn units_strike_at_their_own_pace_and_carry_part_of_the_on_hit() {
+    let proxy = |interval, on_hit| Effect::Proxy {
+        ability: None,
+        max: 2,
+        seconds: 1.0,
+        hits: flat(10.0),
+        replaces_attacks: false,
+        interval,
+        on_hit,
+    };
+    // Two units, each hitting for 10 every half second.
+    let quick = dealt(&with(turret(), proxy(0.5, 0.0)));
+    near(quick, 3000.0 + 1200.0, 1.0e-6);
+    // One attack a second carries 20 more; each of the units' two carries half of that.
+    let poison = Effect::OnHit {
+        kind: combat::DamageType::True,
+        damage: combat::Formula::flat(20.0),
+    };
+    let carrying = with(with(turret(), poison), proxy(0.0, 0.5));
+    near(dealt(&carrying), 3000.0 + 600.0 + 600.0 + 600.0, 1.0e-6);
 }

@@ -1,5 +1,5 @@
 //! Rough damage per second of one fighter if it were left to work: what an ally who shields the
-//! strongest looks at, and what turns leftover health into seconds.
+//! strongest looks at, and what enemies choose their targets by.
 
 use super::amount::Live;
 use super::cast::Cast;
@@ -7,6 +7,9 @@ use super::offense::Offense;
 use super::payload::Hit;
 use crate::input::Stats;
 use crate::rules::pace;
+
+/// Seconds over which the damage ready at the start is spread.
+const FIGHT: f64 = 8.0;
 
 pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: usize) -> [f64; 3] {
     let mut bonus_ad = 0.0;
@@ -41,11 +44,13 @@ pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: 
             continue;
         }
         let payload = &cast.payload;
+        // What is ready at the start counts too, or a burst would look harmless.
+        let rate = cast.recharge + cast.stored / FIGHT;
         for hit in payload.now.damage.iter().chain(&payload.over.damage) {
-            add(hit, cast.recharge);
+            add(hit, rate);
         }
         for hit in &payload.next.damage {
-            add(hit, payload.attacks * cast.recharge);
+            add(hit, payload.attacks * rate);
         }
     }
     if offense.attack_is.is_empty() {

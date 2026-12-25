@@ -17,11 +17,15 @@ pub(crate) struct Cast {
     /// Farthest a target can be, dash included.
     pub range: f64,
     pub dash: f64,
+    /// Distance it moves the caster away.
+    pub retreat: f64,
     /// Enemies hit at once.
     pub area: f64,
     /// Casts that one use counts as (its recasts included).
     pub casts: f64,
     pub payload: Payload,
+    /// Set for what can be walked out of.
+    pub shot: Option<Shot>,
     /// Heals and shields one use hands out in all, shots of a channel included.
     pub aid: f64,
     /// Whether any heal of it is a share of the damage it did.
@@ -35,6 +39,18 @@ pub(crate) struct Cast {
     pub trigger: Option<Trigger>,
     /// Share of the cooldown that bonus attack speed takes, per 100% of it, and the most.
     pub tempo: Option<(f64, f64)>,
+}
+
+/// What decides how much of a skill shot lands.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Shot {
+    /// Seconds of warning whatever the distance, and more for each unit of it.
+    pub delay: f64,
+    pub per_unit: f64,
+    /// Distance a target has to cover to be out of it.
+    pub room: f64,
+    /// Seconds of walking it takes from whom it hits, by its control and its slows.
+    pub holds: f64,
 }
 
 #[derive(Clone, Debug)]

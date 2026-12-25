@@ -8,7 +8,7 @@ pub(crate) use formation::opening;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scene {
-    /// Lane, 1 against 1 or 2 against 2: half a fight to the end, half a short trade.
+    /// Lane, 1 against 1 or 2 against 2: short trades that sometimes go to the end.
     Lane,
     /// An enemy finds my player and moves first. My side reacts late.
     Encounter,

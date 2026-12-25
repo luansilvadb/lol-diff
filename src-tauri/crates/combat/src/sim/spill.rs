@@ -5,19 +5,30 @@ use std::ops::Range;
 
 use super::constants::MAX_UNITS;
 
-/// `reached` may be below zero; `incoming` is what each one was hit with (0 for who is out of
-/// reach by now) and `passed` what was already aimed past someone. Returns what found no one to
-/// land on.
+/// What may move on to someone else.
+pub(crate) struct Over<'a> {
+    /// What each one was hit with, 0 for who is out of reach by now.
+    pub incoming: &'a [f64; MAX_UNITS],
+    /// The share of it that someone else can still be hit with.
+    pub loose: &'a [f64; MAX_UNITS],
+    /// What was already aimed past someone.
+    pub passed: f64,
+}
+
+/// `reached` may be below zero; what cannot move on from there is added to `wasted`. Returns what
+/// found no one to land on.
 pub(crate) fn spill(
     team: Range<usize>,
-    incoming: &[f64; MAX_UNITS],
+    what: Over,
     reached: &mut [f64; MAX_UNITS],
-    passed: f64,
+    wasted: &mut [f64; MAX_UNITS],
 ) -> f64 {
-    let (mut over, mut base) = (passed, 0.0);
+    let incoming = what.incoming;
+    let (mut over, mut base) = (what.passed, 0.0);
     for j in team.clone() {
         if reached[j] < 0.0 {
-            over -= reached[j];
+            over -= reached[j] * what.loose[j];
+            wasted[j] -= reached[j] * (1.0 - what.loose[j]);
             reached[j] = 0.0;
         } else {
             base += incoming[j].min(reached[j]);

@@ -13,12 +13,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "YorickPassiveGhoulHealth")),
     Piece::Fix(Fix::DropBoosts("P")),
     Piece::Fix(Fix::Add("P", Physical, "YorickPassiveGhoulDamage", Always)),
-    // They attack 0.5 times a second at first, a little faster with each level.
+    // They attack 0.5 times a second at first and up to 0.9 later. He starts most fights with one or two
+    // of the four, raises more meanwhile, and any blow to an area kills them: two on average.
     Piece::Proxy {
         slot: P,
-        max: Of("P", "YorickPassiveGhoulMax"),
+        max: Of("P", "YorickPassiveGhoulMax*0.5"),
         seconds: None,
-        interval: Some(Hundredths(200)),
+        interval: Some(Hundredths(150)),
         hits: &[Take("P", "YorickPassiveGhoulDamage")],
         replaces: false,
     },

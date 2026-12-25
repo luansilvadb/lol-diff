@@ -14,12 +14,15 @@ const HELD: f64 = 0.01;
 /// Full healths of overkill past which a floor covering almost none of the step stops mattering.
 const OUT_OF_REACH: f64 = 4.0;
 
-/// Seconds of a `lasting` effect that are left at the end of the step, when it began as health
-/// went from `before` through `line` on the way to `after`.
-fn remaining(lasting: f64, dt: f64, before: f64, after: f64, line: f64) -> f64 {
+/// Seconds of the step left when health went through `line`, from `before` on the way to `after`.
+fn since(dt: f64, before: f64, after: f64, line: f64) -> f64 {
     let fallen = (before - after).max(1.0e-12);
-    let when = ((before - line) / fallen).clamp(0.0, 1.0);
-    (lasting - (1.0 - when) * dt).max(0.0)
+    (1.0 - ((before - line) / fallen).clamp(0.0, 1.0)) * dt
+}
+
+/// Seconds of a `lasting` effect that are left at the end of the step it began in like that.
+fn remaining(lasting: f64, dt: f64, before: f64, after: f64, line: f64) -> f64 {
+    (lasting - since(dt, before, after, line)).max(0.0)
 }
 
 /// What crossing a line did to the damage still looking for a target.
@@ -47,6 +50,8 @@ pub(crate) fn cross<L: Ledger>(
     let live = step.view[j].live();
     let power = 1.0 + unit.stats.heal_shield_power;
     let hit = step.inbox[j];
+    // What it already did not do this step, for being about to leave.
+    let unacted = (1.0 - step.view[j].lasts) * dt;
     let memory = &mut step.board.memory[j];
     let state: &mut State = &mut step.board.state[j];
 
@@ -93,6 +98,7 @@ pub(crate) fn cross<L: Ledger>(
         *unused = 0.0;
         let kind = StateKind::Stasis as usize;
         state.kinds[kind] = state.kinds[kind].max(remaining(seconds, dt, before, *reached, at));
+        state.owed += (since(dt, before, *reached, at) - unacted).clamp(0.0, seconds);
         if L::ACTIVE {
             let by = Source::Effect(usize::from(source));
             step.ledger.add(j, by, Deed::Mitigated, at - *reached);
@@ -108,6 +114,8 @@ pub(crate) fn cross<L: Ledger>(
     let mut held = step.view[j].undying;
     if memory.undying > 0.0 && *reached <= floor {
         held = 1.0;
+        // Damage spilled from others may still bring it back here within the step.
+        step.view[j].undying = 1.0;
         memory.undying = 0.0;
         let seconds = unit.defense.undying;
         state.kinds[kind] = state.kinds[kind].max(remaining(seconds, dt, before, *reached, floor));
@@ -123,6 +131,7 @@ pub(crate) fn cross<L: Ledger>(
             let stasis = StateKind::Stasis as usize;
             let gone = remaining(delay, dt, before, *reached, 0.0);
             state.kinds[stasis] = state.kinds[stasis].max(gone);
+            state.owed += (since(dt, before, *reached, 0.0) - unacted).clamp(0.0, delay);
             out.away = true;
             out.passed -= *reached;
             *reached = share * max;

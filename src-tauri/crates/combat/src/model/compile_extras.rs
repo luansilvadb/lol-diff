@@ -2,7 +2,7 @@
 
 use super::lower::Against;
 use super::offense::{Extra, Offense};
-use super::sanitize::number;
+use super::sanitize::{number, positive};
 use crate::input::Effect;
 
 pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Offense) {
@@ -31,6 +31,8 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
             seconds,
             hits,
             replaces_attacks,
+            interval,
+            on_hit,
         } => Extra::Proxy {
             source,
             ability: *ability,
@@ -38,6 +40,8 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
             seconds: lasting(*seconds),
             hits: ctx.hits(hits),
             replaces: *replaces_attacks,
+            per_second: (positive(*interval) > 0.0).then(|| 1.0 / number(*interval, 0.05, 120.0)),
+            on_hit: number(*on_hit, 0.0, 10.0),
         },
         Effect::Echo {
             ability,

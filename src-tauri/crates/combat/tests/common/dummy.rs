@@ -2,11 +2,11 @@
 //! done by hand: everyone is in reach from the start and nobody falls.
 
 use combat::{
-    Ability, Aim, DamageType, Delivery, Effect, Event, Fighter, Formula, Outcome, Packet,
-    PacketEffect, Scene, Strike,
+    simulate_tuned, Ability, Aim, DamageType, Delivery, Effect, Event, Fighter, Formula, Outcome,
+    Packet, PacketEffect, Scene, Strike, Tuning,
 };
 
-use super::{body, bolt, fight, ranged};
+use super::{body, bolt, ranged};
 
 /// Seconds a fight lasts when nobody falls.
 pub const FIGHT: f64 = 30.0;
@@ -46,12 +46,26 @@ pub fn with(mut fighter: Fighter, effect: Effect) -> Fighter {
     fighter
 }
 
+/// A fight sure to go on to the end, which nobody leaves: every second counts in full.
+pub fn endless() -> Tuning {
+    Tuning {
+        fight_seconds: f64::INFINITY,
+        trade_seconds: f64::INFINITY,
+        escape: 0.0,
+        ..Tuning::default()
+    }
+}
+
 pub fn versus(mine: &Fighter, theirs: &Fighter) -> Outcome {
-    fight(
-        Scene::TeamFight,
-        std::slice::from_ref(mine),
-        std::slice::from_ref(theirs),
-    )
+    all_of(std::slice::from_ref(mine), std::slice::from_ref(theirs))
+}
+
+/// `versus` for whole teams.
+pub fn all_of(mine: &[Fighter], theirs: &[Fighter]) -> Outcome {
+    match simulate_tuned(Scene::TeamFight, mine, theirs, &endless()) {
+        Ok(outcome) => outcome,
+        Err(error) => panic!("{error}"),
+    }
 }
 
 /// Damage `mine` does to a dummy in a whole fight.

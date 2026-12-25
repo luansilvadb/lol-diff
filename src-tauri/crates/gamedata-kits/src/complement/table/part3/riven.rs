@@ -2,7 +2,7 @@ use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::Trigger::Cast;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -23,4 +23,6 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
         attack_range: Some(Of("R", "TooltipAttackRange")),
     },
+    // The key first draws the sword; the wind it then throws is what lands.
+    Piece::Goes(Goes::Aimed("R", true)),
 ];

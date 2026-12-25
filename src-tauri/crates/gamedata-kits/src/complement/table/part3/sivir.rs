@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::StateKind::{CcImmune, SpellShield};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{AtBest, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece};
 
@@ -15,4 +15,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::StateFor("E", SpellShield, Of("E", "SpellShieldDuration"))),
     Piece::Fix(Fix::SelfToo("R", MoveSpeed)),
     Piece::Fix(Fix::NoCast(&["R"])),
+    // Only when it stops an ability.
+    Piece::Fix(Fix::When("E", "TotalHeal", AtBest)),
 ];

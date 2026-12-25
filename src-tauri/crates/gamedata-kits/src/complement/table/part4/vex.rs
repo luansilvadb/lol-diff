@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::{Attack, Hit, Takedown};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     // The enemy's dashes, not hers.
@@ -29,4 +29,5 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::Explained("E", "refund ")),
     Piece::Fix(Fix::Renewed("R", Takedown)),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Reach("R")), blink: false }),
 ];

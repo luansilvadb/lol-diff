@@ -44,7 +44,7 @@ pub fn humility(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn winters_caress(r: &Reader, out: &mut Out) -> Read<()> {
     let slowed = vec![boost(BoostStat::AttackSpeed, r.num("ASPDSlow")?, None)];
-    out.piece(r.name, Trigger::Always, On::Around, slowed).radius(r.v("AuraRadius")?);
+    out.piece(r.name, Trigger::Always, On::Around, slowed).radius(r.v("AuraRadius")?).one_at_a_time();
     Ok(())
 }
 

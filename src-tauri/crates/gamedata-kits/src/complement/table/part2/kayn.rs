@@ -13,6 +13,8 @@ const SLAYER: &str = "Rhaast";
 
 // The base sheet is Kayn before he chooses; the keys a form changes come once more under its name.
 pub const PIECES: &[Piece] = &[
+    // The key is for walking into walls, which is when it heals.
+    Piece::Fix(Fix::When("E", "TotalHealing", Always)),
     Piece::Fix(Fix::NoCast(&["Q", "R"])),
     Piece::Fix(Fix::StateFor("R", Untargetable, Of("R", "InfestDuration"))),
     Piece::Fix(Fix::Explained("R", "Heal HealValue")),

@@ -1,45 +1,23 @@
-//! Turns what was measured into the two times of a scene.
+//! Turns what was measured into the figures of a scene.
 
-use super::Scene;
 use crate::sim::measure::Measure;
+use crate::sim::roster::Roster;
 
-/// Seconds that losing a whole health bar in a trade is worth.
+/// Seconds that a health bar is worth. Every margin is a difference of bars times this.
 const BAR_SECONDS: f64 = 10.0;
-/// Weight of the short trade in a lane.
-const TRADE_WEIGHT: f64 = 0.5;
 
-/// Up to here a margin is exact; beyond it, it grows ever slower towards twice this, so that a
-/// lopsided scene does not drown the others when they are added up.
-const EXACT_MARGIN: f64 = 12.0;
-
-/// `(time_to_kill, time_to_die)`. The shorter of the two is as measured; the longer one is drawn
-/// in so that their difference is the compressed margin.
-pub(crate) fn read(scene: Scene, measure: &Measure) -> (f64, f64) {
-    let (kill, die) = measured(scene, measure);
-    // One curve over the whole margin keeps the order of any two purchases, long fights included.
-    let size = (die - kill).abs();
-    let kept = if size <= EXACT_MARGIN {
-        size
-    } else {
-        EXACT_MARGIN + EXACT_MARGIN * ((size - EXACT_MARGIN) / size)
-    };
-    if die >= kill {
-        (kill, kill + kept)
-    } else {
-        (die + kept, die)
-    }
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Reading {
+    pub margin: f64,
+    pub time_to_kill: f64,
+    pub time_to_die: f64,
 }
 
-fn measured(scene: Scene, measure: &Measure) -> (f64, f64) {
-    let [mine, theirs] = measure.surplus.map(|left| measure.fought + left);
-    match scene {
-        Scene::Lane => {
-            let [my_loss, their_loss] = measure.trade();
-            let mix = |fight: f64, loss: f64| {
-                fight * (1.0 - TRADE_WEIGHT) + BAR_SECONDS * (1.0 - loss) * TRADE_WEIGHT
-            };
-            (mix(theirs, their_loss), mix(mine, my_loss))
-        }
-        Scene::Encounter | Scene::TeamFight => (theirs, mine),
+pub(crate) fn read(roster: &Roster, measure: &Measure) -> Reading {
+    let [mine, theirs] = [0, 1].map(|side| measure.loss(roster, side));
+    Reading {
+        margin: BAR_SECONDS * (theirs - mine),
+        time_to_kill: measure.lasts(1),
+        time_to_die: measure.lasts(0),
     }
 }

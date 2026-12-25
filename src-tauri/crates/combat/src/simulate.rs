@@ -4,23 +4,38 @@ use std::cmp::Ordering;
 
 use crate::input::{Effect, Fighter};
 use crate::model::{self, unit::Built};
-use crate::outcome::{Contribution, Outcome, Part, SimError};
+use crate::outcome::{Contribution, Outcome, SimError};
 use crate::scene::{self, Scene};
 use crate::sim::constants::{MAX_CASTS, MAX_SIDE};
-use crate::sim::ledger::{Book, Ledger, NoLedger};
+use crate::sim::ledger::{Ledger, NoLedger};
 use crate::sim::roster::Roster;
 use crate::sim::run::run;
+use crate::tuning::Tuning;
 
 /// The shares of health each side starts with in the fights `simulate_steady` adds to the one as
 /// given: a little short on one side, then on the other.
 const NEARBY: [[f64; 2]; 2] = [[0.94, 1.0], [1.0, 0.94]];
 
 /// The given position of each fighter of each team, by the place the simulation put it in.
-type Orders = [[usize; MAX_SIDE]; 2];
+pub(crate) type Orders = [[usize; MAX_SIDE]; 2];
 
 /// Runs `scene`. The result does not depend on the order of either list.
 pub fn simulate(scene: Scene, mine: &[Fighter], theirs: &[Fighter]) -> Result<Outcome, SimError> {
-    simulate_with_steps(scene, mine, theirs, 1.0)
+    simulate_tuned(scene, mine, theirs, &Tuning::default())
+}
+
+/// Like `simulate`, with other values for the numbers that are the model's own choice.
+pub fn simulate_tuned(
+    scene: Scene,
+    mine: &[Fighter],
+    theirs: &[Fighter],
+    tuning: &Tuning,
+) -> Result<Outcome, SimError> {
+    let how = How {
+        tuning: *tuning,
+        ..How::default()
+    };
+    fight(scene, [mine, theirs], &how, &mut NoLedger).map(|(outcome, _)| outcome)
 }
 
 /// Like `simulate`, with every time step multiplied by `scale` (clamped to 0.01..=1). Only for
@@ -31,10 +46,14 @@ pub fn simulate_with_steps(
     theirs: &[Fighter],
     scale: f64,
 ) -> Result<Outcome, SimError> {
-    fight(scene, [mine, theirs], scale, &[], &mut NoLedger).map(|(outcome, _)| outcome)
+    let how = How {
+        scale,
+        ..How::default()
+    };
+    fight(scene, [mine, theirs], &how, &mut NoLedger).map(|(outcome, _)| outcome)
 }
 
-/// Like `simulate`, with the times averaged over the fight as given and two where one side starts
+/// Like `simulate`, with the figures averaged over the fight as given and two where one side starts
 /// a little short of health. A near-even fight, won by whoever falls an instant earlier, then moves
 /// with a small change instead of jumping. Costs about three times as much; the contributions are
 /// those of the fight as given.
@@ -43,48 +62,36 @@ pub fn simulate_steady(
     mine: &[Fighter],
     theirs: &[Fighter],
 ) -> Result<Outcome, SimError> {
-    fight(scene, [mine, theirs], 1.0, &NEARBY, &mut NoLedger).map(|(outcome, _)| outcome)
+    let how = How {
+        nearby: &NEARBY,
+        ..How::default()
+    };
+    fight(scene, [mine, theirs], &how, &mut NoLedger).map(|(outcome, _)| outcome)
 }
 
-/// Like `simulate`, also telling what each ability and effect did.
-pub fn simulate_explained(
-    scene: Scene,
-    mine: &[Fighter],
-    theirs: &[Fighter],
-) -> Result<(Outcome, Vec<Part>), SimError> {
-    let mut book = Book::default();
-    let (outcome, orders) = fight(scene, [mine, theirs], 1.0, &[], &mut book)?;
-    let mut parts = Vec::new();
-    for (slot, lines) in book
-        .units
-        .iter()
-        .enumerate()
-        .take(mine.len() + theirs.len())
-    {
-        let side = usize::from(slot >= mine.len());
-        let fighter = orders[side][slot - side * mine.len()];
-        for &(source, line) in lines {
-            let [damage, aid, mitigated, control_seconds] = line.total;
-            parts.push(Part {
-                mine: side == 0,
-                fighter,
-                source,
-                damage,
-                aid,
-                mitigated,
-                control_seconds,
-            });
+/// How a fight is run, apart from who is in it.
+pub(crate) struct How<'a> {
+    /// Multiplies every time step.
+    scale: f64,
+    /// Shares of health of the fights averaged with the one as given.
+    nearby: &'a [[f64; 2]],
+    tuning: Tuning,
+}
+
+impl Default for How<'_> {
+    fn default() -> Self {
+        Self {
+            scale: 1.0,
+            nearby: &[],
+            tuning: Tuning::default(),
         }
     }
-    parts.sort_by_key(|part| (!part.mine, part.fighter, part.source));
-    Ok((outcome, parts))
 }
 
-fn fight<L: Ledger>(
+pub(crate) fn fight<L: Ledger>(
     scene: Scene,
     sides: [&[Fighter]; 2],
-    scale: f64,
-    nearby: &[[f64; 2]],
+    how: &How,
     ledger: &mut L,
 ) -> Result<(Outcome, Orders), SimError> {
     if sides.iter().any(|team| team.is_empty()) {
@@ -117,25 +124,26 @@ fn fight<L: Ledger>(
         units,
         mods,
         split: sides[0].len(),
+        tuning: how.tuning,
     };
 
     let opening = scene::opening(scene, &roster);
-    let scale = scale.clamp(0.01, 1.0);
+    let scale = how.scale.clamp(0.01, 1.0);
     let measure = run(&roster, &opening, scale, ledger);
-    let (mut time_to_kill, mut time_to_die) = scene::read(scene, &measure);
+    let mut reading = scene::read(&roster, &measure);
     let given: [f64; 2 * MAX_SIDE] =
         std::array::from_fn(|i| roster.units.get(i).map_or(0.0, |unit| unit.start_health));
-    for shares in nearby {
+    for shares in how.nearby {
         for (i, unit) in roster.units.iter_mut().enumerate() {
             unit.start_health = given[i] * shares[usize::from(i >= roster.split)];
         }
         let other = run(&roster, &opening, scale, &mut NoLedger);
-        let (kill, die) = scene::read(scene, &other);
-        time_to_kill += kill;
-        time_to_die += die;
+        let other = scene::read(&roster, &other);
+        reading.margin += other.margin;
+        reading.time_to_kill += other.time_to_kill;
+        reading.time_to_die += other.time_to_die;
     }
-    let fights = 1.0 + nearby.len() as f64;
-    (time_to_kill, time_to_die) = (time_to_kill / fights, time_to_die / fights);
+    let fights = 1.0 + how.nearby.len() as f64;
 
     let back = |side: usize| {
         let team = roster.team(side);
@@ -146,9 +154,9 @@ fn fight<L: Ledger>(
         done
     };
     let outcome = Outcome {
-        time_to_kill,
-        time_to_die,
-        margin: time_to_die - time_to_kill,
+        time_to_kill: reading.time_to_kill / fights,
+        time_to_die: reading.time_to_die / fights,
+        margin: reading.margin / fights,
         mine: back(0),
         theirs: back(1),
     };

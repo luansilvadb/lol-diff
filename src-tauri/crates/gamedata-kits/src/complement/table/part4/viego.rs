@@ -1,16 +1,17 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::StateKind::Invisible;
-use gamedata::kit::Trigger::{Attack, Hit};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::Trigger::{Attack, Hit, Takedown};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // By taking over a dead enemy, and while he is one.
-    Piece::Fix(Fix::When("P", "PercentHealthHeal", IfCondition)),
+    // By taking over a dead enemy, whose keys no sheet of his can hold. What is his own is the heal, the
+    // speed while he is one, and an ultimate that is ready again.
+    Piece::OnCooldown { counted: &[Takedown], cooldown: Said(1), hits: &[Take("P", "PercentHealthHeal")] },
+    Piece::Fix(Fix::Renewed("R", Takedown)),
     Piece::Fix(Fix::ConditionalBoost("P", MoveSpeed)),
     Piece::Mark {
         applied: &[Hit(Q), Hit(W)],

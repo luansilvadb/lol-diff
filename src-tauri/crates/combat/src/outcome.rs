@@ -3,18 +3,21 @@ use std::fmt;
 /// How a scene went, seen by "my" team.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome {
-    /// Seconds my side needs to take down the other.
-    pub time_to_kill: f64,
-    /// Seconds the other side needs to take down mine.
-    pub time_to_die: f64,
-    /// `time_to_die - time_to_kill`: positive means my side wins, by that much fighting.
+    /// How much more the fight is expected to cost the other side than mine, in seconds: ten for
+    /// each health bar. Positive means my side comes out ahead.
     pub margin: f64,
+    /// For reading only, not part of the margin: seconds my side needs to take down the other if
+    /// nobody leaves. A side still standing at the end counts as falling at the pace so far.
+    pub time_to_kill: f64,
+    /// The same for the other side taking down mine.
+    pub time_to_die: f64,
     /// Contributions, in the order the fighters were given.
     pub mine: Vec<Contribution>,
     pub theirs: Vec<Contribution>,
 }
 
-/// What one fighter did while both teams were standing.
+/// What one fighter did while both teams were standing, each part counted by the chance of the
+/// fight having lasted that long.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Contribution {
     pub damage_dealt: f64,
@@ -24,6 +27,8 @@ pub struct Contribution {
     pub damage_prevented: f64,
     /// Seconds of stun, root, silence and disarm it put on enemies.
     pub control_seconds: f64,
+    /// Chance of having died before the fight was over, 0..=1.
+    pub deaths: f64,
 }
 
 /// What part of a fighter's kit did something.
@@ -43,7 +48,7 @@ pub enum Source {
 }
 
 /// What one source of one fighter did in a scene, for finding out why something was worth more.
-/// Damage is counted as sent, before overkill.
+/// Counted by the chance of the fight lasting that long, like the contributions.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Part {
     pub mine: bool,

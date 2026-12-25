@@ -96,7 +96,9 @@ pub fn eternity(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn inspiring_speech(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = ally_boost(BoostStat::MoveSpeed, r.num("ActiveMoveSpeed")?, Some(r.v("BuffDuration")?));
     let reach = r.v("ItemRange")?;
-    out.piece(r.name, Trigger::Active, On::Allies, vec![speed]).active().radius(reach).cooldown(r.cooldown()?);
+    let run = out.piece(r.name, Trigger::Active, On::Allies, vec![speed]);
+    run.active().radius(reach).cooldown(r.cooldown()?).one_at_a_time();
+    out.review(format!("{}: {ONE_BUFF}", r.name));
     Ok(())
 }
 
@@ -128,7 +130,9 @@ pub fn sacrifice(r: &Reader, out: &mut Out) -> Read<()> {
     let reach = r.v("TetherRange")?;
     let healthy = Condition::OwnerAbove(r.v("DamageRedirectionThreshold")?);
     // It stands the whole time over what the ally takes.
-    out.piece(r.name, Trigger::Always, On::Ally, vec![Effect::Redirect { share }]).range(reach).when(healthy);
+    let shared = out.piece(r.name, Trigger::Always, On::Ally, vec![Effect::Redirect { share }]);
+    // Nobody is protected by two of them.
+    shared.range(reach).when(healthy).one_at_a_time();
     out.review(format!("{}: true damage is not redirected", r.name));
     let back = r.of(Stat::DamageDealt, Scope::Total, r.v("AllyHealingConversion")?);
     let heal = vec![damage(hit(HitKind::Heal, back, "AllyHealingConversion"))];

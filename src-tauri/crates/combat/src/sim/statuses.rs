@@ -11,6 +11,9 @@ pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
     let dt = step.dt;
     let less = |left: &mut f64| *left = (*left - dt).max(0.0);
     let state = &mut step.board.state[j];
+    // What is owed is given back only once it is there to act.
+    let there = (dt - state.kinds[StateKind::Stasis as usize]).max(0.0);
+    state.owed = (state.owed - there).max(0.0);
     less(&mut state.stun);
     less(&mut state.airborne);
     less(&mut state.ground);

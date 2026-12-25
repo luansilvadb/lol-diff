@@ -60,6 +60,14 @@ pub fn allies(world: &World, draw: &mut Draw, me: &Seat) -> Vec<Seat> {
     seats
 }
 
+/// `alone` next to what the rest of the same items gives in the same match. A second is a share of
+/// a health bar: against whoever holds armor and health, or beside a strong ally, all that is
+/// bought is worth less of it, and only this tells whether one part of an item suits the match.
+pub fn next_to_the_rest(world: &World, other: &World, known: &Match, ids: &[u32]) -> f64 {
+    let rest = mean(&worth(other, known, ids));
+    (mean(&worth(world, known, ids)) - rest) / rest.max(0.1)
+}
+
 /// Seconds that what `other` lacks is worth, averaged over `ids`.
 pub fn alone(world: &World, other: &World, known: &Match, ids: &[u32]) -> f64 {
     mean(&worth(world, known, ids)) - mean(&worth(other, known, ids))

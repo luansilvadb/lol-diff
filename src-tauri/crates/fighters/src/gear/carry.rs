@@ -1,18 +1,18 @@
 //! One effect of a piece as part of what a triggered effect or a button does.
 
 use combat::{Ability, Aim, AllyPick, BoostStat, Delivery, Formula, Packet, PacketEffect, Shape};
-use gamedata::gear::{Amplify, DamageFilter, Effect as Does, GearStat, Grant, On, Refunded};
+use gamedata::gear::{Amplify, DamageFilter, Effect as Does, On, Refunded};
 use gamedata::kit::{HitKind, Slot, StateKind, When};
 
 use super::aims::How;
 use super::amplify;
-use super::lend::{boost, hit_on};
+use super::hits;
+use super::lend::{boost, grant, hit_on};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, share_of};
 use crate::guess;
 use crate::kit;
 use crate::left_out::{LeftOut, Why};
-use crate::words;
 
 pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
     let give = |out: &mut Ability, pick, effect, amount| give(ctx, how, out, pick, (effect, amount));
@@ -68,7 +68,7 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             out.packets.push(kit::packet(effect, amount, Aim::Caster));
         }
         Does::Expose(Amplify { amount, of, seconds, .. }) => {
-            let amount = scaled(lower(ctx, amount, 1), amplify::part(ctx, *of));
+            let amount = scaled(lower(ctx, amount, 1), amplify::part_of_team(ctx, *of));
             raise(out, BoostStat::DamageReduction, seconds.unwrap_or(lent), amount);
         }
         Does::Weaken { amount, seconds } => {
@@ -145,8 +145,29 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
                 packet.delivery = Delivery::OverTime { seconds: *seconds };
             }
         }
+        Does::ForEachHit { seconds, effects } => {
+            let first = out.packets.len();
+            let lent = How { seconds: Some(*seconds), ..how.clone() };
+            effects.iter().for_each(|effect| carry(ctx, effect, &lent, out));
+            // In a duel there is one to hit; otherwise as many as stand together.
+            let hit = if ctx.who.alone { 1.0 } else { guess::AREA_TARGETS };
+            for packet in &mut out.packets[first..] {
+                packet.amount = scaled(std::mem::take(&mut packet.amount), hit);
+            }
+            if hit > 1.0 {
+                ctx.note(|| LeftOut::new(how.name, "champions hit at a time", Why::Guessed, hit));
+            }
+        }
+        Does::OnHitBeside { share } => hits::beside(ctx, *share, how, out),
+        Does::LifeStealApplies { share } => hits::drains(*share, out),
+        // A heal nobody needs yet is kept there for as long as the game keeps this.
+        Does::ExcessHealth { .. } => {}
         // What fills a count is read where the count is; energy and charges, where they are spent.
-        Does::Gauge { .. } | Does::Store { .. } | Does::Empty { .. } | Does::Charge { .. } | Does::Refund(_) => {}
+        Does::Store { cap, .. } => {
+            let most = number(ctx, cap, 1);
+            ctx.note(|| LeftOut::new(how.name, "how much is stored by then, up to", Why::Guessed, most));
+        }
+        Does::Gauge { .. } | Does::Empty { .. } | Does::Charge { .. } | Does::Refund(_) => {}
         other => {
             let debug = format!("{other:?}");
             let name = debug.split([' ', '{', '(']).next().unwrap_or_default().to_string();
@@ -156,34 +177,8 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
 }
 
 /// `effect` on everyone the piece lands on.
-fn give(ctx: &Ctx, how: &How, out: &mut Ability, pick: AllyPick, (effect, amount): (PacketEffect, Formula)) {
+pub(super) fn give(ctx: &Ctx, how: &How, out: &mut Ability, pick: AllyPick, (effect, amount): (PacketEffect, Formula)) {
     for aim in how.aims(ctx, pick) {
         out.packets.push(Packet { effect, amount: amount.clone(), delivery: Delivery::Instant, aim, crit: false });
-    }
-}
-
-/// A stat for a while.
-fn grant(ctx: &Ctx, given: &Grant, how: &How, lent: f64, out: &mut Ability) {
-    let seconds = given.seconds.unwrap_or(lent);
-    let mut amount = lower(ctx, &given.amount, 1);
-    if let Some(cap) = &given.cap {
-        amount.ceiling = Some(number(ctx, cap, 1));
-    }
-    let rate = |out: &mut Ability, effect| {
-        give(ctx, how, out, AllyPick::Neediest, (effect, scaled(amount.clone(), seconds)));
-    };
-    // Only an adaptive bonus has to know which way it goes.
-    let physical = given.stat == GearStat::AdaptiveForce && ctx.known().physical;
-    match (given.stat, words::grant(given.stat, physical)) {
-        (GearStat::HealthPerSecond, _) => rate(out, PacketEffect::Heal),
-        (GearStat::ManaPerSecond, _) => rate(out, PacketEffect::Mana),
-        (_, Some((stat, unit))) => {
-            let effect = PacketEffect::Boost { stat, seconds };
-            give(ctx, how, out, AllyPick::Strongest, (effect, scaled(amount, unit)));
-        }
-        (stat, None) => {
-            let size = number(ctx, &given.amount, 1);
-            ctx.note(|| LeftOut::new(how.name, format!("{stat:?}"), Why::NoWord, size));
-        }
     }
 }

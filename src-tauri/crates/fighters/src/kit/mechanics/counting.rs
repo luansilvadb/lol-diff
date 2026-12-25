@@ -3,7 +3,7 @@
 use combat::{Bonus, Condition, Counted, Effect, Event, Strike};
 use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 
-use super::PASSIVE;
+use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::kit::{boost, control, cooldown, hits};
@@ -34,7 +34,8 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
                     crowd,
                 });
             }
-            let mut packets = hits::aid(ctx, dealt, rank);
+            out.extend(again::from(ctx, dealt, counted, f64::from(every)));
+            let mut packets = hits::aid(ctx, kit, None, dealt, rank);
             for raised in boosts {
                 let seconds = boost::seconds(ctx, raised.duration.as_ref(), rank, crate::guess::LASTING_SECONDS);
                 packets.extend(boost::timed(ctx, PASSIVE, raised, rank, seconds));

@@ -9,18 +9,15 @@ pub(crate) const MAX_CASTS: usize = 12;
 /// Distance over which an attack goes from in range to out of range.
 pub(crate) const REACH_BAND: f64 = 100.0;
 
-/// Speed left to whoever backs off while still attacking.
-pub(crate) const KITE_SPEED: f64 = 0.55;
+/// Part of the attention on enemies out of reach that goes to the ones within it. The rest is
+/// time lost looking for an opening.
+pub(crate) const REGROUP: f64 = 0.5;
 /// Range advantage from which a fighter kites in full; below it, only partly.
 pub(crate) const OUTRANGE_BAND: f64 = 200.0;
 /// Farthest a fighter can back off: walls, towers and the objective.
 pub(crate) const LEASH: f64 = 1200.0;
-/// Walking speed assumed of whoever only closes in to reach from farther than its foe.
+/// Speed at which a team comes together to the fight.
 pub(crate) const WALK: f64 = 340.0;
-
-/// Share of its walk to the others that someone with an enemy in reach gives up: what a front
-/// line is worth to whoever stands behind it.
-pub(crate) const HOLD: f64 = 0.3;
 
 /// Seconds a heal waits for health to be missing before it is wasted. Healing used only as it is
 /// needed comes out the same however long a step is.
@@ -28,9 +25,6 @@ pub(crate) const HEAL_WAIT: f64 = 8.0;
 /// Share of health in unused heals and shields from which no more are cast on someone.
 pub(crate) const COVERED: f64 = 0.2;
 
-/// Attention a back liner draws against a front liner's 1, from a ranged and from a melee attacker.
-pub(crate) const BACK_FOCUS_RANGED: f64 = 0.5;
-pub(crate) const BACK_FOCUS_MELEE: f64 = 0.35;
 /// Health share below which a fighter draws less and less attention.
 pub(crate) const FOCUS_FADE: f64 = 0.2;
 

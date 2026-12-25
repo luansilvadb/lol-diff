@@ -1,16 +1,16 @@
 //! Stacks and marks left on a target.
 
 use combat::{Bonus, Effect};
-use gamedata::kit::{Hit, Mechanic, Timing, Trigger};
+use gamedata::kit::{Hit, Kit, Mechanic, Timing, Trigger};
 
-use super::PASSIVE;
+use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
 use crate::kit::{control, hits};
 use crate::words;
 
-pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
+pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     let casts = &ctx.who.casts;
     match mechanic {
         Mechanic::Stored { counted, release, max, seconds, while_held, first, each, at_max, further } => {
@@ -45,6 +45,8 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
         Mechanic::Mark { applied, spent, seconds, hits: dealt, controls } => {
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
             let struck = hits::strikes(ctx, dealt, rank, 1.0);
+            // The blow that spends a mark comes once for each time it is left.
+            let blows = spent.contains(&Trigger::Attack).then(|| again::from(ctx, dealt, applied, 1.0)).flatten();
             let spent = words::counted(casts, spent);
             let mut out = vec![Effect::Mark {
                 applied: words::counted(casts, applied),
@@ -53,8 +55,9 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
                 hits: struck,
                 crowd,
             }];
+            out.extend(blows);
             let on = combat::Event::Counted(spent);
-            out.extend(hits::whenever(on, guess::MARK_SECONDS, hits::aid(ctx, dealt, rank)));
+            out.extend(hits::whenever(on, guess::MARK_SECONDS, hits::aid(ctx, kit, None, dealt, rank)));
             out
         }
         Mechanic::Primed { counted, needs, seconds, on, hits: dealt, controls } => {

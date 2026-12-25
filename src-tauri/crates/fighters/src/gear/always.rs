@@ -12,6 +12,7 @@ use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
 use crate::late::Late;
+use crate::left_out::{LeftOut, Why};
 use crate::stats::{How as Way, Rule};
 use crate::words;
 
@@ -62,8 +63,8 @@ fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
     let one = |effect| vec![effect];
     match does {
         Does::Amplify(more) if more.seconds.is_none() => one(amplify::lasting(ctx, more, &live)),
-        // Everyone near takes more: the simulator gives it to the owner's own damage.
-        Does::Expose(more) if more.seconds.is_none() => one(amplify::lasting(ctx, more, &live)),
+        // With nobody else to hurt whoever takes more, it is more damage for the owner.
+        Does::Expose(more) if more.seconds.is_none() && ctx.who.alone => one(amplify::lasting(ctx, more, &live)),
         Does::Mitigate(less) if less.seconds.is_none() && less.flat => {
             let at_most = less.at_most.unwrap_or(0.5);
             one(Effect::Rule(Fight::Block { flat: lower(ctx, &less.amount, 1), at_most }))
@@ -74,7 +75,11 @@ fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
         Does::State(state) if state.kind == StateKind::SpellShield => one(Effect::SpellShield),
         Does::Overheal { cap } => one(Effect::Rule(Fight::Overheal { cap: lower(ctx, cap, 1) })),
         Does::Redirect { .. } if ctx.who.alone => Vec::new(),
-        Does::Redirect { share } => one(Effect::Rule(Fight::Redirect { share: number(ctx, share, 1) })),
+        Does::Redirect { share } => {
+            let share = number(ctx, share, 1);
+            ctx.note(|| LeftOut::new(&piece.name, "it protects every ally there, not one", Why::BestCase, share));
+            one(Effect::Rule(Fight::Redirect { share }))
+        }
         Does::Grant(grant) if grant.stat == GearStat::AbilityHaste && live.is_empty() => {
             let haste = number(ctx, &grant.amount, 1);
             one(Effect::Rule(Fight::Haste { abilities: ctx.who.casts.immobilizing, haste }))

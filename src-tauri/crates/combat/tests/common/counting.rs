@@ -71,6 +71,8 @@ pub fn counting(rng: &mut Rng) -> Effect {
             seconds: 8.0,
             hits: hits(rng, 10.0, 40.0),
             replaces_attacks: false,
+            interval: 0.0,
+            on_hit: 0.0,
         },
         _ => Effect::Echo {
             ability: 0,

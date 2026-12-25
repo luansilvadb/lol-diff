@@ -1,11 +1,11 @@
-use gamedata::kit::BoostStat::{Armor, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
+use gamedata::kit::BoostStat::{Armor, AttackSpeed, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::Of;
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "BleedMaxDamageOverDurationTooltip")),
@@ -28,7 +28,7 @@ pub const PIECES: &[Piece] = &[
     // The bite is the next attack, whole: its figure already holds the attack damage.
     Piece::Fix(Fix::ReplacesAttack("W", "TotalAttackBonusDamage")),
     // Held to the end, as it is in a fight: that is the second the tooltip heals over.
-    Piece::Fix(Fix::CastTime("E", Said(1))),
+    Piece::Fix(Fix::CastTime("E", Num::Channel("E"))),
     // From the landing until the prey dies.
     Piece::Fix(Fix::DropBoosts("R")),
     Piece::Fix(Fix::Boost(
@@ -45,6 +45,12 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::Boost(
         Gain { at: "R", stat: MoveSpeed, value: "ExtraMoveSpeedPercent*100", less: None },
+        Some(Of("R", "HuntDuration")),
+    )),
+    // The hunt is a frenzy too, but one with that of the W: with it on for half of the hunt, half of
+    // the attack speed is left to add.
+    Piece::Fix(Fix::Boost(
+        Gain { at: "R", stat: AttackSpeed, value: "spell.BriarW:BerserkAS*50", less: None },
         Some(Of("R", "HuntDuration")),
     )),
     Piece::Fix(Fix::NoCast(&["Q"])),

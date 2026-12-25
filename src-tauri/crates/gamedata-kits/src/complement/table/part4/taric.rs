@@ -1,10 +1,11 @@
-use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::BoostStat::{Armor, AttackSpeed};
 use gamedata::kit::Refunded::BasicAbilities;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::AtBest;
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -16,4 +17,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Refund { at: "P", on: Attack, what: BasicAbilities, seconds: Some("CDR"), share: None }),
     Piece::Fix(Fix::When("Q", "MaxStackHealing", AtBest)),
     Piece::SpendsCharges { slot: Q, gained_by: &[Attack] },
+    // Whoever bears his mark and himself.
+    Piece::Goes(Goes::To("W", "ShieldHPRatio", Whom::Both)),
+    Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
 ];

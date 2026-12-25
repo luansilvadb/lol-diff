@@ -8,7 +8,7 @@ use combat::{
     PacketEffect, Scene, Slow,
 };
 use common::dummy::{
-    added, caster, dealt, dummy, gunner, instant_bolt, near, packet, procs, turret, with,
+    added, all_of, caster, dealt, dummy, gunner, instant_bolt, near, packet, procs, turret, with,
 };
 use common::{body, fight};
 
@@ -63,7 +63,7 @@ fn shielding_oneself_and_aiding_an_ally() {
     let total = |helper: Fighter| {
         let team = [helper, body(1000.0)];
         let theirs = std::slice::from_ref(&shooter);
-        fight(Scene::TeamFight, &team, theirs).mine[0].damage_dealt
+        all_of(&team, theirs).mine[0].damage_dealt
     };
     let supporting = procs(helper.clone(), Event::Support, 100.0, 0.0);
     assert!(total(supporting) - total(helper) > 200.0);

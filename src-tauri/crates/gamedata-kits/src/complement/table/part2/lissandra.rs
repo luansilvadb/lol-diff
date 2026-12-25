@@ -1,4 +1,5 @@
 use gamedata::kit::StateKind::{Stasis, Untargetable};
+use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece};
 
@@ -13,4 +14,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropState("R", Stasis)),
     Piece::Fix(Fix::DropState("R", Untargetable)),
     Piece::Fix(Fix::ByMissingHealth { at: "R", value: "HealAmount", target: false, most: Said(1), full: Said(1) }),
+    // Only cast on herself, where it stuns nobody.
+    Piece::Fix(Fix::When("R", "HealAmount", IfCondition)),
 ];

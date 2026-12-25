@@ -12,7 +12,8 @@ pub fn sanctify(r: &Reader, out: &mut Out) -> Read<()> {
     let bolt = hit(HitKind::Magic, r.num("OnHitMin")?, "OnHitMin");
     let speed = boost(BoostStat::AttackSpeed, r.num("AttackSpeedMin")?, Some(seconds));
     let effects = vec![speed, Effect::Lasting { seconds, effects: vec![on_hit(bolt)] }];
-    out.piece(r.name, Trigger::Support, On::OwnerAndAlly, effects);
+    out.piece(r.name, Trigger::Support, On::OwnerAndAlly, effects).one_at_a_time();
+    out.review(format!("{}: {ONE_BUFF}", r.name));
     Ok(())
 }
 
@@ -47,7 +48,8 @@ pub fn rapids(r: &Reader, out: &mut Out) -> Read<()> {
         grant(GearStat::AbilityPower, r.num("APMod")?, seconds),
         grant(GearStat::AbilityHaste, r.num("AHMod")?, seconds),
     ];
-    out.piece(r.name, Trigger::Support, On::OwnerAndAlly, effects);
+    out.piece(r.name, Trigger::Support, On::OwnerAndAlly, effects).one_at_a_time();
+    out.review(format!("{}: {ONE_BUFF}", r.name));
     Ok(())
 }
 
@@ -62,7 +64,7 @@ pub fn fanfare(r: &Reader, out: &mut Out) -> Read<()> {
     }
     out.piece(r.name, Trigger::Impair, On::Owner, vec![speed]);
     let reach = r.v("AuraRange")?;
-    out.piece(r.name, Trigger::Impair, On::Allies, vec![aura]).radius(reach);
+    out.piece(r.name, Trigger::Impair, On::Allies, vec![aura]).radius(reach).one_at_a_time();
     Ok(())
 }
 
@@ -72,19 +74,13 @@ pub fn intervention(r: &Reader, out: &mut Out) -> Read<()> {
     let burn = hit(HitKind::True, r.of_target(Stat::Health, r.v("DamageToChampions")?), "DamageToChampions");
     let (radius, range) = (r.v("AOESize")?, r.v("CastRange")?);
     let cooldown = r.cooldown()?;
+    // The figure is the part lost, of the heal and of the damage alike.
+    let (again, left) = (r.v("DiminishedTimer")?, 1.0 - r.v("DiminishedEffect")?);
     out.review(format!("{}: the heal is by the receiving ally's level", r.name));
     let allies = out.piece(r.name, Trigger::Active, On::Allies, vec![delayed(delay, vec![damage(healed)])]);
-    allies.active().radius(radius).range(range).cooldown(cooldown.clone());
+    allies.active().radius(radius).range(range).cooldown(cooldown.clone()).less_after(again, left);
     let foes = out.piece(r.name, Trigger::Active, On::Area, vec![delayed(delay, vec![damage(burn)])]);
-    foes.active().radius(radius).range(range).cooldown(cooldown);
-    out.unresolved(
-        r.name,
-        &format!(
-            "a unit hit by a second beam within {} s gets {} of it less, which no piece can tell",
-            r.v("DiminishedTimer")?,
-            r.v("DiminishedEffect")?
-        ),
-    );
+    foes.active().radius(radius).range(range).cooldown(cooldown).less_after(again, left);
     Ok(())
 }
 
@@ -102,15 +98,10 @@ pub fn devotion(r: &Reader, out: &mut Out) -> Read<()> {
     let value = hit(HitKind::Shield, r.calc("ShieldAmount")?, "ShieldAmount");
     let effects = vec![decaying(value, gamedata::gear::DamageFilter::All, r.v("ShieldDuration")?)];
     let reach = r.v("ShieldRange")?;
-    out.piece(r.name, Trigger::Active, On::Allies, effects).active().radius(reach).cooldown(r.cooldown()?);
-    out.unresolved(
-        r.name,
-        &format!(
-            "a unit shielded twice within {} s gets {} of the second less, which no piece can tell",
-            r.v("DiminishedTimer")?,
-            r.v("DiminishedEffectMulitplier")?
-        ),
-    );
+    // Unlike the Intervention's, this figure is the part that is left.
+    let (again, left) = (r.v("DiminishedTimer")?, r.v("DiminishedEffectMulitplier")?);
+    let shield = out.piece(r.name, Trigger::Active, On::Allies, effects);
+    shield.active().radius(reach).cooldown(r.cooldown()?).less_after(again, left);
     out.review(format!("{}: the shield's size is by the receiving ally's level", r.name));
     Ok(())
 }
@@ -159,6 +150,6 @@ pub fn command(r: &Reader, out: &mut Out) -> Read<()> {
     let more = r.num("DamageAmp")?;
     let seconds = Some(r.v("DamageAmpDuration")?);
     let mark = vec![expose(more, gamedata::gear::DamageFilter::All, seconds)];
-    out.piece(r.name, Trigger::Immobilize, On::Target, mark);
+    out.piece(r.name, Trigger::Immobilize, On::Target, mark).one_at_a_time();
     Ok(())
 }

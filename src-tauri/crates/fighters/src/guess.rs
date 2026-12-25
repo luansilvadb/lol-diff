@@ -14,6 +14,8 @@ pub(crate) const DISPLACED_SECONDS: f64 = 0.5;
 pub(crate) const LONGEST_DISPLACEMENT: f64 = 2.0;
 /// A dash with no distance given.
 pub(crate) const DASH: f64 = 350.0;
+/// From the middle of one fighter to the middle of another who touches it.
+pub(crate) const BODIES: f64 = 130.0;
 /// Something that burns until switched off.
 pub(crate) const TOGGLE_SECONDS: f64 = 2.0;
 /// A transformation with no time given lasts most of a fight.
@@ -38,6 +40,8 @@ pub(crate) const SPLASHED: f64 = 1.5;
 pub(crate) const AT_BEST: f64 = 0.6;
 /// Share of its most stacks a target has when an ability counts them.
 pub(crate) const STACKS_HELD: f64 = 0.6;
+/// Share of a shield left when its owner would rather have the health.
+pub(crate) const SHIELD_LEFT: f64 = 0.3;
 /// Share of a fight left after something that takes its first few seconds.
 pub(crate) const AFTER_WARMUP: f64 = 0.6;
 /// The most damaging abilities a champion lands in a second, whatever the cooldowns say.

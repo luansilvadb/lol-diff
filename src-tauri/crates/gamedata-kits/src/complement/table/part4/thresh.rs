@@ -1,9 +1,10 @@
 use gamedata::kit::BoostStat::{AbilityPower, Armor};
 use gamedata::kit::ControlKind::{Pull, Stun};
+use gamedata::kit::LeapTo;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropBoosts("P")),
@@ -30,4 +31,6 @@ pub const PIECES: &[Piece] = &[
         least: &[Take("E", "PAttackDamageMin")],
         most: &[Take("E", "PAttackDamageMax")],
     },
+    Piece::Fix(Fix::Dash { at: "Q", distance: Some(Reach("Q")), blink: false }),
+    Piece::Goes(Goes::Leap("Q", LeapTo::Enemy)),
 ];

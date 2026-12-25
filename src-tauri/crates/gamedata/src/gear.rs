@@ -47,6 +47,10 @@
 //! - Across items, a passive or active of one name works once per champion however many items
 //!   carry it, and its copies share the cooldown: count the strongest. Different names add up.
 //!   `ItemSheet::limits` is what stops most such pairs from being bought at all.
+//! - Across owners, `Piece::shared` says what a unit gets of a piece it already has from someone
+//!   else's copy: a part of a second heal or shield, nothing of a second aura or mark. It only
+//!   starts the first one over; the stacks of a `Stacking` are one pile, whoever adds to it.
+//!   Without it, what two owners do adds up.
 //! - `Grievous` and slows do not add up: the strongest one applies.
 //! - Percent penetration and percent reduction of different effects multiply.
 
@@ -63,7 +67,7 @@ pub use effect_parts::{
     Amplify, Convert, DamageFilter, Grant, Mitigate, Multiply, Ramp, RampBy, Refund, Refunded, Shred, Stacking,
 };
 pub use growth::{Growth, GrowthEvent, Source, Utility, UtilityKind};
-pub use piece::Piece;
+pub use piece::{Piece, Shared};
 pub use sheet::{Category, ItemSheet, Limit, RuneSheet, ShardSheet, SpellSheet};
 pub use stats::{GearStat, Stats};
 pub use trigger::{Condition, On, Trigger};

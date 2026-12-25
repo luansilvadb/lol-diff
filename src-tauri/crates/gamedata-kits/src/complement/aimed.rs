@@ -9,8 +9,8 @@ use super::piece::{At, Fix, Name, Num, Piece};
 use crate::formula::algebra;
 use crate::formula::curve::LEVELS;
 use crate::game::Records;
-use crate::sheet::aimed;
 use crate::sheet::attack::MELEE_REACH;
+use crate::sheet::Aim;
 
 fn own(stat: Stat) -> gamedata::kit::Formula {
     algebra::stat(StatRef { stat, scope: Scope::Total, target: false }, vec![1.0])
@@ -26,9 +26,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
     match fix {
         Fix::AimedAs(at, spell) => {
             let found = sheet.records.named(spell).ok_or_else(|| format!("no spell {spell}"))?;
-            let (range, missile_speed, target) = aimed(&sheet.records, found);
-            let ability = ability(sheet, at)?;
-            (ability.range, ability.missile_speed, ability.target) = (range, missile_speed, target);
+            Aim::of(&sheet.records, found).put(ability(sheet, at)?);
         }
         Fix::AddShareOf { at, kind, value, of, target } => {
             let share = algebra::scale(sheet.formula(at, value)?, 0.01);

@@ -1,5 +1,6 @@
 //! Stacks left on a target, which hurt while they last and all go off with one cast.
 
+use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::ledger::Ledger;
@@ -61,8 +62,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             held[k] = stacks * step.dt;
         }
         let by = Source::Effect(usize::from(stored.source));
-        step.volley(i, &stored.first, &first, false, by);
-        step.volley(i, &stored.each, &each, false, by);
-        step.volley(i, &stored.while_held, &held, false, by);
+        step.volley(i, &stored.first, &first, Blow::AIMED, by);
+        step.volley(i, &stored.each, &each, Blow::AIMED, by);
+        step.volley(i, &stored.while_held, &held, Blow::STAYS, by);
     }
 }

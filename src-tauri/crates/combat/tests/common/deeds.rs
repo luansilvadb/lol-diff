@@ -83,7 +83,7 @@ pub fn ability(rng: &mut Rng) -> Ability {
         ][rng.below(4)],
         seconds: rng.range(0.5, 1.75),
     });
-    Ability {
+    let mut ability = Ability {
         cooldown: rng.range(4.0, 20.0),
         charges: 1 + u8::from(rng.chance(0.1)) * 2,
         mana_cost: rng.range(0.0, 90.0),
@@ -122,5 +122,10 @@ pub fn ability(rng: &mut Rng) -> Ability {
             on_hit: 0.3,
             replaces_attacks: true,
         }),
-    }
+        ..Ability::default()
+    };
+    // What flies can be walked out of, by a width told from what was already drawn.
+    ability.aimed = ability.projectile_speed > 0.0;
+    ability.width = 0.15 * ability.range;
+    ability
 }

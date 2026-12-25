@@ -4,11 +4,12 @@ use combat::{Condition, Counted, Effect, Rule, Strike};
 use gamedata::gear::{Condition as When, Effect as Does, GearStat, On, Piece, Trigger};
 use gamedata::kit::{Hit, HitKind, StateKind, Timing, When as Counts};
 
-use super::{event, keep, stacking};
+use super::{event, hits, keep, stacking};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::kit;
+use crate::left_out::{LeftOut, Why};
 use crate::words;
 
 /// `None` when the effect has to go into the triggered one; empty when there is nothing to add.
@@ -54,14 +55,19 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
         }
         (Trigger::NthAttack { every }, Does::OnHitAgain { share }) => {
             let held = if piece.conditions.contains(&When::FullStacks) { guess::STAYS_FULL } else { 1.0 };
-            one(Effect::Rule(Rule::OnHitAgain { share: held * share / f64::from(every.max(1)) }))
+            let share = held * share / f64::from(every.max(1));
+            hits::uncounted(ctx, &piece.name, share);
+            one(Effect::Rule(Rule::OnHitAgain { share }))
+        }
+        (Trigger::NthAttack { every }, Does::LifeStealApplies { share }) if free => {
+            Some(hits::drains_every(ctx, piece, every, *share))
         }
         (Trigger::AttackAfterCast { .. }, Does::OnHitAgain { share }) => {
             // Only the attacks that let it go: as many as the wait and the casts allow.
             let per_second = (1.0 / wait.max(0.25)).min(ctx.who.casts.hits_per_second);
-            one(Effect::Rule(Rule::OnHitAgain {
-                share: share * (per_second / ctx.stats().attack_speed.max(0.2)).min(1.0),
-            }))
+            let share = share * (per_second / ctx.stats().attack_speed.max(0.2)).min(1.0);
+            hits::uncounted(ctx, &piece.name, share);
+            one(Effect::Rule(Rule::OnHitAgain { share }))
         }
         (Trigger::NthAttack { every }, Does::Amplify(more)) if more.seconds.is_none() => {
             let takes = f64::from(every) / ctx.stats().attack_speed.max(0.2);
@@ -146,10 +152,15 @@ pub(super) fn is_pressed(does: &Does) -> bool {
 pub(super) fn flat(ctx: &Ctx, piece: &Piece) -> Vec<(GearStat, f64)> {
     let mut out = Vec::new();
     for does in &piece.effects {
-        if let Does::Chain { alone_heal, .. } = does {
+        if let Does::Chain { alone_heal, alone_shield, .. } = does {
             // Every heal and shield given lands that much more, on another ally or on the same.
             if !ctx.who.alone && *alone_heal > 0.0 && event::helps(piece) {
                 out.push((GearStat::HealShieldPower, *alone_heal));
+                let apart = (alone_shield - alone_heal).abs();
+                if apart > 0.0 {
+                    let what = "shields chain by the share of heals";
+                    ctx.note(|| LeftOut::new(&piece.name, what, Why::Guessed, apart));
+                }
             }
         }
     }

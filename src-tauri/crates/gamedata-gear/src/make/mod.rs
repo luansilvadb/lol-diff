@@ -5,7 +5,7 @@ mod out;
 mod reader;
 
 pub use effects::*;
-pub use out::{Out, PieceExt};
+pub use out::{Out, PieceExt, ONE_BUFF};
 pub use reader::{hit, Read, Reader};
 
 use std::cell::RefCell;

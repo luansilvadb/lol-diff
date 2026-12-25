@@ -8,8 +8,10 @@ use super::super::super::piece::{Fix, Gain, Num, Piece};
 use Num::{Hundredths, Said};
 
 pub const PIECES: &[Piece] = &[
-    // Only once dead, for the few seconds he goes on fighting.
+    // Only once dead. His health then runs out by itself in seven seconds, or in about five with
+    // somebody hitting him, and all he can do is attack.
     Piece::Fix(Fix::When("P", "PercentMaxHP", IfCondition)),
+    Piece::PastDeath { seconds: Said(5), casts: false, attacks: true, hits: &[] },
     // Thrown up and held at once: the hold is the longer one. The slow is a moment's.
     Piece::Fix(Fix::DropControl("Q", KnockUp)),
     Piece::Fix(Fix::Lasts("Q", Slow, Hundredths(25))),

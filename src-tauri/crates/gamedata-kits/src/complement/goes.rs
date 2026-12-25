@@ -1,0 +1,75 @@
+//! Corrections of whom an ability is for: who may dodge it, who gets what it gives, and where it
+//! takes the champion.
+
+use gamedata::kit::{BoostStat, Help, LeapTo, StateKind, Whom};
+
+use super::find::{base, Sheet};
+use super::fixes::ability;
+use super::values::{At, Name, Num};
+
+#[derive(Clone, Copy, Debug)]
+pub enum Goes {
+    /// An enemy can walk out of it, or cannot, whatever the records say.
+    Aimed(At, bool),
+    /// Whole width of the line, or radius of the area.
+    Width(At, Num),
+    /// Who gets the heal or shield of that name.
+    To(At, Name, Whom),
+    /// Who gets the state.
+    State(At, StateKind, Whom),
+    /// Who gets the bonus.
+    Boost(At, BoostStat, Whom),
+    /// Each use either helps or harms: the same key does one thing to a friend and another to an
+    /// enemy.
+    Either(At),
+    /// What its dash is good for.
+    Leap(At, LeapTo),
+}
+
+fn help(sheet: &mut Sheet, at: At, what: String, whom: Whom) -> Result<(), String> {
+    let helps = &mut ability(sheet, at)?.helps;
+    helps.retain(|help| help.what != what);
+    if whom != Whom::Caster {
+        helps.push(Help { what, whom });
+    }
+    Ok(())
+}
+
+pub fn apply(sheet: &mut Sheet, goes: Goes) -> Result<(), String> {
+    match goes {
+        Goes::Aimed(at, aimed) => ability(sheet, at)?.aimed = aimed,
+        Goes::Width(at, width) => {
+            let width = sheet.number(width)?;
+            ability(sheet, at)?.width = Some(width);
+        }
+        Goes::To(at, name, whom) => {
+            let mut sources: Vec<String> = ability(sheet, at)?.hits.iter().map(|hit| hit.source.clone()).collect();
+            sources.retain(|source| base(source) == name);
+            sources.dedup();
+            if sources.is_empty() {
+                return Err(format!("no hit {name} in {at}"));
+            }
+            for source in sources {
+                help(sheet, at, source, whom)?;
+            }
+        }
+        Goes::State(at, kind, whom) => {
+            if !ability(sheet, at)?.states.iter().any(|state| state.kind == kind) {
+                return Err(format!("no state {kind:?} in {at}"));
+            }
+            help(sheet, at, format!("{kind:?}"), whom)?;
+        }
+        Goes::Boost(at, stat, whom) => {
+            if !ability(sheet, at)?.boosts.iter().any(|boost| boost.stat == stat) {
+                return Err(format!("no boost {stat:?} in {at}"));
+            }
+            help(sheet, at, format!("{stat:?}"), whom)?;
+        }
+        Goes::Either(at) => ability(sheet, at)?.either = true,
+        Goes::Leap(at, to) => {
+            let found = ability(sheet, at)?.dash.as_mut();
+            found.ok_or_else(|| format!("no dash in {at}"))?.to = to;
+        }
+    }
+    Ok(())
+}

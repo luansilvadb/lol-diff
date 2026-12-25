@@ -1,5 +1,6 @@
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::P;
+use gamedata::kit::StateKind::Block;
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -12,7 +13,9 @@ pub const PIECES: &[Piece] = &[
     // Overwhelm kills whoever has less left than it stores: here, what one whole Q has stored.
     Piece::ExecuteUnder { slot: P, at: "R", health: "PassiveFlatDamage+spell.MelQ:Count*PassiveStackDamage" },
     Piece::Fix(Fix::Drop("R", "PassiveFlatDamage")),
-    // Only against a projectile she throws back.
+    // The nova destroys the projectiles that touch it, and shields and hurries her and the allies in
+    // it. Only when it destroyed one does it hurt anybody: one blow for whoever threw it.
+    Piece::Fix(Fix::StateFor("W", Block, Of("W", "Duration"))),
     Piece::Fix(Fix::When("W", "SubsequentDamage", IfCondition)),
     Piece::Fix(Fix::When("W", "InitialDamage", IfCondition)),
     // The orb goes on after it roots: a second in its light.

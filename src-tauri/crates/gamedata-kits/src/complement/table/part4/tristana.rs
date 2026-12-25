@@ -6,7 +6,7 @@ use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::Of;
+use Num::{Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: AttackRange, value: "BonusPassiveRange", less: None })),
@@ -28,4 +28,5 @@ pub const PIECES: &[Piece] = &[
     },
     // A bomb with all of its stacks brings the jump back.
     Piece::Reset { applied: &[Cast(E)], reset: W, seconds: Of("E", "ActiveDuration") },
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Reach("W")), blink: false }),
 ];

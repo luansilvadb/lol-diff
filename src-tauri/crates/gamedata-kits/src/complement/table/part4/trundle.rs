@@ -1,10 +1,12 @@
 use gamedata::kit::BoostStat::{Armor, AttackDamage, HealingReceived, MagicResist};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
+use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // What died, not Trundle, sets how much he heals.
@@ -24,4 +26,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::BoostLasts("R", Armor, Of("R", "ShredDuration"))),
     Piece::Fix(Fix::BoostLasts("R", MagicResist, Of("R", "ShredDuration"))),
     Piece::Fix(Fix::ShredLasts("R", Of("R", "ShredDuration"))),
+    // Of all that dies near him, the champions are what a fight has.
+    Piece::Fix(Fix::When("P", "RegenPercent", Always)),
+    Piece::OnCooldown { counted: &[Takedown], cooldown: Said(0), hits: &[Take("P", "RegenPercent")] },
 ];

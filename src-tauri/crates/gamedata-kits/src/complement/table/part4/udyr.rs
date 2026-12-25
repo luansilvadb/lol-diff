@@ -25,4 +25,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("R", "PercentHPBlast", IfCondition)),
     // For as long as the storm is on them.
     Piece::Fix(Fix::Lasts("R", Slow, Of("R", "BuffDuration"))),
+    // The longer reach of an attack.
+    Piece::Fix(Fix::DropDash("E")),
 ];

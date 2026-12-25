@@ -1,18 +1,37 @@
+use gamedata::kit::BoostStat::{AttackSpeed, DamageReduction, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::StateKind::Untargetable;
-use gamedata::kit::When::{AtBest, IfCondition};
+use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::Whom::Both;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::Of;
 
 pub const PIECES: &[Piece] = &[
-    // Only from an ally's side, once the missile has flown a while; then it slows more too.
-    Piece::Fix(Fix::When("Q", "TotalMissileDamageEmpowered", AtBest)),
+    // She fights from the side of an ally, where nobody can aim at her, and is hurt only on the way to
+    // another or once that one is dead. Half of the damage stands for it: with less she would outlive
+    // any fight, and what she buys to survive would weigh nothing at all.
+    Piece::Fix(Fix::Grant(Gain { at: "P", stat: DamageReduction, value: "50", less: None })),
+    // The heal comes with what she lands, for her and for who carries her.
+    Piece::Goes(Goes::To("P", "HealAmount", Both)),
+    Piece::Waits {
+        counted: &[Attack, AbilityHit],
+        cooldown: ("P", "PassiveCooldown"),
+        hits: &[Take("P", "HealAmount")],
+        controls: &[],
+    },
+    // From there the missile is steered and comes in at its strongest; it is the weak one without.
+    Piece::Fix(Fix::When("Q", "TotalMissileDamageEmpowered", Always)),
+    Piece::Fix(Fix::When("Q", "TotalMissileDamage", IfCondition)),
     Piece::Fix(Fix::DropControl("Q", Slow)),
-    Piece::Fix(Fix::AddSlow { at: "Q", percent: "SlowAmount", seconds: Of("Q", "SlowDuration") }),
-    // Both need an ally to sit on, and the healing is theirs.
+    Piece::Fix(Fix::AddSlow { at: "Q", percent: "EmpoweredSlowAmount", seconds: Of("Q", "EmpoweredSlowDuration") }),
+    // What the E gives goes to whoever carries her.
+    Piece::Fix(Fix::ToAlly("E", AttackSpeed)),
+    Piece::Fix(Fix::ToAlly("E", MoveSpeed)),
+    // Said above; the healing on attacks is the ally's.
     Piece::Fix(Fix::DropState("W", Untargetable)),
     Piece::Fix(Fix::When("W", "HealthOnHit", IfCondition)),
     // Healing past full health becomes one, no number of its own.

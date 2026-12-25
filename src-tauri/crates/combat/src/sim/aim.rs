@@ -1,8 +1,8 @@
 //! Who each fighter is hitting. There is no chosen target: the output is split over the enemies by
-//! a priority that depends only on who stands in front, and on who can still be targeted.
+//! who stands in front, who can still be targeted and who is worth hitting (`focus`).
 
 use super::board::Board;
-use super::constants::{BACK_FOCUS_MELEE, BACK_FOCUS_RANGED, MAX_SIDE, MAX_UNITS, REACH_BAND};
+use super::constants::{MAX_SIDE, MAX_UNITS, REACH_BAND, REGROUP};
 use super::roster::Roster;
 use super::smooth::ramp;
 use super::view::View;
@@ -42,8 +42,9 @@ impl Aim {
         (0..self.count).map(worth).sum::<f64>().min(self.there)
     }
 
-    /// Where a steady stream of hits lands: whoever is within reach takes it, by attention, so
-    /// nothing is wasted on an enemy who is not there. Adds up to `open`.
+    /// Where a steady stream of hits lands: on whoever is within reach, by attention. Of the
+    /// attention on someone out of reach only `REGROUP` goes to the others: reaching everyone is
+    /// worth something, or having more to choose from would only spread the damage thinner.
     #[inline]
     pub fn spread(&self, range: f64) -> [f64; MAX_SIDE] {
         if range >= self.farthest {
@@ -56,21 +57,31 @@ impl Aim {
             total += *hit;
         }
         if total > 0.0 {
-            let scale = self.open(range) / total;
+            let scale = 1.0 + REGROUP * (self.open(range) / total - 1.0);
             hits.iter_mut().for_each(|hit| *hit *= scale);
         }
         hits
     }
 }
 
-pub(crate) fn aims(roster: &Roster, board: &Board, views: &[View; MAX_UNITS]) -> [Aim; MAX_UNITS] {
+/// `pulls` is how attractive each enemy is to each fighter.
+pub(crate) fn aims(
+    roster: &Roster,
+    board: &Board,
+    views: &[View; MAX_UNITS],
+    pulls: &[[f64; MAX_SIDE]; MAX_UNITS],
+) -> [Aim; MAX_UNITS] {
     let mut aims = [Aim::default(); MAX_UNITS];
+    let (ranged, melee) = (
+        roster.tuning.back_focus_ranged,
+        roster.tuning.back_focus_melee,
+    );
     for (i, unit) in roster.units.iter().enumerate() {
         let team = roster.foes(i);
         let aim = &mut aims[i];
         aim.first = team.start;
         aim.count = team.len();
-        let back = BACK_FOCUS_RANGED + unit.front * (BACK_FOCUS_MELEE - BACK_FOCUS_RANGED);
+        let back = ranged + unit.front * (melee - ranged);
         let local = roster.local(i);
         let mut total = 0.0;
         let mut there = 0.0;
@@ -81,7 +92,7 @@ pub(crate) fn aims(roster: &Roster, board: &Board, views: &[View; MAX_UNITS]) ->
                 board.distance[k][local]
             };
             let front = roster.units[j].front;
-            aim.share[k] = (back + (1.0 - back) * front) * views[j].weight;
+            aim.share[k] = (back + (1.0 - back) * front) * views[j].weight * pulls[i][k];
             total += aim.share[k];
             there += views[j].there;
         }

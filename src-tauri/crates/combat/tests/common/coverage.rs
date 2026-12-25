@@ -3,7 +3,7 @@
 
 use combat::{Counted, Effect, Fighter, Packet, Shape};
 
-use super::margin;
+use super::dummy::all_of;
 // Each test binary uses its own subset.
 #[allow(unused_imports)]
 pub use super::cases::{bruiser, duel, kite, pairs};
@@ -43,8 +43,9 @@ pub fn all_matter(proofs: &[Proof]) {
     let ignored: Vec<&str> = proofs
         .iter()
         .filter(|(_, without, with)| {
-            let before = margin(combat::Scene::TeamFight, &without.0, &without.1);
-            let after = margin(combat::Scene::TeamFight, &with.0, &with.1);
+            // A fight nobody leaves, or what only shows late would seem ignored.
+            let before = all_of(&without.0, &without.1).margin;
+            let after = all_of(&with.0, &with.1).margin;
             (after - before).abs() <= NOTICED
         })
         .map(|(name, ..)| name.as_str())

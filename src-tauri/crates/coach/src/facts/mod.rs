@@ -1,0 +1,20 @@
+//! Whether the simulated fights look like real ones: matches that were played are fought again by
+//! the simulator, and each player's share of the damage, of what was taken and of the deaths of
+//! their team is held against what really happened. For development only.
+
+mod compare;
+mod deeds;
+mod kinds;
+mod lanes;
+mod moment;
+mod record;
+mod replay;
+mod row;
+mod shares;
+
+pub use compare::{compare, Comparison, Group};
+pub use deeds::Deeds;
+pub use record::{Played, Player};
+pub use replay::{even_errors, replays, Replay};
+pub use row::Row;
+pub use shares::{Shares, MEASURES};

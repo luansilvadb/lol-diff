@@ -11,6 +11,8 @@ pub(crate) struct Inbox {
     pub attack_damage: [f64; MAX_SIDE],
     /// The magic part of `damage`, which magic-only shields take.
     pub magic: f64,
+    /// The part of `damage` that would be wasted on a corpse instead of finding someone else.
+    pub stays: f64,
     /// Damage that resistances and reductions took away.
     pub blocked: f64,
     /// Health paid as the price of the own side's abilities.

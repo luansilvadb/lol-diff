@@ -1,8 +1,10 @@
 use gamedata::kit::BoostStat::{AttackRange, MagicReduction};
 use gamedata::kit::Slot::{Q, R};
+use gamedata::kit::StateKind::Dodge;
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
 use Num::{Of, Said};
 
@@ -34,4 +36,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("R", "healing")),
     Piece::Fix(Fix::Explained("R", "shield")),
     Piece::Fix(Fix::AddSlow { at: "R", percent: "Microslow*-100", seconds: Said(1) }),
+    // Allies have to walk into her for a share of it.
+    Piece::Goes(Goes::State("W", Dodge, Whom::Caster)),
 ];

@@ -1,7 +1,7 @@
 //! Small corrections of states, movement, controls and bonuses already in the sheet.
 
 use gamedata::kit::{
-    Boost, BoostStat, Control, ControlKind, CooldownByAttackSpeed, Dash, Formula, Scope, Stat, StatRef, Timing, When,
+    Boost, BoostStat, Control, ControlKind, CooldownByAttackSpeed, Formula, Leap, Scope, Stat, StatRef, Timing, When,
 };
 
 use super::find::Sheet;
@@ -40,7 +40,10 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         }
         Fix::Dash { at, distance, blink } => {
             let distance = distance.map(|n| sheet.number(n)).transpose()?;
-            ability(sheet, at)?.dash = Some(Dash { distance, blink });
+            let found = ability(sheet, at)?;
+            // What the words said it is good for stays.
+            let to = found.dash.map(|dash| dash.to).unwrap_or_default();
+            found.dash = Some(Leap { distance, blink, to });
         }
         Fix::UpTo(at, kind, seconds) => {
             let longest = time(sheet, seconds)?;

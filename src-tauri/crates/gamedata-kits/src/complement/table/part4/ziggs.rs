@@ -5,11 +5,16 @@ use gamedata::kit::Trigger::{AnyCast, Attack};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Said};
+use Num::Hundredths;
 
 pub const PIECES: &[Piece] = &[
-    Piece::OnCooldown { counted: &[Attack], cooldown: Said(12), hits: &[Take("P", "TotalDamage")] },
+    Piece::OnCooldown {
+        counted: &[Attack],
+        cooldown: Num::Wait("ZiggsPassiveBuff"),
+        hits: &[Take("P", "TotalDamage")],
+    },
     Piece::Fix(Fix::Refund { at: "P", on: AnyCast, what: Refunded::Itself, seconds: Some("SpellCDR"), share: None }),
+    // Half a second, whatever the distance: the records give the most of both and no time.
     Piece::Fix(Fix::Lasts("W", KnockBack, Hundredths(50))),
     // Whoever crosses the field sets off a second one.
     Piece::Fix(Fix::AddWeaker {

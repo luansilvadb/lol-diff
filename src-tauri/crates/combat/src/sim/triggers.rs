@@ -4,6 +4,7 @@
 
 use super::coef::{holds, seen};
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
 use super::release::deliver;
@@ -11,7 +12,7 @@ use super::spread::spread;
 use super::step::Step;
 use super::trigger_events::happened;
 use crate::input::{Condition, Event};
-use crate::model::cast::{Cast, Trigger};
+use crate::model::cast::Trigger;
 
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
@@ -42,7 +43,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         if uses <= 0.0 {
             continue;
         }
-        let on = on_enemies(step, i, (cast, trigger), landed, uses);
+        let on = on_enemies(step, i, c, landed, uses);
         if !trigger.uncapped {
             step.board.memory[i].casts[c].charge -= uses;
         }
@@ -78,13 +79,15 @@ fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
 
 /// Whom it lands on: where the event landed, or by reach; then what the target conditions leave.
 fn on_enemies<L: Ledger>(
-    step: &Step<L>,
+    step: &mut Step<L>,
     i: usize,
-    (cast, trigger): (&Cast, &Trigger),
+    c: usize,
     landed: Option<[f64; MAX_SIDE]>,
     uses: f64,
 ) -> [f64; MAX_SIDE] {
     let aim = step.aim[i];
+    let cast = &step.roster.units[i].casts[c];
+    let when = cast.trigger.iter().flat_map(|trigger| &trigger.when);
     let mut on = match landed {
         Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
             let total: f64 = landed.iter().sum();
@@ -92,9 +95,10 @@ fn on_enemies<L: Ledger>(
         }
         _ => spread(&aim, cast.range + step.view[i].range, cast.area),
     };
+    dodge(step, i, c, uses, &mut on);
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
         let seen = seen_by(step, i, aim.first + k, k);
-        for when in trigger.when.iter().filter(|w| of_target(**w)) {
+        for when in when.clone().filter(|w| of_target(**w)) {
             *hit *= holds(*when, &seen);
         }
         *hit *= uses;

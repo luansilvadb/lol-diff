@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::{AttackSpeed, Health};
 use gamedata::kit::ControlKind::{Pull, Slow};
-use gamedata::kit::HitKind::Physical;
+use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Refunded;
 use gamedata::kit::Slot::E;
 use gamedata::kit::Trigger::Attack;
@@ -8,11 +8,16 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Skaarl takes the damage first, and his record counts only Kled's own health.
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: Health, value: "SkaarlHealth", less: None })),
+    // On foot he fights for the courage that brings Skaarl back with part of its health, once. About
+    // seven attacks at 15 of the 100 each: he lives to see it one time in two, with a third of the
+    // health of both left. The share is in percent.
+    Piece::Fix(Fix::Add("P", Heal, "SkaarlHealth*SkaarlRemountHealth*0.005", Always)),
+    Piece::Lifeline { below: Hundredths(33), cooldown: ("P", "MountCD"), hits: &[Take("P", "SkaarlHealth")] },
     // On foot, once Skaarl has fled.
     Piece::Transform { slot: None, forms: &["RiderQ"], seconds: None, boosts_of: None, gains: &[], attack_range: None },
     // The rope holds in most fights: it hurts again, twice as much.

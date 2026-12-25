@@ -71,10 +71,9 @@ pub fn baleful_blaze(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn blackfire(r: &Reader, out: &mut Out) -> Read<()> {
     let share = r.v("APPerStack")?;
     let seconds = r.v("BurnDuration")?;
-    // The share is per champion burning, however often it is hit: against one, it comes once.
+    // The share is per champion burning, however often it is hit.
     let gain = vec![multiply(GearStat::AbilityPower, Scope::Total, share)];
-    out.piece(r.name, Trigger::AbilityHit, On::Owner, vec![Effect::Lasting { seconds, effects: gain }]);
-    out.unresolved(r.name, "each further champion burning adds as much again, which no piece can count");
+    out.piece(r.name, Trigger::AbilityHit, On::Owner, vec![Effect::ForEachHit { seconds, effects: gain }]);
     Ok(())
 }
 
@@ -93,6 +92,6 @@ pub fn vile_decay(r: &Reader, out: &mut Out) -> Read<()> {
     let stacks = stacking(r.v("MaxStacks")?, Some(seconds), cut, Vec::new());
     let cooldown = r.num("InternalCD")?;
     let piece = out.piece(r.name, Trigger::AbilityHit, On::Target, vec![stacks]);
-    piece.cooldown_each(cooldown).when(Condition::DamageIsMagic);
+    piece.cooldown_each(cooldown).when(Condition::DamageIsMagic).one_at_a_time();
     Ok(())
 }

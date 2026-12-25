@@ -26,6 +26,21 @@ pub struct Ability {
     pub recast: Option<Recast>,
     /// Makes `packets` one shot of a stream that lasts after the cast.
     pub channel: Option<Channel>,
+    /// A skill shot: whom it is aimed at may walk out of it. False always hits.
+    pub aimed: bool,
+    /// Width of the line or radius of the area, in units; 0 when unknown.
+    pub width: f64,
+    /// Its heals and shields give less to whoever just got the same from someone else.
+    pub shared: Option<Shared>,
+}
+
+/// Whoever got a heal or a shield of the same `group` in the last `seconds` gets only `share` of
+/// the next: two allies who own the same item.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct Shared {
+    pub group: u32,
+    pub seconds: f64,
+    pub share: f64,
 }
 
 /// `times` more casts follow each use, each one doing `packets`.

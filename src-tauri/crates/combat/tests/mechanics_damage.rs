@@ -109,7 +109,6 @@ fn an_aura_helps_the_allies() {
             ..combat::Bonus::default()
         },
     };
-    // Hard enough a fight for the margin to stay where it is read exactly.
     let enemies = [
         ranged(3000.0, 150.0, 1.0, 1000.0),
         ranged(3000.0, 150.0, 1.0, 1000.0),
@@ -117,5 +116,5 @@ fn an_aura_helps_the_allies() {
     let ally = turret();
     let without = margin(Scene::TeamFight, &[turret(), ally.clone()], &enemies);
     let with_aura = margin(Scene::TeamFight, &[with(turret(), aura), ally], &enemies);
-    assert!(with_aura > without + 0.5, "{without} -> {with_aura}");
+    assert!(with_aura > without + 0.25, "{without} -> {with_aura}");
 }

@@ -61,12 +61,35 @@ Grepping the champion's `target/kits/raw/characters/<alias>.bin.json` for `DataV
 | `Proxy`, `Echo` | summons and copies that strike on their own |
 | `Execute`, `CritRule`, `Transform`, `Steal`, `Gate`, `Empower`, `AttackIs` | the rest |
 
+`Piece::Goes` (`src/complement/goes.rs`) says where an ability goes and whom it reaches, when the
+reading got that wrong:
+
+| Goes | For |
+| --- | --- |
+| `Aimed`, `Width` | whether it can be dodged, and where its width is written |
+| `To`, `State`, `Boost` | whom a heal or shield, a state or a bonus is for (`Whom`) |
+| `Either` | a key that helps a friend or hurts an enemy, never both at once |
+| `Leap` | how far a dash goes and what it is for: free, onto an enemy, to an ally, away |
+
 `Piece::Fix` (`src/complement/fix.rs`) corrects what was read: when a hit counts (`When`), how
 often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
 shreds, refunds, conversions of one stat into another, and forms of a key (`Form`).
 
 A fight in normal use adds up only what is `When::Always`: mark alternatives `AtBest` and
 anything that needs something first `IfCondition`.
+
+## Aim, recipients and dashes
+
+Read without a complement wherever the files allow it:
+
+- **`aimed`**: a line, a cone or an area put on the ground, that harms somebody and does not home.
+  What is clicked on, cast on oneself or around oneself is not (`src/sheet/skillshot.rs`, `aim.rs`).
+- **`width`**: the whole width of a line, the diameter of an area. A value the champion names comes
+  before the missile's, and that one before the cursor's. Absent when no file names it.
+- **`helps`**: whom each heal, shield, state or bonus is for, from the words of the tooltip
+  (`src/text/whom.rs`). What is not listed is the champion's own.
+- **`dash`**: distance and purpose (`src/sheet/leap.rs`). The distance is absent when it depends on
+  something the files do not say.
 
 ## Checking
 

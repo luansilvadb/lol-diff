@@ -2,6 +2,7 @@
 
 use super::constants::MAX_SIDE;
 use super::roster::Roster;
+use super::shared::Recent;
 use crate::model::unit::Unit;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -18,6 +19,9 @@ pub(crate) struct CastMemory {
     pub channel: f64,
     /// Energy or damage a trigger has built up, or whether one of a single time has gone off.
     pub gauge: f64,
+    /// Seconds of walking a skill shot is taking from each enemy, and those landed this step.
+    pub hold: [f64; MAX_SIDE],
+    pub holding: [f64; MAX_SIDE],
 }
 
 /// Uses still to be delivered and the seconds they have left.
@@ -81,6 +85,8 @@ pub(crate) struct Memory {
     pub revive: f64,
     /// Seconds left and size of each of the fight's modifiers on this fighter.
     pub mods: Vec<(f64, f64)>,
+    /// What it got lately of what allies share.
+    pub recent: Vec<Recent>,
 }
 
 impl Memory {
@@ -109,6 +115,7 @@ impl Memory {
             undying: f64::from(defense.undying > 0.0),
             revive: f64::from(defense.revive.is_some()),
             mods: vec![(0.0, 0.0); roster.mods.len()],
+            recent: Vec::new(),
         }
     }
 }

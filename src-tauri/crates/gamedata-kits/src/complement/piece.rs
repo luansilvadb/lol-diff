@@ -4,11 +4,13 @@
 use gamedata::kit::{BoostStat, ControlKind, HitKind, Slot, Stat, StateKind, Trigger};
 
 pub use super::fix::Fix;
+pub use super::goes::Goes;
 pub use super::values::{At, Gain, Name, Num, Take};
 
 #[derive(Clone, Copy, Debug)]
 pub enum Piece {
     Fix(Fix),
+    Goes(Goes),
     EveryNth {
         counted: &'static [Trigger],
         every: Num,

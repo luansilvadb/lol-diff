@@ -23,4 +23,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // The aftershocks renew it for whoever stays.
     Piece::Fix(Fix::UpTo("R", Slow, Of("R", "BuffDuration"))),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "BaseCastRange")), blink: false }),
 ];

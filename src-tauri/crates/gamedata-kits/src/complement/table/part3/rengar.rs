@@ -1,6 +1,7 @@
 use gamedata::kit::BoostStat::AttackSpeed;
-use gamedata::kit::HitKind::Physical;
+use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Slot::{E, Q, W};
+use gamedata::kit::Stat::Health;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
 
@@ -27,7 +28,15 @@ pub const PIECES: &[Piece] = &[
         Some(Of("Q", "BuffDuration")),
     )),
     Piece::Fix(Fix::When("W", "TotalDamageEmpowered", IfCondition)),
-    Piece::Fix(Fix::Explained("W", "Heal DamagePercentageHealed")),
+    // Part of what he took in the window comes back. Someone being hit loses about a tenth of the
+    // health each second: that share of his own stands for it.
+    Piece::Fix(Fix::AddShareOf {
+        at: "W",
+        kind: Heal,
+        value: "DamagePercentageHealed*HealingWindow*0.1",
+        of: Health,
+        target: false,
+    }),
     Piece::Fix(Fix::Explained("W", "healing")),
     Piece::Fix(Fix::When("E", "TotalEmpoweredDamage", IfCondition)),
     Piece::Fix(Fix::Explained("RengarEEmp", "tooltip")),

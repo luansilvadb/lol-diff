@@ -57,8 +57,14 @@ fn states_postpone_death_by_their_time() {
         let later = survives(&turret(), &using(state, 0.0)) - plain;
         assert!((2.4..=3.6).contains(&later), "{kind:?} bought {later}");
     }
-    let undying = with(victim(), Effect::Undying { seconds: 2.0 });
-    near(survives(&turret(), &undying) - plain, 2.0, 0.6);
+    // One that falls at 8 s, while steps are still half a second: the end of a floor is told to
+    // within a step, and past 10 s, where few fights get, a step is a whole second.
+    let undying = with(body(800.0), Effect::Undying { seconds: 2.0 });
+    near(
+        survives(&turret(), &undying) - survives(&turret(), &body(800.0)),
+        2.0,
+        0.6,
+    );
 }
 
 #[test]

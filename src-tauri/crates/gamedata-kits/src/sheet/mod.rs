@@ -5,10 +5,14 @@ mod aim;
 pub mod attack;
 pub mod ceiling;
 pub mod forms;
+mod given;
 mod internal;
+mod leap;
 mod numbers;
 pub mod quotes;
+mod skillshot;
 
-pub use aim::of as aimed;
 pub use ability::{ability, passive_cooldown};
+pub use aim::{settle, Aim};
 pub use internal::limit_passive;
+pub use numbers::range;

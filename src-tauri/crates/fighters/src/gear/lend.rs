@@ -1,10 +1,11 @@
-//! Damage, heals and kit bonuses inside a piece, delivered the way the piece lends them.
+//! Damage, heals, kit bonuses and stats inside a piece, delivered the way the piece lends them.
 
 use combat::{Ability, Aim, AllyPick, Delivery, Packet, PacketEffect};
-use gamedata::gear::On;
+use gamedata::gear::{GearStat, Grant, On};
 use gamedata::kit::{Boost, Hit, HitKind, Timing, When};
 
 use super::aims::How;
+use super::carry::give;
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::kit;
@@ -63,5 +64,38 @@ pub(super) fn hit_on(ctx: &Ctx, hit: &Hit, kind: HitKind, how: &How, out: &mut A
     let aims = if own { vec![Aim::Caster] } else { how.aims(ctx, AllyPick::Neediest) };
     for aim in aims {
         out.packets.push(Packet { effect, amount: amount.clone(), delivery, aim, crit });
+    }
+}
+
+/// A stat for a while.
+pub(super) fn grant(ctx: &Ctx, given: &Grant, how: &How, lent: f64, out: &mut Ability) {
+    let seconds = given.seconds.unwrap_or(lent);
+    let mut amount = lower(ctx, &given.amount, 1);
+    if let Some(cap) = &given.cap {
+        amount.ceiling = Some(number(ctx, cap, 1));
+    }
+    let rate = |out: &mut Ability, effect| {
+        give(ctx, how, out, AllyPick::Neediest, (effect, scaled(amount.clone(), seconds)));
+    };
+    // Only an adaptive bonus has to know which way it goes.
+    let physical = given.stat == GearStat::AdaptiveForce && ctx.known().physical;
+    match (given.stat, words::grant(given.stat, physical)) {
+        (GearStat::HealthPerSecond, _) => rate(out, PacketEffect::Heal),
+        (GearStat::ManaPerSecond, _) => rate(out, PacketEffect::Mana),
+        // What the abilities will cost on top is paid when it is pressed.
+        (GearStat::ManaCostPercent, _) => {
+            let casts = &ctx.who.casts;
+            let cost = number(ctx, &given.amount, 1) * casts.mana_cost * casts.hits_per_second * seconds;
+            out.mana_cost += cost;
+            ctx.note(|| LeftOut::new(how.name, "the mana its casts cost more, paid at once", Why::Guessed, cost));
+        }
+        (_, Some((stat, unit))) => {
+            let effect = PacketEffect::Boost { stat, seconds };
+            give(ctx, how, out, AllyPick::Strongest, (effect, scaled(amount, unit)));
+        }
+        (stat, None) => {
+            let size = number(ctx, &given.amount, 1);
+            ctx.note(|| LeftOut::new(how.name, format!("{stat:?}"), Why::NoWord, size));
+        }
     }
 }

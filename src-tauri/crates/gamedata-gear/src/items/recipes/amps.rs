@@ -5,6 +5,7 @@ use gamedata::kit::{BoostStat, HitKind, Scope, Stat};
 
 use crate::calc::{clamp, constant, mul};
 use crate::make::*;
+use crate::written;
 
 pub fn giant_slayer(r: &Reader, out: &mut Out) -> Read<()> {
     let ramp = Ramp { by: RampBy::TargetBonusHealth, from: 0.0, to: r.v("MaxBonusHealth")?, least: 0.0 };
@@ -34,7 +35,7 @@ pub fn magical_opus(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn unmake(r: &Reader, out: &mut Out) -> Read<()> {
     let weak = expose(r.num("DamageAmp")?, DamageFilter::Magic, None);
-    out.piece(r.name, Trigger::Always, On::Around, vec![weak]).radius(r.v("Radius")?);
+    out.piece(r.name, Trigger::Always, On::Around, vec![weak]).radius(r.v("Radius")?).one_at_a_time();
     Ok(())
 }
 
@@ -81,7 +82,7 @@ pub fn carve(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("DebuffDuration")?;
     let cut = vec![shred(Some(r.v("ShredPerStack")?), None, true, seconds)];
     let stacks = stacking(r.v("MaxStacks")?, Some(seconds), cut, Vec::new());
-    out.piece(r.name, Trigger::PhysicalDamage, On::Target, vec![stacks]);
+    out.piece(r.name, Trigger::PhysicalDamage, On::Target, vec![stacks]).one_at_a_time();
     Ok(())
 }
 
@@ -105,9 +106,9 @@ pub fn lightshield_strike(r: &Reader, out: &mut Out) -> Read<()> {
     let missing = r.of(Stat::MissingHealth, Scope::Total, r.v("MissingHealthHeal")?);
     let healed = crate::calc::add(heal, missing);
     let cooldown = r.cooldown()?;
-    let effects = vec![crit, damage(hit(HitKind::Heal, healed, "HealBaseADRatio"))];
+    let kept = gamedata::gear::Effect::ExcessHealth { seconds: written::LIGHTSHIELD_EXCESS.value };
+    let effects = vec![crit, damage(hit(HitKind::Heal, healed, "HealBaseADRatio")), kept];
     out.piece(r.name, Trigger::Attack, On::Owner, effects).cooldown_each(cooldown);
-    out.unresolved(r.name, "healing past full health turns into maximum health for a while, by no number held");
     Ok(())
 }
 
@@ -117,7 +118,7 @@ pub fn shield_reaver(r: &Reader, out: &mut Out) -> Read<()> {
     let share = r.v(if r.ranged { "ShieldShredRange" } else { "ShieldShred" })? / 100.0;
     // One cut covers the shields already held and those gained while it lasts.
     let cut = gamedata::gear::Effect::ShieldBreak { amount: constant(share), seconds };
-    out.piece(r.name, Trigger::Damage, On::Target, vec![cut]);
+    out.piece(r.name, Trigger::Damage, On::Target, vec![cut]).one_at_a_time();
     Ok(())
 }
 

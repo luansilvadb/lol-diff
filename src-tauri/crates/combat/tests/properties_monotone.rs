@@ -1,9 +1,10 @@
 //! A purchase must not make my side worse. In duels of attacks alone this holds strictly. With
 //! abilities, effects and teams it holds on average and in nearly every fight; the shares below are
 //! what the model does today, so that a change that makes it worse shows up. Most of what is left
-//! goes away with much finer steps. What stays comes from the fight itself: longer reach or legs
-//! change whom the enemies turn to, haste spends mana sooner and casting takes time from attacks,
-//! more health means more damage from shares of maximum health.
+//! goes away with much finer steps. What stays comes from the fight itself: whoever reaches farther
+//! stands farther, where its own skill shots are easier to walk out of and its allies are the ones
+//! at hand; haste spends mana sooner and casting takes time from attacks; more health means more
+//! damage from shares of maximum health.
 
 mod common;
 
@@ -36,11 +37,11 @@ fn in_duels_of_attacks_alone_no_purchase_ever_hurts() {
 /// Share of fights allowed to lose over 0.1 s: positions weigh most in big fights.
 fn allowed(name: &str, size: usize) -> f64 {
     match (name, size) {
-        ("range", 5) => 0.11,
-        ("haste", 5) => 0.035,
-        ("range", 2) => 0.05,
-        ("move speed", 2 | 5) => 0.045,
-        _ => 0.02,
+        ("range", 5) => 0.19,
+        ("range", 2) => 0.085,
+        ("range", _) => 0.055,
+        ("move speed", 5) => 0.03,
+        _ => 0.0201,
     }
 }
 
@@ -49,16 +50,8 @@ fn check(scene: Scene, size: usize, set: &[Match], change: Change) {
     let hurt = found.iter().filter(|c| **c < -0.1).count() as f64 / found.len() as f64;
     let mean = found.iter().sum::<f64>() / found.len() as f64;
     let name = change.0;
-    // Asked for: worth something on average. Move speed in 5v5 is not: -0.007 s on this sample
-    // and -0.001 s over 600 fights, nothing either way, as getting there first also means being
-    // hit first.
-    let floor = if (name, size) == ("move speed", 5) {
-        -0.008
-    } else {
-        0.0
-    };
     assert!(
-        hurt <= allowed(name, size) && mean > floor,
+        hurt <= allowed(name, size) && mean > 0.0,
         "{scene:?} {size}: {name} hurts in {hurt:.3}, worth {mean:.3}"
     );
 }

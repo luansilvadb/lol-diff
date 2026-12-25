@@ -68,7 +68,9 @@ fn percent_penetration_only_pays_against_resistance() {
     let mut hard = soft.clone();
     hard[0].stats.armor = 200.0;
     assert_eq!(gain(Scene::TeamFight, &team, &soft, pen), 0.0);
-    assert!(gain(Scene::TeamFight, &team, &hard, pen) > 1.0);
+    // 33 damage a second become 43: some 5% more of its bar in the seconds a fight lasts.
+    let gained = gain(Scene::TeamFight, &team, &hard, pen);
+    assert!(gained > 0.3, "{gained:.2}");
 }
 
 #[test]
@@ -113,9 +115,10 @@ fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
 }
 
 #[test]
-fn health_keeps_its_worth_in_a_long_mirror() {
-    // Two 6000 health fighters dealing 100 a second: 20% more health lasts 12 s longer, 20% more
-    // attack damage only takes 10 s off the other. Both show, and in that order.
+fn outlasting_the_fight_is_worth_no_more_than_hurting_in_it() {
+    // Two 6000 health fighters dealing 100 a second would take a minute to fall, and no fight goes
+    // on that long: 20% more health spares a sixth of what I lose, 20% more damage takes a fifth
+    // more off them, and the twelve seconds more I would have lasted are worth nothing.
     let foe = [melee(6000.0, 100.0, 1.0)];
     let mirror = [melee(6000.0, 100.0, 1.0)];
     let mut tank = mirror.clone();
@@ -127,7 +130,7 @@ fn health_keeps_its_worth_in_a_long_mirror() {
         let health = margin(scene, &tank, &foe) - base;
         let damage = margin(scene, &hitter, &foe) - base;
         assert!(
-            health > damage + 1.0 && damage > 8.0,
+            damage > 0.1 && health < damage && health > 0.7 * damage,
             "{scene:?}: health {health:.2}, damage {damage:.2}"
         );
     }

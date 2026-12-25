@@ -24,6 +24,9 @@ fn headline(of: &Ability) -> String {
     if let Some(range) = of.range {
         add("range", number(range));
     }
+    if of.aimed {
+        add("aimed", of.width.map_or("width unknown".to_string(), |w| format!("width {}", number(w))));
+    }
     if let Some(charges) = &of.charges {
         add("charges", format!("{} recharging in {}", charges.max, ranks(&charges.recharge)));
     }
@@ -40,7 +43,13 @@ fn ability(of: &Ability) -> Vec<String> {
         add(parts::state(state));
     }
     if let Some(dash) = &of.dash {
-        add(format!("dash distance {:?} blink {}", dash.distance, dash.blink));
+        add(format!("dash distance {:?} blink {} to {:?}", dash.distance, dash.blink, dash.to));
+    }
+    for help in &of.helps {
+        add(format!("{} is for {:?}", help.what, help.whom));
+    }
+    if of.either {
+        add("helps or harms, never both".to_string());
     }
     if let Some(empowered) = &of.empowered {
         add(format!("empowers the next {} attacks, seconds {:?}", empowered.attacks, empowered.seconds));

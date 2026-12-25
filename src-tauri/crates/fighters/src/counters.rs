@@ -17,13 +17,16 @@ const fn rate(name: &'static str, per_minute: f64, from: f64) -> Rate {
     Rate { name, per_minute, from }
 }
 
-const CHAMPIONS: [Rate; 14] = [
+const CHAMPIONS: [Rate; 16] = [
     // Aurelion Sol: 95 and 215.
     rate("Stardust", 8.0, 3.0),
     // Bel'Veth, two from each large monster or champion: 39 and 84.
     rate("Lavender", 3.0, 2.0),
     // Cho'Gath, six at most from minions and one from each champion: 3 and 8.
     rate("FeastStacks", 0.33, 6.0),
+    // Kha'Zix, had or not, one with each rank of the ultimate: claws at 8 minutes, spikes at 14.
+    rate("EvolvedReaperClaws", 1.0, 7.0),
+    rate("EvolvedSpikeRacks", 1.0, 13.0),
     // Garen, one from each unit killed: 98 and 203, of 150 that count.
     rate("CourageKills", 7.0, 1.0),
     // Kindred: 4 and 8.

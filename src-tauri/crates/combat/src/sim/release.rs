@@ -1,7 +1,9 @@
 //! What `uses` of one ability do: damage now, damage to come, empowered attacks, control, aid.
 
+use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, strikes, Dose};
+use super::dodge::dodge;
 use super::events::Events;
 use super::inbox::Grant;
 use super::ledger::Ledger;
@@ -22,6 +24,7 @@ pub(crate) fn release<L: Ledger>(
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let mut on = spread(&step.aim[i], cast.range + step.view[i].range, cast.area);
+    dodge(step, i, c, uses, &mut on);
     if cast.payload.blockable() {
         block(step, i, uses, &mut on);
     }
@@ -46,7 +49,7 @@ pub(crate) fn deliver<L: Ledger>(
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let payload = &cast.payload;
-    let by = cast.by;
+    let (by, blow) = (cast.by, Blow::of(cast));
     if cast.dash > 0.0 {
         close_in(step, i, cast, uses);
     }
@@ -55,7 +58,7 @@ pub(crate) fn deliver<L: Ledger>(
     let before = if cast.drains { dealt_by(step, i) } else { 0.0 };
     // A channel deals its packets shot by shot while it runs.
     if cast.channel.is_none() {
-        strikes(step, i, &payload.now, &on, false, by);
+        strikes(step, i, &payload.now, &on, blow, by);
     }
     let dt = step.dt;
     let memory = &mut step.board.memory[i].casts[c];
@@ -77,13 +80,13 @@ pub(crate) fn deliver<L: Ledger>(
         ticked.uses = uses * part;
         ticked.on = on.map(|hit| hit * part);
         memory.burn(uses - ticked.uses, on, part, payload.over_seconds);
-        strikes(step, i, &payload.over, &ticked.on, false, by);
+        strikes(step, i, &payload.over, &ticked.on, Blow::STAYS, by);
     }
     if cast.on_hit > 0.0 {
         let shared = on.map(|hit| hit * cast.on_hit);
         for (source, hit) in &roster.units[i].offense.on_hit {
             let by = crate::outcome::Source::Effect(usize::from(*source));
-            step.volley(i, std::slice::from_ref(hit), &shared, false, by);
+            step.volley(i, std::slice::from_ref(hit), &shared, blow, by);
         }
     }
     let dealt = if cast.drains {

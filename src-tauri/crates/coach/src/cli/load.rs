@@ -8,6 +8,7 @@ use fighters::Sheets;
 use gamedata::gear::Gear;
 use gamedata::{Champion, Kits, GEAR_FILE, KITS_FILE};
 use serde::de::DeserializeOwned;
+use serde::Serialize;
 
 pub struct Data {
     pub sheets: Sheets,
@@ -15,13 +16,22 @@ pub struct Data {
 }
 
 /// The `src-tauri` folder.
-fn root() -> PathBuf {
+pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 pub fn read<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let told = |e: std::io::Error| format!("{}: {e}", path.display());
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(told)?;
+    }
+    let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    std::fs::write(path, text + "\n").map_err(told)
 }
 
 pub fn data() -> Result<Data, String> {
@@ -45,7 +55,7 @@ pub fn typical(data: &Data) -> Result<Typical, String> {
     eprintln!("no table at {}: making it", path.display());
     let begun = Instant::now();
     let table = super::typical::make(data, coach::ROUNDS);
-    super::typical::write(&path, &table)?;
+    write(&path, &table)?;
     eprintln!("made in {:.0} s", begun.elapsed().as_secs_f64());
     Ok(table)
 }

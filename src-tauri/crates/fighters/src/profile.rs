@@ -90,7 +90,8 @@ fn measure(made: &[Ability], casts: &mut Casts) {
             casts.damaging |= itself;
             casts.hits_per_second += guess::USED_AGAIN / ability.cooldown.max(0.5);
         }
-        if ability.dash > 0.0 {
+        let leaves = |packet: &combat::Packet| packet.effect == PacketEffect::Retreat;
+        if ability.dash > 0.0 || ability.packets.iter().any(leaves) {
             casts.dashing |= itself;
         }
         let holds = |kind| matches!(kind, ControlKind::Stun | ControlKind::Airborne | ControlKind::Root);

@@ -103,6 +103,7 @@ fn moved_by(kit: &Kit, of: Slot) -> bool {
         | M::During { slot, .. }
         | M::Weaken { slot, .. }
         | M::KeepsDamage { slot, .. }
+        | M::Banks { slot, .. }
         | M::Echo { slot, .. } => *slot == of,
         M::Proxy { slot, .. } => *slot == of,
         M::Stored { release, .. } => *release == Some(of),

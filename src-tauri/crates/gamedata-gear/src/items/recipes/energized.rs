@@ -29,7 +29,9 @@ pub fn electrospark(r: &Reader, out: &mut Out) -> Read<()> {
     let damage = hit(HitKind::Magic, r.num("ChainDamage")?, "ChainDamage");
     let bounces = r.calc("BounceCount")?;
     let jump = r.v("BounceRange")?;
-    let chain = out.piece(r.name, Trigger::Energized, On::Area, vec![on_hit(damage)]);
+    // "Applies on-hit effects to secondary bounce targets": the first one has the attack's own.
+    let beside = Effect::OnHitBeside { share: 1.0 };
+    let chain = out.piece(r.name, Trigger::Energized, On::Area, vec![on_hit(damage), beside]);
     chain.radius(jump).targets = Some(bounces);
     out.utility(UtilityKind::Waveclear, r.name, Some(r.num("NonChampChainDamage")?));
     Ok(())

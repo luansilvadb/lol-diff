@@ -1,6 +1,8 @@
 //! What an earlier cast keeps doing: what was delivered over time and channels.
 
+use super::blow::Blow;
 use super::deliver::{gifts, strikes, Dose};
+use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
 use super::release::dealt_by;
@@ -15,11 +17,16 @@ use crate::outcome::Source;
 pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
+        let (dt, aim) = (step.dt, step.aim[i]);
+        let memory = &mut step.board.memory[i].casts[c];
+        if cast.shot.is_some() {
+            for (left, landed) in memory.hold.iter_mut().zip(&mut memory.holding) {
+                *left = (*left - dt).max(0.0) + std::mem::take(landed);
+            }
+        }
         if cast.payload.over_seconds <= 0.0 {
             continue;
         }
-        let (dt, aim) = (step.dt, step.aim[i]);
-        let memory = &mut step.board.memory[i].casts[c];
         let mut dose = Dose {
             uses: memory.own.tick(dt),
             on: memory.foes.each_mut().map(|burning| burning.tick(dt)),
@@ -33,7 +40,7 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
         }
         let by = cast.by;
         let before = dealt_by(step, i);
-        strikes(step, i, &cast.payload.over, &dose.on, false, by);
+        strikes(step, i, &cast.payload.over, &dose.on, Blow::STAYS, by);
         dose.dealt = dealt_by(step, i) - before;
         gifts(step, i, &cast.payload.over, cast.pick, by, dose);
     }
@@ -54,13 +61,16 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         }
         let running = covered(memory.channel, step.dt);
         memory.channel = (memory.channel - step.dt).max(0.0);
-        let shots = running * step.dt * channel.per_second.max(0.0) * step.view[i].free;
         let range = cast.range + step.view[i].range;
+        // It keeps running with nobody left in reach, and lands less as the last one leaves.
+        let open = step.aim[i].open(range);
+        let shots = running * step.dt * channel.per_second.max(0.0) * step.view[i].free * open;
         let mut on = spread(&step.aim[i], range, cast.area);
+        dodge(step, i, c, shots, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
-        let by = cast.by;
+        let (by, blow) = (cast.by, Blow::of(cast));
         let before = dealt_by(step, i);
-        strikes(step, i, &cast.payload.now, &on, false, by);
+        strikes(step, i, &cast.payload.now, &on, blow, by);
         let dealt = dealt_by(step, i) - before;
         let dose = Dose {
             uses: shots,
@@ -72,7 +82,7 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
             let shared = on.map(|hit| hit * channel.on_hit);
             for (source, hit) in &unit.offense.on_hit {
                 let by = Source::Effect(usize::from(*source));
-                step.volley(i, std::slice::from_ref(hit), &shared, false, by);
+                step.volley(i, std::slice::from_ref(hit), &shared, blow, by);
             }
             for (events, hit) in events.casts[c].iter_mut().zip(shared) {
                 *events += hit;

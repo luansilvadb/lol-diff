@@ -47,7 +47,8 @@ impl<'a> Prepared<'a> {
         }
         let body = if levels > 0 { &self.next } else { &self.body };
         let (who, crit, champion) = (&self.who, &self.champion.crit, self.champion.rules.as_slice());
-        let mut known = finish(&Sources { who, body, crit, bag, rules: &rules, champion });
+        let pace = self.champion.pace;
+        let mut known = finish(&Sources { who, body, crit, pace, bag, rules: &rules, champion });
         known.energy = energy;
         self.assemble(&known, &groups, self.who.level + levels.min(1), origins)
     }

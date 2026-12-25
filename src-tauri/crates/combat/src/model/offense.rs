@@ -126,6 +126,9 @@ pub(crate) enum Extra {
         seconds: f64,
         hits: Vec<Hit>,
         replaces: bool,
+        /// Blows of one unit per second; `None` follows the holder's attack speed.
+        per_second: Option<f64>,
+        on_hit: f64,
     },
     Echo {
         source: u8,

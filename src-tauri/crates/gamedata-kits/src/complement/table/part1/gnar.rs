@@ -1,4 +1,6 @@
-use gamedata::kit::BoostStat::{Armor, AttackDamage, AttackRange, FlatMoveSpeed, Health, MagicResist, MoveSpeed};
+use gamedata::kit::BoostStat::{
+    Armor, AttackDamage, AttackRange, AttackSpeed, FlatMoveSpeed, Health, MagicResist, MoveSpeed,
+};
 use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
@@ -14,21 +16,29 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropBoosts("P")),
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: AttackRange, value: "TotalAttackRange", less: None })),
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: FlatMoveSpeed, value: "TotalMS", less: None })),
-    every_nth(&[Attack, Hit(Q), Hit(E)], Said(3), &[Take("W", "MiniTotalDamage")]),
+    // What the small one has over the big one, `TotalAS`, starts at 5.5% and grows with the level; the
+    // growth is already in the record, which holds the small one's.
+    Piece::Fix(Fix::Grant(Gain { at: "P", stat: AttackSpeed, value: "5.5", less: None })),
+    every_nth(&[Attack, Hit(Q), Hit(E)], Num::Past("W", "MiniMaxStacks"), &[Take("W", "MiniTotalDamage")]),
     Piece::Fix(Fix::BoostByUltimate { at: "W", stat: MoveSpeed, value: "RHyperMovementSpeedPercent" }),
-    // Rage fills from fighting; no key casts the change.
+    // Rage fills from fighting; no key casts the change. He is tired of it for as long as it lasted.
     Piece::Transform {
         slot: None,
         forms: &["BigQ", "BigW", "BigE"],
-        seconds: Some(Said(15)),
+        seconds: Some(Of("P", "TiredDuration")),
         boosts_of: None,
         gains: &[
             Gain { at: "P", stat: Health, value: "TotalMegaGnarHealth", less: None },
             Gain { at: "P", stat: Armor, value: "TotalMegaGnarArmor", less: None },
             Gain { at: "P", stat: MagicResist, value: "TotalMegaGnarMR", less: None },
             Gain { at: "P", stat: AttackDamage, value: "TotalMegaGnarAD", less: None },
+            // What only the small one has.
+            Gain { at: "P", stat: AttackRange, value: "TotalAttackRange*-1", less: None },
+            Gain { at: "P", stat: FlatMoveSpeed, value: "TotalMS*-1", less: None },
+            Gain { at: "P", stat: AttackSpeed, value: "TotalAS*-1", less: None },
         ],
-        attack_range: None,
+        // Back to the 175 of the record.
+        attack_range: Some(Of("P", "-225")),
     },
     Piece::NeedsForm { slot: R },
     // Picking the boulder up.

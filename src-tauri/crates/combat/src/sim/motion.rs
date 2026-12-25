@@ -3,7 +3,7 @@
 
 use super::aim::Aim;
 use super::board::Board;
-use super::constants::{HOLD, KITE_SPEED, LEASH, MAX_SIDE, MAX_UNITS, OUTRANGE_BAND, WALK};
+use super::constants::{LEASH, MAX_SIDE, MAX_UNITS, OUTRANGE_BAND, WALK};
 use super::roster::Roster;
 use super::smooth::ramp;
 use super::view::View;
@@ -41,7 +41,7 @@ pub(crate) fn advance(
             speed: views[i].speed,
             mobility: views[i].mobility,
             // Walking to someone else is slower for whoever is busy.
-            eager: 1.0 - HOLD * others.clamp(0.0, 1.0),
+            eager: 1.0 - roster.tuning.hold * others.clamp(0.0, 1.0),
         }
     };
     for (a, i) in roster.team(0).enumerate() {
@@ -54,15 +54,14 @@ pub(crate) fn advance(
             };
             let kiting = ramp(long.stance - short.stance, 0.0, OUTRANGE_BAND);
             let room = ramp(LEASH - board.retreated[a][b], 0.0, 200.0);
-            let retreat = KITE_SPEED * long.speed * kiting * room;
+            let retreat = roster.tuning.kite_speed * long.speed * kiting * room;
             let distance = &mut board.distance[a][b];
-            // Who outranges closes at a walking pace: it arrives in reach first either way, and
-            // its own speed should not bring the other's blows sooner.
-            let approach = (long.speed + kiting * (WALK * long.mobility - long.speed)) * long.eager;
             let chase = short.speed * short.eager;
             let mut left = dt;
             if *distance > long.stance {
-                let closing = approach + chase;
+                // Nobody rushes in ahead of its team: until the first blows everyone comes at a
+                // walking pace, or being faster would mean taking them all alone.
+                let closing = WALK * (long.mobility * long.eager + short.mobility * short.eager);
                 let needed = (*distance - long.stance) / closing.max(1.0e-9);
                 *distance -= closing * left.min(needed);
                 left = (left - needed).max(0.0);
