@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::Hit;
 
 use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Pulling the rooted champion takes a second cast.
@@ -22,4 +22,6 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[Gain { at: "P", stat: Health, value: "HealthIncrement", less: None }],
     },
+    // The tooltip writes the wait in words.
+    Piece::Fix(Fix::LandsAfter("W", Hundredths(150))),
 ];

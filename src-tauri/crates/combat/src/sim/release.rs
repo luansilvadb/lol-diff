@@ -78,7 +78,7 @@ pub(crate) fn land<L: Ledger>(
     if cast.channel.is_none() {
         strikes(step, i, &payload.now, &on, blow, by);
     }
-    let dt = step.dt;
+    let (dt, out) = (step.dt, step.view[i].out);
     let memory = &mut step.board.memory[i].casts[c];
     if let Some(channel) = cast.channel {
         memory.channel = refreshed(memory.channel, channel.seconds, uses);
@@ -97,7 +97,9 @@ pub(crate) fn land<L: Ledger>(
         let part = (0.5 * dt / payload.over_seconds).min(1.0);
         ticked.uses = uses * part;
         ticked.on = on.map(|hit| hit * part);
-        memory.burn(uses - ticked.uses, on, part, payload.over_seconds);
+        // As much as the caster makes of it now, whatever becomes of it later.
+        let later = on.map(|hit| hit * (1.0 - part) * out);
+        memory.burn((uses - ticked.uses) * out, later, payload.over_seconds);
         strikes(step, i, &payload.over, &ticked.on, Blow::STAYS, by);
     }
     if cast.on_hit > 0.0 {

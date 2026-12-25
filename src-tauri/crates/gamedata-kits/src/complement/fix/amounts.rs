@@ -54,6 +54,8 @@ macro_rules! amounts {
                 value: Name,
                 share: Name,
             },
+            /// The hit is there once for each of the `Counter` of that name: for something had or not.
+            OnlyWith(At, Name, Name),
             /// The hit deals no less and no more than those values.
             Bounded {
                 at: At,
@@ -63,8 +65,6 @@ macro_rules! amounts {
             },
             /// The share of health the hit is counted on is the target's.
             OfTarget(At, Name),
-            /// The champion has no mana: the resource the hit grows with is worth that much when used.
-            ResourceIs(At, Name, Num),
             /// `of` keeps only what it deals beyond `over`, so that the two add up.
             OnlyMore {
                 at: At,

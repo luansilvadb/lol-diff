@@ -4,8 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use super::space::Range;
-use super::Loss;
-use crate::parallel;
+use super::Losses;
 
 /// What moving one knob over its whole range has to win, as a share of the error of guessing the
 /// same for everyone. Facts that do not care leave every knob where it was.
@@ -19,16 +18,15 @@ pub(super) struct Tried {
     pub losses: Vec<f64>,
 }
 
-/// Errors already worked out, by match and by the bits of the places. Searches over parts of the
-/// same matches ask much the same questions, and a match takes a hundred fights to answer one.
-pub(super) type Known = RefCell<HashMap<(usize, Vec<u64>), f64>>;
+/// Errors in every match already worked out, by the bits of the places. Searches over parts of the
+/// same matches ask some of the same questions, and an answer takes thousands of fights.
+pub(super) type Known = RefCell<HashMap<Vec<u64>, Vec<f64>>>;
 
 pub(super) struct Bench<'a> {
     pub ranges: &'a [Range],
-    pub loss: &'a Loss<'a>,
+    pub losses: &'a Losses<'a>,
     pub known: &'a Known,
     pub games: Vec<usize>,
-    pub threads: usize,
 }
 
 pub(super) fn mean(values: &[f64]) -> f64 {
@@ -72,24 +70,23 @@ impl Bench<'_> {
     }
 
     pub fn try_all(&self, sets: Vec<Vec<f64>>) -> Vec<Tried> {
-        let key = |game: usize, places: &[f64]| {
-            let bits = places.iter().map(|place| place.to_bits());
-            (game, bits.collect::<Vec<u64>>())
-        };
+        let key = |places: &[f64]| places.iter().map(|p| p.to_bits()).collect::<Vec<u64>>();
         let mut known = self.known.borrow_mut();
-        let all = sets.iter().flat_map(|places| {
-            let games = self.games.iter();
-            games.map(move |&game| (key(game, places), places))
-        });
-        let new: Vec<_> = all.filter(|(key, _)| !known.contains_key(key)).collect();
-        let (ranges, loss) = (self.ranges, self.loss);
-        let losses = parallel::map(self.threads, &new, |((game, _), places)| {
-            loss(*game, &values(ranges, places))
-        });
-        known.extend(new.into_iter().map(|(key, _)| key).zip(losses));
+        let mut new: Vec<&Vec<f64>> = sets
+            .iter()
+            .filter(|s| !known.contains_key(&key(s)))
+            .collect();
+        new.sort_by_key(|places| key(places));
+        new.dedup();
+        let asked: Vec<Vec<f64>> = new
+            .iter()
+            .map(|places| values(self.ranges, places))
+            .collect();
+        let answers = (self.losses)(&asked);
+        known.extend(new.into_iter().map(|places| key(places)).zip(answers));
         let losses = |places: &[f64]| {
-            let games = self.games.iter();
-            games.map(|&game| known[&key(game, places)]).collect()
+            let all = &known[&key(places)];
+            self.games.iter().map(|&game| all[game]).collect()
         };
         let tried = sets.into_iter().map(|places| Tried {
             losses: losses(&places),

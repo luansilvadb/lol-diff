@@ -10,9 +10,13 @@ use combat::{
 use common::coverage::{all_matter, duel, in_cast, kite, pairs, Case, Proof};
 use common::dummy::packet;
 
-/// A team of two with wounds to heal.
+/// A team of two with wounds to heal, in a fight still to be decided: what changes nobody's end
+/// costs nothing.
 fn hurt_team() -> Case {
     let mut case = pairs();
+    case.1
+        .iter_mut()
+        .for_each(|foe| foe.current_health = Some(900.0));
     case.0[0].abilities.truncate(1);
     case.0[0].abilities[0].mana_cost = 0.0;
     case.0[0].current_health = Some(1200.0);

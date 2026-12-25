@@ -1,6 +1,6 @@
 //! Numbers that look drawn and are the same on every run.
 
-pub(super) struct Draw(u64);
+pub(crate) struct Draw(u64);
 
 impl Draw {
     pub fn new(seed: u64) -> Draw {

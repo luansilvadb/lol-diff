@@ -5,9 +5,11 @@ use fighters::Sheets;
 use gamedata::gear::Gear;
 
 use super::measured::{entries, measured, Entry};
+use super::ties::ties;
 use super::{lane_name, perks, simple, Build, Typical};
-use crate::advise::question;
+use crate::advise::{question, Question};
 use crate::book::Book;
+use crate::facts::deadly;
 use crate::known::{Match, Seat};
 use crate::parallel;
 
@@ -42,13 +44,18 @@ pub struct Progress {
 /// changes in the items later on hardly touches them.
 const PERKS: usize = 1;
 
-/// One champion's build, given what everyone bought in the round before.
-fn plan(book: &Book, gear: &Gear, entry: &Entry, round: usize) -> Build {
+/// The question of what a champion buys in a match nobody knows anything of.
+fn unknown<'a>(book: &'a Book<'a>, entry: &Entry) -> Option<Question<'a>> {
     let known = Match {
         me: Seat::at(&entry.champion, entry.lane),
         ..Match::default()
     };
-    let Some(asked) = question(book, &known, combat::simulate, FEWER) else {
+    question(book, &known, combat::simulate, FEWER)
+}
+
+/// One champion's build, given what everyone bought in the round before.
+fn plan(book: &Book, gear: &Gear, entry: &Entry, round: usize) -> Build {
+    let Some(asked) = unknown(book, entry) else {
         return Build::default();
     };
     let mut build = Build {
@@ -96,6 +103,7 @@ pub fn generate(
             lanes.insert(lane_name(entry.lane).to_string(), build);
         }
         table = next;
+        table.deadly = deadly(sheets, &table, threads);
         report(Progress {
             round,
             changed,
@@ -105,5 +113,19 @@ pub fn generate(
             break;
         }
     }
-    table
+    table.deadly = deadly(sheets, &table, threads);
+    let book = Book::new(sheets, &table);
+    let ties = parallel::map(threads, &entries, |entry| {
+        let build = book.typical.build(&entry.champion, entry.lane)?;
+        let asked = unknown(&book, entry)?;
+        Some(ties(&asked.judge, &asked.cut.kept, build, NOISE))
+    });
+    let mut tied = table.clone();
+    for (entry, ties) in entries.iter().zip(ties) {
+        let lanes = tied.builds.get_mut(&entry.champion);
+        if let Some(build) = lanes.and_then(|lanes| lanes.get_mut(lane_name(entry.lane))) {
+            build.ties = ties.unwrap_or_default();
+        }
+    }
+    tied
 }

@@ -2,6 +2,7 @@ use super::amount::{Amount, Live};
 use super::cast::{Allies, Cast, Waits};
 use super::compile_packet::Adding;
 use super::compile_reach::{holds, shot, walkable, zone};
+use super::compile_time::{during, late};
 use super::lower::Against;
 use super::modifier::Mod;
 use super::payload::Payload;
@@ -9,10 +10,7 @@ use super::sanitize::{number, positive, share};
 use crate::input::{Ability, Channel, Shape, Shared};
 use crate::outcome::Source;
 use crate::rules::pace;
-use crate::sim::constants::MAX_UNITS;
-
-/// No use comes out faster than this, which keeps even an instant burst continuous.
-const SHORTEST_WINDOW: f64 = 1.0;
+use crate::sim::constants::{MAX_UNITS, WINDOW};
 
 /// `haste` is what shortens its cooldown.
 pub(crate) fn lower(
@@ -32,18 +30,24 @@ pub(crate) fn lower(
         _ => 0.0,
     };
     let dash = number(ability.dash, 0.0, 3000.0);
+    let during = during(ability, cast_time);
+    let late = match by {
+        // Nobody casts what goes off on its own.
+        Source::Effect(_) => 0.0,
+        _ => late(flight + cast_time - during),
+    };
     let mut cast = Cast {
         by,
-        recharge: 1.0 / cooldown.max(SHORTEST_WINDOW),
+        recharge: 1.0 / cooldown.max(WINDOW),
         stored: f64::from(ability.charges.max(1)),
         mana_cost: positive(ability.mana_cost),
         cast_time,
-        window: (cast_time + flight).max(SHORTEST_WINDOW),
+        wind_up: cast_time - during,
         // A fighter steps in to use what reaches less than its own attacks.
         range: range.max(stance) + dash,
         dash,
         to_foe: ability.dash_needs_enemy,
-        lands_after: number(ability.lands_after, 0.0, 10.0),
+        lands_after: number(ability.lands_after, 0.0, 10.0) + late,
         area: match ability.shape {
             Shape::Single => 1.0,
             Shape::Area { targets } => number(targets, 1.0, 5.0),
@@ -52,7 +56,7 @@ pub(crate) fn lower(
         on_hit: number(ability.on_hit, 0.0, 10.0),
         resets_attack: ability.resets_attack,
         channel: ability.channel,
-        shot: walkable(ability).then(|| shot(ability, cast_time)),
+        shot: walkable(ability).then(|| shot(ability, cast_time - 0.5 * during)),
         ..Cast::default()
     };
     cast.payload.controls = ability

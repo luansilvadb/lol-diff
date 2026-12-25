@@ -3,7 +3,6 @@
 //! the answer is for a person to read. For development only.
 
 mod bench;
-mod draw;
 mod evolve;
 mod space;
 mod ties;
@@ -11,12 +10,18 @@ mod ties;
 pub use space::{model, tuning, Range};
 
 use bench::{mean, values, worse, Bench, Known};
-use draw::Draw;
 use evolve::search;
 use ties::ties;
 
+use crate::draw::Draw;
+use crate::parallel;
+
 /// How far a match, by its number, is from what really happened with these values of the knobs.
 pub type Loss<'a> = dyn Fn(usize, &[f64]) -> f64 + Sync + 'a;
+
+/// The same for every match at once, for each of several sets of values: for errors that cannot be
+/// told a match at a time.
+pub type Losses<'a> = dyn Fn(&[Vec<f64>]) -> Vec<Vec<f64>> + 'a;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Effort {
@@ -76,16 +81,43 @@ pub struct Tuned {
     pub stands: bool,
 }
 
+impl Tuned {
+    /// The best value of every knob, hold it in hidden matches or not.
+    pub fn found(&self) -> Vec<f64> {
+        self.knobs.iter().map(|knob| knob.found).collect()
+    }
+
+    /// Whether any of them is not the one the model has.
+    pub fn moved(&self) -> bool {
+        self.knobs.iter().any(|knob| knob.found != knob.range.start)
+    }
+}
+
 /// `matches` is how many there are to ask `loss` about. The same question gets the same answer on
 /// any number of threads.
 pub fn tune(ranges: &[Range], matches: usize, loss: &Loss, effort: &Effort) -> Tuned {
+    let losses = |sets: &[Vec<f64>]| {
+        let games = 0..matches;
+        let all = sets
+            .iter()
+            .flat_map(|set| games.clone().map(move |game| (game, set)));
+        let all: Vec<(usize, &Vec<f64>)> = all.collect();
+        let mut done =
+            parallel::map(effort.threads, &all, |(game, set)| loss(*game, set)).into_iter();
+        let each = sets.iter().map(|_| done.by_ref().take(matches).collect());
+        each.collect()
+    };
+    tune_together(ranges, matches, &losses, effort)
+}
+
+/// `tune`, asking about all the matches at once.
+pub fn tune_together(ranges: &[Range], matches: usize, losses: &Losses, effort: &Effort) -> Tuned {
     let known = Known::default();
     let bench = |games: Vec<usize>| Bench {
         ranges,
-        loss,
+        losses,
         known: &known,
         games,
-        threads: effort.threads,
     };
     let all = bench((0..matches).collect());
     let found = search(&all, effort);

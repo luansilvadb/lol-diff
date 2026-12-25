@@ -12,7 +12,7 @@ macro_rules! keys {
                 hits: Vec<Hit>,
             },
             /// A target left below `below` (0..1 of its health) dies to `slot`.
-            Execute { slot: Slot, below: f64 },
+            Execute { slot: Slot, below: Formula },
             /// A target marked by `applied` lets `reset` be cast again at once.
             Reset {
                 applied: Vec<Trigger>,

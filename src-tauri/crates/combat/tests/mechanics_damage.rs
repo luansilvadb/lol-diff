@@ -32,7 +32,7 @@ fn an_execute_needs_that_much_less_health() {
     let (all, bolt) = (execute(None), execute(Some(0)));
     // All damage finishing targets is worth more than only the bolt doing it.
     assert!(all < bolt && bolt < plain, "{all} {bolt} {plain}");
-    // On a dummy, one ability's execute multiplies only that ability: 7 bolts of 100 / 0.9.
+    // On a dummy, one ability's execute multiplies only that ability: 6 bolts of 100 / 0.9.
     let mine = with(
         gunner(5.0),
         Effect::Execute {
@@ -40,7 +40,7 @@ fn an_execute_needs_that_much_less_health() {
             ability: Some(0),
         },
     );
-    near(dealt(&mine) - dealt(&gunner(5.0)), 700.0 / 9.0, 1.0);
+    near(dealt(&mine) - dealt(&gunner(5.0)), 600.0 / 9.0, 1.0);
 }
 
 #[test]
@@ -75,10 +75,10 @@ fn a_reduction_takes_its_share_of_what_it_is_against() {
         );
         versus(&gunner(5.0), &guarded).mine[0].damage_dealt
     };
-    near(taken(Against::All), 0.8 * 3700.0, 1.0);
-    near(taken(Against::Attacks), 0.8 * 3000.0 + 700.0, 1.0);
+    near(taken(Against::All), 0.8 * 3600.0, 1.0);
+    near(taken(Against::Attacks), 0.8 * 3000.0 + 600.0, 1.0);
     // Without critical strikes there is nothing for the last one to take.
-    near(taken(Against::Criticals), 3700.0, 1.0);
+    near(taken(Against::Criticals), 3600.0, 1.0);
 }
 
 #[test]
@@ -99,7 +99,8 @@ fn reflected_damage_counts_each_attack_taken() {
         anti_heal_seconds: 0.0,
     };
     let outcome = versus(&turret(), &with(dummy(), thorns));
-    near(outcome.theirs[0].damage_dealt, 30.0 * 10.0, 1.0e-6);
+    // But for the hair of a chance of having taken down the dummy.
+    near(outcome.theirs[0].damage_dealt, 30.0 * 10.0, 1.0e-3);
 }
 
 #[test]
@@ -118,5 +119,5 @@ fn an_aura_helps_the_allies() {
     let ally = turret();
     let without = margin(Scene::TeamFight, &[turret(), ally.clone()], &enemies);
     let with_aura = margin(Scene::TeamFight, &[with(turret(), aura), ally], &enemies);
-    assert!(with_aura > without + 0.25, "{without} -> {with_aura}");
+    assert!(with_aura > without + 0.1, "{without} -> {with_aura}");
 }

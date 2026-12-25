@@ -117,6 +117,7 @@ impl Reading {
                 replaces_attack: false,
                 on_attack: false,
                 source: source.to_string(),
+                ranks_of: None,
             });
         }
     }

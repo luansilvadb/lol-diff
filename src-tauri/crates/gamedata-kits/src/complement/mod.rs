@@ -6,6 +6,7 @@ mod add;
 mod adjust;
 mod aimed;
 mod carry;
+mod cast;
 mod evolve;
 mod find;
 mod fix;
@@ -28,6 +29,7 @@ mod unlocks;
 #[cfg(test)]
 mod tests;
 mod values;
+mod whose;
 
 use gamedata::kit::{Ability, Mechanic, Slot};
 
@@ -66,6 +68,7 @@ pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<Str
             said(why);
         }
     }
+    whose::mark(&records, sheet.abilities);
     let mut taken = Taken::default();
     let mut mechanics = Vec::new();
     for piece in pieces.iter().filter(|p| !matches!(p, Piece::Fix(_) | Piece::Goes(_))) {

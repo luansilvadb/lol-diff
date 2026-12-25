@@ -28,6 +28,10 @@ pub enum Num {
     Charges(At),
     /// The flight time of a spell's missile.
     Flight(Name),
+    /// How long the champion stands still to cast that key or spell of its own, as its record says.
+    Cast(At),
+    /// The first cast time and so many of the second: a key cast again and again.
+    Casts(At, u8, At),
     /// How long the key is channeled.
     Channel(At),
     /// The cooldown the record of a spell holds: a passive's has no key to be read from.

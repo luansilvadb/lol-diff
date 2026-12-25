@@ -20,13 +20,19 @@ pub(super) struct Own {
 }
 
 /// Everything the one at `place` fights at this minute. `leads` is what the enemies have over the
-/// usual gold.
-pub(super) fn own(place: usize, margins: &[f64], leads: &[f64], minute: f64) -> Vec<Own> {
+/// usual gold, and `usual` a match nobody knows anything of.
+pub(super) fn own(
+    place: usize,
+    margins: &[f64],
+    leads: &[f64],
+    minute: f64,
+    usual: Situation,
+) -> Vec<Own> {
     let lane = LANES[place];
     let situation = Situation {
         towers_down: usual_towers(minute),
         leads: leads.to_vec(),
-        ..Situation::default()
+        ..usual
     };
     let [in_lane, encounter, team] = scene_weights(lane, minute, &situation, minute);
     let others: Vec<usize> = (0..LANES.len()).filter(|&at| at != place).collect();

@@ -32,5 +32,5 @@ pub use judge::{Held, HeldItem, Judge, Scene};
 pub use lane::Lane;
 pub use next::Shop;
 pub use request::{Advice, Previous, Request};
-pub use stage::{encounters, people, pressure, scene_weights, Met, Situation};
+pub use stage::{encounters, people, pressure, scene_weights, Deadly, Met, Situation, DEADLY_AT};
 pub use timeline::{visit_gap, Opening, Owned, Player, Slots, Timeline};

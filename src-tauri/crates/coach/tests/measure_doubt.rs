@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::{Effort, Item, Match};
+use coach::{Answer, Effort, Item, Match};
 use common::measured::{ask, compare, matches, table};
 use common::{world, Draw, World};
 use fighters::Sheets;
@@ -12,7 +12,8 @@ use fighters::Sheets;
 fn twenty_percent_of_gold() {
     let Some(world) = world() else { return };
     let table = table();
-    let (mut whole, mut purse) = (Vec::new(), Vec::new());
+    let (mut whole, mut purse, mut first) = (Vec::new(), Vec::new(), First::default());
+    let mut adrift = Vec::new();
     let later = matches(world).into_iter().filter(|m| m.minute > 0.0);
     for known in later {
         let (right, _) = ask(&world.sheets, &table, &known, &Effort::default());
@@ -30,7 +31,11 @@ fn twenty_percent_of_gold() {
                 ask(&world.sheets, &table, &other, &Effort::default()).0
             };
             whole.push((known.clone(), right.clone(), with(&known)));
-            purse.push((held.clone(), same.clone(), with(&held)));
+            let other = with(&held);
+            if first.count(known.minute, [&same, &other], factor) {
+                adrift.push((held.clone(), same.clone(), other.clone()));
+            }
+            purse.push((held.clone(), same.clone(), other));
         }
     }
     let name = "20% less or more gold";
@@ -41,6 +46,46 @@ fn twenty_percent_of_gold() {
         &table,
         &purse,
     );
+    println!(
+        "first finished item from the same inventory: the same {}, another that the gold finishes at once {}, another for no such reason {}",
+        first.same,
+        first.natural,
+        adrift.len()
+    );
+    compare("those for no such reason", &world.sheets, &table, &adrift);
+}
+
+/// What becomes of the first finished item when only the gold changes.
+#[derive(Default)]
+struct First {
+    same: usize,
+    /// Whoever has more gold walks out with another item, which the other could not have paid.
+    natural: usize,
+}
+
+impl First {
+    /// `answers` are to the usual gold and to `factor` times as much. Whether the item changed
+    /// without the gold being a reason to.
+    fn count(&mut self, minute: f64, answers: [&Answer; 2], factor: f64) -> bool {
+        let first = |answer: &Answer| {
+            let boots = answer.boots.map(|(id, _)| id);
+            answer.order.iter().copied().find(|&id| Some(id) != boots)
+        };
+        let [usual, other] = answers.map(first);
+        let (richer, target) = if factor > 1.0 {
+            (answers[1], other)
+        } else {
+            (answers[0], usual)
+        };
+        let at_once = |id: u32| {
+            let ready = richer.ready.iter().find(|(done, _)| *done == id);
+            ready.is_some_and(|(_, at)| *at < minute + 0.5)
+        };
+        let (same, natural) = (usual == other, target.is_some_and(at_once));
+        self.same += usize::from(same);
+        self.natural += usize::from(!same && natural);
+        !same && !natural
+    }
 }
 
 /// Every champion with every attribute up to 1% off.

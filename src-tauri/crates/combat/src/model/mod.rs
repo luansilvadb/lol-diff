@@ -14,6 +14,7 @@ mod compile_give;
 mod compile_packet;
 mod compile_reach;
 mod compile_rules;
+mod compile_time;
 pub(crate) mod defense;
 pub(crate) mod geometry;
 mod lower;

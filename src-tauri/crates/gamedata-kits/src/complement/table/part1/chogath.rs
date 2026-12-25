@@ -26,4 +26,6 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::DefaultCast(&["Q", "W"])),
     Piece::Fix(Fix::NoCast(&["E"])),
+    // The ground bursts under whoever is still there.
+    Piece::Fix(Fix::LandsAfter("Q", Of("Q", "Effect4Amount"))),
 ];

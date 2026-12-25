@@ -34,10 +34,10 @@ fn slowing_is_impairing_but_not_immobilizing() {
         }];
     });
     let added = |base: &Fighter, on| added(base.clone(), on, (50.0, 0.0), &dummy());
-    near(added(&slowing, Event::Impair), 200.0, 10.0);
+    near(added(&slowing, Event::Impair), 150.0, 1.0);
     near(added(&slowing, Event::Immobilize), 0.0, 1.0e-9);
-    near(added(&stunning, Event::Impair), 200.0, 10.0);
-    near(added(&stunning, Event::Immobilize), 200.0, 10.0);
+    near(added(&stunning, Event::Impair), 150.0, 1.0);
+    near(added(&stunning, Event::Immobilize), 150.0, 1.0);
 }
 
 #[test]

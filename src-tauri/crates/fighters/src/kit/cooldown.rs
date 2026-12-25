@@ -3,8 +3,10 @@
 
 use gamedata::kit::{Ability, Charges, Kit, Mechanic, Slot, Timing, Trigger, When};
 
+use super::earned;
 use super::hits::Way;
 use super::keys::Key;
+use super::rank;
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::guess;
@@ -14,30 +16,40 @@ pub(super) fn at(list: &[f64], rank: u8) -> Option<f64> {
     list.get(usize::from(rank.max(1)) - 1).or(list.last()).copied()
 }
 
-pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::Ability) {
+/// What the key's own sheet says of it.
+pub(super) fn own(ctx: &Ctx, key: &Key, way: &Way, out: &mut combat::Ability) {
     let (sheet, rank) = (key.sheet, key.rank);
     let own = at(&sheet.cooldown, rank).unwrap_or(0.0).max(at(&sheet.target_cooldown, rank).unwrap_or(0.0));
     out.cooldown = own;
+    if own <= 0.0 && sheet.charges.is_none() {
+        out.cooldown = without(ctx, key, way);
+    }
+}
+
+pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::Ability) {
+    let (sheet, rank) = (key.sheet, key.rank);
+    own(ctx, key, way, out);
     match &sheet.charges {
         Some(charges) if at(&charges.recharge, rank).is_some_and(|seconds| seconds > 0.0) => {
-            charged(kit, key, charges, own, out);
+            charged(kit, key, charges, out.cooldown, out);
         }
-        _ if own <= 0.0 => out.cooldown = without(ctx, key, way),
+        _ if out.cooldown <= 0.0 => out.cooldown = without(ctx, key, way),
         _ => {}
     }
+    out.cooldown = earned::cooldown(ctx, kit, key, way, (out.cooldown, out.cast_time));
     for mechanic in &kit.mechanics {
         out.cooldown = match mechanic {
-            Mechanic::Gate { slot, counted, count } | Mechanic::Charged { slot, counted, count, .. }
-                if *slot == key.slot =>
-            {
-                out.cooldown.max(f64::from(*count) / rate(ctx, counted).max(0.05))
-            }
             Mechanic::During { slot, seconds, on, cooldown_less: Some(less), .. }
                 if on.contains(&Trigger::Cast(key.slot)) =>
             {
-                let by = ctx.who.rank(*slot).max(1);
-                let lasts = seconds.as_ref().map_or(guess::LASTING_SECONDS, |given| number(ctx, given, by));
-                out.cooldown * (1.0 - number(ctx, less, by).clamp(0.0, 1.0) * uptime(ctx, kit, *slot, lasts))
+                let lasts = seconds
+                    .as_ref()
+                    .map_or(guess::LASTING_SECONDS, |given| number(ctx, given, ctx.who.rank(*slot).max(1)));
+                let left = 1.0 - number(ctx, less, rank::shorter(ctx.who, kit, less, (key.slot, *slot))).min(0.95);
+                // It is used that much more often for part of the fight: the paces add up, the
+                // waits do not.
+                let part = uptime(kit, ctx.who.rank(*slot), *slot, lasts);
+                out.cooldown / (1.0 - part + part / left)
             }
             Mechanic::QuickerBy { slot, name, every, less } if *slot == key.slot => {
                 let Some(count) = ctx.who.count(name) else {
@@ -53,11 +65,18 @@ pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::
     }
 }
 
-/// The share of a fight that something lasting `lasts` seconds from each cast of `slot` is there.
-pub(super) fn uptime(ctx: &Ctx, kit: &Kit, slot: Slot, lasts: f64) -> f64 {
-    let rank = ctx.who.rank(slot).max(1);
-    let wait = kit.abilities.iter().find(|a| a.slot == slot).and_then(|a| at(&a.cooldown, rank));
-    (lasts / wait.unwrap_or(lasts).max(lasts).max(0.1)).min(1.0)
+/// The share of a fight that something lasting `lasts` seconds from each cast of `slot` is there: it
+/// is cast as the fight starts if it has come back since the last one, and again when it does.
+pub(super) fn uptime(kit: &Kit, rank: u8, slot: Slot, lasts: f64) -> f64 {
+    if rank == 0 {
+        return 0.0;
+    }
+    let combat::Tuning { fight_seconds: fight, between_fights, .. } = Default::default();
+    let own = kit.abilities.iter().find(|a| a.slot == slot).and_then(|a| at(&a.cooldown, rank));
+    let wait = own.unwrap_or(lasts).max(lasts).max(0.1);
+    let uses = (0..).map(|n| fight - f64::from(n) * wait).take_while(|left| *left > 0.0);
+    let there: f64 = uses.map(|left| lasts.clamp(0.0, left)).sum();
+    there / fight * (between_fights / wait).min(1.0)
 }
 
 /// How many charges the key holds at `rank`.
@@ -84,7 +103,11 @@ fn charged(kit: &Kit, key: &Key, charges: &Charges, own: f64, out: &mut combat::
 fn without(ctx: &Ctx, key: &Key, way: &Way) -> f64 {
     let always = || key.sheet.hits.iter().filter(|hit| hit.when == When::Always);
     if let Some(seconds) = way.seconds {
-        return seconds + guess::BETWEEN_USES;
+        // One that has a cooldown at the ranks before this has none left: it goes on without a pause,
+        // which no haste shortens.
+        let endless = key.sheet.cooldown.iter().any(|wait| *wait > 0.0);
+        let haste = ctx.stats().ability_haste;
+        return if endless { seconds * (1.0 + haste / 100.0) } else { seconds + guess::BETWEEN_USES };
     }
     if always().any(|hit| matches!(hit.timing, Timing::Every { seconds: None, .. })) {
         return guess::TOGGLE_SECONDS;
@@ -100,15 +123,14 @@ fn without(ctx: &Ctx, key: &Key, way: &Way) -> f64 {
 /// How many of `triggers` happen in a second of fighting.
 pub(crate) fn rate(ctx: &Ctx, triggers: &[Trigger]) -> f64 {
     let casts = &ctx.who.casts;
-    let mut rate = 0.0;
-    if triggers.contains(&Trigger::Attack) {
-        rate += ctx.stats().attack_speed;
-    }
-    if triggers.iter().any(|t| *t != Trigger::Attack && !matches!(t, Trigger::Takedown | Trigger::Attacked)) {
-        rate += casts.hits_per_second;
-    }
-    if triggers.contains(&Trigger::Attacked) {
-        rate += 1.0;
-    }
-    rate
+    let any = |trigger: &Trigger| matches!(trigger, Trigger::AnyCast | Trigger::AbilityHit);
+    // One listed twice counts for two.
+    let each = |trigger: &Trigger| match trigger {
+        Trigger::Attack => ctx.stats().attack_speed,
+        Trigger::Attacked => 1.0,
+        Trigger::Cast(slot) | Trigger::Hit(slot) if !triggers.iter().any(any) => casts.paces[*slot as usize],
+        _ => 0.0,
+    };
+    let every = if triggers.iter().any(any) { casts.hits_per_second } else { 0.0 };
+    triggers.iter().map(each).sum::<f64>() + every
 }

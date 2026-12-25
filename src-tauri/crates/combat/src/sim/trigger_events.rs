@@ -73,7 +73,8 @@ pub(crate) fn happened<L: Ledger>(
             per_attack,
             per_second,
         } => {
-            let gained = per_attack.max(0.0) * events.swings + per_second.max(0.0) * dt;
+            let gained =
+                per_attack.max(0.0) * events.swings + per_second.max(0.0) * dt * roster.stretch;
             let gauge = &mut step.board.memory[i].casts[c].gauge;
             *gauge = (*gauge + gained).min(100.0 * cast.stored.max(1.0));
             let full = (*gauge / 100.0).min(events.swings);

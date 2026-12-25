@@ -1,10 +1,13 @@
 //! A champion's sheet as abilities, lasting effects and rules over its stats.
 
+mod aura;
 mod blows;
 mod boost;
 mod cast;
 mod control;
 mod cooldown;
+mod earned;
+mod for_good;
 mod hits;
 mod kept;
 mod keys;
@@ -14,6 +17,7 @@ mod milestone;
 mod passive;
 mod permanent;
 mod rank;
+mod refunds;
 mod slot;
 mod whom;
 
@@ -25,10 +29,10 @@ use crate::late::Late;
 use crate::stats::{Bag, CritRule, Pace, Rule};
 
 pub(crate) use boost::{packet, shred, state};
-pub(crate) use cast::give_back;
 pub(crate) use control::held;
 pub(crate) use hits::{crits, lands, ticks};
 pub(crate) use keys::Key;
+pub(crate) use refunds::give_back;
 
 pub(crate) struct Champion<'a> {
     pub abilities: Vec<Late<'a, combat::Ability>>,
@@ -64,8 +68,12 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     }
     for &key in &keys {
         effects.push(Late::new(ctx, move |ctx| {
-            let mut out = passive::half(ctx, kit, &key, &cast::way(ctx, kit, &key));
-            out.extend(cast::rules(ctx, &key));
+            let way = cast::way(ctx, kit, &key);
+            let mut out = passive::half(ctx, kit, &key, &way);
+            out.extend(aura::effect(ctx, &key, &way));
+            out.extend(refunds::rules(ctx, &key));
+            out.extend(for_good::effects(ctx, &key));
+            out.extend(earned::holds_back(ctx, kit, &key));
             out
         }));
     }
@@ -79,7 +87,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
         ctx.note(|| LeftOut::new(format!("{:?}", what.0), &what.1.what, Why::Unresolved, 0.0));
     }
 
-    let rules = permanent::rules(ctx, kit, &passive);
+    let rules = permanent::rules(ctx, kit, &passive, &keys);
     let bag = permanent::drains(&passive);
     Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), pace: permanent::pace(ctx, kit), bag }
 }

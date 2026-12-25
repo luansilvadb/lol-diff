@@ -17,7 +17,7 @@ const fn rate(name: &'static str, per_minute: f64, from: f64) -> Rate {
     Rate { name, per_minute, from }
 }
 
-const CHAMPIONS: [Rate; 21] = [
+const CHAMPIONS: [Rate; 24] = [
     // Aurelion Sol: 95 and 215.
     rate("Stardust", 8.0, 3.0),
     // Bard: 25 and 52.
@@ -29,10 +29,15 @@ const CHAMPIONS: [Rate; 21] = [
     // Kha'Zix, had or not, one with each rank of the ultimate: claws at 8 minutes, spikes at 14.
     rate("EvolvedReaperClaws", 1.0, 7.0),
     rate("EvolvedSpikeRacks", 1.0, 13.0),
+    // Gangplank, 500 silver serpents for each, had or not: at 11 and 16 minutes.
+    rate("Fire at Will", 1.0, 10.0),
+    rate("Death's Daughter", 1.0, 15.0),
     // Garen, one from each unit killed: 98 and 203, of 150 that count.
     rate("CourageKills", 7.0, 1.0),
     // Kindred: 4 and 8.
     rate("KindredMarks", 0.3, 3.0),
+    // Locke, one from each champion his ultimate seals: 1 and 4.
+    rate("Sealed", 0.2, 8.0),
     // Nasus: 200 and 425.
     rate("SiphoningStrikeStacks", 15.0, 1.5),
     // Senna: 34 and 70.

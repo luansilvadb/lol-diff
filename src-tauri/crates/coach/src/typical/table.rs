@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use advisor::Lane;
+use advisor::{Deadly, Lane};
 use serde::{Deserialize, Serialize};
 
 /// The usual choices of a champion in a lane.
@@ -15,6 +15,17 @@ pub struct Build {
     pub runes: Vec<u32>,
     pub shards: Vec<u32>,
     pub spells: Vec<u32>,
+    /// Other orders worth as much, within what can be told.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ties: Vec<Tied>,
+}
+
+/// An order as good as the one of the build.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Tied {
+    pub order: Vec<u32>,
+    /// How often it is the one bought; what all leave is left to the order of the build.
+    pub share: f64,
 }
 
 /// One of the champions that stand for a whole lane.
@@ -36,6 +47,10 @@ pub struct Typical {
     /// Ranks of Q, W, E and R by champion id, from level 1 up. Working them out takes a few
     /// fights, far more than putting a champion on the field.
     pub ranks: BTreeMap<String, Vec<[u8; 4]>>,
+    /// How deadly fights are by the simulator the table was made with. `None` in a table older
+    /// than this.
+    #[serde(default)]
+    pub deadly: Option<Deadly>,
 }
 
 /// The name `gamedata::ROLES` gives a lane.
@@ -46,6 +61,18 @@ pub(crate) fn lane_name(lane: Lane) -> &'static str {
         Lane::Middle => "MIDDLE",
         Lane::Bottom => "BOTTOM",
         Lane::Support => "SUPPORT",
+    }
+}
+
+impl Build {
+    /// The order of someone `part` (0..1) of the way through all who play the champion.
+    pub fn order_at(&self, part: f64) -> &[u32] {
+        let mut left = part;
+        let found = self.ties.iter().find(|tied| {
+            left -= tied.share;
+            left < 0.0
+        });
+        found.map_or(&self.order, |tied| &tied.order)
     }
 }
 

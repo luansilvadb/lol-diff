@@ -33,8 +33,9 @@ pub(crate) struct Casts {
     /// Those that move the champion, and those that immobilize.
     pub dashing: u16,
     pub immobilizing: u16,
-    /// Abilities that land in a second of fighting.
+    /// Abilities that land in a second of fighting, and uses of each slot in one.
     pub hits_per_second: f64,
+    pub paces: [f64; 5],
     /// Seconds the ultimate takes to come back.
     pub ultimate_cooldown: f64,
     /// Summoner spells, each with its cooldown.
@@ -42,6 +43,8 @@ pub(crate) struct Casts {
     /// Shares of its damage that are magic or true, and that come from attacks.
     pub magic_share: f64,
     pub attack_share: f64,
+    /// Damage dealt in a second of fighting, before resistances.
+    pub damage_per_second: f64,
     /// Mean mana of a cast, and the mana spent in a second of fighting, each key at its own pace.
     pub mana_cost: f64,
     pub mana_per_second: f64,

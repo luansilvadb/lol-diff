@@ -1,9 +1,18 @@
 use gamedata::kit::Slot::{E, W};
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Of, Ratio, Said};
+
+const WAVES: &str = "Fire at Will";
+const BALL: &str = "Death's Daughter";
+
+/// Bought once with silver serpents: had or not.
+const fn upgrade(name: &'static str) -> Piece {
+    Piece::Counter { name, stacks: None, per: &[], max: Some(Said(1)), boosts_of: None, gains: &[] }
+}
 
 pub const PIECES: &[Piece] = &[
     Piece::OnCooldown { counted: &[Attack], cooldown: Of("P", "Cooldown"), hits: &[Take("P", "TotalDamage")] },
@@ -20,4 +29,17 @@ pub const PIECES: &[Piece] = &[
         Ratio("R", "ZoneDuration", "TotalWavesTooltip"),
         Some(Of("R", "ZoneDuration")),
     )),
+    // What the silver serpents buy for it, each had or not: half as many waves more, in the words of
+    // the tooltip, and the great ball in the middle.
+    upgrade(WAVES),
+    Piece::Fix(Fix::PerCount {
+        at: "R",
+        value: "OneWaveDamage",
+        counter: WAVES,
+        each: "OneWaveDamage*0.5",
+        every: "1",
+    }),
+    upgrade(BALL),
+    Piece::Fix(Fix::When("R", "DeathsDaughterDamage", Always)),
+    Piece::Fix(Fix::OnlyWith("R", "DeathsDaughterDamage", BALL)),
 ];

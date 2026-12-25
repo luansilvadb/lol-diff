@@ -16,16 +16,16 @@ fn once_at_the_start_or_as_often_as_the_cooldown_allows() {
     );
     near(
         added(turret(), Event::Every, (100.0, 5.0), &dummy()),
-        700.0,
-        20.0,
+        600.0,
+        1.0,
     );
     // Haste shortens abilities, not an effect's own cooldown.
     let mut hasty = turret();
     hasty.stats.ability_haste = 100.0;
     near(
         added(hasty, Event::Every, (100.0, 5.0), &dummy()),
-        700.0,
-        20.0,
+        600.0,
+        1.0,
     );
 }
 
@@ -37,15 +37,11 @@ fn attacks_and_casts_set_it_off() {
         1500.0,
         20.0,
     );
-    near(
-        added(turret(), attacks, (50.0, 10.0), &dummy()),
-        200.0,
-        20.0,
-    );
+    near(added(turret(), attacks, (50.0, 10.0), &dummy()), 150.0, 1.0);
     near(
         added(gunner(10.0), Event::Cast(0b1), (50.0, 0.0), &dummy()),
-        200.0,
-        10.0,
+        150.0,
+        1.0,
     );
     near(
         added(gunner(10.0), Event::Cast(0b10), (50.0, 0.0), &dummy()),
@@ -114,5 +110,7 @@ fn what_happens_to_the_holder_sets_it_off() {
     }];
     assert!(added(tough.clone(), Event::Controlled, (100.0, 5.0), &stunning) > 200.0);
     tough.current_health = Some(2000.0);
-    assert!(added(tough, low, (100.0, 5.0), &shooter) > 400.0);
+    // It lasts twenty seconds, and by the end is already dead in many of the fights.
+    let found = added(tough, low, (100.0, 5.0), &shooter);
+    assert!((200.0..=400.0).contains(&found), "{found:.0}");
 }

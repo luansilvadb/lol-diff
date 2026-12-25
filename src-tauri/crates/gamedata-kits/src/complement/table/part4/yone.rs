@@ -29,6 +29,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("W", "WShield", Past("W", "FirstChampShieldMultiplier"))),
     // On the way back the spirit repeats a share of what it dealt, as true damage.
     Piece::Fix(Fix::AddShareOfDealt("E", True, "DeathmarkPercent")),
+    Piece::Fix(Fix::Over("E", "DeathmarkPercent", Of("E", "ReturnTimer"))),
     Piece::Fix(Fix::Boost(
         Gain { at: "E", stat: MoveSpeed, value: "MovementSpeed*100", less: None },
         Some(Of("E", "ReturnTimer")),

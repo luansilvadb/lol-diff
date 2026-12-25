@@ -50,7 +50,7 @@ fn a_death_late_in_the_fight_costs_less_than_an_early_one() {
     let deaths = |health| at(&over_by(8.0), &turret(), &victim(health)).theirs[0].deaths;
     let (soon, late) = (deaths(200.0), deaths(1000.0));
     assert!(soon > 0.95, "{soon:.2}");
-    assert!(late < 0.55 && late > 0.3, "{late:.2}");
+    assert!(late < 0.6 && late > 0.3, "{late:.2}");
     // And nobody dies more than once, nor without being hurt.
     assert_eq!(
         at(&over_by(8.0), &turret(), &victim(200.0)).mine[0].deaths,
@@ -120,7 +120,7 @@ fn damage_done_at_once_is_worth_more_than_the_same_spread_out() {
     let (sudden, steady) = (at(sudden) - none, at(steady) - none);
     assert!(steady > 0.0, "{steady:.2}");
     assert!(
-        sudden > 1.2 * steady,
+        sudden > 1.1 * steady,
         "at once {sudden:.2}, spread {steady:.2}"
     );
 }

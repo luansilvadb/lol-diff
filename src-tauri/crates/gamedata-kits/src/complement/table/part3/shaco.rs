@@ -48,4 +48,5 @@ pub const PIECES: &[Piece] = &[
     // The three boxes it leaves arm two seconds later: one shot of each finds somebody.
     Piece::Fix(Fix::When("R", "STDamage", Always)),
     Piece::Fix(Fix::Count("R", "STDamage", Said(3))),
+    Piece::Fix(Fix::LandsAfter("W", Of("W", "ArmTime"))),
 ];

@@ -3,13 +3,11 @@
 use advisor::{Lane, Scene};
 
 use super::super::record::{Kill, Near};
+use super::kind::kind;
 use super::Seats;
 
 /// Kills this close together, in minutes, with somebody in common are one fight.
 const APART: f64 = 20.0 / 60.0;
-/// In matches told kill by kill, those who share a lane meet there at an even pace until about
-/// this minute; the few times they do later are encounters like any other.
-const LANES_LAST: f64 = 15.0;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Fight {
@@ -81,24 +79,8 @@ impl Fight {
         (self.sizes[0] + self.sizes[1]) as f64 / 2.0
     }
 
-    /// A lane fight is between those who share the lane, while there are lanes. Somebody found
-    /// alone is an encounter, however many came.
     pub fn scene(&self, lanes: &[Lane; 10]) -> Scene {
-        let [one, other] = self.sizes;
-        if one.min(other) > 1 && one.max(other) > 2 {
-            return Scene::Teamfight;
-        }
-        let bottom = |lane: Lane| match lane {
-            Lane::Support => Lane::Bottom,
-            other => other,
-        };
-        let mut all = self.people.iter().map(|&at| bottom(lanes[at]));
-        let first = all.next().unwrap_or(Lane::Jungle);
-        let shared = first != Lane::Jungle && all.all(|lane| lane == first);
-        if shared && self.last <= LANES_LAST {
-            Scene::Lane
-        } else {
-            Scene::Encounter
-        }
+        let there: Vec<Lane> = self.people.iter().map(|&at| lanes[at]).collect();
+        kind(self.sizes, &there, self.last)
     }
 }

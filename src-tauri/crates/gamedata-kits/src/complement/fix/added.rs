@@ -17,6 +17,7 @@ macro_rules! added {
                 count: u8,
             },
             /// That share of the damage already dealt, as the records hold it (0.25).
+            /// `Over` says for how long, when it is not of the same hit.
             AddShareOfDealt(At, HitKind, Name),
             /// The same hit as another kind of damage.
             AsKind {

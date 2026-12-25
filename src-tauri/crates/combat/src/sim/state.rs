@@ -41,9 +41,11 @@ pub(crate) struct State {
     pub losing: f64,
     /// What was taken during the last step.
     pub felt: Felt,
-    /// Seconds of the next step already spent, and swings owed to it.
+    /// Seconds of attacking that casting still has to take, and swings owed to the next step.
     pub busy: f64,
     pub extra_swings: f64,
+    /// Seconds of casting that are left of the long casts begun.
+    pub casting: Burning,
     /// In how many of the fights it still stands, once something that would have kept it up was not
     /// ready in the others. `health` is the mean over all of them.
     pub up: f64,
@@ -57,6 +59,9 @@ pub(crate) struct State {
     /// Seconds it acted for after leaving the fight part of the way through a step, given back by
     /// staying idle once it returns.
     pub owed: f64,
+    /// All there was to lose so far, in bars: what it came in with, what it got back and the damage
+    /// its shields took.
+    pub pool: f64,
 }
 
 impl State {

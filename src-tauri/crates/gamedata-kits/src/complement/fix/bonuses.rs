@@ -76,6 +76,8 @@ macro_rules! bonuses {
             },
             /// How long a bonus already read lasts.
             BoostLasts(At, BoostStat, Num),
+            /// The bonus is there while the champion casts, however long that is.
+            BoostWhileCast(At, BoostStat),
             /// How long what the target loses is gone.
             ShredLasts(At, Num),
             /// The bonus is that share of the champion's own stat.

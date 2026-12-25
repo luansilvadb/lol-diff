@@ -6,7 +6,7 @@ mod drawn;
 
 use std::collections::BTreeMap;
 
-use advisor::{Catalog, Config, Held, Judge, Lane, Player, Request, Scene};
+use advisor::{Catalog, Config, Deadly, Held, Judge, Lane, Player, Request, Scene, Situation};
 use gamedata::gear::{Category, GearStat, ItemSheet, Limit};
 
 pub use drawn::{drawn, Draw};
@@ -72,6 +72,10 @@ pub fn catalog(sheets: Vec<ItemSheet>) -> Catalog {
 }
 
 /// A mid laner at `minute` with `gold` unspent and the average earned so far times `pace`.
+/// The plans are about prices, stacks and company, by judges that pay the same in every scene. A
+/// new measurement of how deadly fights are must not turn them around.
+const DEADLY: Deadly = [[0.17; 3], [0.32; 3], [0.45; 3]];
+
 pub fn request(minute: f64, gold: f64, pace: f64) -> Request {
     let usual = advisor::economy::income::gold_at(Lane::Middle, minute);
     Request {
@@ -83,6 +87,10 @@ pub fn request(minute: f64, gold: f64, pace: f64) -> Request {
             ..Player::default()
         },
         in_base: true,
+        situation: Situation {
+            deadly: DEADLY,
+            ..Situation::default()
+        },
         ..Request::default()
     }
 }

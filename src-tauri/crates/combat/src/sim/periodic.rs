@@ -19,7 +19,7 @@ use super::step::Step;
 pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
-        let (dt, aim) = (step.dt, &step.aim[i]);
+        let (dt, aim, out) = (step.dt, &step.aim[i], step.view[i].out);
         let memory = &mut step.board.memory[i].casts[c];
         if cast.shot.is_some() {
             for (left, landed) in memory.hold.iter_mut().zip(&mut memory.holding) {
@@ -31,8 +31,8 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
             continue;
         }
         let mut dose = Dose {
-            uses: memory.own.tick(dt),
-            on: memory.foes.each_mut().map(|burning| burning.tick(dt)),
+            uses: memory.own.tick(dt) / out,
+            on: memory.foes.each_mut().map(|burning| burning.tick(dt) / out),
             dealt: 0.0,
         };
         // Nothing is left to burn on the dead.

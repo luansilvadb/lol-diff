@@ -6,7 +6,7 @@ use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 use super::{again, event, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
-use crate::kit::{boost, control, cooldown, hits};
+use crate::kit::{boost, control, cooldown, hits, rank};
 use crate::words;
 
 pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -117,7 +117,7 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
             let mut out = vec![stacking(counted, most, Bonus::default())];
             for hit in dealt {
                 if let Some(kind) = words::damage(hit.kind) {
-                    let per_stack = number(ctx, &hit.formula, rank) * hit.count;
+                    let per_stack = number(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank)) * hit.count;
                     let damage = combat::Formula { per_stack, ..Default::default() };
                     out.push(Effect::OnHit { kind, damage });
                 }

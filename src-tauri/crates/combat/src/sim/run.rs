@@ -18,13 +18,16 @@ use super::motion::{advance, dashes};
 use super::roster::Roster;
 use super::settle::{leech, settle};
 use super::shared::hand_out;
-use super::sides::{both_up, cut_at_death, health, lives, totals, under_fire};
+use super::sides::{cut_at_death, health, lives, totals, under_fire};
 use super::smooth::ramp;
 use super::standing::standing;
 use super::step::Step;
 use super::tally::Tally;
 use super::view::{look, View};
 use super::{sides, statuses};
+
+/// Share of the fights below which what still happens in them is left out.
+const NEGLIGIBLE: f64 = 1.0e-4;
 
 pub(crate) fn run<L: Ledger>(
     roster: &Roster,
@@ -52,7 +55,6 @@ pub(crate) fn run<L: Ledger>(
         let before = end;
         let lives = lives(&board);
         let alive = totals(roster, &before);
-        let goes_on = both_up(roster, &board);
         if alive[0] <= 0.0 || alive[1] <= 0.0 || clock.over() {
             break;
         }
@@ -104,24 +106,26 @@ pub(crate) fn run<L: Ledger>(
         let revived: [bool; MAX_UNITS] = std::array::from_fn(|i| left[i] < lives[i]);
         let now = standing(roster, &board, &end);
         let (share, parts) = cut_at_death(roster, &before, &mut end, (&excess, &revived));
-        let lost = [0, 1].map(|side| measure.loss(roster, side));
+        let lost = [0, 1].map(|side| measure.down(roster, side));
         let touching = contact * dt * share;
         let still = leaving.pass(roster, &board, (&view, &aim), lost, touching);
-        let chance = clock.pass(touching) * goes_on;
         let seen = Seen {
             tally: &tally,
             control: &control,
             seconds: dt * share,
             share,
             parts,
-            chance: still.map(|still| still * chance),
-            so_far: chance,
+            so_far: clock.pass(touching),
+            still,
             clock: &clock,
         };
         let left = totals(roster, &end);
-        board.fallen = measure.add(roster, &seen, &now, left);
-        ledger.commit(roster.split, seen.chance.map(|c| c * share), &tally.dealt);
-        if left[0] <= 0.0 || left[1] <= 0.0 {
+        let (fallen, chance) = measure.add(roster, &seen, &now, left);
+        board.fallen = fallen;
+        ledger.commit(roster.split, chance.map(|c| c * share), &tally.dealt);
+        // Nothing that comes after what hardly any fight gets to can be told from nothing.
+        let matters = chance.into_iter().fold(0.0, f64::max) > NEGLIGIBLE;
+        if left[0] <= 0.0 || left[1] <= 0.0 || !matters {
             break;
         }
     }

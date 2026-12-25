@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(Q), share: FULL }),
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(E), share: FULL }),
     Piece::Fix(Fix::Lasts("E", Slow, Of("E", "GroundDuration"))),
+    // The arrows go up and come down, however far.
+    Piece::Fix(Fix::Flight("E", "VarusEMissile")),
 ];

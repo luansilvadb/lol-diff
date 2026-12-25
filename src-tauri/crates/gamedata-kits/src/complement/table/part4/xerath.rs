@@ -12,4 +12,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Times("R", "TooltipTotalDamage", "NumberOfShots")),
     // Each shot that lands makes the ones after it stronger.
     Piece::Fix(Fix::OncePerEarlier { at: "R", value: "RampDamageCalc", shots: "NumberOfShots" }),
+    Piece::Fix(Fix::LandsAfter("W", Of("W", "DamageDelay"))),
+    // Each shot falls from above, however far.
+    Piece::Fix(Fix::Flight("R", "XerathLocusPulse")),
 ];

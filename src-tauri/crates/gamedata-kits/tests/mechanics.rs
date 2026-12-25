@@ -74,7 +74,7 @@ fn rapid_fire_execute_and_a_hit_on_cooldown() {
     });
     assert_eq!(shots, (3.0, true));
     let below = found(&sheet, |m| match m {
-        Mechanic::Execute { below, .. } => Some(*below),
+        Mechanic::Execute { below, .. } => Some(at(below, 1, 11)),
         _ => None,
     });
     close(below, 0.25);

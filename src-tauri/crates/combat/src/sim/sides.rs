@@ -2,12 +2,9 @@
 
 use super::aim::Aim;
 use super::board::Board;
-use super::constants::{LAST_BREATH, MAX_UNITS};
+use super::constants::MAX_UNITS;
 use super::roster::Roster;
-use super::smooth::ramp;
-use super::state::State;
 use super::view::View;
-use crate::model::unit::Unit;
 
 /// A team that fell did so part of the way through the step: everything stops at that moment.
 /// Returns that part, for the step and for the health of each side, and puts `end` as it stood.
@@ -41,29 +38,6 @@ pub(crate) fn cut_at_death(
         }
     }
     (share, parts)
-}
-
-/// In how many of the fights each side still has someone up. It is all of them until somebody fell
-/// for want of a second life or a stasis that was not ready.
-pub(crate) fn both_up(roster: &Roster, board: &Board) -> f64 {
-    let side = |side: usize| {
-        let states = || {
-            roster
-                .team(side)
-                .map(|j| (&board.state[j], &roster.units[j]))
-        };
-        if states().all(|(state, _)| state.up >= 1.0) {
-            return 1.0;
-        }
-        // Whoever has next to nothing left counts for that much less than the one with the most.
-        let has = |(state, unit): (&State, &Unit)| {
-            ramp(state.standing_share(unit.stats.health), 0.0, LAST_BREATH).max(1.0e-6)
-        };
-        let most = states().map(has).fold(0.0, f64::max);
-        let gone = |one: (&State, &Unit)| (1.0 - one.0.up).powf(has(one) / most);
-        1.0 - states().map(gone).product::<f64>()
-    };
-    side(0) * side(1)
 }
 
 /// Second lives still to use, by fighter.

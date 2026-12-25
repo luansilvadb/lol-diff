@@ -2,7 +2,7 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // He goes on casting, for nothing, once he is dead.
@@ -15,4 +15,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Said(3))),
     // Across the way, which is what has to be walked around.
     Piece::Goes(Goes::Width("W", Of("W", "TT_WallWidth"))),
+    // The blast comes half a second after the mark on the ground, in no file.
+    Piece::Fix(Fix::LandsAfter("Q", Hundredths(50))),
 ];

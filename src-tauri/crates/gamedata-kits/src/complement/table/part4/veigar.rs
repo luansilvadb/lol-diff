@@ -26,4 +26,6 @@ pub const PIECES: &[Piece] = &[
         every: Of("P", "PStacksPerDarkMatterCDR"),
         less: ("P", "DarkMatterCDRIncrement*100"),
     },
+    Piece::Fix(Fix::LandsAfter("W", Of("W", "ImpactDelay"))),
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "CageDelay"))),
 ];

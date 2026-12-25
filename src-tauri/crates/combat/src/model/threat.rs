@@ -50,18 +50,19 @@ pub(crate) fn by_type(
     }
     for cast in casts {
         let payload = &cast.payload;
-        // What is ready at the start counts too, or a burst would look harmless; but only as often
-        // as it is.
-        let ready = rhythm.ready(cast.recharge, cast.stored) / FIGHT;
+        // What is ready at the start, as often as it is, and what comes back after it: on average
+        // the last cooldown is halfway through when the fight stops.
+        let back = 2.0 * FIGHT * cast.recharge;
+        let again = cast.recharge * back / (back + 1.0);
+        let most = again + rhythm.ready(cast.recharge, cast.stored) / FIGHT;
         let rate = match &cast.trigger {
-            None => cast.recharge + ready,
+            None => most,
             Some(trigger) => {
                 let events = happens(trigger.event, casts, speed);
                 if trigger.uncapped {
                     events
                 } else {
                     // It waits for its event after each cooldown, and cannot outrun either.
-                    let most = cast.recharge + ready;
                     events * most / (events + most).max(1.0e-9)
                 }
             }

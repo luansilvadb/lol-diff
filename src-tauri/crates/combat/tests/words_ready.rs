@@ -93,7 +93,7 @@ fn half_of_the_fights_is_not_half_a_dose() {
         cooldown,
     };
     for (scene, size) in [(Scene::Encounter, 1), (Scene::TeamFight, 5)] {
-        let set = matches(34, size, 60);
+        let set = matches(34, size, 240);
         let found = [
             off(revive, scene, &set),
             off(undying, scene, &set),

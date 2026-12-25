@@ -42,6 +42,7 @@ impl Board {
                 }
             }
             state.health = unit.start_health;
+            state.pool = unit.start_health / unit.stats.health;
             state.up = 1.0;
             state.mana = unit.start_mana;
             state.spell_shield = opening.rhythm.ready(unit.defense.spell_shield, 1.0);

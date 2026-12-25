@@ -2,6 +2,7 @@
 //! its event the step held, lets as much of it through as its cooldown allows, and delivers its
 //! payload like any cast.
 
+use super::attacking::{held_up, rate};
 use super::coef::{holds, seen};
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::dodge::dodge;
@@ -34,8 +35,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let memory = &mut step.board.memory[i].casts[c];
         let mut uses = count * gate;
         if !trigger.uncapped {
-            memory.charge = (memory.charge + cast.recharge * step.dt).min(cast.stored);
-            uses = uses.min(memory.charge);
+            memory.refill.pass(cast.recharge * step.dt * roster.stretch);
+            uses = uses.min(memory.refill.at_hand());
         }
         let state = &step.board.state[i];
         if cast.mana_cost > 0.0 {
@@ -46,7 +47,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         }
         let on = on_enemies(step, i, c, landed, uses);
         if !trigger.uncapped {
-            step.board.memory[i].casts[c].charge -= uses;
+            step.board.memory[i].casts[c].refill.spend(uses);
         }
         let gauge = &mut step.board.memory[i].casts[c].gauge;
         match trigger.event {
@@ -54,10 +55,15 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             Event::Start => *gauge += uses,
             _ => {}
         }
+        let held = if cast.cast_time > 0.0 {
+            held_up(cast.cast_time, rate(step, i))
+        } else {
+            0.0
+        };
         let state = &mut step.board.state[i];
         state.mana = (state.mana - uses * cast.mana_cost).max(0.0);
         // Its cast time and attack reset are paid and earned in the next step's attacking.
-        state.busy += uses * cast.cast_time;
+        state.busy += uses * held;
         if cast.resets_attack {
             state.extra_swings += uses;
         }

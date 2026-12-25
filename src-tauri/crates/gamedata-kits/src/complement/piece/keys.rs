@@ -10,9 +10,10 @@ macro_rules! keys {
                 seconds: Option<Num>,
                 hits: &'static [Take],
             },
+            /// `below` in percent of the target's health.
             Execute {
                 slot: Slot,
-                below: Num,
+                below: (At, Name),
             },
             Reset {
                 applied: &'static [Trigger],

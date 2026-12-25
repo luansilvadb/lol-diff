@@ -1,4 +1,4 @@
-use gamedata::kit::{Scope, Stat, StatRef};
+use gamedata::kit::{Factor, Formula, Scope, Stat, StatRef};
 
 /// Whether the simulator has to read it during the fight: it changes, or it is someone else's.
 pub(super) fn moves(of: &StatRef) -> bool {
@@ -20,6 +20,16 @@ pub(super) fn moves(of: &StatRef) -> bool {
 pub(super) fn follows_health(of: &StatRef) -> bool {
     use Stat::*;
     matches!(of.stat, CurrentHealth | MissingHealth | CurrentHealthFraction | MissingHealthFraction)
+}
+
+/// Whether any of it does, of the fighter's own.
+pub(crate) fn goes_with_health(formula: &Formula) -> bool {
+    let factors = formula.terms.iter().flat_map(|term| &term.factors);
+    factors.into_iter().any(|factor| match factor {
+        Factor::Stat(of) => !of.target && follows_health(of),
+        Factor::Part(part) => goes_with_health(part),
+        Factor::Stacks(_) => false,
+    })
 }
 
 pub(super) fn stat(of: Stat) -> combat::Stat {

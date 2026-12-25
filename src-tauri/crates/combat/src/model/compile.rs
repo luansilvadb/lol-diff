@@ -106,8 +106,9 @@ fn unit(
             }
         }
     }
-    let start =
-        |given: Option<f64>, full: f64| given.map_or(full, |v| sanitize::number(v, 0.0, full));
+    let start = |given: Option<f64>, usual: f64, full: f64| {
+        given.map_or(usual, |given| sanitize::number(given, 0.0, full))
+    };
     let reach = casts
         .iter()
         .filter(|cast| cast.waits == Waits::Foe && cast.trigger.is_none())
@@ -118,8 +119,12 @@ fn unit(
     Unit {
         reach,
         leaps,
-        start_health: start(fighter.current_health, stats.health),
-        start_mana: start(fighter.current_mana, stats.mana),
+        start_health: start(
+            fighter.current_health,
+            rhythm.health * stats.health,
+            stats.health,
+        ),
+        start_mana: start(fighter.current_mana, stats.mana, stats.mana),
         stance,
         front: geometry::front(&stats),
         threat: threat::by_type(&stats, &offense, &casts, victim, rhythm),

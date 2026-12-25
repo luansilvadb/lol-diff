@@ -2,7 +2,7 @@
 //! first thing to look at when a build comes out strange: a stat worth too much or too little to
 //! someone is a fault of a sheet or of the simulator. For development.
 
-use advisor::{scene_weights, Situation};
+use advisor::scene_weights;
 use fighters::Sheets;
 use serde::Serialize;
 
@@ -48,7 +48,7 @@ pub fn worth(sheets: &Sheets, typical: &Typical, seats: &[Seat], threads: usize)
         let asked = question(&book, &known, combat::simulate, LINEUPS)?;
         let lane = asked.judge.me.lane;
         // Told from the start of the match, when no towers down is what is usual.
-        let often = scene_weights(lane, 0.0, &Situation::default(), MINUTE);
+        let often = scene_weights(lane, 0.0, &book.usual(), MINUTE);
         let gains = stats(&asked.judge, often, MINUTE);
         Some(Worth {
             champion: asked.judge.me.champion.clone(),

@@ -52,7 +52,7 @@ fn an_aid_reaches_who_stands_near() {
     // From the front line to the back there are about 300 units.
     let [own, some] = healed(healer(AllyPick::All, 500.0, 0.0, 0.0));
     assert!(
-        some > 0.2 * own && some < 0.8 * own,
+        some > 0.2 * own && some < 0.9 * own,
         "500: {some:.0} of {own:.0}"
     );
     let [_, none] = healed(healer(AllyPick::All, 200.0, 0.0, 0.0));

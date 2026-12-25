@@ -1,14 +1,14 @@
 //! The abilities nobody presses: what the sheet gives with no key, and mostly no trigger either.
 //! Where nothing says when a part goes off, its kind and timing decide, and it is written down.
 
-use combat::{Against, Aim, AllyPick, Effect, Event, Filter, PacketEffect, Rule};
-use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, When};
+use combat::{Against, Aim, AllyPick, Effect, Event, Filter, Rule};
+use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, When, Whom};
 
 use super::blows::on_attacks;
 use super::mechanics::{burn, of_what_was_dealt};
-use super::{boost, control, hits};
-use crate::context::Ctx;
-use crate::formula::{lower, number};
+use super::{boost, control, hits, leap, rank};
+use crate::context::{ordinary, Ctx};
+use crate::formula::number;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
 use crate::words;
@@ -26,13 +26,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
             |what: &str| ctx.note(|| LeftOut::new(&from, format!("{}: {what}", hit.source), Why::Guessed, 0.0));
         match (&hit.timing, words::damage(hit.kind).is_some()) {
             (Timing::PerAttack, _) => {
-                let each = Event::Counted(combat::Counted::ATTACKS);
-                let instant = Hit { timing: Timing::Instant, ..hit.clone() };
-                out.extend(hits::whenever(
-                    each,
-                    0.0,
-                    hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank),
-                ));
+                out.extend(each_attack(ctx, kit, sheet, hit, rank));
             }
             (Timing::NextAttack, _) => {
                 guessed("on the attack after each cast");
@@ -59,8 +53,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
         let packets = boost::shred(ctx, shred, rank, Aim::Enemy);
         out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, packets));
     }
-    if let Some(leap) = &sheet.dash {
-        ctx.note(|| LeftOut::new(&from, "a dash no key makes", Why::NoWord, leap.distance.unwrap_or(0.0)));
+    if let Some(moves) = &sheet.dash {
+        out.extend(leap::with_each(ctx, &from, moves));
     }
     for state in &sheet.states {
         ctx.note(|| LeftOut::new(&from, format!("{:?}", state.kind), Why::Conditional, 0.0));
@@ -86,7 +80,7 @@ fn untriggered(ctx: &Ctx, kit: &Kit, from: &str, hit: &Hit, rank: u8) -> Option<
         kit.mechanics.iter().any(|m| matches!(m, Mechanic::Lifeline { .. } | Mechanic::Drain { slot: None, .. }));
     if hit.kind == HitKind::Shield && !spelled {
         ctx.note(|| LeftOut::new(from, format!("{}: up as the fight starts", hit.source), Why::Guessed, 0.0));
-        return Some(Effect::Barrier { amount: lower(ctx, &hit.formula, rank), magic_only: hit.magic_only });
+        return Some(Effect::Barrier { amount: hits::amount(ctx, hit, rank), magic_only: hit.magic_only });
     }
     if words::damage(hit.kind).is_some() && of_what_was_dealt(&hit.formula) {
         let share: f64 = hit.formula.terms.iter().filter_map(|term| term.coef.first()).sum();
@@ -95,7 +89,7 @@ fn untriggered(ctx: &Ctx, kit: &Kit, from: &str, hit: &Hit, rank: u8) -> Option<
     // A steady heal, or a share of the damage dealt, is a stat: see `permanent`.
     let is_stat = matches!(hit.timing, Timing::Every { .. }) || of_what_was_dealt(&hit.formula);
     if !is_stat && !spelled {
-        let size = number(ctx, &hit.formula, rank);
+        let size = number(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank));
         ctx.take_asked();
         ctx.note(|| LeftOut::new(from, &hit.source, Why::Conditional, size));
     }
@@ -133,7 +127,7 @@ fn timed(ctx: &Ctx, from: &str, sheet: &Ability, rank: u8) -> Vec<Effect> {
 }
 
 /// What a champion always has and no stat covers.
-fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> {
+pub(super) fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> {
     let against = |against| Some(Effect::Reduce { share: amount, against });
     match stat {
         BoostStat::DamageReduction => against(Against::All),
@@ -157,10 +151,18 @@ pub(super) fn half(ctx: &Ctx, kit: &Kit, key: &super::Key, way: &hits::Way) -> V
     let stays: Vec<&Hit> = key.sheet.hits.iter().filter(stays).collect();
     let mut out = on_attacks(ctx, kit, key.slot, &stays, key.rank);
     for hit in stays {
-        let instant = Hit { timing: Timing::Instant, ..hit.clone() };
-        let aid = hits::aid(ctx, kit, Some(key.slot), std::slice::from_ref(&instant), key.rank);
-        let heals = aid.into_iter().filter(|packet| !matches!(packet.effect, PacketEffect::Damage(_))).collect();
-        out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, heals));
+        out.extend(each_attack(ctx, kit, key.sheet, hit, key.rank));
     }
     out
+}
+
+/// What a hit that is not damage gives with each attack. The simulator tells nobody of an ally's
+/// attacks: what those bring comes as often as an ordinary champion attacks.
+fn each_attack(ctx: &Ctx, kit: &Kit, sheet: &Ability, hit: &Hit, rank: u8) -> Option<Effect> {
+    let instant = Hit { timing: Timing::Instant, ..hit.clone() };
+    let given = hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank);
+    if sheet.whom(&hit.source) == Whom::OtherAlly {
+        return hits::whenever(Event::Every, 1.0 / ordinary().attack_speed, given);
+    }
+    hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, given)
 }

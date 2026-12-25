@@ -2,6 +2,7 @@
 
 #![allow(dead_code)] // Each test file uses its own subset.
 
+pub mod by_hand;
 pub mod cases;
 pub mod counting;
 pub mod coverage;

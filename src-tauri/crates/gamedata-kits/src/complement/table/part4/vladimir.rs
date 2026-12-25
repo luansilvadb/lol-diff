@@ -42,4 +42,6 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "Duration")),
     )),
     Piece::Fix(Fix::When("R", "SecondaryHealingTooltip", IfCondition)),
+    // The plague does its damage when it is over.
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "Duration"))),
 ];

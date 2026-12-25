@@ -32,6 +32,7 @@ fn new(kind: HitKind, formula: Formula, timing: Timing, source: &str) -> Hit {
         replaces_attack: false,
         on_attack: false,
         source: source.to_string(),
+        ranks_of: None,
     }
 }
 
@@ -77,16 +78,6 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             for factor in factors.flat_map(|t| &mut t.factors) {
                 if let Factor::Stat(of) = factor {
                     of.target |= of.stat == Stat::Health;
-                }
-            }
-        }
-        Fix::ResourceIs(at, name, worth) => {
-            let worth = sheet.number(worth)?;
-            for term in hits(sheet, at, name)?.into_iter().flat_map(|h| &mut h.formula.terms) {
-                let before = term.factors.len();
-                term.factors.retain(|f| !matches!(f, Factor::Stat(of) if of.stat == Stat::Mana));
-                if term.factors.len() < before {
-                    term.coef.iter_mut().for_each(|c| *c = algebra::round(*c * worth));
                 }
             }
         }

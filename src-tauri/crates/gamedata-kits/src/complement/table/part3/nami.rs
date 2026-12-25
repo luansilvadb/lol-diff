@@ -8,4 +8,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::UpTo("R", Slow, Num::Of("R", "MaxSlowDuration"))),
     // The wave goes from one to the next: one friend and one enemy are always there.
     Piece::Goes(Goes::To("W", "TotalHeal", Whom::AllyOrSelf)),
+    // The bubble rises and falls, however far it goes.
+    Piece::Fix(Fix::Flight("Q", "NamiQMissile")),
 ];

@@ -12,4 +12,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("Q", Pull)),
     Piece::ExecuteUnder { slot: R, at: "R", health: "RDamage" },
     Piece::Fix(Fix::Renewed("R", Takedown)),
+    // The phantom comes back only then.
+    Piece::Fix(Fix::LandsAfter("E", Num::Of("E", "StunDelay"))),
 ];

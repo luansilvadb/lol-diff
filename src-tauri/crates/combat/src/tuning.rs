@@ -43,16 +43,21 @@ knobs! {
     back_focus_melee = 0.35 in 0.05..=1.0;
     /// Share of its speed left to whoever backs off while still attacking.
     kite_speed = 0.55 in 0.2..=0.9;
-    /// Seconds of contact by which half of the team fights, and of the ambushes, are over.
-    fight_seconds = 8.0 in 4.0..=20.0;
+    /// Seconds of fighting by which half of the team fights, and of the ambushes, are over: for two
+    /// people, the seconds on the clock.
+    fight_seconds = 6.5 in 4.0..=20.0;
     /// The same in a lane, where most of it is trades that both sides walk away from.
-    trade_seconds = 5.0 in 2.0..=12.0;
-    /// What dying costs on top of the health bar that went with it, in health bars.
-    death_price = 1.0 in 0.0..=3.0;
+    trade_seconds = 4.5 in 2.0..=12.0;
+    /// What leaving a fight alive with nothing left costs, in deaths. With a third of the bar or
+    /// more it costs nothing.
+    close_call = 0.9 in 0.0..=1.0;
+    /// The same in a lane, where there is a tower to go back to.
+    lane_close_call = 0.33 in 0.0..=1.0;
     /// Chance, per second, of getting away for a side that is losing and that nothing holds.
     escape = 0.25 in 0.0..=1.0;
-    /// How much people turn to whoever falls fast: attention goes with this power of frailty.
-    focus_frail = 0.1 in 0.0..=1.0;
+    /// How much people turn to whoever falls fast: attention goes with this power of frailty. In
+    /// decoded matches they do not: the tough take a little more, for being closer.
+    focus_frail = 0.0 in -0.5..=1.0;
     /// Seconds between one fight and the next, over which what was spent comes back: what takes
     /// longer than that is there in only some of the fights.
     between_fights = 60.0 in 30.0..=180.0;

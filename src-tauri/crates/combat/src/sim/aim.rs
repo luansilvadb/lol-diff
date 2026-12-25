@@ -7,6 +7,9 @@ use super::roster::Roster;
 use super::smooth::ramp;
 use super::view::View;
 
+/// How much sooner than its share of the attention what someone draws in all starts to fade.
+const HAIR: f64 = 4.0;
+
 /// One attacker's enemies. Indices are local to the enemy team.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Aim {
@@ -76,6 +79,7 @@ pub(crate) fn aims(
         roster.tuning.back_focus_ranged,
         roster.tuning.back_focus_melee,
     );
+    let there = [0, 1].map(|side| there(roster, board, views, side));
     for (i, unit) in roster.units.iter().enumerate() {
         let team = roster.foes(i);
         aims[i] = Aim::default();
@@ -85,7 +89,6 @@ pub(crate) fn aims(
         let back = ranged + unit.front * (melee - ranged);
         let local = roster.local(i);
         let mut total = 0.0;
-        let mut there = 0.0;
         for (k, j) in team.enumerate() {
             aim.distance[k] = if roster.side(i) == 0 {
                 board.distance[local][k]
@@ -95,9 +98,8 @@ pub(crate) fn aims(
             let front = roster.units[j].front;
             aim.share[k] = (back + (1.0 - back) * front) * views[j].weight * pulls[i][k];
             total += aim.share[k];
-            there += views[j].there;
         }
-        aim.there = f64::min(there, 1.0);
+        aim.there = there[1 - roster.side(i)];
         // Nobody to target leaves nothing in reach, whatever the range.
         aim.farthest = f64::INFINITY;
         if total > 0.0 {
@@ -109,4 +111,19 @@ pub(crate) fn aims(
                 .fold(0.0, f64::max);
         }
     }
+}
+
+/// How much of anyone there is to aim at on a side.
+fn there(roster: &Roster, board: &Board, views: &[View; MAX_UNITS], side: usize) -> f64 {
+    let team = roster.team(side);
+    // Out of the fight, and about to be back in it.
+    let back_soon = team.clone().filter(|&j| board.state[j].health > 0.0);
+    let away = back_soon.map(|j| 1.0 - views[j].there).fold(0.0, f64::max);
+    // Someone at a thread does not take everything there is while the others are away: a hair more
+    // health would cost its team as much as a whole bar.
+    let each = team.map(|j| {
+        let (up, faint) = (views[j].there, (HAIR * views[j].helped).min(views[j].there));
+        up + (faint - up) * away
+    });
+    each.sum::<f64>().min(1.0)
 }

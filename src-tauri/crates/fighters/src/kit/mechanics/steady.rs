@@ -26,7 +26,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             ready.map(effect).into_iter().collect()
         }
         Mechanic::Execute { slot, below } => {
-            vec![Effect::Execute { below: *below, ability: casts.index(*slot) }]
+            let below = number(ctx, below, rank).clamp(0.0, 0.5);
+            vec![Effect::Execute { below, ability: casts.index(*slot) }]
         }
         Mechanic::ExecuteUnder { slot, health } => {
             // A flat line is a share of an ordinary target's health.

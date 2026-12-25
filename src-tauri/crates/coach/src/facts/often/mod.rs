@@ -4,11 +4,16 @@
 //! Totals say how often people die, how many help with each kill and how that grows with the
 //! match. Files that tell every kill also say it minute by minute, and who was there.
 
+mod curves;
 mod fights;
 mod finders;
 mod kills;
+mod kind;
 mod totals;
 
+pub(crate) use kind::kind;
+
+pub use curves::{curves, Curves};
 pub use finders::{caught, likelihood, Caught};
 pub use kills::{by_kill, Told, SPAN};
 pub use totals::{totals, Totals};

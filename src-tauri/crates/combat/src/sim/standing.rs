@@ -1,6 +1,7 @@
 //! How far each fighter is from being dead, in shares of its health bar.
 
 use super::board::Board;
+use super::chance::Toll;
 use super::constants::MAX_UNITS;
 use super::roster::Roster;
 
@@ -12,24 +13,47 @@ use crate::model::amount::Live;
 pub(crate) struct Standing {
     /// Share of its bar it has or is sure to get back.
     pub share: f64,
-    /// Chance of being dead by now if the fight went on from here in many ways.
-    pub dead: f64,
+    /// What there was to lose until now: see `State::pool`.
+    pub pool: f64,
+    /// What that means over the many fights this one is the average of.
+    pub toll: Toll,
     /// Seconds by which something that keeps it from dying puts that death off, and in how many of
     /// the fights it does.
     pub delay: f64,
     pub delayed: f64,
 }
 
+const FALLEN: Toll = Toll {
+    dead: 1.0,
+    near: 1.0,
+};
+
 impl Standing {
     /// `part` of the way from here to `later`.
     pub fn towards(self, later: Standing, part: f64) -> Standing {
+        if part >= 1.0 {
+            return later;
+        }
         let between = |from: f64, to: f64| from + (to - from) * part;
-        let share = between(self.share, later.share);
+        let (share, pool) = (
+            between(self.share, later.share),
+            between(self.pool, later.pool),
+        );
         Standing {
             share,
+            pool,
             // The curve of the share it is at, and whatever sets either end apart from it.
-            dead: dead(share)
-                + between(self.dead - dead(self.share), later.dead - dead(later.share)),
+            toll: {
+                let here = Toll::at(share, pool);
+                let from = Toll::at(self.share, self.pool);
+                let to = Toll::at(later.share, later.pool);
+                Toll {
+                    dead: here.dead
+                        + between(self.toll.dead - from.dead, later.toll.dead - to.dead),
+                    near: here.near
+                        + between(self.toll.near - from.near, later.toll.near - to.near),
+                }
+            },
             delay: later.delay,
             delayed: later.delayed,
         }
@@ -64,18 +88,19 @@ pub(crate) fn standing(
         }
         let later = &hopes.list[..hopes.count];
         let full = (max * state.up).max(1.0e-9);
-        let (share, dead) = if state.shelter > 0.0 {
+        let pool = state.pool + hopes.sure;
+        let (share, toll) = if state.shelter > 0.0 {
             // Those in stasis and those who had none, each with its own health.
             let (stayed, away) = (state.stayed, 1.0 - state.stayed);
             let own = (health[i] - state.shelter).max(0.0) / (full * stayed).max(1.0e-9);
             let kept = state.shelter / (full * away).max(1.0e-9);
             let (one, two) = (
-                expected(own + hopes.sure, later),
-                expected(kept + hopes.sure, later),
+                expected(own + hopes.sure, pool, later),
+                expected(kept + hopes.sure, pool, later),
             );
-            (stayed * one.0 + away * two.0, stayed * one.1 + away * two.1)
+            (stayed * one.0 + away * two.0, two.1.mix(one.1, stayed))
         } else {
-            expected(health[i] / full + hopes.sure, later)
+            expected(health[i] / full + hopes.sure, pool, later)
         };
         let (delay, delayed) = if memory.undying > 0.0 {
             // As `cross` spends it.
@@ -89,7 +114,8 @@ pub(crate) fn standing(
         };
         all[i] = Standing {
             share: share * state.up,
-            dead: 1.0 - state.up * (1.0 - dead),
+            pool,
+            toll: FALLEN.mix(toll, state.up),
             delay: state.kinds[StateKind::Undying as usize].max(delay),
             delayed,
         };
@@ -122,22 +148,16 @@ impl Hopes {
     }
 }
 
-/// The share of its bar someone will have and its chance of being dead, over the fights in which
+/// The share of its bar someone will have and what that costs it, over the fights in which
 /// each of the `hopes` is there and those in which it is not: a second life in one fight out of
 /// five is not a fifth of a life in all of them.
-fn expected(share: f64, hopes: &[(f64, f64)]) -> (f64, f64) {
+fn expected(share: f64, pool: f64, hopes: &[(f64, f64)]) -> (f64, Toll) {
     let Some((&(chance, more), rest)) = hopes.split_first() else {
-        let share = share.clamp(0.0, 1.0);
-        return (share, dead(share));
+        let share = share.max(0.0);
+        return (share, Toll::at(share, pool));
     };
-    let (with, without) = (expected(share + more, rest), expected(share, rest));
-    let mean = |with: f64, without: f64| without + chance * (with - without);
-    (mean(with.0, without.0), mean(with.1, without.1))
-}
-
-/// Chance of someone brought down to this share of its bar ending up dead. The simulation is an
-/// average: whoever it leaves with a sliver fell in many of the fights it stands for.
-fn dead(share: f64) -> f64 {
-    let missing = 1.0 - share;
-    (missing * missing) * (missing * missing)
+    let with = expected(share + more, pool + more, rest);
+    let without = expected(share, pool, rest);
+    let share = without.0 + chance * (with.0 - without.0);
+    (share, without.1.mix(with.1, chance))
 }

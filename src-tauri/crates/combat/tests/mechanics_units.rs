@@ -77,7 +77,7 @@ fn an_echo_repeats_the_copied_casts() {
         hits: flat(30.0),
     };
     let extra = dealt(&with(gunner(5.0), effect)) - dealt(&gunner(5.0));
-    near(extra, 7.0 * 30.0, 25.0);
+    near(extra, 6.0 * 30.0, 1.0);
 }
 
 #[test]

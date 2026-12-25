@@ -22,8 +22,6 @@ pub(crate) struct Events {
     /// Whether `struck` holds anything, and how many slots were in use.
     pub striking: bool,
     slots: usize,
-    /// Seconds the casting took from the step.
-    pub spent: f64,
 }
 
 impl Events {
@@ -32,7 +30,7 @@ impl Events {
         self.attacks = [0.0; MAX_SIDE];
         self.again = [0.0; MAX_SIDE];
         self.alone = [0.0; MAX_SIDE];
-        (self.swings, self.cast_count, self.spent) = (0.0, 0.0, 0.0);
+        (self.swings, self.cast_count) = (0.0, 0.0);
         let casts = casts.max(self.slots).min(MAX_CASTS);
         self.casts[..casts].fill([0.0; MAX_SIDE]);
         self.used[..casts].fill(0.0);

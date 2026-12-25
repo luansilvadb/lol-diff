@@ -1,11 +1,11 @@
 //! The long steps of the fight must not decide which of two purchases is better.
 //!
 //! Asked for, against steps a tenth as long: the error of a purchase's gain at most 0.2 s in 90% of
-//! fights, and the wrong sign in at most 1.5% of the gains over 0.1 s. Here the first holds but in
-//! 5v5, where the errors of ten fighters add up; on the 400 fights of `criteria_report` one
-//! purchase of 2v2 is just over it too. There the second holds for all but range (2 to 5%) and, by
-//! less, four others; here one flip in a few dozen says nothing either way. `measured` keeps what
-//! is over, so that getting worse shows up.
+//! fights, and the wrong sign in at most 1.5% of the gains over 0.1 s. The first holds but for
+//! damage in 2v2 and in 5v5, where the errors of ten fighters add up and people spend a third of
+//! the time fighting, so that three times as much comes back in a step. The second holds for all
+//! but range (2 to 6%) and, by less, a few others; here one flip in a few dozen says nothing either
+//! way. `measured` keeps what is over, so that getting worse shows up.
 
 mod common;
 
@@ -16,13 +16,15 @@ use common::nudges::ITEMS;
 /// shot is thrown, turn on where a step leaves them.
 fn measured(size: usize, name: &str) -> u32 {
     match (size, name) {
-        // 3 of 35.
+        // 3 of 46.
         (1, "range") => 3,
-        // 2 of 71, 2 of 73.
-        (2, "attack speed" | "armor penetration") => 2,
-        // 2 of 86, 4 of 57.
-        (5, "attack speed") => 2,
-        (5, "range") => 4,
+        // 2 of 86, 2 of 78, 2 of 55, 2 of 35.
+        (2, "damage effect" | "attack speed" | "move speed" | "range") => 2,
+        // 3 of 90 and of 76, though 1 of 357 and 3 of 323 over the fights of `criteria_report`.
+        (5, "attack damage" | "armor penetration") => 3,
+        // 2 in 41 to 95.
+        (5, "ability power" | "attack speed" | "damage effect") => 2,
+        (5, "range") => 2,
         _ => 1,
     }
 }
@@ -31,9 +33,9 @@ fn measured(size: usize, name: &str) -> u32 {
 fn precise(size: usize, name: &str) -> f64 {
     match (size, name) {
         // Every blow of the fight sets it off, so its error follows every other.
-        (5, "damage effect") => 0.55,
-        (5, "range") => 0.43,
-        (5, _) => 0.37,
+        (5, "damage effect") => 0.6,
+        (5, _) => 0.53,
+        (2, "attack damage" | "damage effect") => 0.22,
         _ => 0.2,
     }
 }

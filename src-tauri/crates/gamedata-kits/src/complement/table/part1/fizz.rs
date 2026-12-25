@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
     // On top of the trident he does not attack; the tooltip writes the time in words.
     Piece::Fix(Fix::CastTime("E", Hundredths(75))),
+    // The shark comes up under whoever the fish holds on to.
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "DetonationTime"))),
 ];

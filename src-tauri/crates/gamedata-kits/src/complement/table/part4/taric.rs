@@ -20,4 +20,5 @@ pub const PIECES: &[Piece] = &[
     // Whoever bears his mark and himself.
     Piece::Goes(Goes::To("W", "ShieldHPRatio", Whom::Both)),
     Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "ChargeDuration"))),
 ];

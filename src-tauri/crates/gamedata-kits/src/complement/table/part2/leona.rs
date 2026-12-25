@@ -4,7 +4,7 @@ use gamedata::kit::LeapTo;
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
-use Num::{Multiple, Of, Reach};
+use Num::{Hundredths, Multiple, Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     // Only the damage of an ally sets it off.
@@ -22,4 +22,6 @@ pub const PIECES: &[Piece] = &[
     // The centre stuns instead.
     Piece::Fix(Fix::Conditional("R", Slow)),
     Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
+    // The beam falls this long after the ground is marked, in no file.
+    Piece::Fix(Fix::LandsAfter("R", Hundredths(63))),
 ];

@@ -4,7 +4,7 @@ use gamedata::kit::HitKind::Magic;
 use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::{Always, IfCondition};
-use gamedata::kit::Whom::Both;
+use gamedata::kit::Whom::{Both, OtherAlly};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -31,9 +31,12 @@ pub const PIECES: &[Piece] = &[
     // What the E gives goes to whoever carries her.
     Piece::Fix(Fix::ToAlly("E", AttackSpeed)),
     Piece::Fix(Fix::ToAlly("E", MoveSpeed)),
-    // Said above; the healing on attacks is the ally's.
+    // Said above.
     Piece::Fix(Fix::DropState("W", Untargetable)),
-    Piece::Fix(Fix::When("W", "HealthOnHit", IfCondition)),
+    // Whoever carries her is healed by attacks of its own.
+    Piece::Fix(Fix::When("W", "HealthOnHit", Always)),
+    Piece::Fix(Fix::PerAttack("W", "HealthOnHit")),
+    Piece::Goes(Goes::To("W", "HealthOnHit", OtherAlly)),
     // Healing past full health becomes one, no number of its own.
     Piece::Fix(Fix::Explained("R", "shield")),
     // The waves after the first.

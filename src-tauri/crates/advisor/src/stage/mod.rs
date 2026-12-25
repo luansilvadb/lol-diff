@@ -5,15 +5,18 @@
 //! (`curves`); nothing here was chosen for the purchases it leads to.
 
 mod curves;
+mod deadly;
 
 use crate::economy::income::gold_at;
 use crate::lane::Lane;
-use curves::{deaths, met, DEADLY};
+use curves::{deaths, met};
+use deadly::{chance, DEADLY};
 
 pub use curves::{people, Met};
+pub use deadly::{Deadly, DEADLY_AT};
 
 /// What the match looks like now.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Situation {
     /// Towers destroyed in the match, both sides.
     pub towers_down: u32,
@@ -24,6 +27,20 @@ pub struct Situation {
     pub leads: Vec<f64>,
     /// Finished items the enemy team holds; only used to notice that something happened.
     pub enemy_items: u32,
+    /// Deaths are what was counted in real matches; this makes fights of them.
+    pub deadly: Deadly,
+}
+
+impl Default for Situation {
+    fn default() -> Self {
+        Situation {
+            towers_down: 0,
+            gold_lead: 0.0,
+            leads: Vec::new(),
+            enemy_items: 0,
+            deadly: DEADLY,
+        }
+    }
 }
 
 /// Each tower ahead of the usual pace brings the later game this many minutes closer.
@@ -74,8 +91,9 @@ pub fn encounters(lane: Lane, now: f64, leads: &[f64], minute: f64) -> Met {
 /// Lane trades, encounters and team fights that a player of this lane gets into each minute around
 /// `minute`.
 pub fn scene_weights(lane: Lane, now: f64, situation: &Situation, minute: f64) -> [f64; 3] {
-    let deaths = deaths(lane, stage(now, situation, minute));
-    let mut fights: [f64; 3] = std::array::from_fn(|scene| deaths[scene] / DEADLY[scene]);
+    let stage = stage(now, situation, minute);
+    let (deaths, chance) = (deaths(lane, stage), chance(&situation.deadly, stage));
+    let mut fights: [f64; 3] = std::array::from_fn(|scene| deaths[scene] / chance[scene]);
     fights[1] *= encounters(lane, now, &situation.leads, minute).all();
     fights
 }

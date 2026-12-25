@@ -7,7 +7,7 @@ use gamedata::gear::Gear;
 
 use super::cast::{cast, Player, SEEN};
 use super::traits::{ranks, traits, Traits};
-use super::{lane_name, Typical};
+use super::{lane_name, Extra, Typical};
 use crate::book::champions;
 use crate::known::{rate, LANES};
 use crate::parallel;
@@ -33,6 +33,15 @@ pub(super) fn entries(sheets: &Sheets) -> Vec<Entry> {
         }
     }
     out
+}
+
+/// All who play a lane, each as often as it is played there.
+pub(crate) fn everyone(sheets: &Sheets, lane: Lane) -> Vec<Extra> {
+    let all = champions(sheets).into_iter().map(|champion| Extra {
+        champion: champion.id.clone(),
+        share: rate(champion, lane),
+    });
+    all.filter(|one| one.share >= SEEN).collect()
 }
 
 /// The table with nothing but what does not depend on who meets whom: the cast of each lane and

@@ -101,6 +101,9 @@ fn measure(made: &[Ability], casts: &mut Casts) {
             casts.immobilizing |= itself;
         }
         let uses = guess::USED_AGAIN / ability.cooldown.max(0.5);
+        for (own, slot) in casts.paces.iter_mut().zip(casts.slots) {
+            *own += if slot & itself != 0 { uses } else { 0.0 };
+        }
         (pace, mana) = (pace + uses, mana + uses * ability.mana_cost);
     }
     casts.hits_per_second = casts.hits_per_second.clamp(0.1, guess::MOST_HITS_PER_SECOND);
@@ -109,6 +112,7 @@ fn measure(made: &[Ability], casts: &mut Casts) {
     casts.mana_per_second = mana * (guess::MOST_HITS_PER_SECOND / pace.max(0.01)).min(1.0);
     let attacks = attack * stats.attack_speed;
     let all = attacks + by_kind[0] + by_kind[1];
+    casts.damage_per_second = all;
     casts.attack_share = attacks / all.max(1.0);
     casts.magic_share = by_kind[1] / all.max(1.0);
 }

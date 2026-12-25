@@ -15,6 +15,8 @@ pub enum Goes {
     Width(At, Num),
     /// Who gets the heal or shield of that name.
     To(At, Name, Whom),
+    /// The heal or shield of that name only gets so far around the champion, whoever the rest reaches.
+    Within(At, Name, Num),
     /// Who gets the state.
     State(At, StateKind, Whom),
     /// Who gets the bonus.
@@ -30,7 +32,7 @@ fn help(sheet: &mut Sheet, at: At, what: String, whom: Whom) -> Result<(), Strin
     let helps = &mut ability(sheet, at)?.helps;
     helps.retain(|help| help.what != what);
     if whom != Whom::Caster {
-        helps.push(Help { what, whom });
+        helps.push(Help { what, whom, within: None });
     }
     Ok(())
 }
@@ -52,6 +54,12 @@ pub fn apply(sheet: &mut Sheet, goes: Goes) -> Result<(), String> {
             for source in sources {
                 help(sheet, at, source, whom)?;
             }
+        }
+        Goes::Within(at, name, radius) => {
+            let radius = sheet.number(radius)?;
+            let helps = &mut ability(sheet, at)?.helps;
+            let found = helps.iter_mut().find(|help| base(&help.what) == name);
+            found.ok_or_else(|| format!("{name} of {at} goes to nobody else"))?.within = Some(radius);
         }
         Goes::State(at, kind, whom) => {
             if !ability(sheet, at)?.states.iter().any(|state| state.kind == kind) {

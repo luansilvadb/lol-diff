@@ -8,10 +8,12 @@ mod perks;
 mod range;
 mod simple;
 mod table;
+mod ties;
 mod traits;
 
 pub use generate::{generate, Progress, ROUNDS};
+pub(crate) use measured::everyone;
 pub(crate) use perks::SMITE;
 pub(crate) use simple::holding;
 pub(crate) use table::lane_name;
-pub use table::{Build, Extra, Typical};
+pub use table::{Build, Extra, Tied, Typical};

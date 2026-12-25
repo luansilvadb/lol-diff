@@ -1,14 +1,29 @@
-//! Damage a champion keeps and turns into a shield.
+//! Damage a champion keeps: it turns into a shield, or is dealt once more.
 
-use combat::{Aim, PacketEffect};
-use gamedata::kit::{Factor, Formula, Mechanic, Stat, StatRef, Term};
+use combat::{Aim, BoostStat, Packet, PacketEffect};
+use gamedata::kit::{Factor, Formula, Hit, Mechanic, Stat, StatRef, Term, Timing};
 
 use super::boost;
 use super::keys::Key;
+use super::mechanics::of_what_was_dealt;
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
+use crate::words;
+
+/// A share of all the damage dealt for a while, dealt again at the end of it: that much more damage
+/// meanwhile.
+pub(super) fn dealt_again(ctx: &Ctx, hit: &Hit, rank: u8) -> Option<Packet> {
+    let Timing::Over(seconds) = &hit.timing else { return None };
+    if words::damage(hit.kind).is_none() || !of_what_was_dealt(&hit.formula) {
+        return None;
+    }
+    let dealt = lower(ctx, &hit.formula, rank).terms;
+    let share = dealt.iter().filter(|term| term.stat == combat::Stat::DamageDealt).map(|term| term.coef).sum();
+    let effect = PacketEffect::Boost { stat: BoostStat::Damage, seconds: number(ctx, seconds, rank) };
+    Some(boost::packet(effect, combat::Formula::flat(share), Aim::Caster))
+}
 
 /// `share` of the damage taken, for which the health it is missing stands.
 fn of_what_was_lost(ctx: &Ctx, share: f64, rank: u8) -> combat::Formula {

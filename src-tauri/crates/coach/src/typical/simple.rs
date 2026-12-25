@@ -24,7 +24,7 @@ struct Trial<'a, 'b> {
 
 impl<'a, 'b> Trial<'a, 'b> {
     fn new(judge: &'a MatchJudge<'b>) -> Self {
-        let situation = Situation::default();
+        let situation = judge.book.usual();
         Trial { judge, situation }
     }
 }
@@ -64,28 +64,55 @@ impl Trial<'_, '_> {
     }
 }
 
+fn usable(judge: &MatchJudge, candidates: &[u32], kind: Kind) -> Vec<u32> {
+    let all = judge.book.catalog.iter().filter(|i| i.kind == kind);
+    let mine = all.filter(|i| judge.me.player.ranged || !i.ranged_only);
+    let ids = mine.map(|item| item.id);
+    ids.filter(|id| candidates.contains(id)).collect()
+}
+
+/// `count` first items, the best for their price, that `order` does not begin with.
+pub(super) fn openings(
+    judge: &MatchJudge,
+    candidates: &[u32],
+    order: &[u32],
+    count: usize,
+) -> Vec<u32> {
+    let items = usable(judge, candidates, Kind::Finished);
+    let first = order.iter().find(|id| items.contains(id));
+    let ranked = Trial::new(judge).ranked(&[], &items, READY[0]);
+    let others = ranked
+        .into_iter()
+        .map(|(_, id)| id)
+        .filter(|id| Some(id) != first);
+    others.take(count).collect()
+}
+
 /// `candidates` are the items that are of any use to it.
 pub(super) fn simple(judge: &MatchJudge, candidates: &[u32]) -> Vec<u32> {
+    simple_after(judge, candidates, None)
+}
+
+/// The same with the first item chosen already.
+pub(super) fn simple_after(judge: &MatchJudge, candidates: &[u32], first: Option<u32>) -> Vec<u32> {
     let catalog = &judge.book.catalog;
     let trial = Trial::new(judge);
-    let of = |kind: Kind| -> Vec<u32> {
-        let usable = catalog
-            .iter()
-            .filter(|i| i.kind == kind && (judge.me.player.ranged || !i.ranged_only))
-            .filter(|i| candidates.contains(&i.id));
-        usable.map(|item| item.id).collect()
-    };
-    let (mut items, boots) = (of(Kind::Finished), of(Kind::Boots));
+    let mut items = usable(judge, candidates, Kind::Finished);
+    let boots = usable(judge, candidates, Kind::Boots);
     let mut held: Vec<u32> = Vec::new();
     let mut shod = false;
     for (place, minute) in READY.into_iter().enumerate() {
         let ranked = trial.ranked(&held, &items, minute);
         let fits = |id: u32| catalog.legal(&[held.as_slice(), &[id]].concat());
-        let best = ranked.iter().copied().find(|&(_, id)| fits(id));
+        let wanted = |id: u32| place > 0 || first.is_none_or(|first| first == id);
+        let best = ranked
+            .iter()
+            .copied()
+            .find(|&(_, id)| wanted(id) && fits(id));
         if !shod {
             let pair = trial.ranked(&held, &boots, minute).first().copied();
-            let first = |pair: &(f64, u32)| best.is_none_or(|item| pair.0 > item.0);
-            if let Some((_, id)) = pair.filter(|pair| place >= BOOTS_BY || first(pair)) {
+            let sooner = |pair: &(f64, u32)| best.is_none_or(|item| pair.0 > item.0);
+            if let Some((_, id)) = pair.filter(|pair| place >= BOOTS_BY || sooner(pair)) {
                 held.push(id);
                 shod = true;
             }

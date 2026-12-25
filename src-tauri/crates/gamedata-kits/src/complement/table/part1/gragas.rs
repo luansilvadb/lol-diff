@@ -12,4 +12,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("W", Channel("W"))),
     Piece::Fix(Fix::NoCast(&["E"])),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
+    Piece::Fix(Fix::Flight("R", "GragasRBoom")),
 ];

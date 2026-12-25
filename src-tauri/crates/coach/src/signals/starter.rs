@@ -1,7 +1,7 @@
 //! What to walk out of base with at the very start: starting items lead to nothing, so the
 //! planner never weighs them, and they are chosen here by the fights of the first minutes.
 
-use advisor::{scene_weights, Held, HeldItem, Kind, Lane, Situation};
+use advisor::{scene_weights, Held, HeldItem, Kind, Lane};
 
 use gamedata::gear::ItemSheet;
 
@@ -40,7 +40,7 @@ pub(crate) fn starter(judge: &MatchJudge, minute: f64, gold: f64) -> Option<u32>
     let worth = |id: u32| -> f64 {
         let held = Held::new(vec![HeldItem { id, units: 0.0 }]);
         let at = |minute| {
-            let weights = scene_weights(judge.me.lane, minute, &Situation::default(), minute);
+            let weights = scene_weights(judge.me.lane, minute, &judge.book.usual(), minute);
             judge.worth(&held, weights, minute)
         };
         EARLY.iter().map(|&minute| at(minute)).sum()

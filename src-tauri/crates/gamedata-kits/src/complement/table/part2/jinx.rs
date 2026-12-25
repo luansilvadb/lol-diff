@@ -6,7 +6,7 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Hundredths, Of};
+use Num::{Cast, Of};
 
 pub const PIECES: &[Piece] = &[
     // Get Excited needs a takedown.
@@ -23,10 +23,17 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
     },
     Piece::Fix(Fix::NoCast(&["Q", "E"])),
-    // Shorter with attack speed, down to 0.4; the records hold the animation.
-    Piece::Fix(Fix::CastTime("W", Hundredths(60))),
+    // The key's own record holds the animation.
+    Piece::Fix(Fix::QuickerCast {
+        at: "W",
+        from: Cast("JinxWMissile"),
+        least: Of("W", "JinxLowEndWCastTime"),
+        per_hundredth: Of("W", "JinxWASpeedCastTimeScalarPerHundrethSecond"),
+    }),
     // It is at its strongest after one second of flight, and then adds the health already missing.
     Piece::Fix(Fix::When("R", "DamageFloor", IfCondition)),
     Piece::Fix(Fix::When("R", "DamageMax", Always)),
     Piece::Fix(Fix::AddShareOf { at: "R", kind: Physical, value: "PercentDamage", of: MissingHealth, target: true }),
+    // Once thrown, the chompers take this long to bite.
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "GrenadeArmTime"))),
 ];

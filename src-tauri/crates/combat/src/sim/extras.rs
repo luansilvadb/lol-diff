@@ -5,7 +5,7 @@ use super::constants::{MAX_CASTS, MAX_SIDE};
 use super::events::Events;
 use super::ledger::Ledger;
 use super::on_hit;
-use super::smooth::{covered, ramp, refreshed};
+use super::smooth::{covered, refreshed};
 use super::status::mark;
 use super::step::Step;
 use crate::model::offense::Extra;
@@ -45,13 +45,12 @@ pub(crate) fn while_ready<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64
         else {
             continue;
         };
-        let charge = step.board.memory[i]
+        // What is at hand of a single use is in how many of the fights it is ready.
+        let ready = step.board.memory[i]
             .casts
             .get(usize::from(*ability))
-            .map_or((0.0, 0.0), |cast| (cast.charge, cast.ready));
-        // In the fights it was not ready in, the next one is as far as ever.
-        let ready = charge.1.max(1.0e-9);
-        let on = counts.map(|count| count * ready * ramp(charge.0, 0.9 * ready, 0.1 * ready));
+            .map_or(0.0, |cast| cast.refill.at_hand().min(1.0));
+        let on = counts.map(|count| count * ready);
         let by = Source::Effect(usize::from(*source));
         step.volley(i, hits, &on, Blow::ATTACK, by);
     }

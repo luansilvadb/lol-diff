@@ -22,6 +22,8 @@ pub struct Told {
     pub played: f64,
     /// Deaths per minute in the lane, in encounters and in team fights.
     pub deaths: [f64; 3],
+    /// Encounters and team fights it was in.
+    pub fights: [f64; 2],
     /// People on a side of the team fights it was in.
     pub size: Option<f64>,
     /// Shares of the encounters it was in: one against one, alone against more, two or more
@@ -101,6 +103,7 @@ pub fn by_kill(sheets: &Sheets, typical: &Typical, all: &[Played]) -> Vec<Told> 
             from: row as f64 * SPAN,
             played: sum.played,
             deaths: sum.deaths.map(|deaths| deaths / sum.played.max(1e-9)),
+            fights: [met, sum.size[1]],
             size: share(sum.size[0], sum.size[1]),
             met: (met > 0.0).then(|| sum.met.map(|kind| kind / met)),
             duels: share(sum.duels, sum.deaths.iter().sum()),

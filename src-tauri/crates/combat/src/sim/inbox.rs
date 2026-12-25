@@ -40,6 +40,23 @@ pub(crate) struct Inbox {
     pub ward_weight: f64,
 }
 
+impl Inbox {
+    /// Adds `part` of the crowd control and wounds in `other`.
+    pub fn take_harm(&mut self, other: &Inbox, part: f64) {
+        self.stun += part * other.stun;
+        self.root += part * other.root;
+        self.silence += part * other.silence;
+        self.disarm += part * other.disarm;
+        self.airborne += part * other.airborne;
+        self.ground += part * other.ground;
+        self.slow_seconds += part * other.slow_seconds;
+        self.slow_weight += part * other.slow_weight;
+        self.slow_longest = self.slow_longest.max(other.slow_longest);
+        self.wound_seconds += part * other.wound_seconds;
+        self.wound_longest = self.wound_longest.max(other.wound_longest);
+    }
+}
+
 /// A modifier or a state someone puts on a fighter, applied when everyone has acted.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Grant {

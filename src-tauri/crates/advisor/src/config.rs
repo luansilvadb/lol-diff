@@ -21,8 +21,8 @@ impl Default for Config {
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         Config {
             threads: cores.min(8),
-            budget: 6000,
-            candidates: 18,
+            budget: 4500,
+            candidates: 14,
             boots_candidates: 3,
             finalists: 8,
             changes: 12,

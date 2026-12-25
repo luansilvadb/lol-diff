@@ -23,5 +23,6 @@ pub use input::{
 pub use outcome::{Contribution, Outcome, Part, SimError, Source};
 pub use rules::{control, mitigation, movement, pace, sustain};
 pub use scene::Scene;
+pub use sim::constants::{MAX_CASTS, MAX_TRIGGERED};
 pub use simulate::{simulate, simulate_steady, simulate_tuned, simulate_with_steps};
 pub use tuning::{Knob, Tuning, KNOBS};

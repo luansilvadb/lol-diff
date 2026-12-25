@@ -11,4 +11,5 @@ mod worth;
 pub(crate) use lower::{lower, scaled, sum};
 pub(crate) use number::{number, own};
 pub(crate) use share::share_of;
+pub(crate) use stat::goes_with_health;
 pub use worth::worth;

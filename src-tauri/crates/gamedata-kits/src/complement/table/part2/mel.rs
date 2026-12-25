@@ -25,4 +25,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Add("R", Magic, "UltFlatDamage", Always)),
     Piece::Fix(Fix::Add("R", Magic, "UltStackDamage", Always)),
     Piece::Fix(Fix::Times("R", "UltStackDamage", "spell.MelQ:Count")),
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "DisintegrateDelay"))),
 ];

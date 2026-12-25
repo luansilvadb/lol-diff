@@ -39,8 +39,9 @@ The rule: **point at the NAME of the game's value, never copy the number**, so a
 - `Name` is a data value or calculation, written as a tooltip would: `"Damage"`, `"Ratio*100"`,
   `"spell.ZedE:ShadowHitCDR"`.
 - `Num` is where a number comes from: `Of(at, name)`, `Past` (value + 1), `Rest` (1 − value),
-  `Inverse` (1 / value), `Ratio(at, a, b)`, `Charges(at)`, `Flight(spell)`, and `Said(n)` only for
-  a count the tooltip writes in words.
+  `Inverse` (1 / value), `Ratio(at, a, b)`, `Charges(at)`, `Flight(spell)`, `Cast(spell)` and
+  `Casts(first, n, more)` for how long a record's cast takes, and `Said(n)` only for a count the
+  tooltip writes in words. A time in `Hundredths` is one no file names, and its comment says so.
 - `Take(at, name)` is a hit the reading put on an ability; a mechanic that takes it moves it there.
 
 Grepping the champion's `target/kits/raw/characters/<alias>.bin.json` for `DataValues` and
@@ -72,10 +73,16 @@ reading got that wrong:
 | `To`, `State`, `Boost` | whom a heal or shield, a state or a bonus is for (`Whom`) |
 | `Either` | a key that helps a friend or hurts an enemy, never both at once |
 | `Leap` | how far a dash goes and what it is for: free, onto an enemy, to an ally, away |
+| `Within` | the part of a help that stays around the champion while the rest reaches farther |
 
 `Piece::Fix` (`src/complement/fix/`, by subject as well) corrects what was read: when a hit counts (`When`), how
 often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
 shreds, refunds, conversions of one stat into another, and forms of a key (`Form`).
+
+Those of time say what the files keep elsewhere: `CastTime` and `CastTimeBy` (a cast that attack
+speed shortens), `LandsAfter` (the area opens or the missile comes down that much later), `Flight`
+(a missile that takes a fixed time and not a speed) and `DashWith` (a dash that comes with each
+attack or cast, and how short it is without boots).
 
 A fight in normal use adds up only what is `When::Always`: mark alternatives `AtBest` and
 anything that needs something first `IfCondition`.
@@ -92,8 +99,11 @@ Read without a complement wherever the files allow it:
   harms nobody and helps several allies it is how far that help reaches: the spell's own `Radius`
   or `AoERadius`, then its aura's, then the range of what opens around its caster.
 - **`lands_after`**: seconds between the cast and what it gives, when the tooltip opens with "After
-  @X@ seconds" and that holds for all of it. Help that comes in parts, or that something may hurry,
-  has none.
+  @X@ seconds" and that holds for all of it, or when a complement names the delay (`LandsAfter`).
+  Help that comes in parts, or that something may hurry, has none. The flight of a missile is not in
+  it: that one has a speed.
+- **`quicker_cast`**: the cast time by the champion's own stats, when attack speed shortens it;
+  `cast_time` is then what it takes without any.
 - **`helps`**: whom each heal, shield, state or bonus is for, from the words of the tooltip
   (`src/text/whom.rs`). What is not listed is the champion's own.
 - **`on_attack`** (of a hit): it goes off as the attack is made ("when Lulu attacks, Pix fires"),

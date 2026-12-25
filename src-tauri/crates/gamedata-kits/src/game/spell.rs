@@ -1,5 +1,6 @@
 //! One `SpellObject` of a champion's records.
 
+use gamedata::kit::Slot;
 use serde_json::Value as Json;
 
 use super::names::same;
@@ -90,6 +91,16 @@ impl<'a> Spell<'a> {
     /// The string key of the tooltip part `key` ("keyTooltip").
     pub fn string_key(&self, key: &str) -> Option<&'a str> {
         self.field("mClientData")?.get("mTooltipData")?.get("mLocKeys")?.get(key)?.as_str()
+    }
+
+    /// How many ranks it has as the key of `slot`.
+    pub fn ranks(&self, slot: Slot) -> u8 {
+        match (slot, self.listed_ranks()) {
+            (Slot::P, _) => 1,
+            (_, Some(listed)) if listed > 0 => listed,
+            (Slot::R, _) => 3,
+            _ => 5,
+        }
     }
 
     /// How many ranks the tooltip's level-up list shows.

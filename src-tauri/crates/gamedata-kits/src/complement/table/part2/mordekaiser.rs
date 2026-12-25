@@ -34,4 +34,6 @@ pub const PIECES: &[Piece] = &[
     // The bounds of what W keeps, not shields beside it.
     Piece::Fix(Fix::Drop("W", "MinHealthTooltip")),
     Piece::Fix(Fix::Drop("W", "MaxHealthTooltip")),
+    // The claw closes this long after it shows.
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "DelayBeforeMovement"))),
 ];

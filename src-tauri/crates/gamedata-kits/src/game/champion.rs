@@ -1,5 +1,6 @@
 //! A champion's bin file: the character record and the spells it and its abilities point to.
 
+use gamedata::kit::Slot;
 use serde_json::{Map, Value as Json};
 
 use super::names::same;
@@ -60,6 +61,17 @@ impl<'a> Records<'a> {
                 Some(AbilityGroup { name: record.get("mName")?.as_str()?, spells })
             })
             .collect()
+    }
+
+    /// The key `spell` belongs to: its own, or that of the ability it serves.
+    pub fn key_of(&self, spell: &Spell) -> Option<(Slot, Spell<'a>)> {
+        let family = self.family(*spell);
+        let keys = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().zip(self.slots());
+        let passive = self.passive().map(|passive| (Slot::P, passive));
+        let mut keys = keys.chain(passive).collect::<Vec<_>>();
+        // The spell itself says more than another record of its ability.
+        keys.sort_by_key(|(_, key)| key.path != spell.path);
+        keys.into_iter().find(|(_, key)| family.iter().any(|own| own.path == key.path))
     }
 
     /// The records that serve `spell`, the spell itself first.

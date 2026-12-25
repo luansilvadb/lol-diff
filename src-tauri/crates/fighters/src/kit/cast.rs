@@ -1,15 +1,13 @@
 //! An ability of the sheet as one the simulator casts.
 
-use combat::{Aim, Effect, Packet, PacketEffect, Rule, Shape};
-use gamedata::gear::{Refund, Refunded};
-use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, Trigger, When};
+use combat::{Aim, Packet, PacketEffect, Shape};
+use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, When};
 
 use super::keys::Key;
-use super::mechanics::event;
-use super::{boost, control, cooldown, hits, leap, slot, whom};
+use super::{aura, boost, control, cooldown, for_good, hits, kept, leap, refunds, slot, whom};
 use crate::around;
 use crate::context::Ctx;
-use crate::formula::{lower, number};
+use crate::formula::number;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
 
@@ -19,7 +17,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     let way = way(ctx, kit, key);
     let mut out = combat::Ability {
         mana_cost: mana(sheet, rank),
-        cast_time: if waits_for_an_attack(sheet) { 0.0 } else { sheet.cast_time },
+        cast_time: seconds(ctx, key),
         range: reach(sheet),
         projectile_speed: sheet.missile_speed.unwrap_or(0.0),
         aimed: sheet.aimed,
@@ -33,13 +31,14 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     let mut gifts: Vec<whom::Gift> = Vec::new();
 
     for (hit, share) in hits::counting(ctx, &from, &sheet.hits, rank) {
-        if stays(hit, &way) {
+        if stays(hit, &way) || aura::apart(ctx, sheet, hit).is_some() {
             continue;
         }
         if hit.on_hit && matches!(hit.timing, Timing::Instant | Timing::Over(_) | Timing::Every { .. }) {
             out.on_hit = out.on_hit.max(1.0);
         }
-        let packet = hits::packet(ctx, hit, &way, share);
+        let again = kept::dealt_again(ctx, hit, rank);
+        let packet = again.unwrap_or_else(|| hits::packet(ctx, hit, &way, share));
         if packet.aim == Aim::Caster {
             gifts.push((sheet.whom(&hit.source), packet));
         } else {
@@ -48,7 +47,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     }
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
     let lasts = way.seconds.unwrap_or(guess::LASTING_SECONDS);
-    for raised in &sheet.boosts {
+    for raised in sheet.boosts.iter().filter(|raised| !for_good::stays(sheet, raised)) {
         if raised.conditional {
             ctx.note(|| LeftOut::new(&from, format!("{:?}", raised.stat), Why::Conditional, 0.0));
             continue;
@@ -66,10 +65,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     }
     out.packets.extend(whom::settle(ctx, &from, gifts));
     out.packets.extend(sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)));
-    let by_itself = |on: Trigger| matches!(on, Trigger::Hit(s) | Trigger::Cast(s) if s == key.slot);
-    for refund in sheet.refunds.iter().filter(|refund| by_itself(refund.on)) {
-        out.packets.extend(give_back(ctx, &refund.refund, rank, ctx.who.casts.of(key.slot)));
-    }
+    out.packets.extend(refunds::of_each_use(ctx, key));
     if key.main {
         for mechanic in &kit.mechanics {
             slot::extend(ctx, kit, key, mechanic, &way, &mut out);
@@ -83,18 +79,20 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     out
 }
 
-/// On attacks for good, not for as long as something lasts: the passive half of an ability.
+/// On attacks for good, not for as long as something lasts: the passive half of an ability. What
+/// the attacks it empowers do beside it takes the place of their damage.
 pub(crate) fn stays(hit: &gamedata::kit::Hit, way: &hits::Way) -> bool {
-    hit.timing == Timing::PerAttack && way.seconds.is_none() && way.attacks.is_none()
+    let of_the_empowered = way.attacks.is_some() && hit.replaces_attack;
+    hit.timing == Timing::PerAttack && way.given.is_none() && !of_the_empowered
 }
 
 /// How the hits of a key arrive, from the rest of its sheet and the mechanics that speak of it.
 pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
     let (sheet, rank) = (key.sheet, key.rank);
-    let mut seconds: Option<f64> = sheet.empowered.and_then(|e| e.seconds);
+    let mut given: Option<f64> = None;
     let mut longer = |more: Option<f64>| {
         if let Some(more) = more.filter(|more| *more > 0.0) {
-            seconds = Some(seconds.map_or(more, |known| known.max(more)));
+            given = Some(given.map_or(more, |known| known.max(more)));
         }
     };
     for raised in sheet.boosts.iter().filter(|raised| !raised.conditional) {
@@ -109,14 +107,16 @@ pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
             Mechanic::Transform { slot: Some(slot), seconds, .. } if *slot == key.slot => {
                 longer(seconds.or(Some(guess::TRANSFORMED_SECONDS)));
             }
-            Mechanic::Stored { max: Some(max), .. } => {
+            Mechanic::Stored { max: Some(max), .. } | Mechanic::Stacking { max, .. } => {
                 stacks = (f64::from(*max) * guess::STACKS_HELD).max(1.0);
             }
             _ => {}
         }
     }
     let attacks = sheet.empowered.map(|empowered| f64::from(empowered.attacks));
-    hits::Way { rank, seconds, attacks, stacks }
+    let waiting = sheet.empowered.and_then(|empowered| empowered.seconds);
+    let seconds = given.into_iter().chain(waiting).reduce(f64::max);
+    hits::Way { rank, seconds, given, attacks, stacks }
 }
 
 fn mana(sheet: &Ability, rank: u8) -> f64 {
@@ -126,6 +126,15 @@ fn mana(sheet: &Ability, rank: u8) -> f64 {
     } else {
         0.0
     }
+}
+
+/// Seconds the champion stands still for it.
+pub(super) fn seconds(ctx: &Ctx, key: &Key) -> f64 {
+    if waits_for_an_attack(key.sheet) {
+        return 0.0;
+    }
+    let quicker = key.sheet.quicker_cast.as_ref().map(|by| number(ctx, by, key.rank).max(0.0));
+    quicker.unwrap_or(key.sheet.cast_time)
 }
 
 /// It only changes the next attack, which pays for the time.
@@ -152,38 +161,4 @@ fn shape(sheet: &Ability, cast: &combat::Ability) -> Shape {
         Target::Cone => guess::CONE_TARGETS,
     };
     Shape::Area { targets }
-}
-
-/// Cooldown given back, to the abilities the refund names; `itself` is the mask of its own.
-pub(crate) fn give_back(ctx: &Ctx, refund: &Refund, rank: u8, itself: u16) -> Option<Packet> {
-    let casts = &ctx.who.casts;
-    let abilities = match refund.what {
-        Refunded::Itself => itself,
-        Refunded::BasicAbilities => casts.basic(),
-        Refunded::Ultimate => casts.of(Slot::R),
-        Refunded::Abilities => casts.own(),
-    };
-    let (amount, share) = match (&refund.seconds, &refund.share) {
-        (Some(seconds), _) => (seconds, false),
-        (None, share) => (share.as_ref()?, true),
-    };
-    let packet = boost::packet(PacketEffect::Refund { abilities, share }, lower(ctx, amount, rank), Aim::Caster);
-    (abilities != 0).then_some(packet)
-}
-
-/// What lasts all fight because of a key: a cooldown attack speed shortens, and time given back
-/// by something other than the key itself.
-pub(super) fn rules(ctx: &Ctx, key: &Key) -> Vec<Effect> {
-    let itself = 1u16 << key.index;
-    let mut out = Vec::new();
-    if let Some(faster) = key.sheet.cooldown_by_attack_speed {
-        let (per_bonus, at_most) = (faster.per_bonus, faster.at_most);
-        out.push(Effect::Rule(Rule::Tempo { abilities: itself, per_bonus, at_most }));
-    }
-    let by_itself = |on: Trigger| matches!(on, Trigger::Hit(s) | Trigger::Cast(s) if s == key.slot);
-    for refund in key.sheet.refunds.iter().filter(|refund| !by_itself(refund.on)) {
-        let packets = give_back(ctx, &refund.refund, key.rank, itself).into_iter().collect();
-        out.extend(hits::whenever(event(ctx, &[refund.on]), 0.0, packets));
-    }
-    out
 }

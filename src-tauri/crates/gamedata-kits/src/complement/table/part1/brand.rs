@@ -4,7 +4,7 @@ use gamedata::kit::Trigger::{AbilityHit, Hit};
 
 use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Hundredths, Said};
 
 pub const PIECES: &[Piece] = &[
     // The times and the counts are the tooltip's words.
@@ -30,4 +30,6 @@ pub const PIECES: &[Piece] = &[
     },
     // Of the first throw and five bounces at most, a lone target takes every other one.
     Piece::Fix(Fix::Count("R", "TotalDamage", Said(3))),
+    // The pillar rises a moment after the ground glows, in no file.
+    Piece::Fix(Fix::LandsAfter("W", Hundredths(63))),
 ];

@@ -10,8 +10,8 @@ here is what lies between them. Nothing in it knows a champion or an item by nam
 - `advise_match(&Sheets, &Typical, &Match) -> Option<Answer>`: the one call the app makes. Only my
   champion is needed; `None` when no sheet describes it. The same match gets the same answer.
 - `generate`: makes the `Typical` table of a patch.
-- `explain_match`, `appraise_match`, `advise_with`, `worth`, and all of `facts` and `tune`: for
-  development.
+- `explain_match`, `appraise_match`, `advise_with`, `worth`, and all of `facts`, `clashes` and
+  `tune`: for development.
 
 ## What fills in what nobody knows (`known`, `future`)
 
@@ -44,6 +44,13 @@ few parts in a hundred, and which of them came first used to turn with every sma
 changed: three builds in four still moved in the last round. None of two equals is favoured, only
 the one there was. It stops when fewer than 8% of the builds start differently.
 
+**Ties** (`typical/ties.rs`). A build keeps up to two other orders that start with another item and
+come within those 4%, each with a share: the closer to the best, the nearer to being bought as
+often as it. The champions drawn for an unknown seat go through them in turns, so that nobody is
+planned against a single guess among equals. 165 of 191 builds have at least one.
+
+The table also carries how deadly its own fights are (`deadly`, next section).
+
 ## How often each fight happens
 
 `advisor::scene_weights` says how many lane trades, encounters and team fights someone of this lane
@@ -55,20 +62,28 @@ by kill and puts the deaths of every player down to one of the three.
 - **Team fight**: three or more on some side. Kills less than 20 s apart with somebody in common
   are one fight.
 
+The curves come from 1,452 ranked matches of all ranks and 88,750 kills. Iron to silver
+die 45% more in lane than diamond and up, who meet as teams earlier and in greater numbers; one table serves all, because the
+app does not ask for a rank and the difference is smaller than that between lanes.
+`--tier` prints them for one part of the ladder.
+
 A fight in which nobody dies leaves no trace in such a file. So the deaths a minute are divided by
-the chance of dying in one fight of that kind as the simulator has it (0.17, 0.32 and 0.45, printed
-by `coach facts`): the weights are the fights in which that many people would die. When `combat`
-changes, those three change too. The curves come from 10 matches and 882 kills; without the three
-that were played oddly they stay within what chance does.
+the chance of dying in one fight of that kind as the simulator has it: the weights are the fights
+in which that many people would die. Nobody copies that chance by hand. `typical` measures it every
+time it makes a table (`facts/deadly.rs`: 31 line-ups of whoever plays each lane, as far apart in
+gold as real teams are, at minutes 5, 15 and 25) and keeps it there, so a change in `combat` reaches
+the weights with the next table. `coach facts` prints it. A table without it falls back on
+`advisor::stage::deadly`. Runes and spells are left out of that measurement: those the table picks
+keep people alive in lane three times as well as those really taken.
 
 | Minute | Top | Jungle | Middle | Bottom | Support |
 |---|---|---|---|---|---|
-| 5 | 0.45 0.21 0.09 | 0 0.12 0.14 | 0.40 0.15 0.14 | 0.53 0.08 0.15 | 0.47 0.07 0.16 |
-| 10 | 0.44 0.37 0.16 | 0 0.21 0.24 | 0.39 0.27 0.23 | 0.52 0.14 0.25 | 0.46 0.12 0.26 |
-| 15 | 0.18 0.47 0.25 | 0 0.27 0.37 | 0.16 0.34 0.35 | 0.21 0.18 0.39 | 0.19 0.16 0.40 |
-| 20 | 0 0.47 0.35 | 0 0.27 0.53 | 0 0.34 0.51 | 0.01 0.19 0.56 | 0 0.16 0.58 |
-| 25 | 0 0.39 0.42 | 0 0.22 0.64 | 0 0.28 0.61 | 0 0.15 0.67 | 0 0.13 0.70 |
-| 30 | 0 0.32 0.43 | 0 0.18 0.64 | 0 0.23 0.61 | 0 0.12 0.67 | 0 0.11 0.70 |
+| 5 | 1.17 0.31 0.19 | 0 0.22 0.29 | 0.72 0.26 0.24 | 1.12 0.15 0.29 | 0.83 0.11 0.31 |
+| 10 | 1.05 0.42 0.30 | 0 0.31 0.46 | 0.65 0.36 0.37 | 1.01 0.21 0.46 | 0.75 0.16 0.49 |
+| 15 | 0.73 0.47 0.35 | 0 0.34 0.55 | 0.45 0.40 0.45 | 0.70 0.24 0.55 | 0.52 0.17 0.58 |
+| 20 | 0.11 0.53 0.39 | 0 0.38 0.62 | 0.07 0.45 0.50 | 0.10 0.26 0.62 | 0.08 0.20 0.65 |
+| 25 | 0 0.40 0.41 | 0 0.29 0.64 | 0 0.34 0.52 | 0 0.20 0.64 | 0 0.15 0.67 |
+| 30 | 0 0.29 0.42 | 0 0.21 0.66 | 0 0.25 0.53 | 0 0.15 0.66 | 0 0.11 0.69 |
 
 Lane trades, encounters and team fights a minute, in an ordinary match. An enemy far ahead in gold
 makes encounters more frequent: small-fight kills grow by e for every 43% of the usual gold.
@@ -85,7 +100,7 @@ For each minute asked about, everyone but me is put on the field once.
   that explained best who it was in 116 real cases. How far they can get (range, dashes, speed,
   stealth) only made the guess worse, and is no longer looked at. Whom I find, nothing explained.
 - **Team fight**: three a side, some of them four, in the shares that give the real mean of the
-  minute (2.9 early, 3.7 late), everyone taking turns. Never the ten at once.
+  minute (3 early, 4 late), everyone taking turns. Never the ten at once.
 
 The fights are always the same ones, so that two purchases are compared in the same place. With
 somebody unknown there are always the same few line-ups, however many are missing: in each one
@@ -100,11 +115,46 @@ minute is not fought.
 - **Situation**: towers, gold lead, and the lead of each enemy we know.
 - **Starting item**: chosen here, because `advisor` never weighs starting items.
 
+## Real fights, one by one (`fights`, `clashes`)
+
+`coach fights <folder>` asks the one question that matters: does the simulator know who comes out
+ahead? The folder has `.jsonl` files with a fight a line, all ten with level, items and gold at that
+moment (`clashes/record.rs`). Fights with a tower, with as many deaths on both sides or with a
+finished item no sheet describes are left out, and counted. The margin becomes a chance through a
+curve of one parameter, and is held against more gold; against gold, levels and numbers (logistic
+regression); and against those three with the margin added. Whole matches are kept out of each fit,
+and every doubt is a 95% interval counted by match.
+
+Fights guessed right, of 100, in 65,347 fights of 2,921 public ranked matches:
+
+| Fights | More gold | Simulator | Gold, levels, numbers | And the simulator | Added |
+|---|---|---|---|---|---|
+| all | 78.2 | 77.0 | 79.2 | 79.8 | +0.6 ±0.2 |
+| even numbers | 66.6 | 64.4 | 68.4 | 69.8 | +1.4 ±0.4 |
+| 1 x 1 | 68.2 | 69.4 | 69.9 | 72.5 | +2.5 ±0.6 |
+| 2 x 2 | 64.3 | 62.4 | 66.5 | 67.2 | +0.7 ±0.7 |
+| 3 x 3 | 65.2 | 57.2 | 66.8 | 66.7 | -0.1 ±0.7 |
+| 4 x 4 or more | 67.3 | 56.2 | 68.4 | 68.1 | -0.2 ±0.3 |
+| uneven | 85.8 | 85.1 | 86.2 | 86.2 | 0.0 ±0.1 |
+
+So it knows something gold does not in duels and pairs, and nothing yet in larger fights. Whoever
+is credited with a part in a fight is more often on the side that won it; with only those who stood
+near (`--near`), the same for both sides, it adds 0.5 ±0.5 in even fights and 0.2 ±0.3 in all.
+
+`--where` maps the errors. For every item, champion and class: how the fights in which only one side
+has it end, less how the simulator says they do, gold, levels and numbers taken out of both.
+Supports do not buy what marksmen buy, so *in lane* compares with the others of the same lane, and
+*in hand* with the same champion without the item. What is wrong in lane and right in hand is the
+champion's error and not the item's. **The map says where to look for a mistake in the sums. It
+never becomes a number for an item, a champion or a class.** It is kept in
+`target/auditoria/lutas-mapa.json`.
+
 ## Against real matches (`facts`)
 
 `coach facts <file>` fights matches that were played over again and holds them against what really
-happened. The file is a list of matches, each with its ten players and no name of anybody
-(`facts/record.rs`); it is somebody's, and stays out of the repository.
+happened: 200 of the file drawn by `--seed`, or `--all`, or one part of the ladder (`--tier`). The
+file is a list of matches, each with its ten players and no name of anybody (`facts/record.rs`),
+read one at a time; it is somebody's, and stays out of the repository.
 
 - **Who they were**: champion, final items, gold, level, keystone and spells are the real ones. The
   client gets lanes wrong, so Smite makes the jungler and the quest's item the support; a lane
@@ -130,8 +180,10 @@ of them seen once is chance, several times is a sheet to look at. All of them ar
 
 ## The knobs of the simulator (`tune`)
 
-`coach tune <file> [seed]` looks for the values of `combat::KNOBS`, whatever they are, that bring
-those shares closest to the real ones. It never sees a build, and changes nothing: it prints what
+`coach tune <file or folder>` looks for the values of `combat::KNOBS`, whatever they are, that do
+best: with a file of matches, those that bring the shares above closest to the real ones; with a
+folder of fights, those whose margin takes most off the surprise of whoever knows gold, levels and
+numbers. It never sees a build, and changes nothing: it prints what
 it found and a person decides.
 
 1. Sets of knobs are drawn, the best are kept, crossed and shaken a little, less every round. The
@@ -149,7 +201,14 @@ the range away. That figure comes from the same few matches: read it as tens, hu
 thousands. A simulator that is often wrong can also win by making everybody alike: compare the
 `spread` columns before believing a gain. A best value at the end of its range is a warning too.
 
-The time grows with the matches: about eight seconds for each one, on 12 threads.
+The time grows with the matches: about eight seconds for each one with a file, on 12 threads (24 are
+drawn), and under one second with a folder (300 are drawn). With a folder, what was found is also
+judged on all the matches that were not drawn.
+
+Fights so far change nothing. Only `death_price` moves, from 1 to 0, and what that wins in the
+matches it was found in is not there in the hidden ones. On 2,681 matches never searched the margin
+then adds a little more (0.0072 instead of 0.0060 off the surprise), but alone it guesses fewer
+fights right (76.0 instead of 76.7 of 100).
 
 ## Numbers that are a choice
 
@@ -161,6 +220,11 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `typical/cast.rs` | champions standing for a lane; least share of its games to belong to it | 5; 0.5% |
 | `typical/generate.rs` | most rounds after the first; share of builds still moving that ends it | 6; 8% |
 | `typical/generate.rs` | how much better a build has to be to replace the one there was | 4% |
+| `typical/ties.rs` | other first items kept beside the best | 2 |
+| `facts/deadly.rs` | line-ups; how far apart teams and people are in gold | 31; 9%, 13% |
+| `clashes/bout.rs` | distance to a fight that is being there | 1800 |
+| `clashes/models.rs` | parts the matches are dealt into | 5 |
+| `future/past.rs` | last minute a past player still has the starting item | 22 |
 | `typical/simple.rs` | minutes the items of a usual build are chosen for | 10, 16, 22, 28, 33 |
 | `typical/perks.rs` | minute runes and spells are chosen for | 14 |
 | `judge/threat.rs` | seconds of margin that make an enemy e times as likely to find me | 18 s |
@@ -186,30 +250,35 @@ None of them comes from the game's data, and each has its reason where it is wri
 
 | | Everybody known | Only me known |
 |---|---|---|
-| Whole recommendation | 0.98 s, 1.4 s at most; 4653 questions | 1.8 s, 2.4 s at most; 4960 questions |
-| When the last one stands | 115 ms; 214 questions | 207 ms; 213 questions |
-| Lost against a search ten times as large | 1.0%, 3.9% at worst | 1.0%, 5.6% at worst |
+| Whole recommendation | 0.84 s, 1.35 s at most; 4166 questions | 1.2 s, 1.6 s at most; 4095 questions |
+| The same without `mimalloc` | 1.17 s, 1.8 s at most | 1.9 s, 2.9 s at most |
+| When the last one stands | 101 ms; 231 questions | 175 ms; 206 questions |
+| Lost against a search ten times as large | 0.7%, 3.4% at worst | 2.7%, 11.1% at worst |
 
-These times are with `mimalloc`, which only the command has: with the system's allocator the same
-answer takes 1.5 times as long, threads waiting for each other. The app decides its own.
+`mimalloc` is only in the command: with the system's allocator threads wait for each other. The app
+decides its own. Nearly all of the time is `combat`'s, about 0.3 ms for an encounter and 0.5 ms for a
+team fight, so an answer takes as long as the questions asked. The search asks 4,500 at most: 6,000
+lost as little and 3,500 lost twice as much.
 
-The table takes a minute and a half: in the last round 9 of 191 builds start differently (5%).
-`coach worth` for 15 champions takes half a second.
+The table takes a minute and a half: in the last round 1 of 191 builds starts differently.
+`coach worth` for 15 champions takes half a second, `fights` over the whole folder six seconds,
+`facts` over 200 matches six.
 
 | Changed | Same first target | Same first purchase | Value lost, mean and worst |
 |---|---|---|---|
-| Every champion's attributes by up to 1% | 11 of 12 | 11 of 12 | 0.1%, 0.9% |
-| The same, with `simulate_steady` | 12 of 12 | 12 of 12 | 0.0%, 0.0% |
-| My gold by 20% | 10 of 18 | 4 of 18 | 5.4%, 33.7% |
-| The same, my items known | 9 of 18 | 3 of 18 | 6.1%, 34.6% |
-| 11 line-ups instead of 5, only me known | 10 of 12 | 9 of 12 | 4.7%, 14.3% |
+| Every champion's attributes by up to 1% | 11 of 12 | 12 of 12 | 0.4%, 5.1% |
+| The same, with `simulate_steady` | 11 of 12 | 12 of 12 | 0.4%, 4.3% |
+| My gold by 20% | 12 of 18 | 3 of 18 | 5.1%, 27.9% |
+| The same, my items known | 9 of 18 | 2 of 18 | 2.1%, 14.1% |
+| 11 line-ups instead of 5, only me known | 7 of 12 | 9 of 12 | 3.3%, 20.5% |
 
-The first purchase is what the gold in hand can pay for, so another fifth of gold changes it. The
-worst case is one: at minute 22 a fifth more finishes another item at once, and that path is a poor
-one for whoever cannot pay for it yet.
+The first purchase is what the gold in hand can pay for, so another fifth of gold changes it. From
+the same inventory, the first *finished* item stays in 9 of 18; in 4 the extra gold finishes another
+one at once, as it should; in 5 it changes for no such reason, at a cost of 3.9% on average.
 
-**Why `simulate`**: `simulate_steady` costs about 2.6 times as much and its answers are worth the
-same (0.2% apart). Averaging over scenes, line-ups and minutes already does what it is for.
+**Why `simulate`**: `simulate_steady` costs about 2.6 times as much and is no steadier: shaken by 1%,
+both keep the first item in 11 of 12. Averaging over scenes, line-ups and minutes already does what
+it is for.
 
 ## Development
 
@@ -219,8 +288,9 @@ same (0.2% apart). Averaging over scenes, line-ups and minutes already does what
     cargo run --release -p coach -- typical target/typical/typical.json
     cargo run --release -p coach -- worth crates/coach/first-look.txt
     cargo run --release -p coach -- facts <matches.json>
+    cargo run --release -p coach -- fights <folder of fights> --where
     cargo run --release -p coach -- often <matches told kill by kill.json>
-    cargo run --release -p coach -- tune <matches.json>
+    cargo run --release -p coach -- tune <matches.json or folder of fights>
 
 `--vs mid=Syndra+2500` puts her 2500 gold ahead; `--steady` runs every fight with
 `simulate_steady`, and `--threads 4` leaves the rest of the machine to others. `worth` takes a file
@@ -228,4 +298,5 @@ of cases or a list (`"Kalista bot, Ekko mid"`), tells what 1000 gold of each sta
 scene, and keeps it in `target/auditoria/valor.json`: a strange build is first a strange line
 there. The table is read from `target/typical/typical.json`, or from where
 `LOLDIFF_TYPICAL` says, and is made on the spot when it is not there. The sheets come from
-`target/kits/kits.json` and `target/gear/gear.json`; without them the tests skip and say so.
+`target/kits/kits.json` and `target/gear/gear.json`, or from the same two folders where
+`LOLDIFF_SHEETS` says; without them the tests skip and say so.

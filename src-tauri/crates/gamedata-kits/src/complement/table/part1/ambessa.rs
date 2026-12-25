@@ -32,6 +32,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "Calc_OnHit_Damage_Flat")],
         controls: &[],
     },
+    // And moves the champion as it ends, wherever it is pointed.
+    Piece::Fix(Fix::DashWith { at: "P", distance: Of("P", "Buffer_Dash_Distance"), barefoot: None, with: AnyCast }),
     // In full only with the edge of the sweep.
     Piece::Fix(Fix::UsuallyLess("Q", "Calc_Damage_1_Max", Of("Q", "Damage_1_Min_Ratio"))),
     // The dash out of the ability strikes once more.

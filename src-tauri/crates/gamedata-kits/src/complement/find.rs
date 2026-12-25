@@ -5,7 +5,7 @@ use serde_json::Value as Json;
 
 use super::piece::{At, Num, Take};
 use crate::formula::{self, algebra, Context};
-use crate::game::{same, Records};
+use crate::game::{same, Records, Spell};
 
 pub struct Sheet<'a, 'r> {
     pub records: Records<'r>,
@@ -55,7 +55,7 @@ fn in_form(ability: &Ability, at: At) -> bool {
         .is_some_and(|(form, slot)| ability.form.as_deref() == Some(form) && key(slot) == Some(ability.slot))
 }
 
-impl Sheet<'_, '_> {
+impl<'r> Sheet<'_, 'r> {
     pub fn index(&self, at: At) -> Result<usize, String> {
         let found = self.abilities.iter().position(|a| match key(at) {
             Some(slot) => a.slot == slot && a.form.is_none(),
@@ -64,13 +64,17 @@ impl Sheet<'_, '_> {
         found.ok_or_else(|| format!("no ability {at}"))
     }
 
-    /// The formula a tooltip would show for `name` of the records of `at`, per rank.
-    pub fn formula(&self, at: At, name: &str) -> Result<Formula, String> {
-        let spell = match self.index(at) {
+    /// The record of a key, or of a spell of the champion's.
+    fn spell(&self, at: At) -> Option<Spell<'r>> {
+        match self.index(at) {
             Ok(i) => self.abilities.get(i).and_then(|a| self.records.named(&a.spell)),
             Err(_) => self.records.named(at),
-        };
-        let spell = spell.ok_or_else(|| format!("no spell {at}"))?;
+        }
+    }
+
+    /// The formula a tooltip would show for `name` of the records of `at`, per rank.
+    pub fn formula(&self, at: At, name: &str) -> Result<Formula, String> {
+        let spell = self.spell(at).ok_or_else(|| format!("no spell {at}"))?;
         let family = self.records.family(spell);
         let ranks = self.index(at).ok().and_then(|i| self.abilities.get(i)).map_or(5, |a| a.ranks);
         let ctx = Context { records: self.records, family: &family, ranks };
@@ -99,9 +103,16 @@ impl Sheet<'_, '_> {
                 let found = self.abilities.get(self.index(at)?).and_then(|a| a.charges.as_ref());
                 found.map(|c| f64::from(c.max)).ok_or_else(|| format!("{at} has no charges"))
             }
+            Num::Cast(at) => {
+                let found = self.spell(at).and_then(|spell| spell.number("mCastTime"));
+                found.map(algebra::round).ok_or_else(|| format!("no cast time in {at}"))
+            }
+            Num::Casts(first, more, next) => {
+                let times = |at| self.number(Num::Cast(at));
+                Ok(algebra::round(times(first)? + f64::from(more) * times(next)?))
+            }
             Num::Channel(at) => {
-                let spell = self.abilities.get(self.index(at)?).and_then(|a| self.records.named(&a.spell));
-                let found = spell.and_then(|s| s.field("mChannelDuration")?.as_array()?.first()?.as_f64());
+                let found = self.spell(at).and_then(|s| s.field("mChannelDuration")?.as_array()?.first()?.as_f64());
                 found.map(algebra::round).ok_or_else(|| format!("no channel in {at}"))
             }
             Num::Wait(spell) => {
@@ -128,8 +139,9 @@ impl Sheet<'_, '_> {
     pub fn hits(&self, take: Take) -> Result<Vec<Hit>, String> {
         let Take(at, name) = take;
         let ability = self.abilities.get(self.index(at)?);
-        let found: Vec<Hit> =
-            ability.into_iter().flat_map(|a| &a.hits).filter(|h| base(&h.source) == name).cloned().collect();
+        let named = ability.into_iter().flat_map(|a| a.hits.iter().map(move |hit| (a, hit)));
+        let named = named.filter(|(_, hit)| base(&hit.source) == name);
+        let found: Vec<Hit> = named.map(|(of, hit)| super::whose::lent(&self.records, of, hit)).collect();
         if found.is_empty() {
             return Err(format!("no hit {name} in {at}"));
         }

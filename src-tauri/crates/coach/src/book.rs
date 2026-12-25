@@ -1,6 +1,6 @@
 //! Everything that does not change from one question to the next: sheets, items and usual builds.
 
-use advisor::{Catalog, Held};
+use advisor::{Catalog, Held, Situation};
 use combat::Fighter;
 use fighters::{prepare, Person, Prepared, Sheets};
 use gamedata::gear::ItemSheet;
@@ -39,6 +39,15 @@ impl<'a> Book<'a> {
             catalog: Catalog::new(&items),
             items,
             typical,
+        }
+    }
+
+    /// A match nobody knows anything of yet.
+    pub fn usual(&self) -> Situation {
+        let usual = Situation::default();
+        Situation {
+            deadly: self.typical.deadly.unwrap_or(usual.deadly),
+            ..usual
         }
     }
 

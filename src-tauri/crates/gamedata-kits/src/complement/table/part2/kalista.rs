@@ -5,18 +5,24 @@ use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
-    // The string table lacks the passive's text: a dash with each attack, which hurts no one.
+    // The string table lacks the passive's text: a dash with each attack, which hurts no one. The
+    // records give how far it goes with the best boots; without any it is 240, in no file.
     Piece::Fix(Fix::Explained("P", "tooltip")),
-    Piece::Fix(Fix::Dash { at: "P", distance: None, blink: false }),
+    Piece::Fix(Fix::DashWith {
+        at: "P",
+        distance: Reach("KalistaPassiveDashSpell"),
+        barefoot: Some(Said(240)),
+        with: Attack,
+    }),
     // Spears pile up with attacks and Pierce; Rend pulls them all out.
     Piece::Stored {
         counted: &[Attack, Cast(Q)],
         release: Some(E),
         max: Some(Of("E", "MaxSpears")),
-        seconds: Some(Said(4)),
+        seconds: Some(Of("W", "MarkDuration")),
         while_held: &[],
         first: &[Take("E", "NormalDamage")],
         each: &[Take("E", "AdditionalDamage")],

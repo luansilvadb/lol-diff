@@ -1,6 +1,6 @@
 //! Time passing over one fighter, then what was just put on it.
 
-use super::constants::{MAX_CASTS, MAX_SIDE};
+use super::constants::MAX_SIDE;
 use super::inbox::{Grant, Inbox};
 use super::ledger::Ledger;
 use super::smooth::refreshed;
@@ -134,17 +134,17 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                 times,
             } => {
                 let casts = &step.roster.units[to].casts;
-                for (c, cast) in casts.iter().enumerate().take(MAX_CASTS) {
+                let keyed = casts.iter().take_while(|cast| cast.trigger.is_none());
+                for (c, cast) in keyed.enumerate() {
                     if abilities & (1 << c) == 0 {
                         continue;
                     }
-                    let charge = &mut step.board.memory[to].casts[c].charge;
-                    let given = if share {
-                        (1.0 - *charge).clamp(0.0, 1.0) * amount.min(1.0) * times.min(1.0)
+                    let refill = &mut step.board.memory[to].casts[c].refill;
+                    if share {
+                        refill.hurry_part(amount.min(1.0) * times.min(1.0));
                     } else {
-                        amount * times * cast.recharge
-                    };
-                    *charge = (*charge + given).min(cast.stored);
+                        refill.hurry(amount * times * cast.recharge);
+                    }
                 }
             }
             Grant::ClearDeferred { to, times } => {

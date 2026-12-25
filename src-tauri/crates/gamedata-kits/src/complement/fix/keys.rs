@@ -15,9 +15,31 @@ macro_rules! keys {
                 distance: Option<Num>,
                 blink: bool,
             },
+            /// The champion moves that far with each of those, with no key for it.
+            DashWith {
+                at: At,
+                distance: Num,
+                barefoot: Option<Num>,
+                with: Trigger,
+            },
             /// The records time the animation, not what the champion waits (a cast without a pause, a
             /// channel).
             CastTime(At, Num),
+            /// A formula of the records that says how long the cast takes, by attack speed.
+            CastTimeBy(At, Name),
+            /// The cast is a hundredth of a second shorter for each `per_hundredth` (0.07: 7%) of bonus
+            /// attack speed, down to `least`.
+            QuickerCast {
+                at: At,
+                from: Num,
+                least: Num,
+                per_hundredth: Num,
+            },
+            /// Seconds between the cast and what it does, the flight of a projectile left out.
+            LandsAfter(At, Num),
+            /// What it throws takes as long to land wherever it goes: the time of that record, and
+            /// not the speed the reading found.
+            Flight(At, At),
             /// What the reading left open under that name is said by another piece.
             Explained(At, Name),
             /// Everything the ability deals grows with the ultimate's rank, not with one of its own.

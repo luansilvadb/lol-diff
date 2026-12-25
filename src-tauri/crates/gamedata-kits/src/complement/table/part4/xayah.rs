@@ -27,4 +27,10 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropDash("R")),
     // Up there she does nothing else; the tooltip writes the time in words.
     Piece::Fix(Fix::CastTime("R", Hundredths(150))),
+    Piece::Fix(Fix::QuickerCast {
+        at: "Q",
+        from: Of("Q", "StartingCastTime"),
+        least: Of("Q", "MinCastTime"),
+        per_hundredth: Of("Q", "ASpeedCastTimeScalarPerHundrethSecond"),
+    }),
 ];

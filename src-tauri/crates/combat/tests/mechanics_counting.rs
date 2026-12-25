@@ -47,9 +47,9 @@ fn an_attack_after_a_cast_waits_for_its_cooldown() {
         };
         dealt(&with(gunner(5.0), effect)) - dealt(&gunner(5.0))
     };
-    // One for each of the 7 casts; with 10 s of its own cooldown, one at once and one per 10 s.
-    near(after(1.0), 700.0, 60.0);
-    near(after(10.0), 400.0, 60.0);
+    // One for each of the 6 casts; with 10 s of its own cooldown, one at once and one per 10 s.
+    near(after(1.0), 600.0, 1.0);
+    near(after(10.0), 300.0, 1.0);
 }
 
 #[test]
@@ -59,8 +59,7 @@ fn an_effect_on_cooldown_fires_once_per_cooldown() {
         cooldown: 5.0,
         hits: flat(100.0),
     };
-    // The last recharge is still filling when the fight stops.
-    near(dealt(&with(turret(), effect)), 3000.0 + 700.0, 10.0);
+    near(dealt(&with(turret(), effect)), 3000.0 + 600.0, 1.0);
 }
 
 #[test]
@@ -73,8 +72,8 @@ fn a_mark_is_spent_by_the_next_attack() {
         crowd: Crowd::default(),
     };
     let extra = dealt(&with(gunner(5.0), effect)) - dealt(&gunner(5.0));
-    // Seven bolts, seven marks.
-    near(extra, 700.0, 60.0);
+    // Six bolts, six marks.
+    near(extra, 600.0, 1.0);
 }
 
 fn stored(release: Option<u8>, while_held: f64, spend: (f64, f64), at_max: Bonus) -> Effect {

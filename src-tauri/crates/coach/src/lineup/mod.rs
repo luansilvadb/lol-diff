@@ -4,4 +4,4 @@ mod party;
 mod scenarios;
 
 pub(crate) use party::{Lineup, Party};
-pub(crate) use scenarios::LINEUPS;
+pub(crate) use scenarios::{draws, LINEUPS};

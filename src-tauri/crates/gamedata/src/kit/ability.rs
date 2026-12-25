@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Help, Hit, Leap, State, Trigger, Whom};
+use super::{Boost, Control, Formula, Help, Hit, Leap, State, Trigger, Whom};
 use crate::gear::{Refund, Shred};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -29,6 +29,9 @@ pub struct Ability {
     pub cost: Vec<f64>,
     pub resource: Resource,
     pub cast_time: f64,
+    /// The same where attack speed makes it shorter; `cast_time` is then the longest it takes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quicker_cast: Option<Formula>,
     /// None when the ability has no reach of its own or covers the whole map.
     pub range: Option<f64>,
     pub missile_speed: Option<f64>,
@@ -41,7 +44,8 @@ pub struct Ability {
     /// Of what helps several allies and harms nobody, how far around it does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
-    /// Seconds between the cast and what it gives, where the words make its allies wait.
+    /// Seconds between the cast and what it does, to allies or enemies: an area that goes off later,
+    /// something that flies for a set time. The flight at `missile_speed` is not in it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lands_after: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,6 +93,11 @@ impl Ability {
     /// Who gets the heal or shield read from `what`, or the state of that name.
     pub fn whom(&self, what: &str) -> Whom {
         self.helps.iter().find(|help| help.what == what).map_or(Whom::Caster, |help| help.whom)
+    }
+
+    /// How far around the champion what goes by that name gets, when not as far as the ability.
+    pub fn within(&self, what: &str) -> Option<f64> {
+        self.helps.iter().find(|help| help.what == what)?.within
     }
 }
 

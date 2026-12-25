@@ -52,7 +52,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             let given = seconds.as_ref().map(|given| number(ctx, given, rank));
             let seconds = given.or(slot_seconds(ctx, kit, *slot)).unwrap_or(guess::LASTING_SECONDS);
             if on.contains(&Trigger::Attacked) {
-                return struck_back(ctx, hits::strikes(ctx, dealt, rank, uptime(ctx, kit, *slot, seconds)));
+                return struck_back(ctx, hits::strikes(ctx, dealt, rank, uptime(kit, rank, *slot, seconds)));
             }
             if events.abilities == 0 {
                 return Vec::new();

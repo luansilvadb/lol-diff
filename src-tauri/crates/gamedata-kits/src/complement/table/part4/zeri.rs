@@ -36,4 +36,10 @@ pub const PIECES: &[Piece] = &[
     // It jumps to the enemies near the target, never to the target.
     Piece::Fix(Fix::When("R", "ChainPhysicalDamage", IfCondition)),
     Piece::Extends { slot: R, on: &[Attack, AbilityHit], seconds: ("R", "DurationIncreasePerHit") },
+    Piece::Fix(Fix::QuickerCast {
+        at: "W",
+        from: Of("W", "BaseCastTime"),
+        least: Of("W", "MinCastTime"),
+        per_hundredth: Of("W", "ASpeedCastTimeScalarPerHundrethSecond"),
+    }),
 ];

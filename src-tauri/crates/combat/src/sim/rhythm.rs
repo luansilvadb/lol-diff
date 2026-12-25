@@ -6,12 +6,15 @@
 pub(crate) struct Rhythm {
     /// Share of the fights and the seconds before them.
     gaps: [(f64, f64); 2],
+    /// Share of its health someone starts a fight with, unless told.
+    pub health: f64,
 }
 
 impl Rhythm {
     pub fn every(seconds: f64) -> Self {
         Self {
             gaps: [(1.0, seconds), (0.0, seconds)],
+            health: 1.0,
         }
     }
 
@@ -19,7 +22,12 @@ impl Rhythm {
     pub fn mixed(share: f64, one: f64, other: f64) -> Self {
         Self {
             gaps: [(share, one), (1.0 - share, other)],
+            health: 1.0,
         }
+    }
+
+    pub fn worn(self, health: f64) -> Self {
+        Self { health, ..self }
     }
 
     /// Uses expected to be waiting of something that regains `recharge` of one a second and keeps

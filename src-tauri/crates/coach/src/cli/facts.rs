@@ -2,24 +2,42 @@
 
 use std::path::Path;
 
-use coach::facts::{compare, pace, replays, Comparison, Group, Pace, Played, Replay};
+use advisor::{Deadly, DEADLY_AT};
+use coach::facts::{
+    compare, deadly, pace, replays, sample, Comparison, Group, Pace, Played, Replay, Tier,
+};
 use coach::tune::model;
+use coach::Typical;
 use combat::Tuning;
 use serde::Serialize;
 
-use super::load::{data, read, root, typical};
+use super::load::{data, root, typical, Data};
+use super::options::{options, Options};
 
-/// As many as the table is made with, for the same reason: see `typical`.
-pub const THREADS: usize = 12;
+/// Matches fought again unless told otherwise: enough for each figure to stand still, in seconds.
+pub const MATCHES: usize = 200;
 /// Champions shown; the file has them all.
 const SHOWN: usize = 12;
 
-pub fn load(file: &str) -> Result<Vec<Replay>, String> {
-    let all: Vec<Played> = read(Path::new(file))?;
-    let data = data()?;
-    let table = typical(&data)?;
-    let (good, mut bad) = replays(&data.sheets, &table, &all, THREADS);
-    println!("{} matches read, {} fought again", all.len(), good.len());
+/// The matches asked for, all told or only those of a rank.
+pub fn read(file: &str, asked: &Options) -> Result<Vec<Played>, String> {
+    let (mut all, there) = sample(Path::new(file), asked.matches, asked.seed)?;
+    println!("{} of {there} matches read", all.len());
+    if let Some(tier) = asked.tier {
+        all.retain(|one| Tier::of(&one.tier) == Some(tier));
+        println!("{} of them from {}", all.len(), tier.name());
+    }
+    Ok(all)
+}
+
+pub fn load(
+    file: &str,
+    asked: &Options,
+    (data, table): (&Data, &Typical),
+) -> Result<Vec<Replay>, String> {
+    let all = read(file, asked)?;
+    let (good, mut bad) = replays(&data.sheets, table, &all, asked.threads);
+    println!("{} fought again", good.len());
     bad.sort_unstable();
     for same in bad.chunk_by(|a, b| a == b) {
         println!("  {} left out: {}", same.len(), same[0]);
@@ -79,7 +97,7 @@ fn show(found: &Comparison) {
     groups("farthest from the real ones", &found.champions[..most]);
 }
 
-fn show_pace(pace: &Pace) {
+fn show_pace(pace: &Pace, usual: Option<Deadly>) {
     println!("\n| each minute | deaths, simulated | real | damage dealt, simulated | real |");
     println!("|---|---|---|---|---|");
     for lane in &pace.lanes {
@@ -90,7 +108,15 @@ fn show_pace(pace: &Pace) {
         );
     }
     let [lane, encounter, team] = pace.deadly;
-    println!("chance of dying in a lane trade {lane:.3}, an encounter {encounter:.3}, a team fight {team:.3}");
+    println!("\n| chance of dying | lane trade | encounter | team fight |");
+    println!("|---|---|---|---|");
+    println!("| these ten | {lane:.3} | {encounter:.3} | {team:.3} |");
+    for (at, minute) in DEADLY_AT.iter().enumerate() {
+        let Some([lane, encounter, team]) = usual.map(|usual| usual.map(|scene| scene[at])) else {
+            continue;
+        };
+        println!("| the usual ones at {minute} | {lane:.3} | {encounter:.3} | {team:.3} |");
+    }
 }
 
 /// What is kept for the audit: champions and figures, nothing of who played or when.
@@ -102,12 +128,15 @@ struct Kept<'a> {
     pace: Pace,
 }
 
-pub fn run(file: &str) -> Result<(), String> {
-    let replays = load(file)?;
-    let found = compare(&replays, &Tuning::default(), THREADS);
+pub fn run(file: &str, args: &[String]) -> Result<(), String> {
+    let asked = options(args, Options::of(Some(MATCHES)), &[])?;
+    let data = data()?;
+    let table = typical(&data)?;
+    let replays = load(file, &asked, (&data, &table))?;
+    let found = compare(&replays, &Tuning::default(), asked.threads);
     show(&found);
-    let pace = pace(&replays, &Tuning::default(), THREADS);
-    show_pace(&pace);
+    let pace = pace(&replays, &Tuning::default(), asked.threads);
+    show_pace(&pace, deadly(&data.sheets, &table, asked.threads));
     let knobs = model().into_iter().map(|knob| (knob.name, knob.start));
     let kept = Kept {
         knobs: knobs.collect(),

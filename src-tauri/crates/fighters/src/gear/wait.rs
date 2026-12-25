@@ -3,6 +3,7 @@
 use gamedata::gear::{Effect as Does, Piece, Refunded, Trigger};
 use gamedata::kit::Timing;
 
+use super::size;
 use crate::context::Ctx;
 use crate::formula::number;
 
@@ -23,7 +24,10 @@ pub(super) fn wait(ctx: &Ctx, piece: &Piece, pieces: &[&Piece]) -> f64 {
             Trigger::Every { seconds } => seconds,
             Trigger::Always | Trigger::AllyDamage => 1.0,
             // What lasts is started over, not added up.
-            _ => piece.effects.iter().map(|effect| lasts(ctx, effect)).fold(least(piece.trigger), f64::max),
+            _ => {
+                let least = least(piece.trigger).max(filling(ctx, piece, pieces));
+                piece.effects.iter().map(|effect| lasts(ctx, effect)).fold(least, f64::max)
+            }
         };
     };
     // Seconds given back at a steady pace shorten it.
@@ -37,6 +41,19 @@ pub(super) fn wait(ctx: &Ctx, piece: &Piece, pieces: &[&Piece]) -> f64 {
         }
     }
     cooldown / faster
+}
+
+/// How long the owner takes to store again what the piece spends all of: helping four allies at once
+/// does not heal four times what one gets.
+fn filling(ctx: &Ctx, piece: &Piece, pieces: &[&Piece]) -> f64 {
+    let spent = piece.effects.iter().find_map(|does| if let Does::Empty { name } = does { Some(name) } else { None });
+    let stored = |does: &Does| match does {
+        Does::Store { share, name, .. } if Some(name) == spent => Some(*share),
+        _ => None,
+    };
+    let Some(share) = pieces.iter().flat_map(|other| &other.effects).find_map(stored) else { return 0.0 };
+    let spends = piece.effects.iter().map(|does| size::of(ctx, does)).fold(0.0, f64::max);
+    spends / (share * ctx.who.casts.damage_per_second).max(1.0)
 }
 
 /// Being in a fight is not an event: what hangs on it is looked at once a second.

@@ -1,13 +1,15 @@
 //! A sheet's damage with the stats of a champion in the middle of a match: far outside what an
 //! ability deals, the reading is wrong.
 
-use gamedata::kit::{Ability, Factor, Hit, HitKind, Scope, Stat, StatRef, Timing, When};
+use gamedata::kit::{Ability, Factor, Hit, HitKind, Mechanic, Scope, Stat, StatRef, Timing, When};
 
 const LEVEL: u8 = 13;
 const LEAST: f64 = 15.0;
 const MOST: f64 = 3500.0;
 /// Seconds a sustained ability is counted for here.
 const HELD: f64 = 10.0;
+/// Of whatever is counted.
+const SOME: f64 = 3.0;
 
 fn stat(found: &StatRef) -> f64 {
     let (total, base) = match found.stat {
@@ -38,11 +40,21 @@ fn stat(found: &StatRef) -> f64 {
     }
 }
 
+/// How many of what a counter counts there are: a few, or all of it where that is less.
+fn stacks(mechanics: &[Mechanic], name: &str) -> f64 {
+    let most = mechanics.iter().find_map(|mechanic| match mechanic {
+        Mechanic::Counter { name: of, max, .. } if of == name => *max,
+        _ => None,
+    });
+    most.map_or(SOME, |most| f64::from(most).min(SOME))
+}
+
 /// What a hit adds up to over its whole course, at the ability's last rank.
-fn worth(ability: &Ability, hit: &Hit) -> f64 {
+fn worth(ability: &Ability, mechanics: &[Mechanic], hit: &Hit) -> f64 {
     let factor = |f: &Factor| match f {
         Factor::Stat(found) => stat(found),
-        _ => 3.0,
+        Factor::Stacks(name) => stacks(mechanics, name),
+        Factor::Part(_) => SOME,
     };
     let once = hit.formula.value(ability.ranks, LEVEL, &factor) * hit.count;
     match &hit.timing {
@@ -55,12 +67,12 @@ fn worth(ability: &Ability, hit: &Hit) -> f64 {
     }
 }
 
-pub fn check(ability: &Ability) -> Option<String> {
+pub fn check(ability: &Ability, mechanics: &[Mechanic]) -> Option<String> {
     let damage = |h: &&Hit| !matches!(h.kind, HitKind::Heal | HitKind::Shield) && h.when == When::Always;
     let hits: Vec<&Hit> = ability.hits.iter().filter(damage).collect();
     if hits.is_empty() {
         return None;
     }
-    let total: f64 = hits.iter().map(|h| worth(ability, h)).sum();
+    let total: f64 = hits.iter().map(|h| worth(ability, mechanics, h)).sum();
     (!(LEAST..=MOST).contains(&total)).then(|| format!("{total:.0} damage is implausible"))
 }

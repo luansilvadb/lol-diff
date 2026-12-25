@@ -14,10 +14,14 @@ use crate::model::unit::Pool;
 pub(crate) fn lasting(roster: &Roster, board: &Board, i: usize, dt: f64, allies: f64) -> f64 {
     let (state, memory) = (&board.state[i], &board.memory[i]);
     let unit = &roster.units[i];
-    // Steadies the ratio when what is left and what is being lost are both next to nothing.
-    let slack = LAST_BREATH * unit.stats.health;
+    // Steadies the ratio when what is left and what is being lost are both next to nothing. Once
+    // the loss is clear nothing is added: someone right at its line acts no more than past it.
+    let losing = state.losing * dt;
+    let breath = LAST_BREATH * unit.stats.health;
+    let part = breath / (breath + losing);
+    let slack = breath * part * part;
     // Whoever leaves to come back does it at its line, and the fight always goes on without it.
-    let expected = |left: f64| ((left + slack) / (state.losing * dt + slack)).min(1.0);
+    let expected = |left: f64| ((left + slack) / (losing + slack)).min(1.0);
     let back = memory.revives.iter().fold(0.0, |most: f64, &r| most.max(r));
     let to_the_end = expected(state.health - state.shelter);
     let mut lasts = 1.0 - allies.max(back) * (1.0 - to_the_end);

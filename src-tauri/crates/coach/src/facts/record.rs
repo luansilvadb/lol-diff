@@ -6,6 +6,9 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Deserialize)]
 pub struct Played {
     pub minutes: f64,
+    /// Rank of the match, where the file tells it.
+    #[serde(default)]
+    pub tier: String,
     pub players: Vec<Player>,
     /// Every kill, where the file has them one by one.
     #[serde(default)]

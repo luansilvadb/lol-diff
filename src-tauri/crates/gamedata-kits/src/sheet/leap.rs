@@ -56,5 +56,5 @@ pub fn leap(ctx: &Context, spell: Spell, slot: Slot, text: &str) -> Option<Leap>
     let goes =
         blink || regex!(r"\b(?:dashes|dashing|leaps|leaping|lunges|jumps|tumbles|hops|rolls|vaults)\b").is_match(&text);
     let to = to(spell, slot, &text);
-    Some(Leap { distance: distance(ctx, spell, goes && to != LeapTo::Away), blink, to })
+    Some(Leap { distance: distance(ctx, spell, goes && to != LeapTo::Away), blink, to, with: None, barefoot: None })
 }

@@ -129,6 +129,12 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
                 found.formula = algebra::add(std::mem::take(&mut found.formula), more.clone());
             }
         }
+        Fix::OnlyWith(at, value, counter) => {
+            let held = algebra::factor(Factor::Stacks(counter.to_string()));
+            for found in hits(sheet, at, value)? {
+                found.formula = algebra::mul(std::mem::take(&mut found.formula), held.clone());
+            }
+        }
         Fix::PartlyTrue { at, value, share } => {
             let part = algebra::scale(sheet.formula(at, share)?, 0.01);
             let rest = algebra::add(algebra::constant(1.0), algebra::scale(part.clone(), -1.0));

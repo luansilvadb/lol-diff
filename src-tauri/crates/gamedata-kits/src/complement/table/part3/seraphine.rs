@@ -4,7 +4,7 @@ use gamedata::kit::Trigger::Cast;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Of, Rest, Said};
+use Num::{Of, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // Two basic abilities, and the next one is cast twice.
@@ -28,7 +28,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("E", Root)),
     Piece::Fix(Fix::LastsBy("E", Stun, "SlowDuration")),
     Piece::Fix(Fix::Conditional("E", Stun)),
-    Piece::Fix(Fix::CastTime("Q", Hundredths(25))),
-    Piece::Fix(Fix::CastTime("W", Hundredths(25))),
-    Piece::Fix(Fix::CastTime("E", Hundredths(25))),
+    Piece::Fix(Fix::CastTime("Q", Num::Cast("SeraphineQCast"))),
+    Piece::Fix(Fix::CastTime("W", Num::Cast("SeraphineWCast"))),
+    Piece::Fix(Fix::CastTime("E", Num::Cast("SeraphineECast"))),
 ];

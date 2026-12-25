@@ -37,20 +37,21 @@ fn tempo_follows_bonus_attack_speed_up_to_its_most() {
         at_most,
     };
     near(gain(&base, tempo(0.5)), 300.0, 20.0);
-    near(gain(&base, tempo(0.2)), 75.0, 10.0);
+    // One every 8.3 s instead of every 10: at 0, 8.3, 16.7 and 25.
+    near(gain(&base, tempo(0.2)), 100.0, 5.0);
     near(gain(&gunner(10.0), tempo(0.5)), 0.0, 1.0e-9);
 }
 
 #[test]
 fn empowering_raises_only_the_damage_it_names() {
-    // 3000 of physical attacks and 400 of true bolts.
+    // 3000 of physical attacks and 300 of true bolts.
     let base = gunner(10.0);
     let more = |of| gain(&base, Rule::Empower { share: 0.5, of });
     near(more(Filter::Attacks), 1500.0, 20.0);
     near(more(Filter::Physical), 1500.0, 20.0);
-    near(more(Filter::Abilities), 200.0, 10.0);
-    near(more(Filter::Of(0b1)), 200.0, 10.0);
-    near(more(Filter::MagicAndTrue), 200.0, 10.0);
+    near(more(Filter::Abilities), 150.0, 1.0);
+    near(more(Filter::Of(0b1)), 150.0, 1.0);
+    near(more(Filter::MagicAndTrue), 150.0, 1.0);
     near(more(Filter::Magic), 0.0, 1.0e-9);
 }
 

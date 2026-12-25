@@ -3,7 +3,7 @@
 mod common;
 
 use combat::{Bonus, DamageType, Effect, Fighter, Scene};
-use common::{bolt, burst, gain, margin, melee, ranged};
+use common::{bolt, burst, fight, gain, margin, melee, ranged};
 
 fn shooter(health: f64, ad: f64) -> Fighter {
     ranged(health, ad, 1.0, 550.0)
@@ -62,15 +62,15 @@ fn magic_burst_wants_magic_resist_and_attacks_want_armor() {
 
 #[test]
 fn percent_penetration_only_pays_against_resistance() {
-    let team = [shooter(1500.0, 100.0)];
+    let team = [shooter(1500.0, 200.0)];
     let pen = |f: &mut Fighter| f.stats.armor_pen += 0.35;
     let soft = [shooter(1500.0, 100.0)];
     let mut hard = soft.clone();
     hard[0].stats.armor = 200.0;
     assert_eq!(gain(Scene::TeamFight, &team, &soft, pen), 0.0);
-    // 33 damage a second become 43: some 5% more of its bar in the seconds a fight lasts.
+    // 67 damage a second become 87: an eighth more of its bar in the seconds a fight lasts.
     let gained = gain(Scene::TeamFight, &team, &hard, pen);
-    assert!(gained > 0.3, "{gained:.2}");
+    assert!(gained > 0.5, "{gained:.2}");
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn anti_heal_is_worth_nothing_against_who_does_not_heal() {
 }
 
 #[test]
-fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
+fn stasis_pays_with_an_ally_hitting_and_costs_little_with_a_cooldown_coming_back() {
     let stasis = |f: &mut Fighter| {
         f.effects.push(Effect::Stasis {
             cooldown: 0.0,
@@ -103,23 +103,30 @@ fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
     let two = [one[0].clone(), melee(2500.0, 60.0, 1.0)];
 
     let by_itself = gain(Scene::TeamFight, &alone, &one, stasis);
-    let with_cooldown = gain(Scene::TeamFight, &spell, &one, stasis);
     let with_ally = gain(Scene::TeamFight, &helped, &two, stasis);
-    assert!(
-        with_cooldown > by_itself + 0.1,
-        "cooldown {with_cooldown:.2}, alone {by_itself:.2}"
-    );
     assert!(
         with_ally > by_itself + 0.1,
         "ally {with_ally:.2}, alone {by_itself:.2}"
     );
+    // Gone, one does nothing; but the ability comes back meanwhile, where missed attacks do not.
+    let given_up = |team: &[Fighter; 1]| {
+        let mut with = team.clone();
+        stasis(&mut with[0]);
+        let dealt = |team| fight(Scene::TeamFight, team, &one).mine[0].damage_dealt;
+        1.0 - dealt(&with) / dealt(team)
+    };
+    let (attacks, cooldown) = (given_up(&alone), given_up(&spell));
+    assert!(
+        attacks > 0.02 && cooldown < 0.5 * attacks,
+        "attacks {attacks:.3}, cooldown {cooldown:.3}"
+    );
 }
 
 #[test]
-fn outlasting_the_fight_is_worth_no_more_than_hurting_in_it() {
+fn what_nobody_ends_up_missing_is_worth_next_to_nothing() {
     // Two 6000 health fighters dealing 100 a second would take a minute to fall, and no fight goes
-    // on that long: 20% more health spares a sixth of what I lose, 20% more damage takes a fifth
-    // more off them, and the twelve seconds more I would have lasted are worth nothing.
+    // on that long: both walk away with most of the bar, and neither 20% more health nor 20% more
+    // damage changes that. A death is worth 20 s.
     let foe = [melee(6000.0, 100.0, 1.0)];
     let mirror = [melee(6000.0, 100.0, 1.0)];
     let mut tank = mirror.clone();
@@ -131,7 +138,7 @@ fn outlasting_the_fight_is_worth_no_more_than_hurting_in_it() {
         let health = margin(scene, &tank, &foe) - base;
         let damage = margin(scene, &hitter, &foe) - base;
         assert!(
-            damage > 0.1 && health < damage && health > 0.7 * damage,
+            damage > 0.0 && health > 0.0 && health.max(damage) < 0.2,
             "{scene:?}: health {health:.2}, damage {damage:.2}"
         );
     }

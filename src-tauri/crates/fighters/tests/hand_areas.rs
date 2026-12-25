@@ -52,7 +52,9 @@ fn keys_that_help_a_team_reach_so_far() {
 fn cosmic_radiance_takes_its_time() {
     let taric = in_team("Taric", &[]);
     assert_eq!(taric.abilities[3].lands_after, 2.5);
-    assert!(taric.abilities[..3].iter().all(|ability| ability.lands_after == 0.0));
+    assert!(taric.abilities[..2].iter().all(|ability| ability.lands_after == 0.0));
+    // His stun bursts a second after the beam is drawn.
+    assert_eq!(taric.abilities[2].lands_after, 1.0);
 }
 
 #[test]

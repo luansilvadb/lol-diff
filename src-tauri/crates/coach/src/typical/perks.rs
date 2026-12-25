@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use advisor::{scene_weights, Held, Lane, Scene, Situation};
+use advisor::{scene_weights, Held, Lane, Scene};
 use gamedata::gear::Gear;
 
 use super::Build;
@@ -29,7 +29,7 @@ impl Trial<'_, '_> {
     /// What my fights are worth with these perks and my usual items.
     fn value(&self, perks: Perks) -> f64 {
         let me = self.judge.me.with_perks(perks);
-        let weights = scene_weights(me.lane, 0.0, &Situation::default(), MINUTE);
+        let weights = scene_weights(me.lane, 0.0, &self.judge.book.usual(), MINUTE);
         let stage = self.judge.stage(MINUTE);
         let margin = |scene: Scene| {
             stage.margin_as(&me, self.judge.book, &self.held, scene, combat::simulate)

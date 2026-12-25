@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::Formula;
+use super::{Formula, Slot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HitKind {
@@ -66,6 +66,10 @@ pub struct Hit {
     pub on_attack: bool,
     /// The game's name of the value it was read from.
     pub source: String,
+    /// The key whose rank picks its figures, when it is not the one it is written on: what a
+    /// tooltip says of another key, or what a mechanic took from one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ranks_of: Option<Slot>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

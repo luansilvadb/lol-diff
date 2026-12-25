@@ -34,9 +34,10 @@ pub const PIECES: &[Piece] = &[
         cooldown: Of("P", "PerLegCD"),
         hits: &[Take("P", "ADDamage")],
     },
-    Piece::Execute { slot: R, below: Of("R", "RHealthThreshold") },
+    Piece::Execute { slot: R, below: ("R", "RHealthThreshold") },
     Piece::Fix(Fix::SlowByMissingHealth("R", "RMoveSpeedMod")),
     // Those are for the execution: the victim is reeled in and the others run.
     Piece::Fix(Fix::Lasts("R", Suppress, Of("R", "RChannelTimeReel"))),
     Piece::Fix(Fix::Conditional("R", Fear)),
+    Piece::Fix(Fix::LandsAfter("Q", Of("Q", "ExplosionDelayPostMissile"))),
 ];

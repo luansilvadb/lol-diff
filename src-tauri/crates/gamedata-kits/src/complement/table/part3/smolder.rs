@@ -47,4 +47,6 @@ pub const PIECES: &[Piece] = &[
     // His mother heals him on her way; only the middle of the fire slows.
     Piece::Fix(Fix::When("R", "MomHealCalc", Always)),
     Piece::Fix(Fix::Conditional("R", Slow)),
+    // His mother has to get there first.
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "MomSpawnDelay"))),
 ];

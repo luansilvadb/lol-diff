@@ -15,6 +15,11 @@ pub(crate) const LINEUPS: usize = 5;
 /// seats looking at the same places.
 const GOLDEN: f64 = 0.618_033_988_749_895;
 
+/// How far through its builds a champion goes the `times`th time it takes a seat, 0 to 1.
+pub(super) fn turn(seat: usize, times: usize) -> f64 {
+    (0.5 + (seat + times) as f64 * GOLDEN).fract()
+}
+
 /// The champions of `cast` for `count` line-ups of the seat numbered `seat`, as evenly as their
 /// shares allow. `count` is a prime, so that every seat goes through all the parts.
 pub(crate) fn draws(cast: &[Extra], seat: usize, count: usize) -> Vec<Option<&str>> {

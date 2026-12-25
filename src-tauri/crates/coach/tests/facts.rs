@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::facts::{compare, replays, Played};
+use coach::facts::{compare, deadly, replays, sample, Played, Tier};
 use combat::Tuning;
 use common::matches::{drawn, drawn_among, ended, ready, THREADS};
 use common::{world, Draw};
@@ -94,4 +94,66 @@ fn kinds_of_damage_are_compared_where_the_file_tells_them() {
     let kinds = rows.last().expect("four rows");
     assert_eq!(rows.len(), 4);
     assert!(kinds.simulator < 0.5 * kinds.even, "{kinds:?}");
+}
+
+#[test]
+fn a_sample_of_a_file_is_fair_and_always_the_same() {
+    let path = std::env::temp_dir().join(format!("coach-sample-{}.json", std::process::id()));
+    let one = |at: usize| format!(r#"{{"minutes": {at}, "tier": "GOLD", "players": []}}"#);
+    let all: Vec<String> = (0..50).map(one).collect();
+    std::fs::write(&path, format!("[{}]", all.join(","))).expect("a file");
+    let taken = |count, seed| {
+        let (some, there) = sample(&path, count, seed).expect("the file reads");
+        assert_eq!(there, 50);
+        some.iter()
+            .map(|one| one.minutes as usize)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(taken(None, 1), (0..50).collect::<Vec<_>>());
+    assert_eq!(taken(Some(8), 1), taken(Some(8), 1));
+    let mut seen = [0; 50];
+    for seed in 0..500 {
+        let some = taken(Some(10), seed);
+        assert_eq!(some.len(), 10);
+        assert!(
+            some.windows(2).all(|two| two[0] < two[1]),
+            "in the file's order: {some:?}"
+        );
+        some.iter().for_each(|&at| seen[at] += 1);
+    }
+    // A hundred times each, give or take: the first of the file no more often than the last.
+    assert!(
+        seen.iter().all(|count| (60..150).contains(count)),
+        "{seen:?}"
+    );
+    std::fs::remove_file(&path).expect("the file was there");
+}
+
+#[test]
+fn ranks_are_told_in_three_parts() {
+    assert_eq!(Tier::of("SILVER"), Some(Tier::Low));
+    assert_eq!(Tier::of("EMERALD"), Some(Tier::Middle));
+    assert_eq!(Tier::of("CHALLENGER"), Some(Tier::High));
+    assert_eq!(Tier::of(""), None);
+}
+
+#[test]
+fn a_trade_in_a_lane_kills_less_often_than_the_other_fights() {
+    let Some(world) = world() else { return };
+    let found = deadly(&world.sheets, &world.typical, THREADS).expect("every lane has champions");
+    assert!(
+        found
+            .iter()
+            .flatten()
+            .all(|chance| (0.01..0.9).contains(chance)),
+        "{found:?}"
+    );
+    for ((lane, alone), team) in found[0].iter().zip(found[1]).zip(found[2]) {
+        assert!(*lane < alone.min(team), "{found:?}");
+    }
+    assert_eq!(
+        deadly(&world.sheets, &world.typical, 1),
+        Some(found),
+        "on any number of threads"
+    );
 }

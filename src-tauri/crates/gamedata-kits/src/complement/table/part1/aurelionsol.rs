@@ -32,4 +32,6 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[],
     },
+    // The star falls from above, however far.
+    Piece::Fix(Fix::Flight("R", "AurelionSolRMissile")),
 ];

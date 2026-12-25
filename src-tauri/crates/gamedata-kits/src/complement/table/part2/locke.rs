@@ -26,8 +26,8 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("Q", "NailDuration")),
         hits: &[Take("Q", "NailDamage")],
     },
-    // The records give no cast time.
-    Piece::Fix(Fix::CastTime("Q", Hundredths(25))),
+    // The key's own record gives no cast time, that of what it throws does.
+    Piece::Fix(Fix::CastTime("Q", Num::Cast("LockeQMissile"))),
     // The slow of the last nail.
     Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "SlowDuration3"))),
     Piece::Fix(Fix::Strength("Q", Slow, "SlowAmount3*100")),
@@ -42,6 +42,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Instantly("E", "DashDamage")),
     Piece::Fix(Fix::OnHit("E", "DashDamage")),
     Piece::Fix(Fix::Renewed("E", Takedown)),
-    Piece::Execute { slot: R, below: Of("R", "ExecutionThreshold*100") },
+    // Each champion sealed for good raises the line the next ones are sealed at.
+    Piece::Execute { slot: R, below: ("R", "{6c540a3a}") },
+    Piece::Counter {
+        name: "Sealed",
+        stacks: Some("{b5c3348f}"),
+        per: &[Takedown],
+        max: None,
+        boosts_of: None,
+        gains: &[],
+    },
     Piece::Fix(Fix::RefundOfWhole { at: "R", on: Takedown, share: "CooldownReduction" }),
+    Piece::Fix(Fix::Flight("R", "LockeR")),
 ];

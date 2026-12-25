@@ -1,9 +1,10 @@
-//! Damage beyond what a target had left moves on to the others being hit. Wasting it would make a
-//! fight's length depend on where the steps fall.
+//! What a target is no longer there to take moves on to the others being hit. Wasting it would make
+//! a fight's length depend on where the steps fall.
 
 use std::ops::Range;
 
 use super::constants::MAX_UNITS;
+use super::inbox::Inbox;
 
 /// What may move on to someone else.
 pub(crate) struct Over<'a> {
@@ -48,4 +49,27 @@ pub(crate) fn spill(
         }
     }
     (over - placed).max(0.0)
+}
+
+/// Moves `part` of the crowd control and wounds aimed at `from` on to the rest of its team, by how
+/// much each is being hit.
+pub(crate) fn pass_on(
+    team: Range<usize>,
+    (from, part): (usize, f64),
+    incoming: &[f64; MAX_UNITS],
+    inbox: &mut [Inbox; MAX_UNITS],
+) {
+    let others = team.filter(|&k| k != from);
+    let all: f64 = others.clone().map(|k| incoming[k]).sum();
+    if part <= 0.0 || all <= 0.0 {
+        return;
+    }
+    let sent = inbox[from];
+    for k in others.filter(|&k| incoming[k] > 0.0) {
+        inbox[k].take_harm(&sent, part * incoming[k] / all);
+    }
+    // Only its length says how long the longest one was, and it went with the rest.
+    let (slow, wound) = (sent.slow_longest, sent.wound_longest);
+    inbox[from].take_harm(&sent, -part);
+    (inbox[from].slow_longest, inbox[from].wound_longest) = (slow, wound);
 }

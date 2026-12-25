@@ -119,7 +119,7 @@ fn legs(roster: &Roster, board: &Board, views: &[View; MAX_UNITS], i: usize, lea
             (true, true) => cast.retreat,
         };
         if length > 0.0 && cast.trigger.is_none() {
-            leaps += length * (memory.charge.clamp(0.0, 1.0) / GETAWAY + cast.recharge);
+            leaps += length * (memory.refill.at_hand().clamp(0.0, 1.0) / GETAWAY + cast.recharge);
         }
     }
     views[i].speed + leaps * views[i].unheld

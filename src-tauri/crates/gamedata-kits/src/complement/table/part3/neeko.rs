@@ -34,4 +34,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::UpTo("E", Root, Of("E", "MaxRootDuration"))),
     Piece::Fix(Fix::DropDash("R")),
     Piece::Fix(Fix::CastTime("R", Of("R", "DelayUntilExplosion"))),
+    // She pops up only then, and falls after that.
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "DelayUntilReveal"))),
 ];

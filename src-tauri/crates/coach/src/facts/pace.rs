@@ -22,7 +22,7 @@ pub struct LanePace {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Pace {
-    /// Chance of dying in one lane trade, encounter and team fight: `DEADLY` in `advisor`.
+    /// Chance of dying in one lane trade, encounter and team fight.
     pub deadly: [f64; 3],
     pub lanes: Vec<LanePace>,
 }

@@ -7,7 +7,7 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Of, Reach, Said};
+use Num::{Hundredths, Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // The slam of the tentacle that Q swings; W has the one standing near do the same.
@@ -18,7 +18,8 @@ pub const PIECES: &[Piece] = &[
     // Every slam on a champion heals her.
     every_nth(&[Hit(Q), Hit(W)], Said(1), &[Take("P", "MissingHPPercentHeal")]),
     // The leap raises a tentacle more for each champion hit, which slams with every W, and W comes
-    // back sooner.
+    // back sooner. Whoever two slam at once takes half of the second, which is the script's.
+    Piece::Fix(Fix::Scale("P", "TentacleDamageTotal", Hundredths(50))),
     Piece::During {
         slot: R,
         seconds: Some(Of("R", "Duration")),

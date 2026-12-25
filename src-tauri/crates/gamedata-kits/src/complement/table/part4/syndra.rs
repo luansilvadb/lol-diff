@@ -85,4 +85,6 @@ pub const PIECES: &[Piece] = &[
         charges: None,
         execute_below: None,
     },
+    // The sphere falls, however far it is thrown.
+    Piece::Fix(Fix::Flight("Q", "SyndraQSpell")),
 ];

@@ -30,4 +30,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "ShieldValue", Always)),
     // Only with a second champion in the circle.
     Piece::Fix(Fix::When("R", "RMultihitAmplification", IfCondition)),
+    // It pulls everyone in, and the moon falls on them after.
+    Piece::Fix(Fix::LandsAfter("R", Of("R", "Delay"))),
 ];

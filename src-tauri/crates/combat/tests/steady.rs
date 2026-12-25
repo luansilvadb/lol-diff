@@ -6,11 +6,15 @@ use combat::{simulate_steady, Fighter, Scene};
 use common::criteria::{matches, steady, SITUATIONS};
 use common::margin;
 
-fn short(team: &[Fighter]) -> Vec<Fighter> {
+fn short(scene: Scene, team: &[Fighter]) -> Vec<Fighter> {
     let mut team = team.to_vec();
     for fighter in &mut team {
-        let full = fighter.current_health.unwrap_or(fighter.stats.health);
-        fighter.current_health = Some(0.94 * full);
+        // Nobody told it is hurt comes to a trade with a full bar.
+        let usual = if scene == Scene::Lane { 0.85 } else { 1.0 };
+        let start = fighter
+            .current_health
+            .unwrap_or(usual * fighter.stats.health);
+        fighter.current_health = Some(0.94 * start);
     }
     team
 }
@@ -20,8 +24,8 @@ fn it_is_the_mean_of_the_fight_and_of_each_side_a_little_short_of_health() {
     for (scene, size) in SITUATIONS {
         for (mine, theirs) in matches(5, size, 20) {
             let by_hand = (margin(scene, &mine, &theirs)
-                + margin(scene, &short(&mine), &theirs)
-                + margin(scene, &mine, &short(&theirs)))
+                + margin(scene, &short(scene, &mine), &theirs)
+                + margin(scene, &mine, &short(scene, &theirs)))
                 / 3.0;
             let found = steady(scene, &mine, &theirs);
             assert!(

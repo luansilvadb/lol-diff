@@ -11,15 +11,15 @@ fn boost(stat: BoostStat, amount: f64, seconds: f64, aim: Aim) -> combat::Packet
 
 #[test]
 fn attack_damage_and_speed_last_for_their_time() {
-    // One use at once and one every 10 seconds after: 4 uses, 20 seconds under the boost.
+    // One use at once and one every 10 seconds after: 3 uses, 15 seconds under the boost.
     let raised = |stat, amount| {
         let mut mine = caster(10.0, vec![boost(stat, amount, 5.0, Aim::Caster)]);
         // Bonus attack speed multiplies the ratio, so make it the whole rate.
         mine.stats.attack_speed_ratio = 1.0;
         dealt(&mine)
     };
-    near(raised(BoostStat::AttackDamage, 100.0), 5000.0, 100.0);
-    near(raised(BoostStat::AttackSpeed, 1.0), 5000.0, 100.0);
+    near(raised(BoostStat::AttackDamage, 100.0), 4500.0, 100.0);
+    near(raised(BoostStat::AttackSpeed, 1.0), 4500.0, 100.0);
 }
 
 #[test]
@@ -82,17 +82,17 @@ fn formulas_read_the_target_and_keep_their_bounds() {
         dealt(&mine) - 3000.0
     };
     let health = |coef| Formula::default().plus_target(Stat::Health, Scope::Total, coef);
-    near(cast(health(1.0e-4)), 700.0, 5.0);
+    near(cast(health(1.0e-4)), 600.0, 5.0);
     let mut capped = health(1.0e-4);
     capped.ceiling = Some(50.0);
-    near(cast(capped), 350.0, 5.0);
+    near(cast(capped), 300.0, 5.0);
     let mut floored = health(1.0e-6);
     floored.floor = Some(200.0);
-    near(cast(floored), 1400.0, 10.0);
+    near(cast(floored), 1200.0, 10.0);
     // A share of the target's health per point of ability power.
     let mut per_power = health(1.0e-6);
     per_power.terms[0].times = Some((Stat::AbilityPower, Scope::Total, false));
-    near(cast(per_power), 700.0, 5.0);
+    near(cast(per_power), 600.0, 5.0);
     // Nothing is missing on a fresh target and little by the end: a tenth of it stays small.
     let missing = cast(Formula::default().plus_target(Stat::MissingHealth, Scope::Total, 0.1));
     assert!((100.0..3000.0).contains(&missing), "{missing}");

@@ -33,6 +33,8 @@ pub(crate) struct Crossed {
     /// In how many of the fights it left everyone's reach, and so takes no one's overkill from now
     /// on. It must not depend on passed being above zero: dying exactly at zero is dying too.
     pub away: f64,
+    /// Share of the step it spent out of reach after that.
+    pub late: f64,
 }
 
 /// Adjusts the health fighter `j` `reached` this step, having started it at `before`.
@@ -89,6 +91,7 @@ pub(crate) fn cross<L: Ledger>(
         };
         let used = (at - *reached).clamp(0.0, shield) * covers;
         *reached += used;
+        state.pool += (heal + used) / max.max(1.0e-9);
         let mut given = [0.0; MAX_SIDE];
         given[local] = (shield - used) * (left / line.seconds);
         let pool = if line.magic_only {
@@ -113,7 +116,9 @@ pub(crate) fn cross<L: Ledger>(
         let kind = StateKind::Stasis as usize;
         let left = remaining(line.seconds, dt, before, *reached, at);
         state.kinds[kind] = state.kinds[kind].max(left);
-        state.owed += (since(dt, before, *reached, at) - unacted).clamp(0.0, line.seconds);
+        let gone = since(dt, before, *reached, at);
+        state.owed += (gone - unacted).clamp(0.0, line.seconds);
+        out.late = out.late.max(ready * gone / dt);
         state.stayed = 1.0 - ready;
         // Nothing past the line lands on someone already untouchable. Where it was not ready the
         // blow goes through, and what is past death goes to the others.
@@ -182,6 +187,7 @@ pub(crate) fn cross<L: Ledger>(
         }
         (state.stayed, state.shelter) = (0.0, 0.0);
         state.up *= 1.0 - dead;
+        state.pool += back / (max * (1.0 - dead)).max(1.0e-9);
         out.away = 1.0;
         out.passed -= *reached;
         *reached = back;

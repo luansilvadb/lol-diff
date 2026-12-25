@@ -6,7 +6,7 @@ use combat::{Ability, Aim, AllyPick, Effect, Event, Fighter, PacketEffect, Rule,
 use common::dummy::{all_of, instant_bolt, packet, with};
 use common::{body, melee, ranged};
 
-/// Shields one ally for 300 every 3 s.
+/// Shields one ally for 150 every 3 s: less than is coming, or anyone would be a good pick.
 fn guardian(pick: AllyPick) -> Fighter {
     let mut fighter = body(4000.0);
     fighter.stats.attack_range = 550.0;
@@ -17,7 +17,7 @@ fn guardian(pick: AllyPick) -> Fighter {
     fighter.abilities = vec![Ability {
         cooldown: 3.0,
         range: 1000.0,
-        packets: vec![packet(shield, 300.0, Aim::Ally(pick))],
+        packets: vec![packet(shield, 150.0, Aim::Ally(pick))],
         ..Ability::default()
     }];
     fighter
@@ -69,7 +69,7 @@ fn the_neediest_may_be_the_caster() {
     let theirs = [ranged(1.0e6, 100.0, 1.0, 5000.0)];
     let healed = |pick| {
         let mut hurt = guardian(pick);
-        hurt.abilities[0].packets[0].effect = PacketEffect::Heal;
+        hurt.abilities[0].packets[0] = packet(PacketEffect::Heal, 300.0, Aim::Ally(pick));
         hurt.stats.health = 1.0e4;
         hurt.current_health = Some(3.0e3);
         kept(&[hurt, ranged(1.0e4, 50.0, 1.0, 550.0)], &theirs)

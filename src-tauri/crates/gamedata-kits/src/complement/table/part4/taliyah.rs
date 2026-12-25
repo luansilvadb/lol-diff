@@ -31,4 +31,5 @@ pub const PIECES: &[Piece] = &[
     // The knocking and the dashing are what sets the stones off, not what she does.
     Piece::Fix(Fix::DropControl("E", KnockUp)),
     Piece::Fix(Fix::DropDash("E")),
+    Piece::Fix(Fix::LandsAfter("W", Of("W", "KnockupDelay"))),
 ];

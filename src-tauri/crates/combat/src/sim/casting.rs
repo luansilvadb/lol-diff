@@ -1,8 +1,8 @@
-//! Abilities as tanks: each refills with its cooldown and pours out while the fighter can use it.
-//! A use comes out over a short window, so a hair more haste or health never moves a whole burst
-//! from one side of a death to the other.
+//! Abilities as tanks: each pours out while the fighter can use it, and what poured out is back a
+//! cooldown later. A use comes out over a short window, so a hair more haste or health never moves
+//! a whole burst from one side of a death to the other.
 
-use super::constants::{COVERED, MAX_CASTS};
+use super::constants::{COVERED, MAX_CASTS, WINDOW};
 use super::events::Events;
 use super::ledger::Ledger;
 use super::release::release;
@@ -10,6 +10,7 @@ use super::smooth::{covered, ramp};
 use super::state::State;
 use super::step::Step;
 use super::stored;
+use crate::model::amount::Live;
 use crate::model::cast::Waits;
 use crate::rules::pace::MAX_HASTE;
 
@@ -32,7 +33,9 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     let stats = &roster.units[i].stats;
     let state = &mut step.board.state[i];
     let full = stats.mana.max(state.mana);
-    state.mana = (state.mana + stats.mana_per_5 / 5.0 * dt).min(full);
+    state.mana = (state.mana + stats.mana_per_5 / 5.0 * dt * roster.stretch).min(full);
+    // What is left of long casts begun before.
+    let time_left = (dt * view.free - state.casting.tick(dt)).max(0.0);
 
     let mut wants = [0.0; MAX_CASTS];
     let (mut seconds, mut mana) = (0.0, 0.0);
@@ -46,8 +49,8 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let tempo = cast.tempo.map_or(1.0, |(per_bonus, at_most)| {
             1.0 / (1.0 - (per_bonus * attack_speed).clamp(0.0, at_most))
         });
-        // Capped only after pouring, or what refills while a full tank drains would be lost.
-        memory.charge += cast.recharge * quicker * tempo * dt;
+        let pace = cast.recharge * quicker * tempo * roster.stretch;
+        memory.refill.pass(pace * dt);
         let mut gate = match cast.waits {
             Waits::Foe => aim.open(cast.range + view.range),
             Waits::Fight => need.max(aim.open(roster.units[i].reach + view.range)),
@@ -75,18 +78,18 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
             _ if cast.dash > 0.0 => able * (1.0 - grounded),
             _ => able,
         };
-        // One ready in half of the fights is used there as in any other, so on average it comes
-        // out at half the pace, not in half the time.
-        let pace = memory.ready / cast.window;
-        *want = memory.charge.min(gate * usable * dt * pace);
-        seconds += *want * cast.cast_time;
+        *want = memory
+            .refill
+            .at_hand()
+            .min(gate * usable * dt * memory.pace);
+        seconds += *want * cast.cast_time.min(WINDOW);
         mana += *want * cast.mana_cost;
     }
     // Neither the time of the step nor the mana can be overspent. Time shrinks everything
     // together; missing mana only what costs some.
     let state = &mut step.board.state[i];
-    let time = if seconds > dt * view.free {
-        dt * view.free / seconds
+    let time = if seconds > time_left {
+        time_left / seconds
     } else {
         1.0
     };
@@ -96,24 +99,29 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         1.0
     };
     state.mana = (state.mana - mana * time * paid).max(0.0);
-    events.spent = 0.0;
 
     for (c, (want, cast)) in wants.iter().zip(casts).enumerate().take(keyed) {
         let afforded = if cast.mana_cost > 0.0 { paid } else { 1.0 };
         let uses = want * time * afforded;
-        events.spent += uses * cast.cast_time;
-        let memory = &mut step.board.memory[i].casts[c];
-        memory.charge = (memory.charge - uses).min(cast.stored);
-        if uses > 0.0 {
-            release(step, i, c, uses, events);
+        if uses <= 0.0 {
+            continue;
         }
+        let memory = &mut step.board.memory[i].casts[c];
+        memory.refill.spend(uses);
+        // A channel begins like any cast, and keeps its caster busy long after that.
+        let longer = cast.cast_time - WINDOW;
+        if longer > 0.0 {
+            let casting = &mut step.board.state[i].casting;
+            casting.add(uses * longer, longer);
+        }
+        release(step, i, c, uses, events);
     }
     for &(by, reset) in &roster.units[i].offense.resets {
         let (by, reset) = (usize::from(by), usize::from(reset));
-        if by < casts.len() && reset < casts.len() {
+        if by < keyed && reset < keyed {
             let memory = &mut step.board.memory[i].casts[reset];
             let given = events.used[by] / casts[by].casts;
-            memory.charge = (memory.charge + given).min(casts[reset].stored);
+            memory.refill.restore(given);
         }
     }
 }
@@ -133,5 +141,27 @@ fn room<L: Ledger>(step: &Step<L>, i: usize, aid: f64) -> f64 {
     let state = &step.board.state[i];
     let cover = state.mending.total() + state.shields.total() + state.wards.total();
     let plenty = (COVERED * step.roster.units[i].stats.health).max(2.0 * aid);
-    1.0 - ramp(cover, 0.0, plenty)
+    1.0 - ramp(cover + coming(step, i), 0.0, plenty)
+}
+
+/// Shields about to come up on their own at the pace health is falling, by the part of the step
+/// they will be there for: someone right at the line is as covered as someone right past it.
+fn coming<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
+    let (unit, state) = (&step.roster.units[i], &step.board.state[i]);
+    let falling = state.losing * step.dt;
+    if falling <= 0.0 {
+        return 0.0;
+    }
+    let calm = Live::default();
+    let max = (unit.stats.health + state.extra) * state.up;
+    let lines = step.board.memory[i].lifelines.iter();
+    lines
+        .zip(&unit.defense.lifelines)
+        .filter(|(unused, _)| **unused > 0.0)
+        .map(|(unused, line)| {
+            let past = (line.below * max + falling - state.health) / falling;
+            let shield = line.shield.on(line.shield.user(&calm), i, 1.0 - line.below);
+            unused * past.clamp(0.0, 1.0) * shield * (1.0 + unit.stats.heal_shield_power)
+        })
+        .sum()
 }

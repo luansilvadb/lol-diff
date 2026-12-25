@@ -20,4 +20,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AsLongAs("R", Slow, "TotalDamage")),
     // On a target three stacks have gone off on.
     Piece::Fix(Fix::AsKind { at: "R", value: "TotalDamage", kind: True, when: AtBest }),
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "MaxDetonationTime"))),
 ];

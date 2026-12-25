@@ -33,8 +33,8 @@ pub struct Ability {
     pub aimed: bool,
     /// Width of the line or radius of the area, in units; 0 when unknown.
     pub width: f64,
-    /// Seconds between the use and what it does, during which whoever it is over may leave (and an
-    /// ally may be somewhere else); 0 lands at once.
+    /// Seconds from the end of the cast to all it does, damage included, during which whoever an
+    /// area is over may leave (and an ally may be somewhere else); 0 lands at once.
     pub lands_after: f64,
     /// What it does gives less to whoever just got the same from someone else.
     pub shared: Option<Shared>,

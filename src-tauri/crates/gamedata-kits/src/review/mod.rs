@@ -2,7 +2,7 @@
 
 mod plausible;
 
-use gamedata::kit::{Ability, Hit, HitKind, When};
+use gamedata::kit::{Ability, Hit, HitKind, Mechanic, When};
 
 fn label(ability: &Ability) -> String {
     match &ability.form {
@@ -20,7 +20,7 @@ fn silent(ability: &Ability) -> bool {
 }
 
 /// One line for each thing that makes a sheet suspect.
-pub fn of(abilities: &[Ability]) -> Vec<String> {
+pub fn of(abilities: &[Ability], mechanics: &[Mechanic]) -> Vec<String> {
     let mut lines = Vec::new();
     for ability in abilities {
         let at = label(ability);
@@ -28,7 +28,7 @@ pub fn of(abilities: &[Ability]) -> Vec<String> {
             |what: &str| what.starts_with("damage") || what == "mechanic" || what == "tooltip" || what == "trigger";
         let said = ability.unresolved.iter().filter(|u| telling(&u.what));
         lines.extend(said.map(|u| format!("{at}: {}: {}", u.what, u.why)));
-        lines.extend(plausible::check(ability).map(|why| format!("{at}: {why}")));
+        lines.extend(plausible::check(ability, mechanics).map(|why| format!("{at}: {why}")));
         if silent(ability) {
             lines.push(format!("{at}: damage: nothing counts in a plain fight"));
         }

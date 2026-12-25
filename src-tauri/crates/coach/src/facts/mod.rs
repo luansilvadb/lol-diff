@@ -3,6 +3,7 @@
 //! their team is held against what really happened. For development only.
 
 mod compare;
+mod deadly;
 mod deeds;
 mod kinds;
 mod lanes;
@@ -11,14 +12,17 @@ pub mod often;
 mod own;
 mod pace;
 mod people;
+mod read;
 mod record;
 mod replay;
 mod row;
 mod shares;
 
 pub use compare::{compare, Comparison, Group};
+pub use deadly::deadly;
 pub use deeds::Deeds;
 pub use pace::{pace, LanePace, Pace};
+pub use read::{sample, Tier};
 pub use record::{Kill, Near, Played, Player};
 pub use replay::{even_errors, replays, Replay};
 pub use row::Row;

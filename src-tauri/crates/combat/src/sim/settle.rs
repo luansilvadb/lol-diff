@@ -5,7 +5,7 @@ use super::absorb::{self, redirect};
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
 use super::mend::mend;
-use super::spill::{spill, Over};
+use super::spill::{pass_on, spill, Over};
 use super::statuses;
 use super::step::Step;
 use super::tally::Tally;
@@ -81,6 +81,12 @@ fn land<L: Ledger>(
             let before = step.board.state[j].health;
             let crossed = cross(step, j, before, &mut reached[j]);
             within[j] *= 1.0 - crossed.away;
+            pass_on(
+                team.clone(),
+                (j, crossed.late * loose[j]),
+                &within,
+                step.inbox,
+            );
             passed += crossed.passed * loose[j];
         }
         excess = 0.0;

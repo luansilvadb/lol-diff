@@ -34,4 +34,5 @@ pub const PIECES: &[Piece] = &[
         most: Of("R", "PercentMissingAmp"),
         full: Said(1),
     }),
+    Piece::Fix(Fix::LandsAfter("E", Of("E", "TrapDetonationTime"))),
 ];

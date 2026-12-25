@@ -13,6 +13,8 @@
 mod advise;
 mod answer;
 mod book;
+pub mod clashes;
+mod draw;
 mod effort;
 pub mod facts;
 mod future;
@@ -33,5 +35,5 @@ pub use answer::{Answer, Matchup, Reasons};
 pub use effort::Effort;
 pub use known::{main_lane, Item, Match, Seat};
 pub use reasons::{appraise_match, explain_match};
-pub use typical::{generate, Build, Extra, Progress, Typical, ROUNDS};
+pub use typical::{generate, Build, Extra, Progress, Tied, Typical, ROUNDS};
 pub use worth::{worth, StatWorth, Worth};

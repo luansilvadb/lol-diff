@@ -57,7 +57,7 @@ pub fn helps(spell: Spell, slot: Slot, target: Target, tooltip: &Tooltip, hits: 
     let mut add = |what: String, whom: Option<Whom>| {
         let Some(whom) = whom.or(unsaid).filter(|whom| *whom != Whom::Caster) else { return };
         if !out.iter().any(|help| help.what == what) {
-            out.push(Help { what, whom });
+            out.push(Help { what, whom, within: None });
         }
     };
     for hit in hits.iter().filter(|hit| matches!(hit.kind, HitKind::Heal | HitKind::Shield)) {

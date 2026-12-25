@@ -13,6 +13,10 @@ pub(crate) struct Roster {
     pub pools: Vec<Pool>,
     pub split: usize,
     pub tuning: Tuning,
+    /// Seconds that go by for each one that someone in the fight spends fighting.
+    pub stretch: f64,
+    /// What someone who leaves the fight with nothing left costs, in deaths.
+    pub close_call: f64,
 }
 
 impl Roster {

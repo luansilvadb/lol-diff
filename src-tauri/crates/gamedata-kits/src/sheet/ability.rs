@@ -35,15 +35,6 @@ pub fn tooltip(strings: &Strings, spell: Spell) -> (String, Vec<Unresolved>) {
     (String::new(), missing)
 }
 
-fn ranks(slot: Slot, spell: Spell) -> u8 {
-    match (slot, spell.listed_ranks()) {
-        (Slot::P, _) => 1,
-        (_, Some(listed)) if listed > 0 => listed,
-        (Slot::R, _) => 3,
-        _ => 5,
-    }
-}
-
 fn cooldown(spell: Spell, family: &[Spell], ranks: u8) -> Vec<f64> {
     // A data value the script applies is the real cooldown, whatever the record says.
     let faked = numbers::faked_cooldown(family, ranks);
@@ -80,7 +71,7 @@ pub fn passive_cooldown(records: &Records, strings: &Strings, spell: Spell) -> O
 
 pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, form: Option<String>) -> Ability {
     let family = records.family(spell);
-    let ranks = ranks(slot, spell);
+    let ranks = spell.ranks(slot);
     let ctx = Context { records: *records, family: &family, ranks };
     let (text, mut unresolved) = tooltip(strings, spell);
     let effects = text::read(&ctx, &text::tokenize(&text), spell, slot);
@@ -119,6 +110,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         cost: if passive { Vec::new() } else { cost },
         resource: if passive { Default::default() } else { resource },
         cast_time: if passive { 0.0 } else { numbers::cast_time(spell) },
+        quicker_cast: None,
         range,
         missile_speed,
         target,

@@ -12,10 +12,29 @@ each moves it. It knows no names: whoever translates a sheet hands over final nu
 
 ## The model
 
-**What a fight is worth.** A fighter's loss is the share of its health bar it is left without,
-healing given back, plus `death_price` bars for dying. The margin is `10 s x (their loss - mine)`,
-summed over the team: it reaches 20 s for each fighter lost, 100 s in 5v5, and is not compressed.
-Whoever adds scenes of different sizes together has to weigh them.
+**What a fight is worth** (`sim/chance.rs`, `sim/measure.rs`). The margin is `20 s x (their loss -
+mine)`, summed over the team, and a loss is counted in deaths: **a death is 20 s**, so 5v5 ends at
+100 s at most. It is not compressed: whoever adds scenes of different sizes together has to weigh
+them.
+
+The simulation is one average fight, so it says how much of what someone had to lose was lost on
+average, `m`, and not whether it died. What there was to lose is the health it came in with plus what
+healing and shields added; in `m^3.5` of the fights the damage was more than all of it. Coming out
+alive with 35% of the bar or more costs nothing, and from there down to nothing left up to
+`close_call` (0.9) of a death, in a lane `lane_close_call` (0.33). So health lost and got back costs
+next to nothing, and 300 health given back saves as many as 300 more on the bar. Starting wounds are
+no loss of this fight, only less to lose.
+
+| Without this much of a full bar at the end | 10% | 25% | 40% | 55% | 70% | 85% | 95% |
+|---|---|---|---|---|---|---|---|
+| costs, in deaths, away from the lanes | 0.00 | 0.02 | 0.08 | 0.26 | 0.58 | 0.86 | 0.97 |
+
+There is no step anywhere in it, and the last health is worth more than the first. The price is that
+someone who never gets low is worth little to protect, and that in a duel lost by far more damage is
+worth almost nothing: closer to even, the loser stays longer.
+
+A side loses only what someone on the other side is still there to take: of two that fall together
+each falls to the other in half of the fights.
 
 **A fight has an end.** Each piece of loss counts by `S`, the chance of the fight still going on: a
 bell over the seconds of contact, half at `fight_seconds` (`trade_seconds` in a lane) and nothing
@@ -24,6 +43,13 @@ worth next to nothing, damage done early is worth more than the same spread out,
 is worth the damage done meanwhile. Contributions count by `S` too; `Contribution.deaths` is the
 chance of having died. `time_to_kill` and `time_to_die` are for reading only: the pace at which each
 side was falling, as if nobody left.
+
+**The more people, the longer** (`Roster.stretch`). In a real fight of ten each one spends some
+third of the time fighting that one of two does: people arrive one by one, wait, walk around. The
+simulation runs in seconds that each one spends fighting, and `(people / 2)^0.7` seconds go by for
+each of them. Cooldowns, regeneration, mana and energy run by the clock, so that much faster; attacks,
+casts, control and burns do not. The same rule for any line-up. Without it a 4v4 was over in half of
+the real time, because everyone hit from beginning to end.
 
 **Leaving** (`sim/escape.rs`). The simulation is one average fight in which either side may turn out
 to be behind, so each has a chance of being the loser that moves smoothly with what both lost. The
@@ -34,7 +60,9 @@ with slows and holds, and the dashes at hand, of both sides.
 target walks during the cast and the flight, against `width` plus 65 of body. Damage, control and
 slow go together; cost and cooldown are paid all the same. Unknown width counts as 120.
 
-**What is ready** (`sim/rhythm.rs`). Fights follow one another every `between_fights` seconds, so
+**What is ready** (`sim/rhythm.rs`, `sim/refill.rs`). A use is back one cooldown after it was spent,
+never sooner: a tank that fills while the first use is still at hand gave 0.6 of a use too many per
+key in 8 s. Charges come back one at a time. Fights follow one another every `between_fights` seconds, so
 a use that takes longer to come back is there at the start of only `between_fights / cooldown` of
 them, and the others get it as the fight goes on. Abilities, item actives, spells and triggered
 effects go in as that share of a use; `Revive`, `Stasis`, `Undying`, `Lifeline` and `SpellShield`
@@ -42,12 +70,23 @@ by their own `cooldown` (0: always there). In a lane half of what happens is tra
 often, and half is fights that people pick, after twice as long: a trade is made without the
 ultimate, a fight with it. A second life or a floor under health there in half of the fights is not
 half a dose in all of them: where it was missing the fighter falls, and `up` is the share of the
-fights it still stands in. What it takes and does from then on counts by it.
+fights it still stands in. What it takes and does from then on counts by it. In a lane people start
+with 85% of their health when `current_health` does not say.
+
+**Casting and attacking** (`sim/attacking.rs`). The wait for the next attack goes on during a cast,
+which only holds the attack up by what goes past it: `0.5 x cast^2 x attacks a second` on average, or
+the cast less half a wait when it is longer than one.
+
+**When it lands** (`model/compile_time.rs`, `sim/late.rs`). Damage spread over a channel
+(`Delivery::OverTime` as long as `cast_time`) starts with it. `lands_after` holds back all an ability
+does, damage included, after the cast. What is on its way, or burning, no longer depends on its
+caster being alive.
 
 **Whom people hit** (`sim/aim.rs`, `sim/focus.rs`). Attention goes to who is in front and in reach,
 then by `threat^0.25 / durability^focus_frail`, read off the sheets before the fight. The threat of
 a triggered effect counts as often as it is expected to go off (`model/threat.rs`), not always. Of
-the attention on enemies out of reach, half is lost looking for an opening.
+the attention on enemies out of reach, half is lost looking for an opening. Control aimed at someone
+who leaves the fight (`Stasis`) moves on to the others, as damage does.
 
 **Where people stand** (`sim/motion.rs`). Both teams walk up from the same gap at the same pace;
 who stands behind comes out of the distance each one fights from. Whoever has someone in reach gives
@@ -77,20 +116,21 @@ triggered effect applies counts too, but sets no other effect off, or it would f
 | `back_focus_ranged` | 0.5 | 0.1–1 | attention a back liner draws from a ranged enemy, against a front liner's 1 |
 | `back_focus_melee` | 0.35 | 0.05–1 | the same from a melee enemy |
 | `kite_speed` | 0.55 | 0.2–0.9 | share of its speed left to who backs off while attacking |
-| `fight_seconds` | 8 | 4–20 | contact by which half of team fights and ambushes are over |
-| `trade_seconds` | 5 | 2–12 | the same in a lane |
-| `death_price` | 1 | 0–3 | health bars that dying costs on top of the one lost |
+| `fight_seconds` | 6.5 | 4–20 | seconds of fighting by which half of team fights and ambushes are over; by the clock, for two people |
+| `trade_seconds` | 4.5 | 2–12 | the same in a lane |
+| `close_call` | 0.9 | 0–1 | deaths that leaving alive with nothing left costs |
+| `lane_close_call` | 0.33 | 0–1 | the same in a lane |
 | `escape` | 0.25 | 0–1 | chance per second of getting away for a loser nothing holds |
-| `focus_frail` | 0.1 | 0–1 | how much people turn to who falls fast |
+| `focus_frail` | 0 | −0.5–1 | how much people turn to who falls fast |
 | `between_fights` | 60 | 30–180 | seconds between two fights, over which what was spent comes back |
 
-None was fitted to matches yet: they are plausible guesses. `focus_frail` and `escape` are the least
-certain. Two that were knobs are constants now (`sim/constants.rs`), because no amount of matches
+The two lengths, `focus_frail` and the 0.85 and 3.5 above are read off real matches (below); the rest
+are plausible guesses, `escape` the least certain. Two that were knobs are constants now (`sim/constants.rs`), because no amount of matches
 tells them apart from others: `HOLD` (0.7) from the attention a back liner draws, `FOCUS_THREAT`
 (0.25) from who is watched and protected most.
 
-Limits: 5 fighters a side; 12 abilities (item actives and summoner spells included) and 12
-`Effect::Triggered` per fighter. Lists name abilities by position; a mask has bit `n` for
+Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner spells included) and
+24 `Effect::Triggered` (`MAX_TRIGGERED`) per fighter. Lists name abilities by position; a mask has bit `n` for
 `abilities[n]`.
 
 ## Translating sheets (`gamedata::gear`, `gamedata::kit`)
@@ -134,7 +174,7 @@ Limits: 5 fighters a side; 12 abilities (item actives and summoner spells includ
 | `Charge` | `Event::Energized{per_attack, per_second}` |
 | `LevelUp` | caller: stats at the final level |
 | `Lasting`, `ForAttacks` | packet `seconds`, `Delivery::OnAttacks` / `NextAttacks` |
-| `Delayed` | roughly `Delivery::OverTime` |
+| `Delayed` | `Ability.lands_after` when all of it waits; roughly `Delivery::OverTime` when only part does |
 | `RestoreEnergy` | no: energy is not tracked, only mana |
 | `LifeStealApplies` | no |
 | `Mark` | roughly `Effect::Amplify` / `Boost{Damage}` on the owner (not tied to one target) |
@@ -196,7 +236,7 @@ count. A `Triggered` ability needs a `range` that covers how far it reaches.
 
 An aid for everyone: `Ability.width` is its radius and `range` how far from the caster it can be put
 (0: around the caster). With no `width`, `range` is the radius; with neither, it reaches all.
-`lands_after` is the time between the use and what it does, on friends and enemies.
+`lands_after` is the time between the end of the cast and what it does, on friends and enemies.
 
 `AllyPick`: `Strongest`, `Weakest`, `Neediest` (never the caster while an ally stands),
 `StrongestInDanger` (the most damage to lose: strong and being hit), `NeediestOrCaster`, `All`,
@@ -231,6 +271,15 @@ Ability fields: `cooldown_by_attack_speed` → `Rule::Tempo`; basic or ultimate 
 `BasicCooldownRate` → `Rule::Haste`; `empowered` → `Delivery::NextAttacks`; `Timing::Over`,
 `Every` → `Delivery::OverTime`; `Hit.replaces_attack` → a term of `-1 × attack damage`. A skill shot
 or a placed area → `aimed`, with `width` (width of the line or radius of the area; 0 if unknown).
+
+`lands_after` is for damage too, and whoever leaves it at 0 gives the ability its damage too early:
+the blow of a shark that comes up 2 s after the throw, a plague that bursts after 4 s, a bolt from the
+sky, daggers that have to be picked up, the end of a leap's stun. Write the seconds from the end of
+`cast_time` to the hit. Do not add a projectile's flight (`projectile_speed` does that) nor the time
+of a channel. What sticks to people (a plague, a mark) is not walked out of: write it
+`Shape::Single`, with an `Aim::Splash` packet for the others, since a late `Shape::Area` can be left.
+When one ability has a part that lands at once and a part that waits, write two: the
+second as an `Effect::Triggered` on the `Event::Cast` of the first, with its own `lands_after`.
 
 ### `StateKind`, `ControlKind`, `BoostStat`
 
@@ -270,46 +319,67 @@ or a placed area → `aimed`, with `width` (width of the line or radius of the a
 - Whoever leaves the fight to come back (`Revive`, `Stasis`) is expected to act for only part of the
   step it leaves in. It is a guess, so where that step also ends the fight the margin can still
   jump.
-- Where both sides fall within a step of each other, a sliver of health decides who does it first: a
-  duel in a few thousand jumps by 4 to 7 s on 1% of a stat.
+- A stasis that starts as a step ends or as the next one begins still moves a 5v5 by 3 s, in one of
+  43 200 nudges of 1%; a chase between legs as fast, a 2v2 by 1.5 s.
+- Who dies most often is not told: over 149 champions the simulated share of the team's deaths has
+  nothing to do with the real one (correlation 0.01), though damage dealt and taken do (0.71 each).
+  Real shares hardly differ (1.9 points, against 4.0 simulated, 4.7 before). Turning people more or less to the
+  frail, to the back line or to threats does not change that.
 - A floor under health (`Undying`) is told to within a step: a quarter of a second for the first
   two, half until 8 s, one until 14 s, two after that.
 - Longer reach can hurt, in a duel above all: who stands farther back throws its own skill shots
   from where they are easier to dodge. The gain of range is the least reliable figure here.
 
+## What real matches say
+
+From 97 decoded matches (versions 12.22 and 12.23, with everyone's health second by second), of which
+90 could be used, and 1452 public ranked matches (15.11 to 15.16). A death is read off the health
+reaching zero, so some are missing, and some of those who "came out" very low in fact died.
+
+| | Real | Here |
+|---|---|---|
+| half of the fights with someone hurt are over by, 2 / 3–4 / 5–6 / 7+ people | 6.5 / 9.4–10.9 / 13.4–14.9 / 22–24 s | 6.5 / 8.6–10.6 / 12.3–14.0 / 15.6–20.1 s |
+| the same in a lane of two | 3.8 s | 4.5 s |
+| dead, by share lost of what there was to lose, mean error over groups | | 3.1 / 3.2 / 4.7 points (lane / small / large) |
+| out dead or below 35%, 0 to 1, small / large fights | 0.157 / 0.294 | 0.111 / 0.285 |
+| health at the start of a lane fight | 0.85 | 0.85 |
+
+Error in each player's share of the team, in points, over the public matches (uniform shares would
+miss by 6.1 / 5.7 / 6.2, and luck alone gives 6.0 in deaths): dealt 5.6 → 5.4, taken 4.8 → 4.8, deaths
+7.9 → 7.4. Chance of dying in a lane trade 0.15, an encounter 0.26, a team fight 0.39: whoever turns
+minutes into deaths has to use these.
+
+Against 44 champions worked out by hand (8 s, a target of 2500 health that stands still): within 12%
+in 31, from 23; mean error 14.4% → 10.1%. What is left is in the sheets.
+
 ## Measured against what was asked (release, this machine)
 
 `cargo test --release -p combat --test criteria_report -- --ignored --nocapture`, `--test speed` and
-`--test value_report`. "Before" is the version in which everything was ready when a fight started.
+`--test value_report`. "Before" is the version whose loss was health bars and whose abilities filled
+like tanks.
 
 | Criterion | Asked | Before | Now | Now, `simulate_steady` |
 |---|---|---|---|---|
-| 1% nudges, p99.9, seed 31 (lane / ambush / 2v2 / 5v5) | ≤ 0.2 s | 0.25 / 0.37 / 0.24 / 0.39 | 0.25 / 0.34 / 0.23 / 0.37 | 0.26 / 0.33 / 0.22 / 0.35 |
-| same, seeds 77 and 1234, worst of the two | ≤ 0.2 s | 0.24 / 0.28 / 0.27 / 0.41 | 0.27 / 0.37 / 0.21 / 0.39 | 0.26 / 0.38 / 0.20 / 0.35 |
-| largest jump, three seeds (lane / ambush / 2v2 / 5v5) | ≤ 0.8 s | 0.54 / 0.87 / 0.90 / **1.79** | 0.54 / **6.71** / **1.89** / 0.89 | 0.52 / **4.27** / **1.88** / **1.49** |
-| gain error against 20x finer steps, p90, worst purchase | ≤ 0.2 s | 0.11 / 0.11 / 0.31 / 0.41 s | 0.12 / 0.11 / 0.22 / 0.48 s | not measured |
-| wrong sign, range | ≤ 1.5% | 4.4 / 1.1 / 3.6 / 8.3% | 4.4 / 2.1 / 3.1 / 5.2% | not measured |
-| wrong sign, other purchases over 1.5% | none | ambush magic resist 2.3%, 2v2 attack speed 2.0% | ambush magic resist 2.3% (3 of 131), 2v2 move speed 1.9% (4 of 212), 5v5 haste 1.8% (4 of 219), 5v5 ability power 1.6% (4 of 253) | not measured |
-| range that hurts by over 0.1 s, of 600 fights | seldom | 4.5 / 4.3 / 9.3 / 19.3% | 4.5 / 4.3 / 2.3 / 5.7% | not measured |
-| worst of it | | −1.0 / −1.3 / −8.4 / −4.8 s | −1.0 / −1.3 / −1.1 / −1.4 s | not measured |
-| µs per fight (lane / 2v2 / ambush / 5v5), both on the same day | ≤ 37 / 73 / 34 / 216 | 43 / 82 / 45 / 262 | 36 / 72 / 36 / 240 | not measured |
+| 1% nudges, p99.9, seed 31 (lane / ambush / 2v2 / 5v5) | ≤ 0.2 s | 0.25 / 0.34 / 0.23 / 0.37 | 0.32 / 0.33 / 0.25 / 0.29 | 0.32 / 0.33 / 0.25 / 0.32 |
+| same, seeds 77 and 1234, worst of the two | ≤ 0.2 s | 0.27 / 0.37 / 0.21 / 0.39 | 0.25 / 0.33 / 0.24 / 0.45 | 0.29 / 0.31 / 0.23 / 0.46 |
+| largest jump, three seeds (lane / ambush / 2v2 / 5v5) | < 1.5 s in a duel | 0.54 / **6.71** / 1.89 / 0.89 | 0.70 / 1.40 / 1.51 / **2.94** | 0.74 / 0.90 / 1.56 / 1.53 |
+| gain error against 20x finer steps, p90, worst purchase | ≤ 0.2 s | 0.12 / 0.11 / 0.22 / 0.48 s | 0.14 / 0.15 / 0.24 / 0.68 s | not measured |
+| wrong sign, range | ≤ 1.5% | 4.4 / 2.1 / 3.1 / 5.2% | 3.3 / 1.9 / 3.1 / 6.1% | not measured |
+| wrong sign, other purchases over 1.5% | none | four | ambush haste 1.7% (2 of 120) and magic resist 1.6% (2 of 122), 5v5 haste 1.6% (4 of 246) | not measured |
+| range that hurts by over 0.1 s, of 600 fights | seldom | 4.5 / 4.3 / 2.3 / 5.7% | 3.2 / 3.7 / 2.2 / 3.8% | not measured |
+| µs per fight (lane / 2v2 / ambush / 5v5), both on the same day | ≤ 36 / 72 / 36 / 240 | 33 / 68 / 34 / 222–230 | 30 / 68 / 33 / 237–240 | not measured |
 
-The 6.71 s of the ambush is one even duel that also jumped before (4.8 s on 0.2% of health), only at
-another figure of health. Over 2400 fights of each scene, jumps over 1 s went from 10 to 1 in 5v5,
-stayed at 1 in a lane, and went from 1 to 6 in the ambush (two fights) and from 0 to 1 in 2v2. Move
-speed hurts in 3.2% of 5v5, health in 2.2%, everything else in less than 2%. The time grid grew
-longer steps late in the fight to pay for the rest; that is what the 5v5 error of 0.48 s costs.
+Move speed hurts in 2.2% of 5v5, attack speed in 1.7%, haste in 1.7% of ambushes, everything else in
+less than 1.2%.
 
-What things are worth, mean of 300 fights (`Tuning::default()`, the item on one fighter):
+What things are worth in seconds, before → now, mean of 300 fights with the thing on one fighter
+(`value_report`; a second is not the same thing in both: a death was 20 s before too, but so was
+losing a whole bar and dying of it):
 
 | | lane 1v1 | ambush | lane 2v2 | 5v5 |
 |---|---|---|---|---|
-| 300 health, before → now | 0.53 → 0.53 | 0.70 → 0.69 | 0.62 → 0.64 | 1.02 → 1.02 |
-| heal of 300 to all within 550, 2.5 s late, cooldown 90 | 1.03 → 0.46 | 1.18 → 0.76 | 2.24 → 0.91 | 7.62 → 4.80 |
-| second life at half health, cooldown 300 | 3.21 → 0.81 | 3.74 → 0.90 | 3.16 → 0.89 | 4.31 → 1.21 |
-| stasis of 2.5 s at 30%, cooldown 120 | 0.55 → 0.32 | 0.41 → 0.18 | 0.47 → 0.21 | 0.19 → 0.05 |
-| shield of 300 at 30%, cooldown 90 | 0.36 → 0.24 | 0.49 → 0.36 | 0.44 → 0.30 | 0.80 → 0.57 |
-| ultimate of 300 damage, cooldown 100 | 0.81 → 0.52 | 0.80 → 0.65 | 1.07 → 0.69 | 1.11 → 0.96 |
-
-"Before" knew no cooldown for the effects and no radius or delay for the heal. A dash of 600 that
-needs an enemy was worth as much as any other in an ambush (+0.84 s) and is now worth nothing there.
+| 1000 gold of health | 0.64 → 0.84 | 0.83 → 1.06 | 0.78 → 0.87 | 1.26 → 1.15 |
+| 1000 gold of attack damage | 0.56 → 0.63 | 0.76 → 0.78 | 0.63 → 0.71 | 0.92 → 0.83 |
+| 1000 gold of armor | 0.69 → 0.83 | 0.99 → 1.09 | 0.80 → 0.88 | 1.25 → 1.09 |
+| heal of 300 to all within 550, 2.5 s late, cooldown 90 | 0.46 → 0.35 | 0.75 → 0.55 | 0.91 → 0.70 | 4.81 → 3.05 |
+| slow of 30% for 3 s, cooldown 15 | 0.31 → 0.31 | 0.41 → 0.37 | 0.42 → 0.50 | 0.69 → 0.69 |

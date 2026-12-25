@@ -45,7 +45,9 @@ impl Body {
             health_per_5: at_level("hpregen", "hpregenperlevel"),
             mana_per_5: of_mana(at_level("mpregen", "mpregenperlevel")),
             attack_range: attack.range,
-            base_attack_speed: attack.base_attack_speed,
+            // Where nothing else raises it, the base itself grows.
+            base_attack_speed: attack.base_attack_speed
+                * (1.0 + grown(attack.base_growth_per_level.unwrap_or(0.0), level)),
             attack_speed_ratio: attack.attack_speed_ratio,
             level_attack_speed: grown(attack.attack_speed_per_level, level),
             uses_mana,

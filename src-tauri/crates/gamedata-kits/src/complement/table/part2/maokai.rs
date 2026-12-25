@@ -28,4 +28,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DefaultCast(&["R"])),
     // The dash: its range at 1300 a second.
     Piece::Fix(Fix::StateFor("W", Untargetable, Hundredths(40))),
+    // The sapling is lobbed, however far.
+    Piece::Fix(Fix::Flight("E", "MaokaiEMissile")),
 ];

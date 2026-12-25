@@ -5,7 +5,7 @@ use gamedata::gear::GearStat;
 use gamedata::kit::{Ability, HitKind, Kit, Mechanic, Timing, Trigger, When};
 
 use super::mechanics::of_what_was_dealt;
-use super::rank;
+use super::{for_good, keys::Key, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 use crate::stats::{Bag, CritRule, How, Pace, Rule};
@@ -37,9 +37,17 @@ pub(super) fn pace(ctx: &Ctx, kit: &Kit) -> Option<Pace> {
     })
 }
 
-/// Bonuses of the passive sheets that never end, and those of each stack kept over the match.
-pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability]) -> Vec<Rule<'a>> {
+/// Bonuses that never end, of the passive sheets and the passive half of the keys, and those of
+/// each stack kept over the match.
+pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability], keys: &[Key<'a>]) -> Vec<Rule<'a>> {
     let mut out = Vec::new();
+    for key in keys {
+        let sheet = key.sheet;
+        for raised in sheet.boosts.iter().filter(|raised| for_good::stays(sheet, raised) && for_good::is_stat(raised)) {
+            let how = How::Add { amount: &raised.amount, rank: key.rank, times: 1.0, cap: None };
+            out.extend(words::lasting(raised.stat).map(|to| Rule { to, how }));
+        }
+    }
     for sheet in passive {
         let rank = ctx.who.rank(sheet.slot);
         let lasting = |b: &&gamedata::kit::Boost| b.duration.is_none() && !b.conditional && !b.ally;

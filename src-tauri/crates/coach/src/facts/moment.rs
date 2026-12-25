@@ -45,7 +45,7 @@ impl Moment {
             let leads: Vec<f64> = enemies.iter().map(lead).collect();
             for (place, me) in alone[side].iter().enumerate() {
                 let margins = margins(me, &alone[1 - side])?;
-                all[side].push(own(place, &margins, &leads, minute));
+                all[side].push(own(place, &margins, &leads, minute, book.usual()));
             }
         }
         Ok(Moment {

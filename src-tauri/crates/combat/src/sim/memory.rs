@@ -1,17 +1,19 @@
 //! What a fighter's abilities and effects remember from step to step.
 
-use super::constants::MAX_SIDE;
+use super::constants::{MAX_SIDE, WINDOW};
 use super::late::Late;
+use super::refill::Refill;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
 use super::shared::Recent;
+use crate::model::cast::Cast;
 use crate::model::unit::Unit;
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct CastMemory {
-    pub charge: f64,
-    /// Chance of one use being ready as the fight starts.
-    pub ready: f64,
+    pub refill: Refill,
+    /// Uses a second it comes out at, while there are any.
+    pub pace: f64,
     /// What is still to be delivered over time on each enemy, and on the caster's side.
     pub foes: [Burning; MAX_SIDE],
     pub own: Burning,
@@ -58,11 +60,11 @@ impl Burning {
 }
 
 impl CastMemory {
-    /// Loads `own` uses for the caster's side and, less the `ticked` share, `on` for the enemies.
-    pub fn burn(&mut self, own: f64, on: [f64; MAX_SIDE], ticked: f64, seconds: f64) {
+    /// Loads `own` uses for the caster's side and `on` for the enemies.
+    pub fn burn(&mut self, own: f64, on: [f64; MAX_SIDE], seconds: f64) {
         self.own.add(own, seconds);
         for (burning, hit) in self.foes.iter_mut().zip(on) {
-            burning.add(hit * (1.0 - ticked), seconds);
+            burning.add(hit, seconds);
         }
     }
 }
@@ -71,8 +73,8 @@ impl CastMemory {
 pub(crate) struct Memory {
     pub casts: Vec<CastMemory>,
     pub stacks: Vec<f64>,
-    /// Charge and pending attack of each effect with its own cooldown.
-    pub procs: Vec<(f64, f64)>,
+    /// Uses and pending attack of each effect with its own cooldown.
+    pub procs: Vec<(Refill, f64)>,
     /// Events counted by each cycle, per enemy (or all in the first).
     pub cycles: Vec<[f64; MAX_SIDE]>,
     /// Stacks each stored effect has put on each enemy.
@@ -110,8 +112,14 @@ impl Memory {
                 .casts
                 .iter()
                 .map(|cast| CastMemory {
-                    charge: rhythm.ready(cast.recharge, cast.stored),
-                    ready: rhythm.ready(cast.recharge, 1.0),
+                    refill: Refill::new(
+                        rhythm.ready(cast.recharge, cast.stored),
+                        cast.stored,
+                        cast.wind_up * cast.recharge * roster.stretch,
+                    ),
+                    // One ready in half of the fights is used there as in any other, so on average
+                    // it comes out at half the pace, not in half the time.
+                    pace: rhythm.ready(cast.recharge, 1.0) / window(cast, roster.stretch),
                     ..CastMemory::default()
                 })
                 .collect(),
@@ -119,7 +127,7 @@ impl Memory {
             procs: offense
                 .procs
                 .iter()
-                .map(|proc| (rhythm.ready(proc.recharge, 1.0), 0.0))
+                .map(|proc| (Refill::new(rhythm.ready(proc.recharge, 1.0), 1.0, 0.0), 0.0))
                 .collect(),
             cycles: vec![[0.0; MAX_SIDE]; offense.cycles.len()],
             stored: vec![[0.0; MAX_SIDE]; offense.stored.len()],
@@ -136,4 +144,11 @@ impl Memory {
             recent: Vec::new(),
         }
     }
+}
+
+/// Seconds over which one use comes out. People come into a large fight one after the other, so
+/// there what everyone has comes out over longer, short of holding up the next use.
+fn window(cast: &Cast, stretch: f64) -> f64 {
+    let next = 1.0 / (cast.recharge * stretch);
+    (WINDOW * stretch).min(next).max(WINDOW)
 }

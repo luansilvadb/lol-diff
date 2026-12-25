@@ -56,17 +56,16 @@ fn attacks_loaded_to_strike_critically_and_attacks_fed_for_a_while() {
         delivery: Delivery::NextAttacks { attacks: 3.0 },
         ..packet(PacketEffect::Crit { true_bonus: 0.0 }, 1.0, Aim::Enemy)
     }];
-    // Four casts of three attacks, each with 100 more.
-    near(dealt(&loaded) - dealt(&turret()), 1200.0, 100.0);
+    // Three casts of three attacks, each with 100 more.
+    near(dealt(&loaded) - dealt(&turret()), 900.0, 1.0);
 
     let mut fed = caster(10.0, Vec::new());
     fed.abilities[0].packets = vec![Packet {
         delivery: Delivery::OnAttacks { seconds: 5.0 },
         ..packet(PacketEffect::Damage(DamageType::True), 100.0, Aim::Enemy)
     }];
-    // Casting is a flow: the first window is stretched by what recharges under it (ten seconds
-    // fed), then half of the remaining twenty.
-    near(dealt(&fed) - dealt(&turret()), 2000.0, 100.0);
+    // Half of the thirty seconds.
+    near(dealt(&fed) - dealt(&turret()), 1500.0, 100.0);
 }
 
 #[test]
@@ -83,21 +82,22 @@ fn around_and_splash_reach_the_others() {
         all_of(mine, &team).mine[0].damage_dealt
     };
     let alone = total(&turret());
-    // Four casts: all three, only the two beside, or only one of them.
+    // In a fight of four people cooldowns come back 1.6 times as fast by the seconds each spends
+    // fighting: five casts, on all three, only on the two beside, or only on one of them.
     near(
         total(&hit(Aim::Around { radius: 9000.0 })) - alone,
-        1200.0,
-        60.0,
+        1500.0,
+        5.0,
     );
     near(
         total(&hit(Aim::Splash { targets: 2.0 })) - alone,
-        800.0,
-        40.0,
+        1000.0,
+        5.0,
     );
     near(
         total(&hit(Aim::Splash { targets: 1.0 })) - alone,
-        400.0,
-        20.0,
+        500.0,
+        5.0,
     );
     near(total(&hit(Aim::Around { radius: 0.0 })) - alone, 0.0, 1.0);
 }
@@ -112,8 +112,8 @@ fn mana_and_cooldown_given_back_bring_more_casts() {
     refill.packets = vec![packet(PacketEffect::Mana, 100.0, Aim::Caster)];
     let mut refilled = thirsty.clone();
     refilled.abilities.push(refill);
-    // Nothing to cast with but what is given back: at once and then three more times.
-    near(dealt(&refilled) - dealt(&thirsty), 400.0, 50.0);
+    // Nothing to cast with but what is given back: at once and then two more times.
+    near(dealt(&refilled) - dealt(&thirsty), 300.0, 20.0);
 
     let slow = gunner(10.0);
     let mut back = instant_bolt(0.0, 10.0);
@@ -124,8 +124,9 @@ fn mana_and_cooldown_given_back_bring_more_casts() {
     back.packets = vec![packet(refund, 10.0, Aim::Caster)];
     let mut hurried = slow.clone();
     hurried.abilities.push(back);
-    // A whole cooldown back, at once and then three more times: four more bolts.
-    near(dealt(&hurried) - dealt(&slow), 400.0, 40.0);
+    // A whole cooldown back at once and after 20 s: two more bolts. After 10 s it finds the bolt
+    // all but back, everything being cast as soon as it can be.
+    near(dealt(&hurried) - dealt(&slow), 200.0, 20.0);
 }
 
 #[test]
@@ -135,5 +136,5 @@ fn missing_mana_holds_back_only_what_costs_it() {
     dry.abilities[0].mana_cost = 100.0;
     let mut both = dry.clone();
     both.abilities.push(instant_bolt(100.0, 10.0));
-    near(dealt(&both) - dealt(&dry), 400.0, 20.0);
+    near(dealt(&both) - dealt(&dry), 300.0, 1.0);
 }

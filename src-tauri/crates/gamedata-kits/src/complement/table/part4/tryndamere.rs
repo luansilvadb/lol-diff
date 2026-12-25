@@ -1,8 +1,9 @@
 use gamedata::kit::BoostStat::{AttackDamage, CritChance};
 use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, W};
 use gamedata::kit::Trigger::{Attack, Hit};
-use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::When::{Always, AtBest};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
@@ -19,21 +20,22 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[Gain { at: "P", stat: CritChance, value: "PassiveCritConversionTooltip*7", less: None }],
     },
-    // Used with the fury of a fight, not without any; the bar holds 100.
-    Piece::Fix(Fix::ResourceIs("Q", "MaximumHeal", Said(100))),
-    // It spends all of it: the critical chance of a whole bar goes and comes back attack by attack,
-    // half of it missing on average for the eight seconds that takes.
+    // The fury he has gathered when he uses it, seven for each of those attacks; the figure of a whole
+    // bar is there for who has one.
+    Piece::Fix(Fix::When("Q", "BaseHeal", Always)),
+    Piece::Fix(Fix::AddPerStack("Q", Heal, "HealPerFury*7", None)),
+    Piece::Fix(Fix::When("Q", "MaximumHeal", AtBest)),
+    // It spends all of it: the critical chance of what is in the bar, three fifths of it, goes and comes
+    // back attack by attack, half of it missing on average for the eight seconds that takes.
     Piece::Fix(Fix::Boost(
         Gain {
             at: "Q",
             stat: CritChance,
-            value: "spell.TryndamerePassive:PassiveCritConversionTooltip*-50",
+            value: "spell.TryndamerePassive:PassiveCritConversionTooltip*-30",
             less: None,
         },
         Some(Said(8)),
     )),
-    Piece::Fix(Fix::When("Q", "MaximumHeal", Always)),
-    Piece::Fix(Fix::When("Q", "BaseHeal", IfCondition)),
     Piece::Fix(Fix::BoostFullAt { at: "Q", stat: AttackDamage, full: Rest("Q", "RemainingHealthThreshold") }),
     Piece::Weaken {
         slot: W,

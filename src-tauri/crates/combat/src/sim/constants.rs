@@ -3,8 +3,14 @@
 /// Largest team.
 pub(crate) const MAX_SIDE: usize = 5;
 pub(crate) const MAX_UNITS: usize = 2 * MAX_SIDE;
-/// Most abilities and actives one fighter can bring, and most triggered effects beside them.
-pub(crate) const MAX_CASTS: usize = 12;
+/// Most abilities and actives one fighter can bring.
+pub const MAX_CASTS: usize = 12;
+/// Most triggered effects beside them. Nothing is laid out by it, so having few costs no more.
+pub const MAX_TRIGGERED: usize = 24;
+
+/// Seconds one use takes to come out, which keeps even an instant burst continuous. Nothing comes
+/// back faster either.
+pub(crate) const WINDOW: f64 = 1.0;
 
 /// Distance over which an attack goes from in range to out of range.
 pub(crate) const REACH_BAND: f64 = 100.0;

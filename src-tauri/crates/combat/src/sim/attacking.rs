@@ -1,4 +1,4 @@
-//! Basic attacks as a steady stream: attack speed times the time not spent casting.
+//! Basic attacks as a steady stream: attack speed times the time casting did not hold them up.
 
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
@@ -23,21 +23,21 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         return;
     }
     let (view, aim) = (&step.view[i], &step.aim[i]);
-    let mut rate = pace::attack_speed(
-        stats.attack_speed,
-        stats.attack_speed_ratio,
-        view.bonus.attack_speed,
-    );
-    if let Some(magazine) = &unit.offense.magazine {
-        rate = magazine.shots / (magazine.shots / rate.max(1.0e-9) + magazine.reload);
-    }
+    let rate = rate(step, i);
     let able = view.free * (1.0 - covered(step.board.state[i].disarm, step.dt));
-    // Time and swings that what triggered during the last step took from this one.
+    let casting = events.used.iter().zip(&unit.casts);
+    let held: f64 = casting
+        .filter(|(used, _)| **used > 0.0)
+        .map(|(used, cast)| used / cast.casts * held_up(cast.cast_time, rate))
+        .sum();
+    // What is more than the step holds is taken from the next ones.
     let state = &mut step.board.state[i];
-    let busy = state.busy.min((step.dt * able - events.spent).max(0.0));
+    state.busy += held;
+    let busy = state.busy.min(step.dt * able);
     state.busy -= busy;
+    // Swings that what triggered during the last step gave to this one.
     let owed = std::mem::take(&mut state.extra_swings);
-    let seconds = (step.dt * able - events.spent - busy).max(0.0);
+    let seconds = step.dt * able - busy;
     // An attack reset is one swing more.
     let resets: f64 = unit
         .casts
@@ -89,6 +89,32 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
             step.impaired[i] += count;
         }
         reflect(step, i, k, count);
+    }
+}
+
+/// Attacks per second right now.
+pub(crate) fn rate<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
+    let unit = &step.roster.units[i];
+    let stats = &unit.stats;
+    let rate = pace::attack_speed(
+        stats.attack_speed,
+        stats.attack_speed_ratio,
+        step.view[i].bonus.attack_speed,
+    );
+    match &unit.offense.magazine {
+        Some(magazine) => magazine.shots / (magazine.shots / rate.max(1.0e-9) + magazine.reload),
+        None => rate,
+    }
+}
+
+/// Seconds a cast holds up the attacks for. The time to the next one goes on running meanwhile, and
+/// the cast comes at any moment of it: only what is past its end is lost.
+pub(crate) fn held_up(cast_time: f64, rate: f64) -> f64 {
+    let part = cast_time * rate;
+    if part < 1.0 {
+        0.5 * part * cast_time
+    } else {
+        cast_time - 0.5 / rate
     }
 }
 

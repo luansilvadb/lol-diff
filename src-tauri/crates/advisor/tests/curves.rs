@@ -57,9 +57,10 @@ fn fights_come_up_as_often_as_in_real_matches_and_without_steps() {
         for step in 1..200 {
             let minute = 5.0 + f64::from(step) * 0.2;
             let here = scene_weights(lane, 5.0, &calm, minute);
-            // Somebody dies 0.28 times a minute, in one fight out of two to five.
+            // People die 0.22 times a minute: once in fifteen trades early in a lane, once in
+            // three fights later.
             let all: f64 = here.iter().sum();
-            assert!((0.2..1.4).contains(&all), "{lane:?} at {minute}: {here:?}");
+            assert!((0.2..1.8).contains(&all), "{lane:?} at {minute}: {here:?}");
             for (a, b) in here.iter().zip(last) {
                 assert!((a - b).abs() < 0.05, "{lane:?} steps at {minute}");
             }
@@ -122,4 +123,31 @@ fn towers_down_bring_the_later_game_closer() {
     let fallen = scene_weights(Lane::Bottom, 14.0, &pushed, 16.0);
     assert!(fallen[2] > calm[2]);
     assert!(fallen[0] < calm[0]);
+}
+
+#[test]
+fn the_deadlier_the_fights_the_fewer_it_takes_for_as_many_deaths() {
+    let calm = Situation::default();
+    let twice = Situation {
+        deadly: calm.deadly.map(|scene| scene.map(|chance| 2.0 * chance)),
+        ..Situation::default()
+    };
+    for minute in [3.0, 10.0, 17.5, 40.0] {
+        let usual = scene_weights(Lane::Top, minute, &calm, minute);
+        let fewer = scene_weights(Lane::Top, minute, &twice, minute);
+        for (usual, fewer) in usual.iter().zip(fewer) {
+            assert!((usual - 2.0 * fewer).abs() < 1e-9, "at {minute}");
+        }
+    }
+    let broken = Situation {
+        deadly: [[0.0, f64::NAN, -1.0]; 3],
+        ..Situation::default()
+    };
+    for minute in [5.0, 10.0, 15.0, 30.0] {
+        let all = scene_weights(Lane::Top, minute, &broken, minute);
+        assert!(
+            all.iter().all(|w| w.is_finite() && (0.0..20.0).contains(w)),
+            "{all:?}"
+        );
+    }
 }

@@ -34,14 +34,15 @@ pub(crate) fn zone(ability: &Ability, pick: AllyPick) -> Option<Zone> {
     })
 }
 
-pub(crate) fn shot(ability: &Ability, cast_time: f64) -> Shot {
+/// `warning` is how long its caster can be seen at it before the middle of what it does.
+pub(crate) fn shot(ability: &Ability, warning: f64) -> Shot {
     let width = match number(ability.width, 0.0, 5000.0) {
         unknown if unknown <= 0.0 => USUAL_WIDTH,
         width => width,
     };
     let speed = positive(ability.projectile_speed);
     Shot {
-        delay: cast_time + number(ability.lands_after, 0.0, 10.0),
+        delay: warning + number(ability.lands_after, 0.0, 10.0),
         per_unit: if speed > 0.0 {
             1.0 / speed.max(1.0)
         } else {

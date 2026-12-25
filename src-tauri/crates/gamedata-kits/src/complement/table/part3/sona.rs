@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("P", "refund")),
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
     Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::Team)),
+    // The heal goes to someone far; the shield to whoever is in the aura around her.
+    Piece::Goes(Goes::Within("W", "TotalShield", Of("W", "AuraRange"))),
 ];

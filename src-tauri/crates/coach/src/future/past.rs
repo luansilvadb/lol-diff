@@ -21,6 +21,9 @@ pub(crate) struct Ended<'a> {
     pub spells: &'a [u32],
 }
 
+/// Starting items are sold for want of room at about this minute.
+const KEPT: f64 = 22.0;
+
 /// The item that this one turned out of, whose growth is followed from the day it was bought.
 fn origin(book: &Book, id: u32) -> u32 {
     let turned = |from: &&gamedata::gear::ItemSheet| {
@@ -65,6 +68,22 @@ fn quest(book: &Book, lane: Lane, id: u32, minute: f64) -> u32 {
     }
 }
 
+/// What they walked out of base with, which is sold long before the match is over and so not among
+/// the items of the end. Kept while there is room and nothing else to spend that gold on.
+fn started(book: &Book, ended: &Ended, minute: f64, owned: &[Owned], earned: f64) -> Vec<Owned> {
+    let usual = book.typical.build(ended.champion, ended.lane);
+    let start = usual.map(|build| build.start.clone()).unwrap_or_default();
+    let spare = earned - spent(&book.catalog, owned.iter().map(|o| o.id));
+    let starter = |id: &u32| {
+        book.catalog
+            .get(*id)
+            .is_some_and(|i| i.kind == Kind::Starter)
+    };
+    let there = minute < KEPT && spare >= spent(&book.catalog, start.iter().copied());
+    let kept = start.into_iter().filter(|id| there && starter(id));
+    kept.map(|id| Owned { id, since: 0.0 }).collect()
+}
+
 impl Actor {
     /// Gold and levels are taken to have come at the lane's rhythm, stretched to where this player
     /// ended; the items of the end are bought in turn as that gold allows, parts first.
@@ -85,6 +104,8 @@ impl Actor {
         let (owned, later): (Vec<Owned>, Vec<Owned>) =
             bought.into_iter().partition(|item| item.since <= shop);
         let order: Vec<u32> = later.iter().map(|item| item.id).collect();
+        let started = started(book, ended, minute, &owned, earned(shop));
+        let owned = [started, owned].concat();
         let shopper = Player {
             lane,
             ranged: book.ranged(ended.champion),

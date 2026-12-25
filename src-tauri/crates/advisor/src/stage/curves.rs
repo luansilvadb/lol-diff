@@ -1,36 +1,31 @@
-//! Counted in real matches told kill by kill (`coach often`): 10 matches, 882 kills. Leaving out
-//! the three of them that were played oddly moves no figure by more than chance does.
+//! Counted in real matches told kill by kill: `coach often` over 1,452 public ones of every rank,
+//! 88,750 kills, prints these very tables. Iron to silver die 45% more in lane than diamond and up,
+//! who meet as teams a little earlier and in greater numbers. One table serves all of them: nobody
+//! tells the planner a rank, and lanes differ from each other by more than ranks do.
 //!
-//! What can be counted is who died. A fight in which nobody does leaves no trace, so the number of
-//! fights is the one in which that many people would die, by the simulator that judges them
-//! (`DEADLY`).
+//! What can be counted is who died: `deadly` makes fights of it.
 
 use crate::lane::Lane;
 
 /// Middle of the five minutes each column was counted over; the last is of all that came later.
 const MINUTES: [f64; 7] = [2.5, 7.5, 12.5, 17.5, 22.5, 27.5, 35.0];
 /// Deaths of a player a minute, over the five lanes: in encounters and in team fights.
-const ENCOUNTERS: [f64; 7] = [0.022, 0.060, 0.082, 0.100, 0.083, 0.068, 0.048];
-const TEAM_FIGHTS: [f64; 7] = [0.042, 0.080, 0.126, 0.190, 0.265, 0.280, 0.260];
+const ENCOUNTERS: [f64; 7] = [0.025, 0.051, 0.063, 0.082, 0.059, 0.050, 0.043];
+const TEAM_FIGHTS: [f64; 7] = [0.023, 0.066, 0.109, 0.156, 0.193, 0.221, 0.238];
 /// How many times as many each lane has: top, jungle, middle, bottom, support.
-const ENCOUNTERS_BY_LANE: [f64; 5] = [1.65, 0.95, 1.2, 0.65, 0.55];
-const TEAM_FIGHTS_BY_LANE: [f64; 5] = [0.7, 1.05, 1.0, 1.1, 1.15];
-/// Deaths a minute to those who share the lane, while there are lanes: pulled half of the way to
-/// their mean, being 17 to 30 deaths each. Nobody shares the jungle.
-const LANE: [f64; 5] = [0.077, 0.0, 0.068, 0.090, 0.080];
+const ENCOUNTERS_BY_LANE: [f64; 5] = [1.45, 1.05, 1.24, 0.73, 0.54];
+const TEAM_FIGHTS_BY_LANE: [f64; 5] = [0.71, 1.11, 0.90, 1.11, 1.17];
+/// Deaths a minute to those who share the lane, while there are lanes. Nobody shares the jungle.
+const LANE: [f64; 5] = [0.070, 0.0, 0.043, 0.067, 0.050];
 /// Such fights keep their pace, drop to a half around this minute, and are gone two or three later.
 const LANE_END: (f64, f64) = (14.5, 1.2);
 /// People a side in a team fight.
-const PEOPLE: [f64; 7] = [2.9, 2.9, 3.05, 3.35, 3.5, 3.6, 3.7];
+const PEOPLE: [f64; 7] = [2.95, 2.95, 3.1, 3.55, 3.85, 4.0, 4.1];
 /// Shares of encounters: one against one, me alone against two, two of us against one, two against
 /// two. Whoever has a lane alone is caught alone; the others come in twos. The minute changes
 /// little.
-const MET_ALONE: [f64; 4] = [0.24, 0.33, 0.32, 0.11];
-const MET_IN_PAIRS: [f64; 4] = [0.09, 0.13, 0.62, 0.16];
-
-/// Chance of dying in a lane trade, an encounter and a team fight as `coach` has them fought
-/// (`coach facts` prints it). When the simulator changes, this does too.
-pub(super) const DEADLY: [f64; 3] = [0.17, 0.32, 0.45];
+const MET_ALONE: [f64; 4] = [0.16, 0.29, 0.38, 0.17];
+const MET_IN_PAIRS: [f64; 4] = [0.09, 0.14, 0.53, 0.24];
 
 fn curve(table: &[f64; 7], minute: f64) -> f64 {
     let last = MINUTES.len() - 1;

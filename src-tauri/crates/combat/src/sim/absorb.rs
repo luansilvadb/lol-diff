@@ -100,6 +100,8 @@ pub(crate) fn through<L: Ledger>(
     for (slot, part) in credit.iter().take(team.len()).enumerate() {
         tally.prevented[team.start + slot] += part;
     }
+    let full = (step.roster.units[j].stats.health + state.extra) * state.up;
+    state.pool += absorbed / full.max(1.0e-9);
     let mut left = (incoming - absorbed).max(0.0);
     // What was put off earlier comes due before this step's share joins it.
     let due = state.deferred.tick(dt);

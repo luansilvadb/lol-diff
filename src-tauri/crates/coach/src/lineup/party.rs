@@ -1,6 +1,6 @@
 //! The people of a match and the line-ups they fight in.
 
-use super::scenarios::draws;
+use super::scenarios::{draws, turn};
 use crate::book::Book;
 use crate::future::Actor;
 use crate::known::{Filled, Placed};
@@ -74,21 +74,48 @@ impl Party {
                 out.push(vec![Some(person); count]);
                 continue;
             }
-            let start = self.people.len();
-            let names = draws(book.typical.cast(placed.lane), first + at, count);
-            let mut seat = Vec::new();
-            for name in names {
-                let same = |actor: &Actor| Some(actor.champion.as_str()) == name;
-                let known = self.people[start..].iter().position(same);
-                seat.push(match (known, name) {
-                    (Some(at), _) => Some(start + at),
-                    (None, Some(name)) => Some(self.add(book, placed, name, minute)),
-                    (None, None) => None,
-                });
-            }
-            out.push(seat);
+            out.push(self.stand_in(book, placed, first + at, minute, count));
         }
         out
+    }
+
+    /// Who stands in for an unknown player in each line-up. The same champion comes with one of
+    /// its builds once and with another the next time, where it has several as good.
+    fn stand_in(
+        &mut self,
+        book: &Book,
+        placed: &Placed,
+        seat: usize,
+        minute: f64,
+        count: usize,
+    ) -> Vec<Option<usize>> {
+        let mut met: Vec<(&str, Vec<u32>, usize)> = Vec::new();
+        let names = draws(book.typical.cast(placed.lane), seat, count);
+        let mut one = |name: &str| {
+            let build = book.typical.build(name, placed.lane);
+            let mut build = build.cloned().unwrap_or_default();
+            let times = met
+                .iter()
+                .filter(|(champion, ..)| *champion == name)
+                .count();
+            build.order = build.order_at(turn(seat, times)).to_vec();
+            let same = |(champion, order, _): &&(&str, Vec<u32>, usize)| {
+                *champion == name && *order == build.order
+            };
+            let known = met.iter().find(same).map(|(.., person)| *person);
+            let person = known.unwrap_or(self.people.len());
+            met.push((
+                book.champion(name)?.id.as_str(),
+                build.order.clone(),
+                person,
+            ));
+            if known.is_none() {
+                self.people
+                    .push(Actor::buying(book, placed, name, build, minute));
+            }
+            Some(person)
+        };
+        names.into_iter().map(|name| one(name?)).collect()
     }
 
     fn add(&mut self, book: &Book, placed: &Placed, champion: &str, minute: f64) -> usize {

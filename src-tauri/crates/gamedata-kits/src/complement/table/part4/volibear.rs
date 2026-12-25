@@ -5,7 +5,7 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Stacking {
@@ -43,4 +43,6 @@ pub const PIECES: &[Piece] = &[
     // The leap takes a second wherever it goes; calling the lightning does not stop him.
     Piece::Fix(Fix::CastTime("R", Said(1))),
     Piece::Fix(Fix::NoCast(&["E"])),
+    // The bolt falls two seconds after the cloud shows, in no file.
+    Piece::Fix(Fix::LandsAfter("E", Hundredths(200))),
 ];

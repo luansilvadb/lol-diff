@@ -26,7 +26,9 @@ fn value(ctx: &Context, name: &str) -> Result<Calculated, String> {
         let spell = spell.strip_prefix("spell.").or_else(|| spell.strip_prefix("Spell.")).unwrap_or(spell);
         let found = ctx.records.named(spell).ok_or_else(|| format!("no spell {spell}"))?;
         let family = ctx.records.family(found);
-        return value(&Context { family: &family, ..*ctx }, rest);
+        // Another key's figures are listed by that key's own ranks.
+        let ranks = ctx.records.key_of(&found).map_or(ctx.ranks, |(slot, key)| key.ranks(slot));
+        return value(&Context { family: &family, ranks, ..*ctx }, rest);
     }
     if let Some(found) = calc::find(ctx, name, 0) {
         return found;

@@ -30,7 +30,7 @@ pub(crate) fn mend<L: Ledger>(
     // The dead are not healed back.
     let living = ramp(state.health / max.max(1.0e-9), 0.0, 0.01);
     let kept = wounded(covered(state.wounded_left, dt)) * living;
-    let own = roster.units[j].stats.health_per_5 / 5.0 * dt * up + tally.leech[j];
+    let own = roster.units[j].stats.health_per_5 / 5.0 * dt * roster.stretch * up + tally.leech[j];
     if L::ACTIVE {
         step.ledger.add(j, Source::Sustain, Deed::Aid, own);
     }
@@ -50,6 +50,7 @@ pub(crate) fn mend<L: Ledger>(
         tally.prevented[team.start + slot] += part * kept;
     }
     *reached = healed + from_reserve * kept;
+    state.pool += (*reached - hurt).max(0.0) / max.max(1.0e-9);
     // Regeneration and life steal past full health, which a fighter may keep as a shield.
     let past = (hurt + own * kept - max).max(0.0);
     overheal(step, j, (*reached, max), past);

@@ -3,7 +3,7 @@
 use combat::{Aim, AllyPick, Delivery, Effect, Event, Formula, Packet, PacketEffect, Strike, Term};
 use gamedata::kit::{Factor, Hit, HitKind, Kit, Slot, Stat, Timing, When};
 
-use super::whom;
+use super::{rank, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, sum};
 use crate::guess;
@@ -16,6 +16,8 @@ pub(crate) struct Way {
     pub rank: u8,
     /// How long what the ability leaves lasts, when the sheet tells.
     pub seconds: Option<f64>,
+    /// The same of what it gives, the time its empowered attacks wait to be made left out.
+    pub given: Option<f64>,
     /// Attacks it changes.
     pub attacks: Option<f64>,
     /// Stacks an ability that counts them finds.
@@ -51,7 +53,7 @@ fn same_side(one: HitKind, other: HitKind) -> bool {
 fn size(ctx: &Ctx, hit: &Hit, rank: u8) -> f64 {
     // Asking for the stats here must not make the whole ability wait for them.
     let asked = ctx.take_asked();
-    let size = number(ctx, &hit.formula, rank) * hit.count;
+    let size = number(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank)) * hit.count;
     ctx.take_asked();
     if asked {
         ctx.ask();
@@ -68,7 +70,7 @@ pub(crate) fn crits(hit: &Hit) -> bool {
 
 /// One target's worth of the hit, less the plain attack where it takes that one's place.
 pub(crate) fn amount(ctx: &Ctx, hit: &Hit, rank: u8) -> Formula {
-    let whole = scaled(lower(ctx, &hit.formula, rank), hit.count);
+    let whole = scaled(lower(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank)), hit.count);
     if !hit.replaces_attack {
         return whole;
     }
@@ -101,9 +103,12 @@ pub(crate) fn packet(ctx: &Ctx, hit: &Hit, way: &Way, share: f64) -> Packet {
             let attacks = way.attacks.unwrap_or(hit.count).max(1.0);
             (Delivery::NextAttacks { attacks }, 1.0 / attacks)
         }
-        Timing::PerAttack => match (way.attacks, way.seconds) {
-            (Some(attacks), _) => (Delivery::NextAttacks { attacks }, 1.0),
-            (None, seconds) => (Delivery::OnAttacks { seconds: seconds.unwrap_or(guess::LASTING_SECONDS) }, 1.0),
+        Timing::PerAttack => match way.attacks {
+            Some(attacks) if hit.replaces_attack => (Delivery::NextAttacks { attacks }, 1.0),
+            _ => {
+                let seconds = way.given.or(way.seconds).unwrap_or(guess::LASTING_SECONDS);
+                (Delivery::OnAttacks { seconds }, 1.0)
+            }
         },
         Timing::Over(over) => (Delivery::OverTime { seconds: number(ctx, over, way.rank).max(0.25) }, 1.0),
         Timing::Every { interval, seconds } => {

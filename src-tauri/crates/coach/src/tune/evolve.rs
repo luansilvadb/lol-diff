@@ -2,9 +2,9 @@
 //! and less every round.
 
 use super::bench::{worse, worse_by, Bench, Tried};
-use super::draw::Draw;
 use super::ties::line;
 use super::Effort;
+use crate::draw::Draw;
 
 /// How far a knob is shaken, in parts of its range: in the first round and in the last.
 const SHAKE: (f64, f64) = (0.25, 0.02);

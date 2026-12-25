@@ -34,11 +34,18 @@ pub fn write<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     std::fs::write(path, text + "\n").map_err(told)
 }
 
+/// Where the builders leave the sheets. Whoever compares two versions of them, or measures while
+/// they are being made again, names a copy of the folder.
+fn sheets() -> PathBuf {
+    let named = std::env::var_os("LOLDIFF_SHEETS").map(PathBuf::from);
+    named.unwrap_or_else(|| root().join("target"))
+}
+
 pub fn data() -> Result<Data, String> {
-    let root = root();
+    let (root, sheets) = (root(), sheets());
     let champions: Vec<Champion> = read(&root.join("../resources/data/champions.json"))?;
-    let kits: Kits = read(&root.join("target/kits").join(KITS_FILE))?;
-    let gear: Gear = read(&root.join("target/gear").join(GEAR_FILE))?;
+    let kits: Kits = read(&sheets.join("kits").join(KITS_FILE))?;
+    let gear: Gear = read(&sheets.join("gear").join(GEAR_FILE))?;
     Ok(Data {
         sheets: Sheets::new(&champions, kits, gear.clone()),
         gear,

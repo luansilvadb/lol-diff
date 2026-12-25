@@ -13,7 +13,8 @@ fn further_casts_of_the_same_key_land_too() {
         times: 2,
         packets: vec![hurt(DamageType::True, 100.0)],
     });
-    near(dealt(&mine) - dealt(&gunner(5.0)), 1400.0, 80.0);
+    // Two more in each of 6 casts.
+    near(dealt(&mine) - dealt(&gunner(5.0)), 1200.0, 1.0);
 }
 
 #[test]
@@ -37,11 +38,9 @@ fn a_channel_fires_its_shots_and_may_replace_attacks() {
         });
         dealt(&mine)
     };
-    // Twelve shots of 10 for each of 4 casts, the last one cut by the end.
-    let beside = channelled(false) - 3000.0;
-    assert!((360.0..=480.0).contains(&beside), "{beside}");
-    let instead = channelled(true);
-    assert!(instead < 3000.0 - 600.0, "{instead}");
+    // Twelve shots of 10 for each of 3 casts, which take the place of 9 attacks.
+    near(channelled(false), 3000.0 + 360.0, 5.0);
+    near(channelled(true), 3000.0 + 360.0 - 900.0, 5.0);
 }
 
 #[test]
@@ -53,7 +52,7 @@ fn abilities_apply_their_share_of_on_hit_effects() {
     let mut mine = with(gunner(5.0), on_hit);
     let without = dealt(&mine);
     mine.abilities[0].on_hit = 0.5;
-    near(dealt(&mine) - without, 7.0 * 25.0, 5.0);
+    near(dealt(&mine) - without, 6.0 * 25.0, 1.0);
 }
 
 #[test]
@@ -74,13 +73,13 @@ fn damage_can_ride_the_next_attacks_or_spread_over_time() {
     };
     near(
         with_delivery(Delivery::NextAttacks { attacks: 2.0 }),
-        1400.0,
-        150.0,
+        6.0 * 200.0,
+        1.0,
     );
     near(
         with_delivery(Delivery::OverTime { seconds: 2.0 }),
-        700.0,
-        120.0,
+        6.0 * 100.0,
+        1.0,
     );
 }
 
@@ -107,7 +106,7 @@ fn every_control_and_slow_of_an_ability_counts() {
         seconds: 2.0,
     };
     let one = held(vec![stun], Vec::new());
-    near(one, 4.0, 0.5);
+    near(one, 3.0, 0.1);
     assert!(held(vec![stun, root], Vec::new()) >= one);
     // Slows are not holds: they show up in how late a walking enemy arrives.
     near(held(vec![stun], vec![slow]), one, 1.0e-6);

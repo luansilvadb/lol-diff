@@ -9,6 +9,7 @@ use super::imagined::imagined;
 use super::shopping::remaining;
 use crate::book::Book;
 use crate::known::{dated, earned, spent, Placed};
+use crate::typical::Build;
 
 /// Nothing is asked about later minutes than this many from now.
 const AHEAD: f64 = 34.0;
@@ -43,12 +44,20 @@ pub(crate) struct Actor {
 impl Actor {
     /// `champion` plays the seat: the one it names, or a stand-in.
     pub fn new(book: &Book, placed: &Placed, champion: &str, minute: f64) -> Actor {
+        let build = book.typical.build(champion, placed.lane);
+        let build = build.cloned().unwrap_or_default();
+        Actor::buying(book, placed, champion, build, minute)
+    }
+
+    /// The same going by `build`.
+    pub fn buying(
+        book: &Book,
+        placed: &Placed,
+        champion: &str,
+        build: Build,
+        minute: f64,
+    ) -> Actor {
         let (seat, lane) = (&placed.seat, placed.lane);
-        let build = book
-            .typical
-            .build(champion, lane)
-            .cloned()
-            .unwrap_or_default();
         let ranged = book.ranged(champion);
         let inventory = seat.items.as_ref();
         let worth = inventory.map(|items| spent(&book.catalog, items.iter().map(|i| i.id)));

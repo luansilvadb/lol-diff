@@ -17,6 +17,11 @@ pub(super) fn of(who: &Who, kit: &Kit, mechanic: &Mechanic) -> u8 {
     }
 }
 
+/// The rank to read a hit at, where what deals it has `rank`.
+pub(super) fn of_hit(who: &Who, hit: &Hit, rank: u8) -> u8 {
+    hit.ranks_of.map_or(rank, |slot| who.rank(slot).max(1))
+}
+
 /// The key the mechanic itself speaks of.
 fn named(mechanic: &Mechanic) -> Option<Slot> {
     use Mechanic as M;
@@ -31,10 +36,11 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         | M::Execute { slot, .. }
         | M::ExecuteUnder { slot, .. }
         | M::Proxy { slot, .. }
-        | M::Echo { slot, .. }
         | M::WhileReady { slot, .. }
-        | M::Steal { slot, .. }
-        | M::During { slot, .. } => Some(*slot),
+        | M::Steal { slot, .. } => Some(*slot),
+        // What a key repeats, or does while another lasts, is as strong as that key is.
+        M::Echo { slot, copied, .. } => Some(copied.first().copied().unwrap_or(*slot)),
+        M::During { slot, on, .. } => Some(single(on).unwrap_or(*slot)),
         M::Stored { release: Some(slot), counted, .. } if !counted.contains(&Trigger::Cast(*slot)) => Some(*slot),
         M::Transform { slot, .. } | M::Milestone { slot, .. } | M::Drain { slot, .. } => *slot,
         M::KeyHaste { by, .. } => Some(*by),
@@ -43,6 +49,15 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         M::Counter { per, .. } => single(per),
         _ => None,
     }
+}
+
+/// The rank to read the share a cooldown loses at, while `lasts` does: that of the key that waits
+/// less, unless only the other has as many ranks as there are figures.
+pub(super) fn shorter(who: &Who, kit: &Kit, less: &Formula, (waits, lasts): (Slot, Slot)) -> u8 {
+    let figures = less.terms.iter().map(|term| term.coef.len()).max().unwrap_or(0);
+    let has = |slot| kit.abilities.iter().any(|a| a.slot == slot && usize::from(a.ranks) == figures);
+    let slot = if has(lasts) && !has(waits) { lasts } else { waits };
+    who.rank(slot).max(1)
 }
 
 /// Three figures are an ultimate's. More are a basic ability's: the one that is not cast, or else

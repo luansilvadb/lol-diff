@@ -1,7 +1,8 @@
 //! Small corrections of states, movement, controls and bonuses already in the sheet.
 
 use gamedata::kit::{
-    Boost, BoostStat, Control, ControlKind, CooldownByAttackSpeed, Formula, Leap, Scope, Stat, StatRef, Timing, When,
+    Boost, BoostStat, Control, ControlKind, CooldownByAttackSpeed, Formula, Leap, LeapTo, Scope, Stat, StatRef, Timing,
+    When,
 };
 
 use super::find::Sheet;
@@ -43,7 +44,13 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let found = ability(sheet, at)?;
             // What the words said it is good for stays.
             let to = found.dash.map(|dash| dash.to).unwrap_or_default();
-            found.dash = Some(Leap { distance, blink, to });
+            found.dash = Some(Leap { distance, blink, to, with: None, barefoot: None });
+        }
+        Fix::DashWith { at, distance, barefoot, with } => {
+            let distance = Some(sheet.number(distance)?);
+            let barefoot = barefoot.map(|n| sheet.number(n)).transpose()?;
+            ability(sheet, at)?.dash =
+                Some(Leap { distance, blink: false, to: LeapTo::Free, with: Some(with), barefoot });
         }
         Fix::UpTo(at, kind, seconds) => {
             let longest = time(sheet, seconds)?;
@@ -87,7 +94,6 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         | Fix::ShredLasts(..)
         | Fix::OfOwn(..)
         | Fix::OfTarget(..)
-        | Fix::ResourceIs(..)
         | Fix::AgainByAttack(..)
         | Fix::AsKind { .. }
         | Fix::AddShareOfAttack(..)

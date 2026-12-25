@@ -14,6 +14,8 @@ pub(crate) const DISPLACED_SECONDS: f64 = 0.5;
 pub(crate) const LONGEST_DISPLACEMENT: f64 = 2.0;
 /// A dash with no distance given.
 pub(crate) const DASH: f64 = 350.0;
+/// Move speed of the best boots, by which a dash they lengthen goes all the way.
+pub(crate) const BEST_BOOTS: f64 = 65.0;
 /// From the middle of one fighter to the middle of another who touches it.
 pub(crate) const BODIES: f64 = 130.0;
 /// Something that burns until switched off.

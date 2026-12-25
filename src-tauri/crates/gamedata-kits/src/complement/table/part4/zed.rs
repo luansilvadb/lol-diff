@@ -32,6 +32,7 @@ pub const PIECES: &[Piece] = &[
     // The shadow's slash, not his own.
     Piece::Fix(Fix::Conditional("E", Slow)),
     Piece::Fix(Fix::AddShareOfDealt("R", Physical, "RDamageAmp")),
+    Piece::Fix(Fix::Over("R", "RDamageAmp", Of("R", "RDeathMarkDuration"))),
     // The wait and the dash.
     Piece::Fix(Fix::State("R", Untargetable, Some(Hundredths(95)))),
     Piece::Fix(Fix::CastTime("R", Hundredths(95))),

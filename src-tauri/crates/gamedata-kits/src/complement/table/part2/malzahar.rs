@@ -34,4 +34,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     Piece::Extends { slot: E, on: &[Hit(Q), Hit(R)], seconds: ("E", "Duration") },
     Piece::Fix(Fix::CastTime("R", Of("R", "CCDuration"))),
+    // Both portals open first.
+    Piece::Fix(Fix::LandsAfter("Q", Of("Q", "DelayPostCast"))),
 ];

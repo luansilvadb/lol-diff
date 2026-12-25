@@ -39,4 +39,5 @@ pub const PIECES: &[Piece] = &[
     // He goes back to where he was four seconds before, which no file says how far is.
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: true }),
     Piece::Goes(Goes::Leap("R", LeapTo::Away)),
+    Piece::Fix(Fix::LandsAfter("W", Of("W", "DelayBeforeDetonation"))),
 ];

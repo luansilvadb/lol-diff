@@ -77,6 +77,13 @@ fn deadly() -> common::coverage::Case {
     case
 }
 
+/// A duel in which the first ability waits for mana, or it would be cast as soon as it is ready.
+fn saving() -> common::coverage::Case {
+    let mut case = duel();
+    case.0[0].current_mana = Some(0.0);
+    case
+}
+
 #[test]
 fn every_effect_matters() {
     let proofs: Vec<Proof> = catalogue()
@@ -89,6 +96,7 @@ fn every_effect_matters() {
             let base = match () {
                 () if name.ends_with("Aura") => pairs(),
                 () if name.ends_with("SlowOnHit") => kite(),
+                () if name.ends_with("WhileReady") => saving(),
                 () => duel(),
             };
             mine(&name, &base, |f| f.effects.push(given.clone()))

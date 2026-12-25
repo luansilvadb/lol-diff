@@ -12,8 +12,8 @@ pub(crate) struct Cast {
     pub stored: f64,
     pub mana_cost: f64,
     pub cast_time: f64,
-    /// Seconds one use takes to come out: the smoothing that keeps burst continuous.
-    pub window: f64,
+    /// The part of `cast_time` before a channel starts to do its thing, and its cooldown to run.
+    pub wind_up: f64,
     /// Farthest a target can be, dash included.
     pub range: f64,
     pub dash: f64,

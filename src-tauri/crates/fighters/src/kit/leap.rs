@@ -1,9 +1,9 @@
 //! The champion's own movement: a way in is distance closed, a way out is distance won.
 
-use combat::{Aim, PacketEffect};
-use gamedata::kit::{Ability, Attack, LeapTo};
+use combat::{Aim, BoostStat, Effect, Event, Formula, PacketEffect, Scope, Stat, Tuning};
+use gamedata::kit::{Ability, Attack, Leap, LeapTo, Trigger};
 
-use super::boost;
+use super::{boost, hits};
 use crate::context::Ctx;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
@@ -35,4 +35,30 @@ pub(super) fn put(ctx: &Ctx, from: &str, attack: &Attack, sheet: &Ability, out: 
     out.dash_needs_enemy = leap.to == LeapTo::Enemy;
     // The sheet's range is where the champion ends up; the simulator adds the dash by itself.
     out.range = (reach - distance).max(0.0);
+}
+
+/// Movement that comes with each attack or cast, with no key for it.
+pub(super) fn with_each(ctx: &Ctx, from: &str, leap: &Leap) -> Option<Effect> {
+    let (Some(with), Some(distance)) = (leap.with, leap.distance) else {
+        ctx.note(|| LeftOut::new(from, "a dash no key makes", Why::NoWord, leap.distance.unwrap_or(0.0)));
+        return None;
+    };
+    if with != Trigger::Attack {
+        let on = Event::Cast(crate::words::counted(&ctx.who.casts, &[with]).abilities);
+        let does = combat::Ability { dash: distance, range: guess::FAR, ..Default::default() };
+        return Some(Effect::Triggered { on, when: Vec::new(), does: Box::new(does) });
+    }
+    let stats = ctx.stats();
+    let boots = ((stats.move_speed - stats.base_move_speed) / guess::BEST_BOOTS).clamp(0.0, 1.0);
+    let distance = leap.barefoot.map_or(distance, |bare| bare + (distance - bare) * boots);
+    // Whoever fights from afar backs off at a share of its speed, having to stop for each attack. This
+    // one moves by attacking: its speed is what makes that share as much ground as the dashes cover.
+    let speed = Formula::default().plus(Stat::AttackSpeed, Scope::Total, distance / Tuning::default().kite_speed).plus(
+        Stat::MoveSpeed,
+        Scope::Total,
+        -1.0,
+    );
+    let seconds = 1.0 / stats.attack_speed.max(0.2);
+    let moves = PacketEffect::Boost { stat: BoostStat::FlatMoveSpeed, seconds };
+    hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, vec![boost::packet(moves, speed, Aim::Caster)])
 }

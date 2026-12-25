@@ -35,12 +35,14 @@ fn healing_and_shields() {
 
     let tryndamere = kit("tryndamere");
     let heal = hit(ability(&tryndamere, Slot::Q), "BaseHeal");
-    assert_eq!((heal.kind, heal.when), (HitKind::Heal, When::IfCondition));
+    assert_eq!((heal.kind, heal.when), (HitKind::Heal, When::Always));
     close(at(&heal.formula, 1, 1), 30.0 + 0.3 * 100.0);
-    // Used with the fury of a fight: 0.5 more for each of 100 points, and 1.2% of ability power.
-    let full = hit(ability(&tryndamere, Slot::Q), "MaximumHeal");
-    assert_eq!(full.when, When::Always);
-    close(at(&full.formula, 1, 1), 30.0 + 0.3 * 100.0 + 100.0 * (0.5 + 0.012 * 100.0));
+    // Each attack leaves seven points of fury: 0.5 more for each of them, and 1.2% of ability power.
+    let fury = hit(ability(&tryndamere, Slot::Q), "HealPerFury*7");
+    assert_eq!((fury.when, &fury.timing), (When::Always, &Timing::PerStack));
+    close(at(&fury.formula, 1, 1), 7.0 * (0.5 + 0.012 * 100.0));
+    // What a full bar gives is the best case, not what he always has.
+    assert_eq!(hit(ability(&tryndamere, Slot::Q), "MaximumHeal").when, When::AtBest);
 }
 
 #[test]

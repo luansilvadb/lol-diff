@@ -3,7 +3,7 @@
 
 mod common;
 
-use combat::{simulate, Effect, Fighter, Formula, Scene, SimError};
+use combat::{simulate, Effect, Fighter, Formula, Scene, SimError, MAX_CASTS, MAX_TRIGGERED};
 use common::random::team;
 use common::rng::Rng;
 use common::{body, fight};
@@ -79,8 +79,25 @@ fn swapping_the_sides_flips_the_margin() {
 fn impossible_requests_are_refused() {
     let one = [body(1000.0)];
     let six = vec![body(1000.0); 6];
-    let mut greedy = body(1000.0);
-    greedy.abilities = vec![combat::Ability::default(); 13];
+    let with = |abilities, effects| {
+        let mut fighter = body(1000.0);
+        fighter.abilities = vec![combat::Ability::default(); abilities];
+        fighter.effects = vec![
+            combat::Effect::Triggered {
+                on: combat::Event::Every,
+                when: Vec::new(),
+                does: Box::new(combat::Ability::default()),
+            };
+            effects
+        ];
+        [fighter]
+    };
+    let refused = Some(SimError::TooManyAbilities);
+    let most = with(MAX_CASTS, MAX_TRIGGERED);
+    assert!(simulate(Scene::Lane, &most, &one).is_ok());
+    for greedy in [with(MAX_CASTS + 1, 0), with(0, MAX_TRIGGERED + 1)] {
+        assert_eq!(simulate(Scene::Lane, &greedy, &one).err(), refused);
+    }
     assert_eq!(
         simulate(Scene::Lane, &[], &one).err(),
         Some(SimError::EmptySide)
@@ -88,9 +105,5 @@ fn impossible_requests_are_refused() {
     assert_eq!(
         simulate(Scene::Lane, &one, &six).err(),
         Some(SimError::TooManyFighters)
-    );
-    assert_eq!(
-        simulate(Scene::Lane, &[greedy], &one).err(),
-        Some(SimError::TooManyAbilities)
     );
 }

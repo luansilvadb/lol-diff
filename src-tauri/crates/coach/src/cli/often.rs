@@ -1,11 +1,10 @@
 //! `coach often`: how often each kind of fight happens in real matches.
 
-use std::path::Path;
+use coach::facts::often::{by_kill, caught, curves, likelihood, totals, Curves};
 
-use coach::facts::often::{by_kill, caught, likelihood, totals};
-use coach::facts::Played;
-
-use super::load::{data, read, typical};
+use super::facts::read;
+use super::load::{data, typical};
+use super::options::{options, Options};
 
 const LANES: [&str; 5] = ["top", "jungle", "middle", "bottom", "support"];
 
@@ -13,8 +12,28 @@ fn cell(value: Option<f64>) -> String {
     value.map_or("-".to_string(), |value| format!("{value:.2}"))
 }
 
-pub fn run(file: &str) -> Result<(), String> {
-    let all: Vec<Played> = read(Path::new(file))?;
+/// What `advisor/src/stage/curves.rs` holds, in its own words.
+fn show_curves(found: &Curves) {
+    let list = |all: &[f64], digits: usize| {
+        let all: Vec<String> = all.iter().map(|v| format!("{v:.digits$}")).collect();
+        format!("[{}]", all.join(", "))
+    };
+    println!("\nThe tables of the scene weights");
+    println!("ENCOUNTERS {}", list(&found.encounters, 3));
+    println!("TEAM_FIGHTS {}", list(&found.team_fights, 3));
+    println!("ENCOUNTERS_BY_LANE {}", list(&found.encounters_by_lane, 2));
+    println!(
+        "TEAM_FIGHTS_BY_LANE {}",
+        list(&found.team_fights_by_lane, 2)
+    );
+    println!("LANE {}", list(&found.lane, 3));
+    println!("PEOPLE {}", list(&found.people, 2));
+    println!("MET_ALONE {}", list(&found.met[0], 2));
+    println!("MET_IN_PAIRS {}", list(&found.met[1], 2));
+}
+
+pub fn run(file: &str, args: &[String]) -> Result<(), String> {
+    let all = read(file, &options(args, Options::of(None), &[])?)?;
     let data = data()?;
     let table = typical(&data)?;
     let found = totals(&data.sheets, &table, &all).ok_or("no match of two teams of five")?;
@@ -53,6 +72,7 @@ pub fn run(file: &str) -> Result<(), String> {
             cell(row.duels)
         );
     }
+    show_curves(&curves(&told));
     let caught = caught(&data.sheets, &table, &all);
     println!(
         "\n{} caught alone: how likely the one who did it was (nothing known: -1.609)",

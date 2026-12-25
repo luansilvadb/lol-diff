@@ -42,6 +42,7 @@ pub fn drawn_among(
     };
     let one = |_| Played {
         minutes: 28.0,
+        tier: String::new(),
         players: [side(100), side(200)].concat(),
         kills: Vec::new(),
     };

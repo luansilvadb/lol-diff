@@ -73,6 +73,11 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let refund = Refund { what: Refunded::Itself, seconds: None, share: Some(algebra::constant(1.0)) };
             ability(sheet, at)?.refunds.push(CooldownRefund { on, refund });
         }
+        own @ (Fix::CastTimeBy(..)
+        | Fix::QuickerCast { .. }
+        | Fix::BoostWhileCast(..)
+        | Fix::LandsAfter(..)
+        | Fix::Flight(..)) => super::cast::apply(sheet, own)?,
         other => super::carry::apply(sheet, other)?,
     }
     Ok(())

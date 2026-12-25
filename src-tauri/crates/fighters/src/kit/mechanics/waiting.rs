@@ -8,7 +8,7 @@ use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
-use crate::kit::{boost, control, cooldown, hits, whom};
+use crate::kit::{boost, control, cooldown, hits, rank, whom};
 use crate::left_out::{LeftOut, Why};
 use crate::words;
 
@@ -19,7 +19,10 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             on_cooldown(ctx, kit, counted, (wait, 1), dealt, controls, rank)
         }
         Mechanic::EachOnCooldown { count, counted, cooldown, hits: dealt } => {
-            on_cooldown(ctx, kit, counted, (number(ctx, cooldown, rank), *count), dealt, &[], rank)
+            // Each comes back on its own while the others do, and they are spread around the champion:
+            // one is there as often as all of them together come back, and not all of them at once.
+            let each = number(ctx, cooldown, rank) / f64::from((*count).max(1));
+            on_cooldown(ctx, kit, counted, (each, 1), dealt, &[], rank)
         }
         Mechanic::AfterCast { hits: dealt, controls, .. } => {
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
@@ -108,7 +111,10 @@ fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
 pub(crate) fn lifeline(ctx: &Ctx, below: f64, cooldown: f64, given: &[Hit], rank: u8) -> Effect {
     let whole = |kind: HitKind| {
         let of_kind = given.iter().filter(|hit| hit.kind == kind);
-        of_kind.map(|hit| lower(ctx, &hit.formula, rank)).reduce(crate::formula::sum).unwrap_or_default()
+        of_kind
+            .map(|hit| lower(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank)))
+            .reduce(crate::formula::sum)
+            .unwrap_or_default()
     };
     Effect::Lifeline {
         cooldown,

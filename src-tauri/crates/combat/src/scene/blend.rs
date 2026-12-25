@@ -3,8 +3,8 @@
 use crate::sim::measure::Measure;
 use crate::sim::roster::Roster;
 
-/// Seconds that a health bar is worth. Every margin is a difference of bars times this.
-const BAR_SECONDS: f64 = 10.0;
+/// Seconds that a death is worth. Every margin is a difference of deaths times this.
+const DEATH_SECONDS: f64 = 20.0;
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Reading {
@@ -16,8 +16,8 @@ pub(crate) struct Reading {
 pub(crate) fn read(roster: &Roster, measure: &Measure) -> Reading {
     let [mine, theirs] = [0, 1].map(|side| measure.loss(roster, side));
     Reading {
-        margin: BAR_SECONDS * (theirs - mine),
-        time_to_kill: measure.lasts(1),
-        time_to_die: measure.lasts(0),
+        margin: DEATH_SECONDS * (theirs - mine),
+        time_to_kill: measure.lasts(1) * roster.stretch,
+        time_to_die: measure.lasts(0) * roster.stretch,
     }
 }

@@ -6,7 +6,7 @@ use crate::input::{Effect, Fighter};
 use crate::model::{self, unit::Built};
 use crate::outcome::{Contribution, Outcome, SimError};
 use crate::scene::{self, Scene};
-use crate::sim::constants::{MAX_CASTS, MAX_SIDE};
+use crate::sim::constants::{MAX_CASTS, MAX_SIDE, MAX_TRIGGERED};
 use crate::sim::ledger::{Ledger, NoLedger};
 use crate::sim::roster::Roster;
 use crate::sim::run::run;
@@ -107,7 +107,7 @@ pub(crate) fn fight<L: Ledger>(
             .filter(|e| matches!(e, Effect::Triggered { .. }))
             .count()
     };
-    if all.any(|f| f.abilities.len() > MAX_CASTS || triggered(f) > MAX_CASTS) {
+    if all.any(|f| f.abilities.len() > MAX_CASTS || triggered(f) > MAX_TRIGGERED) {
         return Err(SimError::TooManyAbilities);
     }
 
@@ -127,6 +127,8 @@ pub(crate) fn fight<L: Ledger>(
         pools,
         split: sides[0].len(),
         tuning: how.tuning,
+        stretch: scene::stretch(sides[0].len() + sides[1].len()),
+        close_call: scene::close_call(scene, &how.tuning),
     };
 
     let opening = scene::opening(scene, &roster, rhythm);

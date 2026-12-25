@@ -46,7 +46,8 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             out.packets.extend(stats.iter().flat_map(|stat| stolen(*stat, *share, seconds)));
         }
         M::During { slot, on, hits, controls, boosts, states, .. } if *slot == key.slot => {
-            let lasts = Way { seconds: Some(way.seconds.unwrap_or(guess::LASTING_SECONDS)), ..*way };
+            let seconds = Some(way.seconds.unwrap_or(guess::LASTING_SECONDS));
+            let lasts = Way { seconds, given: seconds, attacks: None, ..*way };
             if on.contains(&Trigger::Attack) {
                 // Whatever the timing inside, it happens on the attacks made meanwhile.
                 let each = hits.iter().map(|hit| gamedata::kit::Hit { timing: Timing::PerAttack, ..hit.clone() });

@@ -16,6 +16,8 @@ pub(crate) struct Late {
     landed: f64,
     uses: f64,
     on: [f64; MAX_SIDE],
+    /// How much its caster still made of a use when it did.
+    out: f64,
 }
 
 pub(crate) fn wait<L: Ledger>(
@@ -25,6 +27,7 @@ pub(crate) fn wait<L: Ledger>(
     uses: f64,
     on: [f64; MAX_SIDE],
 ) {
+    let out = step.view[i].out;
     step.board.memory[i].late.push(Late {
         slot,
         from: step.time - 0.5 * step.dt + after,
@@ -32,6 +35,7 @@ pub(crate) fn wait<L: Ledger>(
         landed: 0.0,
         uses,
         on,
+        out,
     });
 }
 
@@ -43,6 +47,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
     let end = step.time + 0.5 * step.dt;
     let mut late = std::mem::take(&mut step.board.memory[i].late);
     let first = step.aim[i].first;
+    let out = step.view[i].out;
     for one in &mut late {
         let due = ((end - one.from) / one.over).clamp(0.0, 1.0);
         let part = due - one.landed;
@@ -50,6 +55,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
             continue;
         }
         one.landed = due;
+        // Whatever became of the caster since, this has left its hands.
+        let part = part * one.out / out;
         let mut on = one.on.map(|hit| hit * part);
         // Whoever died meanwhile is not there to be hit.
         for (k, hit) in on.iter_mut().enumerate().take(step.aim[i].count) {

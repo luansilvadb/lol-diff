@@ -27,7 +27,7 @@ pub fn settle(ability: &mut Ability) {
         let what = format!("{stat:?}");
         if !ability.helps.iter().any(|help| help.what == what) {
             let whom = whom(ability, own);
-            ability.helps.push(Help { what, whom });
+            ability.helps.push(Help { what, whom, within: None });
         }
     }
 }

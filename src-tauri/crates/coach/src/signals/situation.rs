@@ -33,5 +33,6 @@ pub(crate) fn situation(judge: &MatchJudge, known: &Match, minute: f64) -> Situa
         gold_lead: judge.me.lead() + of(|l| &l.allies) - of(|l| &l.enemies),
         leads: party.leads(),
         enemy_items: seen.flatten().filter(|item| finished(item.id)).count() as u32,
+        ..judge.book.usual()
     }
 }

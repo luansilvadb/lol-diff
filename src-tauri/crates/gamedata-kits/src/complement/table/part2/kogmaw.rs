@@ -25,4 +25,6 @@ pub const PIECES: &[Piece] = &[
         full: Hundredths(60),
     }),
     Piece::Fix(Fix::Explained("R", "Magic")),
+    // What it spits up takes this long to come down, in no file.
+    Piece::Fix(Fix::LandsAfter("R", Hundredths(60))),
 ];

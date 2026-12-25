@@ -69,7 +69,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             total: total.map(|(at, name)| sheet.formula(at, name)).transpose()?,
         },
         Piece::Execute { slot, below } => {
-            Mechanic::Execute { slot, below: algebra::round(sheet.number(below)? / 100.0) }
+            Mechanic::Execute { slot, below: algebra::scale(sheet.formula(below.0, below.1)?, 0.01) }
         }
         Piece::Stacking { counted, max, seconds, boosts_of, gains } => {
             let seconds = sheet.number(seconds)?;

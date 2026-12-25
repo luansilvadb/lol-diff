@@ -18,6 +18,9 @@ const SURPRISE: f64 = 0.5;
 /// picked: people wait for what they need, up to twice the usual time.
 const TRADES: f64 = 0.5;
 const TRADE_GAP: f64 = 1.0 / 3.0;
+/// Share of their health people start a fight in a lane with, for coming out of the last one: the
+/// mean of 90 decoded matches. After the lanes it is 0.95 or more, as good as all of it.
+const WORN: f64 = 0.85;
 const PICKED_GAP: f64 = 2.0;
 
 pub(crate) fn opening(scene: Scene, roster: &Roster, rhythm: Rhythm) -> Opening {
@@ -41,11 +44,31 @@ pub(crate) fn opening(scene: Scene, roster: &Roster, rhythm: Rhythm) -> Opening 
     }
 }
 
+/// How the time each one spends fighting falls with the people in the fight. In 90 decoded matches,
+/// the share of the seconds of a fight in which someone hurts anybody was 0.72 with 2 people in it,
+/// 0.50 with 3 or 4, 0.36 with 5 or 6 and 0.27 with 7 or more: they come one after the other, leave,
+/// and wait out of reach for an opening. What each one takes out of the others is the same in all.
+const APART: f64 = 0.7;
+
+/// Seconds that go by for each one that somebody spends fighting. The fight is run over the seconds
+/// fought; cooldowns and regeneration go on during the others.
+pub(crate) fn stretch(people: usize) -> f64 {
+    (0.5 * people as f64).powf(APART).max(1.0)
+}
+
+/// What someone who leaves a fight of the scene with nothing left costs, in deaths.
+pub(crate) fn close_call(scene: Scene, tuning: &Tuning) -> f64 {
+    match scene {
+        Scene::Lane => tuning.lane_close_call,
+        Scene::Encounter | Scene::TeamFight => tuning.close_call,
+    }
+}
+
 /// How long before a fight of the scene the last one was.
 pub(crate) fn rhythm(scene: Scene, tuning: &Tuning) -> Rhythm {
     let between = tuning.between_fights;
     match scene {
-        Scene::Lane => Rhythm::mixed(TRADES, TRADE_GAP * between, PICKED_GAP * between),
+        Scene::Lane => Rhythm::mixed(TRADES, TRADE_GAP * between, PICKED_GAP * between).worn(WORN),
         Scene::Encounter | Scene::TeamFight => Rhythm::every(between),
     }
 }

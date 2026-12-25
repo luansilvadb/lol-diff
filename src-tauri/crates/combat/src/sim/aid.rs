@@ -82,7 +82,9 @@ pub(crate) fn likings(
             AllyPick::Weakest => threat.powi(-2),
             _ => (0.05 + view.missing).powi(4),
         };
-        *slot = liking * view.helped;
+        // One with a hair of health left is gone in nearly all of the fights: nothing of note is
+        // spent on it.
+        *slot = liking * view.helped * view.helped;
         total += *slot;
         there += view.helped;
     }
