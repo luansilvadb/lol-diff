@@ -1,8 +1,14 @@
-use super::super::super::piece::{Fix, Num, Piece};
+use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::ControlKind::{KnockUp, Stun};
+use gamedata::kit::HitKind::{Magic, True};
+use gamedata::kit::Slot::Q;
+use gamedata::kit::Trigger::Cast;
+use gamedata::kit::When::Always;
 
-use Num::{Of, Past};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-// Half of every second attack turns magic: no damage is added.
+use Num::{Hundredths, Of, Past, Said};
+
 pub const PIECES: &[Piece] = &[
     Piece::CritRule {
         chance: Some(Past("P", "CritChanceMultiplier")),
@@ -10,10 +16,24 @@ pub const PIECES: &[Piece] = &[
         excess_to_attack_damage: Some(Of("P", "YoneCritToAD*0.01")),
         excess_to_life_steal: None,
     },
-    // On the way back the spirit repeats a share of what it dealt, as true damage.
-    Piece::Fix(Fix::AddShareOfDealt("E", gamedata::kit::HitKind::True, "DeathmarkPercent")),
-    Piece::Fix(Fix::Drop("P", "MagicDamageSplit")),
-    // Critical chance turned into attack damage, not a hit.
+    // Critical chance turned into attack damage, neither a hit nor a bonus he starts with.
     Piece::Fix(Fix::Drop("P", "YoneCritToAD")),
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Fix(Fix::Drop("P", "MagicDamageSplit")),
+    Piece::SplitsAttack { every: Said(2), share: ("P", "MagicDamageSplit*100"), kind: Magic },
     Piece::Fix(Fix::Single("Q", "QDamage")),
+    // Every third thrust is the whirlwind.
+    Piece::EveryNth { counted: &[Cast(Q)], every: Said(3), hits: &[], per_stack: &[], controls: &[("Q", KnockUp)] },
+    // The first champion hit adds the shield once more.
+    Piece::Fix(Fix::When("W", "WShield", Always)),
+    Piece::Fix(Fix::Count("W", "WShield", Past("W", "FirstChampShieldMultiplier"))),
+    // On the way back the spirit repeats a share of what it dealt, as true damage.
+    Piece::Fix(Fix::AddShareOfDealt("E", True, "DeathmarkPercent")),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: MoveSpeed, value: "MovementSpeed*100", less: None },
+        Some(Of("E", "ReturnTimer")),
+    )),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "EDashRange")), blink: false }),
+    // Held until the gust takes them, 0.3 seconds later.
+    Piece::Fix(Fix::AddControl("R", Stun, Hundredths(30))),
 ];

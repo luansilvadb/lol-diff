@@ -1,12 +1,12 @@
 //! The corrections no champion uses yet, applied to a recording so that they are known to work.
 
-use gamedata::kit::{BoostStat, Refunded, Slot, StateKind, Timing, Trigger};
+use gamedata::kit::{BoostStat, HitKind, Refunded, Slot, StateKind, Timing, Trigger};
 use serde_json::Value as Json;
 
 use super::find::Sheet;
 use super::fix::Fix;
 use super::fixes;
-use super::values::{Gain, Num};
+use super::values::{Gain, Num, Take};
 use crate::game::Records;
 use crate::{sheet, strings::Strings};
 
@@ -60,4 +60,34 @@ fn each_correction_writes_what_it_says() {
     assert!(!r.target_cooldown.is_empty());
     let blade = q.hits.iter().find(|h| h.source == "BladeDamage");
     assert!(matches!(blade.map(|h| &h.timing), Some(Timing::Every { .. })), "{blade:?}");
+}
+
+#[test]
+fn a_hit_is_split_borrowed_and_given_the_attack() {
+    let strings = Strings::from_table(&fixture("lol.stringtable.json"));
+    let file = fixture("characters/darius.bin.json");
+    let records = Records::read("darius", &file).unwrap_or_else(|| panic!("no record"));
+    let slots = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().zip(records.slots());
+    let mut abilities: Vec<_> =
+        slots.map(|(slot, spell)| sheet::ability(&records, &strings, spell, slot, None)).collect();
+    let mut sheet = Sheet { records, abilities: &mut abilities };
+    let blade = Take("Q", "BladeDamage");
+    let share = Num::Percent("E", "PassivePercentArmorPen");
+    let fixes = [
+        Fix::SplitKind { at: "Q", value: "BladeDamage", share, kind: HitKind::True },
+        Fix::AddPartOf { at: "R", of: blade, share: None, count: Num::Said(3), kind: Some(HitKind::Heal) },
+        Fix::PlusCritAttack("R", "Damage"),
+        Fix::DropRefunds("W"),
+        Fix::WrittenRefund { at: "W", on: Trigger::Takedown, percent: 60 },
+    ];
+    for fix in fixes {
+        fixes::apply(&mut sheet, fix).unwrap_or_else(|why| panic!("{fix:?}: {why}"));
+    }
+    let [q, w, _, r] = abilities.as_slice() else { panic!("four keys") };
+    let kinds: Vec<_> = q.hits.iter().filter(|h| h.source == "BladeDamage").map(|h| h.kind).collect();
+    assert_eq!(kinds, [HitKind::Physical, HitKind::True]);
+    let healed = r.hits.iter().find(|h| h.kind == HitKind::Heal);
+    assert!(healed.is_some_and(|h| h.count == 3.0 && h.source == "BladeDamage"), "{:?}", r.hits);
+    assert!(r.hits.iter().any(|h| h.source == "Damage" && h.crit));
+    assert_eq!(w.refunds.len(), 1);
 }

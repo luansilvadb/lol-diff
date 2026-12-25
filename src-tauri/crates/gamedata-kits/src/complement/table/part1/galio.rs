@@ -1,11 +1,38 @@
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
+use gamedata::kit::Trigger::{Attack, Attacked};
+use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Channel, Of};
 
-pub const PIECES: &[Piece] = &[Piece::OnCooldown {
-    counted: &[Attack],
-    cooldown: Of("P", "PassiveCooldownModified"),
-    hits: &[Take("P", "TotalDamage")],
-}];
+// Half of the charge, and what lingers after it.
+const GUARDED: Num = Of("W", "MaxChargeDuration*0.5+DRLingerDuration");
+
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::ReplacesAttack("P", "TotalDamage")),
+    Piece::OnCooldown {
+        counted: &[Attack],
+        cooldown: Of("P", "PassiveCooldownModified"),
+        hits: &[Take("P", "TotalDamage")],
+    },
+    // Aimed at someone, the two gusts always meet.
+    Piece::Fix(Fix::When("Q", "PercentSuperQDamageTT", Always)),
+    // There from the start of a fight, whatever the key does.
+    Piece::OnCooldown {
+        counted: &[Attacked],
+        cooldown: Of("W", "PassiveShieldOOCTimer"),
+        hits: &[Take("W", "TotalPassiveShield")],
+    },
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: MagicReduction, value: "MagicDamageReduction", less: None },
+        Some(GUARDED),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: PhysicalReduction, value: "PhysicalDamageReduction", less: None },
+        Some(GUARDED),
+    )),
+    // The shield it gives is the W's.
+    Piece::Fix(Fix::Explained("R", "shield")),
+    Piece::Fix(Fix::CastTime("R", Channel("R"))),
+];

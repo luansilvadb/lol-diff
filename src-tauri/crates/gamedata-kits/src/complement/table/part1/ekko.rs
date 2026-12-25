@@ -1,13 +1,36 @@
-use gamedata::kit::Trigger::{AnyCast, Attack};
+use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Of, Said};
 
-pub const PIECES: &[Piece] = &[Piece::EveryNth {
-    counted: &[Attack, AnyCast],
-    every: Said(3),
-    hits: &[Take("P", "ThreeHitDamage")],
-    per_stack: &[],
-    controls: &[],
-}];
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::DropBoost("P", MoveSpeed)),
+    Piece::Rhythm {
+        counted: &[Attack, AbilityHit],
+        per_attack: None,
+        every: Said(3),
+        wait: Some(("P", "LockoutTime")),
+        hits: &[Take("P", "ThreeHitDamage")],
+        controls: &[],
+        gains: &[Gain { at: "P", stat: MoveSpeed, value: "BonusMS", less: None }],
+        lasts: Some(Of("P", "SpeedDuration")),
+    },
+    // As long as the target stays in the field.
+    Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "ExpandDuration"))),
+    // Every attack on a target low on health.
+    Piece::Fix(Fix::PerAttack("W", "MissingHealthPercent")),
+    Piece::Fix(Fix::When("W", "MissingHealthPercent", IfCondition)),
+    Piece::Fix(Fix::CastTime("E", Said(0))),
+    // Grows with the health lost in the last seconds, which in a fight is most of what is missing.
+    Piece::Fix(Fix::ByMissingHealth {
+        at: "R",
+        value: "TotalBaseHeal",
+        target: false,
+        most: Of("R", "PercentHealAmpPerPercentMissingHealth"),
+        full: Said(1),
+    }),
+];

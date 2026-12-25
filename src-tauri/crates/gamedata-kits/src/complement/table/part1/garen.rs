@@ -1,13 +1,30 @@
+use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Takedown;
 
-use super::super::super::piece::{Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece};
 
-// Courage already gives its armor and magic resist through the W's passive.
-pub const PIECES: &[Piece] = &[Piece::Counter {
-    name: "CourageKills",
-    stacks: Some("{9e10ce18}"),
-    per: &[Takedown],
-    max: Some(Num::Ratio("W", "ResistMax", "ResistGainOnKill")),
-    boosts_of: None,
-    gains: &[],
-}];
+use Num::{Of, Past, Ratio};
+
+pub const PIECES: &[Piece] = &[
+    // Courage already gives its armor and magic resist through the W's passive.
+    Piece::Counter {
+        name: "CourageKills",
+        stacks: Some("{9e10ce18}"),
+        per: &[Takedown],
+        max: Some(Ratio("W", "ResistMax", "ResistGainOnKill")),
+        boosts_of: None,
+        gains: &[],
+    },
+    Piece::Cleanse { slot: Q, only_slows: true },
+    Piece::Fix(Fix::MoreByAttackSpeed {
+        at: "E",
+        value: "TotalDamage",
+        base: Of("E", "NumTicks"),
+        per: Of("E", "ASPerTick"),
+    }),
+    // The one he fights is the nearest.
+    Piece::Fix(Fix::Scale("E", "TotalDamage", Past("E", "NearestEnemyBonus"))),
+    Piece::Fix(Fix::CritWeight("E", "TotalDamage", Of("E", "CritMod"))),
+    Piece::Fix(Fix::Over("E", "TotalDamage", Of("E", "Duration"))),
+    Piece::Fix(Fix::NoCast(&["Q", "W"])),
+];

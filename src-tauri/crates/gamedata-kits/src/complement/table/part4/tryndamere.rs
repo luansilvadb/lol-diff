@@ -1,0 +1,35 @@
+use gamedata::kit::BoostStat::{AttackDamage, CritChance};
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::{E, W};
+use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::When::{Always, IfCondition};
+
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::{Of, Rest, Said};
+
+pub const PIECES: &[Piece] = &[
+    // An attack gives 5 of the 100 fury, and so does the spin; each point is critical chance.
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Stacking {
+        counted: &[Attack, Hit(E)],
+        max: Said(20),
+        seconds: Said(8),
+        boosts_of: None,
+        gains: &[Gain { at: "P", stat: CritChance, value: "PassiveCritConversionTooltip*5", less: None }],
+    },
+    // Used with the fury of a fight, not without any; the bar holds 100.
+    Piece::Fix(Fix::ResourceIs("Q", "MaximumHeal", Said(100))),
+    Piece::Fix(Fix::When("Q", "MaximumHeal", Always)),
+    Piece::Fix(Fix::When("Q", "BaseHeal", IfCondition)),
+    Piece::Fix(Fix::BoostFullAt { at: "Q", stat: AttackDamage, full: Rest("Q", "RemainingHealthThreshold") }),
+    Piece::Weaken {
+        slot: W,
+        seconds: Of("W", "ReductionDuration"),
+        takes: &[Gain { at: "W", stat: AttackDamage, value: "ADReduction*-1", less: None }],
+    },
+    // Only those who turn their back.
+    Piece::Fix(Fix::Conditional("W", Slow)),
+    Piece::Fix(Fix::Dash { at: "E", distance: None, blink: false }),
+    Piece::Fix(Fix::GivenBackByCrit { at: "E", plain: None, critical: "ChampCDRefund" }),
+];

@@ -1,17 +1,25 @@
+use gamedata::kit::BoostStat::Health;
+use gamedata::kit::ControlKind::Pull;
 use gamedata::kit::Slot::{E, W};
-use gamedata::kit::Trigger::Cast;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::Trigger::Hit;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    Piece::Fix(Fix::When("P", "PassiveHealPercent", IfCondition)),
+    // Pulling the rooted champion takes a second cast.
+    Piece::Fix(Fix::AddControl("E", Pull, Said(0))),
+    // The drain feeds itself while it touches a champion, so it has no end; the flare repeats.
+    Piece::Fix(Fix::Every("R", "DemonflareDamageTotal", Of("R", "DemonflareCooldownTooltip"), None)),
+    // Each fragment heals as it arrives.
+    every_nth(&[Hit(W), Hit(E)], Said(1), &[Take("P", "PassiveHealPercent")]),
     Piece::Counter {
         name: "SoulFragment",
-        stacks: None,
-        per: &[Cast(W), Cast(E)],
+        stacks: Some("{0dc6979e}"),
+        per: &[Hit(W), Hit(E)],
         max: None,
         boosts_of: None,
-        gains: &[],
+        gains: &[Gain { at: "P", stat: Health, value: "HealthIncrement", less: None }],
     },
 ];

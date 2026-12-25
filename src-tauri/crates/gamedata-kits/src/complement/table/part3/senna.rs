@@ -1,19 +1,21 @@
 use gamedata::kit::BoostStat::{AttackRange, CritChance};
-use gamedata::kit::Slot::{Q, W};
-use gamedata::kit::Trigger::{Attack, Cast};
+use gamedata::kit::Slot::{Q, R, W};
+use gamedata::kit::StateKind::Invisible;
+use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Range and critical chance come once every twenty souls, not with each.
     Piece::Fix(Fix::Per("P", AttackRange, Of("P", "StacksForBonus"))),
     Piece::Fix(Fix::Per("P", CritChance, Of("P", "StacksForBonus"))),
+    // A champion gives one each few seconds at most: next to those of the match, nothing.
     Piece::Counter {
         name: "SennaSouls",
         stacks: Some("{e88568f8}"),
-        per: &[Attack],
+        per: &[],
         max: None,
         boosts_of: Some("P"),
         gains: &[],
@@ -25,10 +27,19 @@ pub const PIECES: &[Piece] = &[
         excess_to_life_steal: Some(Of("P", "CritToLifestealConversionPercent")),
     },
     Piece::Fix(Fix::PerAttack("P", "BonusOnHitDamage")),
-    Piece::Mark {
-        applied: &[Attack, Cast(Q), Cast(W)],
-        spent: &[Attack],
-        seconds: Some(Of("P", "MarkDuration")),
+    // One hit marks, the next takes the mist; then the same champion is left alone for a while.
+    Piece::Rhythm {
+        counted: &[Attack, Hit(Q), Hit(W), Hit(R)],
+        per_attack: None,
+        every: Said(2),
+        wait: Some(("P", "DebuffDuration")),
         hits: &[Take("P", "BonusCurentHealthDamage")],
+        controls: &[],
+        gains: &[],
+        lasts: None,
     },
+    // As long as most of an attack, which the records leave to the script.
+    Piece::Fix(Fix::CastTime("Q", Hundredths(40))),
+    Piece::Fix(Fix::DropState("W", Invisible)),
+    Piece::Fix(Fix::StateFor("E", Invisible, Of("E", "BuffDuration"))),
 ];

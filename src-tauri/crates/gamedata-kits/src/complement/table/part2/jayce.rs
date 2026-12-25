@@ -1,16 +1,30 @@
+use gamedata::kit::BoostStat::{Armor, AttackSpeed, MagicResist};
+use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "JayceShockBlast")),
     Piece::Fix(Fix::Form(W, "JayceHyperCharge")),
     Piece::Fix(Fix::Form(E, "JayceAccelerationGate")),
-    // Only through the gate.
-    Piece::Fix(Fix::When("JayceShockBlast", "EmpoweredDamage", IfCondition)),
+    // The orb goes through the gate; without it, the plain figure.
+    Piece::Fix(Fix::When("JayceShockBlast", "EmpoweredDamage", Always)),
+    Piece::Fix(Fix::When("JayceShockBlast", "Damage", IfCondition)),
+    // The speed goes with the three attacks: about a second at the fastest there is.
+    Piece::Fix(Fix::Empowers(
+        "JayceHyperCharge",
+        Of("JayceHyperCharge", "NumAttacks"),
+        Some(Of("JayceHyperCharge", "Duration")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "JayceHyperCharge", stat: AttackSpeed, value: "PercentIncreasedAS*100", less: None },
+        Some(Said(1)),
+    )),
+    Piece::Fix(Fix::NoCast(&["Q", "W", "R", "JayceHyperCharge", "JayceAccelerationGate"])),
     // The base keys are the hammer's; the ultimate swaps to the cannon.
     Piece::Transform {
         slot: Some(R),
@@ -19,5 +33,17 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[],
         attack_range: Some(Of("R", "RangedFormRangeIncrease")),
+    },
+    // Back to the hammer, the next attack hurts more and he stands harder.
+    Piece::Fix(Fix::Add("R", Magic, "Damage", Always)),
+    Piece::Fix(Fix::NextAttack("R", "Damage")),
+    Piece::InForm {
+        form: None,
+        hits: &[],
+        controls: &[],
+        gains: &[
+            Gain { at: "R", stat: Armor, value: "Resists", less: None },
+            Gain { at: "R", stat: MagicResist, value: "Resists", less: None },
+        ],
     },
 ];

@@ -1,8 +1,13 @@
-use gamedata::kit::BoostStat::{AbilityPower, Health};
+use gamedata::kit::BoostStat::{AbilityPower, Damage, Health, MoveSpeed};
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::Q;
 use gamedata::kit::Stat;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::Trigger::Cast;
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+
+use Num::{Inverse, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Convert {
@@ -10,15 +15,28 @@ pub const PIECES: &[Piece] = &[
         to: AbilityPower,
         from: Stat::Health,
         bonus: true,
-        share: Num::Inverse("P", "HPforAP"),
+        share: Inverse("P", "HPforAP"),
     }),
     Piece::Fix(Fix::Convert {
         at: "P",
         to: Health,
         from: Stat::AbilityPower,
         bonus: false,
-        share: Num::Of("P", "APRatioBonusHP"),
+        share: Of("P", "APRatioBonusHP"),
     }),
-    Piece::Fix(Fix::When("Q", "EmpoweredHealTooltip", IfCondition)),
+    // After two casts the next one also deals and heals this.
+    Piece::Fix(Fix::OnlyMore { at: "Q", of: "EmpoweredDamageTooltip", over: "BaseDamageTooltip" }),
+    every_nth(&[Cast(Q)], Said(3), &[Take("Q", "EmpoweredDamageTooltip"), Take("Q", "EmpoweredHealTooltip")]),
+    Piece::Fix(Fix::ConditionalBoost("Q", MoveSpeed)),
+    Piece::Fix(Fix::AddSlow { at: "W", percent: "MoveSpeedMod*-100", seconds: Said(2) }),
+    // Held for the second it takes to be at its strongest.
+    Piece::Fix(Fix::When("E", "MaxDamageTooltip", Always)),
+    Piece::Fix(Fix::When("E", "MinDamageTooltip", IfCondition)),
+    Piece::Fix(Fix::CastTime("E", Of("E", "TimetoRampMaxDamage"))),
+    Piece::Fix(Fix::Certain("E", Slow)),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "R", stat: Damage, value: "DamageAmp*0.01", less: None },
+        Some(Of("R", "Duration")),
+    )),
     Piece::Fix(Fix::When("R", "SecondaryHealingTooltip", IfCondition)),
 ];

@@ -1,0 +1,82 @@
+//! What a champion's sheet adds to its stats before any fight: bonuses with no end, stacks kept
+//! over the match, and its own critical strikes.
+
+use gamedata::gear::GearStat;
+use gamedata::kit::{Ability, HitKind, Kit, Mechanic, Timing, Trigger, When};
+
+use super::mechanics::of_what_was_dealt;
+use super::rank;
+use crate::context::Ctx;
+use crate::formula::number;
+use crate::left_out::{LeftOut, Why};
+use crate::stats::{Bag, CritRule, How, Rule};
+use crate::words;
+
+pub(super) fn crit(kit: &Kit) -> CritRule {
+    let rule = kit.mechanics.iter().find_map(|mechanic| match mechanic {
+        Mechanic::CritRule { chance, damage, excess_to_attack_damage, excess_to_life_steal } => Some(CritRule {
+            chance: *chance,
+            damage: *damage,
+            // The sheet counts each percent of chance.
+            excess_attack_damage: excess_to_attack_damage * 100.0,
+            excess_life_steal: *excess_to_life_steal,
+        }),
+        _ => None,
+    });
+    rule.unwrap_or_default()
+}
+
+/// Bonuses of the passive sheets that never end, and those of each stack kept over the match.
+pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability]) -> Vec<Rule<'a>> {
+    let mut out = Vec::new();
+    for sheet in passive {
+        let rank = ctx.who.rank(sheet.slot);
+        let lasting = |b: &&gamedata::kit::Boost| b.duration.is_none() && !b.conditional && !b.ally;
+        for raised in sheet.boosts.iter().filter(lasting) {
+            if let Some(to) = words::lasting(raised.stat) {
+                out.push(Rule { to, how: How::Add { amount: &raised.amount, rank, times: 1.0, cap: None } });
+            }
+        }
+        for hit in sheet.hits.iter().filter(|hit| hit.kind == HitKind::Heal && hit.when == When::Always) {
+            if let Timing::Every { interval, .. } = hit.timing {
+                let how = How::Add { amount: &hit.formula, rank, times: 1.0 / interval.max(0.1), cap: None };
+                out.push(Rule { to: GearStat::HealthPerSecond, how });
+            }
+        }
+    }
+    for mechanic in &kit.mechanics {
+        let rank = rank::of(ctx.who, kit, mechanic);
+        let (boosts, times) = match mechanic {
+            Mechanic::Counter { name, boosts, .. } => (boosts, ctx.who.count(name).unwrap_or(0.0)),
+            Mechanic::InForm { form: None, boosts, .. } => (boosts, 1.0),
+            _ => continue,
+        };
+        for raised in boosts.iter().filter(|_| rank > 0 && times > 0.0) {
+            match words::lasting(raised.stat) {
+                Some(to) => out.push(Rule { to, how: How::Add { amount: &raised.amount, rank, times, cap: None } }),
+                None => ctx.note(|| LeftOut::new("P", format!("{:?} per stack", raised.stat), Why::NoWord, times)),
+            }
+        }
+    }
+    out
+}
+
+/// Healing that is a share of the damage dealt.
+pub(super) fn drains(ctx: &Ctx, kit: &Kit, passive: &[&Ability]) -> Bag {
+    let mut bag = Bag::default();
+    for hit in passive.iter().flat_map(|sheet| &sheet.hits) {
+        if hit.kind == HitKind::Heal && hit.when == When::Always && of_what_was_dealt(&hit.formula) {
+            let share: f64 = hit.formula.terms.iter().filter_map(|term| term.coef.first()).sum();
+            bag.add(GearStat::Omnivamp, share);
+        }
+    }
+    for mechanic in &kit.mechanics {
+        if let Mechanic::Drain { slot: None, on, share, .. } = mechanic {
+            let rank = rank::of(ctx.who, kit, mechanic).max(1);
+            let from_attacks = matches!(on.as_slice(), [Trigger::Attack]);
+            let to = if from_attacks { GearStat::LifeSteal } else { GearStat::Omnivamp };
+            bag.add(to, number(ctx, share, rank));
+        }
+    }
+    bag
+}

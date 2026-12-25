@@ -1,0 +1,97 @@
+//! Whose rank the figures of a mechanic follow, when it does not say.
+
+use gamedata::kit::{Boost, Formula, Hit, Kit, Mechanic, Slot, Trigger, When};
+
+use crate::context::Who;
+
+const BASIC: [Slot; 3] = [Slot::Q, Slot::W, Slot::E];
+
+/// The rank to read `mechanic` at; 0 when the key it hangs on has not been learned.
+pub(super) fn of(who: &Who, kit: &Kit, mechanic: &Mechanic) -> u8 {
+    if let Some(slot) = named(mechanic) {
+        return who.rank(slot);
+    }
+    match listed(mechanic) {
+        0 | 1 => 1,
+        listed => who.rank(likely(kit, listed)),
+    }
+}
+
+/// The key the mechanic itself speaks of.
+fn named(mechanic: &Mechanic) -> Option<Slot> {
+    use Mechanic as M;
+    let single = |triggers: &[Trigger]| match triggers {
+        [Trigger::Cast(slot) | Trigger::Hit(slot)] => Some(*slot),
+        _ => None,
+    };
+    match mechanic {
+        M::Boomerang { slot, .. }
+        | M::Recast { slot, .. }
+        | M::RapidFire { slot, .. }
+        | M::Execute { slot, .. }
+        | M::ExecuteUnder { slot, .. }
+        | M::Proxy { slot, .. }
+        | M::Echo { slot, .. }
+        | M::WhileReady { slot, .. }
+        | M::Steal { slot, .. }
+        | M::During { slot, .. } => Some(*slot),
+        M::Stored { release: Some(slot), counted, .. } if !counted.contains(&Trigger::Cast(*slot)) => Some(*slot),
+        M::Transform { slot, .. } | M::Milestone { slot, .. } | M::Drain { slot, .. } => *slot,
+        M::KeyHaste { by, .. } => Some(*by),
+        M::Mark { applied, .. } => single(applied),
+        M::EveryNth { counted, .. } | M::OnCooldown { counted, .. } => single(counted),
+        M::Counter { per, .. } => single(per),
+        _ => None,
+    }
+}
+
+/// Three figures are an ultimate's. More are a basic ability's: the one that is not cast, or else
+/// the one whose own sheet deals nothing, as a passive that hits does it elsewhere.
+fn likely(kit: &Kit, listed: usize) -> Slot {
+    if listed == 3 {
+        return Slot::R;
+    }
+    let sheets = |slot: Slot| kit.abilities.iter().find(move |a| a.slot == slot && a.form.is_none());
+    let no_cooldown = |slot: &Slot| sheets(*slot).is_some_and(|a| a.cooldown.iter().all(|s| *s <= 0.0));
+    let deals_nothing = |slot: &Slot| {
+        sheets(*slot)
+            .is_some_and(|a| a.hits.iter().all(|h| h.when != When::Always || h.kind.eq(&gamedata::kit::HitKind::Heal)))
+    };
+    let first = |wanted: &dyn Fn(&Slot) -> bool| BASIC.into_iter().find(|slot| wanted(slot));
+    first(&no_cooldown).or_else(|| first(&deals_nothing)).unwrap_or(Slot::W)
+}
+
+/// The most ranks any of its figures is given for.
+fn listed(mechanic: &Mechanic) -> usize {
+    use Mechanic as M;
+    let formula = |f: &Formula| f.terms.iter().map(|term| term.coef.len()).max().unwrap_or(0);
+    let hits = |hits: &[Hit]| hits.iter().map(|hit| formula(&hit.formula)).max().unwrap_or(0);
+    let boosts = |boosts: &[Boost]| boosts.iter().map(|b| formula(&b.amount)).max().unwrap_or(0);
+    match mechanic {
+        M::EveryNth { hits: h, per_stack, boosts: b, .. } => hits(h).max(hits(per_stack)).max(boosts(b)),
+        M::Stored { while_held, first, each, at_max, .. } => {
+            hits(while_held).max(hits(first)).max(hits(each)).max(boosts(at_max))
+        }
+        M::AfterCast { hits: h, .. }
+        | M::Mark { hits: h, .. }
+        | M::Recast { hits: h, .. }
+        | M::Proxy { hits: h, .. }
+        | M::Echo { hits: h, .. }
+        | M::AttackIs { hits: h }
+        | M::WhileReady { hits: h, .. }
+        | M::AtMaxStacks { hits: h, .. }
+        | M::Primed { hits: h, .. }
+        | M::Building { hits: h, .. }
+        | M::Magazine { last: h, .. } => hits(h),
+        M::OnCooldown { hits: h, cooldown, .. }
+        | M::EachOnCooldown { hits: h, cooldown, .. }
+        | M::Lifeline { hits: h, cooldown, .. } => hits(h).max(formula(cooldown)),
+        M::BuildsUp { least, most, .. } => hits(least).max(hits(most)),
+        M::Stacking { boosts: b, .. } | M::Counter { boosts: b, .. } => boosts(b),
+        M::During { hits: h, boosts: b, .. } | M::InForm { hits: h, boosts: b, .. } => hits(h).max(boosts(b)),
+        M::KeyHaste { amount, .. } => formula(amount),
+        M::Drain { share, .. } | M::DealtAgain { share, .. } => formula(share),
+        M::ExecuteUnder { health, .. } | M::Revive { health, .. } => formula(health),
+        _ => 0,
+    }
+}

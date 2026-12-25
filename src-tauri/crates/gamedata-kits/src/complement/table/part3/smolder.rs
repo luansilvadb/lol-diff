@@ -1,16 +1,50 @@
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::AbilityHit;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::Of;
+
+const PRACTICE: &str = "DragonPractice";
 
 pub const PIECES: &[Piece] = &[
-    Piece::Fix(Fix::When("Q", "Tier3_Burn", IfCondition)),
     Piece::Counter {
-        name: "DragonPractice",
+        name: PRACTICE,
         stacks: Some("{32bcea5d}"),
         per: &[AbilityHit],
         max: None,
         boosts_of: None,
         gains: &[],
     },
+    // Each ability already shows its own part.
+    Piece::Fix(Fix::Drop("P", "Passive_QDamageIncrease")),
+    Piece::Fix(Fix::Drop("P", "Passive_WDamageIncrease")),
+    Piece::Fix(Fix::Drop("P", "EBonusDamage")),
+    // The burn, and the death of whoever burns with little health left, come with the third tier.
+    Piece::Fix(Fix::When("Q", "Tier3_Burn", Always)),
+    Piece::Milestone {
+        name: PRACTICE,
+        at: Of("Q", "StackTier3"),
+        slot: Some(Q),
+        hits: &[Take("Q", "Tier3_Burn")],
+        controls: &[],
+        boosts_of: None,
+        gains: &[],
+        charges: None,
+        execute_below: Some(Of("Q", "Tier3_ExecuteThresholdStart")),
+    },
+    Piece::Fix(Fix::Explained("Q", "True Tier3_ExecuteThreshold")),
+    Piece::Fix(Fix::NoOnHit("W", "InitialDamage")),
+    Piece::Fix(Fix::NoOnHit("W", "ExplosionDamage")),
+    Piece::Fix(Fix::NoOnHit("W", "Passive_WDamageIncrease")),
+    Piece::Fix(Fix::Count("E", "DamagePerHit", Of("E", "NumOfAttacksBase"))),
+    Piece::Fix(Fix::Count("E", "EBonusDamage", Of("E", "NumOfAttacksBase"))),
+    Piece::Fix(Fix::Over("E", "DamagePerHit", Of("E", "Duration"))),
+    Piece::Fix(Fix::Over("E", "EBonusDamage", Of("E", "Duration"))),
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // His mother heals him on her way; only the middle of the fire slows.
+    Piece::Fix(Fix::When("R", "MomHealCalc", Always)),
+    Piece::Fix(Fix::Conditional("R", Slow)),
 ];

@@ -1,0 +1,32 @@
+use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::Trigger::Attack;
+
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::ReachByLevel(
+        "P",
+        &[("LevelForPassiveRank1", "UpgradedAttackRange"), ("LevelForPassiveRank3", "FinalAttackRange")],
+    )),
+    Piece::Fix(Fix::DropBoost("P", AttackSpeed)),
+    Piece::Fix(Fix::BoostLasts("P", MoveSpeed, Of("P", "EnrageDuration"))),
+    Piece::Stacking {
+        counted: &[Attack],
+        max: Of("P", "EnrageMaxStacks"),
+        seconds: Of("P", "EnrageDuration"),
+        boosts_of: None,
+        gains: &[Gain { at: "P", stat: AttackSpeed, value: "EnrageASPerStack", less: None }],
+    },
+    // The waves come late in the game, and only at full stacks.
+    Piece::Fix(Fix::HitFromLevel("P", "PassiveWaveDamage", "LevelForPassiveRank2")),
+    Piece::Fix(Fix::Crit("P", "PassiveWaveDamage")),
+    Piece::AtMaxStacks {
+        counted: &[Attack],
+        max: Of("P", "EnrageMaxStacks"),
+        seconds: Of("P", "EnrageDuration"),
+        hits: &[Take("P", "PassiveWaveDamage")],
+        times: None,
+    },
+];

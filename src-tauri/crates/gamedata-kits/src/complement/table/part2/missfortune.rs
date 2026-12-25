@@ -1,0 +1,23 @@
+use gamedata::kit::BoostStat::FlatMoveSpeed;
+use gamedata::kit::When::IfCondition;
+
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    // Only the first attack on a target she was not on already, and so is the time it gives back.
+    Piece::Fix(Fix::When("P", "TotalDamage", IfCondition)),
+    Piece::Fix(Fix::Explained("P", "refund")),
+    Piece::Fix(Fix::Explained("W", "refund")),
+    // Only the bounce can be a critical strike.
+    Piece::Fix(Fix::NoCrit("Q", "TotalDamageTooltip")),
+    // The passive speed is lost to any damage; the cast gives all of it back.
+    Piece::Fix(Fix::DropBoost("W", FlatMoveSpeed)),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: FlatMoveSpeed, value: "PassiveMaxMS", less: None },
+        Some(Of("W", "ActiveDuration")),
+    )),
+    Piece::Fix(Fix::CritWeight("R", "PhysicalDamagePerWave", Of("R", "CritDamageMultiplier"))),
+    Piece::Fix(Fix::CastTime("R", Of("R", "BaseChannelDuration"))),
+];

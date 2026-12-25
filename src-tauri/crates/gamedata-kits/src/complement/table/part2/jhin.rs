@@ -1,22 +1,35 @@
+use gamedata::kit::ControlKind::Slow;
+
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Single("R", "DamageCalc")),
     // His passive's attack damage, not a hit.
     Piece::Fix(Fix::Drop("P", "TotalADPercent")),
+    Piece::Fix(Fix::OwnPace("P", "PercentAttackSpeedPerLevel")),
     Piece::CritRule {
         chance: None,
-        damage: Some(Num::Rest("P", "CritReductionPercent")),
+        damage: Some(Rest("P", "CritReductionPercent")),
         excess_to_attack_damage: None,
         excess_to_life_steal: None,
     },
+    // The last shot is always a critical strike.
+    Piece::Fix(Fix::SureCrit { at: "P", name: "FourthShotDamageMult", weight: Rest("P", "CritReductionPercent") }),
     Piece::Magazine {
         shots: Of("P", "MaxAmmo"),
         reload: Some(Of("P", "ReloadTime")),
-        last: &[Take("P", "FourthShotExecutePercent")],
+        last: &[Take("P", "FourthShotExecutePercent"), Take("P", "FourthShotDamageMult")],
     },
+    Piece::Fix(Fix::Lasts("E", Slow, Of("E", "TrapDetonationTime"))),
     // The fourth bullet of the curtain lands twice as hard.
     Piece::Fix(Fix::Again("R", "DamageCalc")),
+    Piece::Fix(Fix::ByMissingHealth {
+        at: "R",
+        value: "DamageCalc",
+        target: true,
+        most: Of("R", "PercentMissingAmp"),
+        full: Said(1),
+    }),
 ];

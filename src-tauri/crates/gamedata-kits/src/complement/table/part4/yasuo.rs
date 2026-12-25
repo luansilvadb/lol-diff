@@ -1,22 +1,37 @@
+use gamedata::kit::BoostStat::ArmorPenPercent;
 use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Cast;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Past, Said};
+use Num::{Hundredths, Of, Past, Said};
 
 pub const PIECES: &[Piece] = &[
-    // Every third Steel Tempest is the whirlwind.
-    Piece::EveryNth { counted: &[Cast(Q)], every: Said(3), hits: &[], per_stack: &[], controls: &[("Q", KnockUp)] },
+    // He enters a fight with his flow full.
+    Piece::Fix(Fix::When("P", "ShieldValue", Always)),
     // Critical chance past the cap becomes attack damage; not a bonus he starts with.
     Piece::Fix(Fix::DropBoosts("P")),
-    Piece::Fix(Fix::When("E", "BonusDamagePerStack", IfCondition)),
     Piece::CritRule {
         chance: Some(Past("P", "CritChanceMultiplier")),
         damage: Some(Of("P", "CritDamageMod")),
         excess_to_attack_damage: Some(Of("P", "YasuoCritToAD*0.01")),
         excess_to_life_steal: None,
     },
+    // Every third Steel Tempest is the whirlwind.
+    Piece::EveryNth { counted: &[Cast(Q)], every: Said(3), hits: &[], per_stack: &[], controls: &[("Q", KnockUp)] },
+    // Yone's records give these two; his say it only in words.
+    Piece::Fix(Fix::CooldownByAttackSpeed { at: "Q", per_bonus: Hundredths(60), at_most: Hundredths(67) }),
+    // The reach of the thrust.
+    Piece::Fix(Fix::DropDash("Q")),
+    // Lost before he can dash through the same enemy again.
+    Piece::Fix(Fix::When("E", "BonusDamagePerStack", IfCondition)),
+    Piece::Fix(Fix::Explained("E", "mechanic")),
+    // Of bonus armor, and with critical strikes only.
+    Piece::Fix(Fix::Boost(
+        Gain { at: "R", stat: ArmorPenPercent, value: "RPercentArmorPen", less: None },
+        Some(Of("R", "RBuffDuration")),
+    )),
+    Piece::Fix(Fix::ConditionalBoost("R", ArmorPenPercent)),
 ];

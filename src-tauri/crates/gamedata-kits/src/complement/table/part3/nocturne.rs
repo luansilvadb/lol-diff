@@ -1,0 +1,39 @@
+use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::ControlKind::Fear;
+use gamedata::kit::Refunded;
+use gamedata::kit::StateKind::{CcImmune, SpellShield};
+use gamedata::kit::Trigger::Attack;
+
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::ReplacesAttack("P", "TotalDamageNoCrit")),
+    Piece::OnCooldown {
+        counted: &[Attack],
+        cooldown: Of("P", "Cooldown"),
+        hits: &[Take("P", "TotalDamageNoCrit"), Take("P", "TotalHealing")],
+    },
+    // The larger figure is the one against champions.
+    Piece::Fix(Fix::Refund {
+        at: "P",
+        on: Attack,
+        what: Refunded::Itself,
+        seconds: Some("AAChampMonsterCDR"),
+        share: None,
+    }),
+    Piece::Fix(Fix::DropState("W", CcImmune)),
+    Piece::Fix(Fix::State("W", SpellShield, Some(Of("W", "ShieldDuration")))),
+    Piece::Fix(Fix::DropControl("E", Fear)),
+    Piece::Fix(Fix::AddControl("E", Fear, Of("E", "CCDuration"))),
+    Piece::Fix(Fix::LastsBy("E", Fear, "CCDuration")),
+    // Only towards a feared enemy.
+    Piece::Fix(Fix::DropBoost("E", MoveSpeed)),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: MoveSpeed, value: "TooltipFearMS*100", less: None },
+        Some(Of("E", "CCDuration")),
+    )),
+    Piece::Fix(Fix::ConditionalBoost("E", MoveSpeed)),
+    Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
+];

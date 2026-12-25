@@ -1,12 +1,42 @@
+use gamedata::kit::ControlKind::KnockBack;
+use gamedata::kit::Slot::E;
+use gamedata::kit::StateKind::AttackReset;
+use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("P", "MultiBulletDamage", Said(3))),
+    // Six pellets at half the critical bonus come to what a plain critical strike adds.
+    Piece::Fix(Fix::Crit("P", "SingleBulletDamage")),
+    Piece::Fix(Fix::Crit("P", "MultiBulletDamage")),
     Piece::AttackIs { hits: &[Take("P", "SingleBulletDamage"), Take("P", "MultiBulletDamage")] },
-    Piece::Magazine { shots: Said(2), reload: None, last: &[] },
+    // The files do not time the reload: two seconds without attack speed, down to a little over one.
+    Piece::Magazine { shots: Said(2), reload: Some(Said(2)), last: &[] },
+    // Not on champions.
+    Piece::Fix(Fix::DropControl("P", KnockBack)),
+    // Two stacks for a dash towards a champion; every hit keeps them.
+    Piece::Stacking {
+        counted: &[Cast(E), Cast(E)],
+        max: Of("E", "MaxStacks"),
+        seconds: Of("E", "BuffDuration"),
+        boosts_of: Some("E"),
+        gains: &[],
+    },
+    Piece::Extends { slot: E, on: &[Attack, AbilityHit], seconds: ("E", "BuffDuration") },
+    // For each of the four pellets.
+    Piece::Fix(Fix::Refund {
+        at: "E",
+        on: Attack,
+        what: gamedata::kit::Refunded::Itself,
+        seconds: Some("CooldownPerHit*4"),
+        share: None,
+    }),
+    Piece::Fix(Fix::State("E", AttackReset, None)),
+    Piece::Fix(Fix::NoCast(&["E"])),
     Piece::Fix(Fix::When("R", "FalloffDamage", IfCondition)),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "RKnockbackDistance")), blink: false }),
 ];

@@ -1,6 +1,6 @@
 //! Formulas and the things an ability does, one line each.
 
-use gamedata::kit::{Boost, Control, Factor, Formula, Hit, Scope, StatRef, Timing};
+use gamedata::kit::{Boost, Control, Factor, Formula, Hit, Scope, StatRef, State, Timing};
 
 pub fn number(x: f64) -> String {
     let text = format!("{x:.4}");
@@ -104,4 +104,9 @@ pub fn boost(of: &Boost) -> String {
     let whom = if of.ally { " to an ally" } else { "" };
     let only = if of.conditional { " (conditional)" } else { "" };
     format!("boost {:?} {}{time}{whom}{only}", of.stat, formula(&of.amount))
+}
+
+pub fn state(of: &State) -> String {
+    let time = of.seconds.as_ref().map_or(String::new(), |s| format!(" {}s", formula(s)));
+    format!("state {:?}{time}", of.kind)
 }

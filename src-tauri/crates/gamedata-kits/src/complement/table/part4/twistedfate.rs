@@ -1,3 +1,4 @@
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::IfCondition;
 
@@ -11,4 +12,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "BlueDamage", IfCondition)),
     Piece::Fix(Fix::When("W", "RedDamage", IfCondition)),
     Piece::Fix(Fix::ReplacesAttack("W", "GoldDamage")),
+    Piece::Fix(Fix::Conditional("W", Slow)),
 ];

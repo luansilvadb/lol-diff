@@ -1,12 +1,15 @@
-use gamedata::kit::Slot::W;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::BoostStat::{FlatMoveSpeed, SlowResist};
+use gamedata::kit::ControlKind::{Fear, Suppress};
+use gamedata::kit::Slot::{R, W};
+use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("W", "DamagePerShot", Said(1))),
+    // At the last rank it has no end; its cooldown is 0 there, so it goes on all the same.
     Piece::RapidFire {
         slot: W,
         per_second: Of("W", "WAttacksPerSecond"),
@@ -15,6 +18,23 @@ pub const PIECES: &[Piece] = &[
         replaces: true,
         total: None,
     },
-    Piece::OnCooldown { counted: &[Attack], cooldown: Of("P", "PerLegCD"), hits: &[Take("P", "ADDamage")] },
-    Piece::Execute { slot: gamedata::kit::Slot::R, below: Of("R", "RHealthThreshold") },
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: SlowResist, value: "SlowResistance", less: None },
+        Some(Of("W", "Duration")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: FlatMoveSpeed, value: "MoveSpeedMod*-1", less: None },
+        Some(Of("W", "Duration")),
+    )),
+    Piece::EachOnCooldown {
+        count: Said(6),
+        counted: &[Attack, Hit(W)],
+        cooldown: Of("P", "PerLegCD"),
+        hits: &[Take("P", "ADDamage")],
+    },
+    Piece::Execute { slot: R, below: Of("R", "RHealthThreshold") },
+    Piece::Fix(Fix::SlowByMissingHealth("R", "RMoveSpeedMod")),
+    // Those are for the execution: the victim is reeled in and the others run.
+    Piece::Fix(Fix::Lasts("R", Suppress, Of("R", "RChannelTimeReel"))),
+    Piece::Fix(Fix::Conditional("R", Fear)),
 ];

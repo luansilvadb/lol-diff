@@ -1,0 +1,70 @@
+use gamedata::kit::BoostStat::{AttackRange, AttackSpeed, FlatMoveSpeed, MoveSpeed};
+use gamedata::kit::ControlKind::{KnockUp, Stun};
+use gamedata::kit::Slot::W;
+use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::{BoostStat, Stat};
+
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::{Of, Said};
+
+pub const PIECES: &[Piece] = &[
+    // What she takes from the target, five times over once they have traded a few hits.
+    Piece::Fix(Fix::Shred {
+        at: "P",
+        armor: Some("MaxPercentTooltipOnly"),
+        magic_resist: Some("MaxPercentTooltipOnly"),
+        percent: true,
+        seconds: Of("P", "ShredDuration"),
+    }),
+    Piece::Stacking {
+        counted: &[Attack, AbilityHit],
+        max: Of("P", "MaxStacks"),
+        seconds: Of("P", "ShredDuration"),
+        boosts_of: Some("P"),
+        gains: &[],
+    },
+    // It breaks shields.
+    Piece::Fix(Fix::Explained("Q", "shield")),
+    Piece::Fix(Fix::DropBoost("W", AttackSpeed)),
+    Piece::Fix(Fix::DropBoost("W", AttackRange)),
+    Piece::Fix(Fix::AddControl("W", Stun, Of("W", "CrashDownStunDuration"))),
+    Piece::Fix(Fix::ConditionalBoost("W", FlatMoveSpeed)),
+    Piece::Fix(Fix::Form(W, "RellW_MountUp")),
+    // Back on her mount the next attack flips the target over: what the reading put here besides
+    // is what she loses on foot.
+    Piece::Fix(Fix::DropControl("RellW_MountUp", KnockUp)),
+    Piece::Fix(Fix::AddControl("RellW_MountUp", Stun, Of("W", "FlipStunDuration"))),
+    Piece::Fix(Fix::DropBoost("RellW_MountUp", AttackSpeed)),
+    Piece::Fix(Fix::DropBoost("RellW_MountUp", AttackRange)),
+    // On foot until she mounts again: slower, harder to kill.
+    Piece::Transform {
+        slot: Some(W),
+        forms: &["RellW_MountUp"],
+        seconds: None,
+        boosts_of: None,
+        gains: &[Gain { at: "W", stat: AttackSpeed, value: "DismountedASBoost*100", less: None }],
+        attack_range: Some(Of("W", "DismountedRangeBoost")),
+    },
+    Piece::Fix(Fix::Convert {
+        at: "W",
+        to: BoostStat::Armor,
+        from: Stat::Armor,
+        bonus: false,
+        share: Of("W", "ResistanceIncrease"),
+    }),
+    Piece::Fix(Fix::Convert {
+        at: "W",
+        to: BoostStat::MagicResist,
+        from: Stat::MagicResist,
+        bonus: false,
+        share: Of("W", "ResistanceIncrease"),
+    }),
+    // Towards an enemy champion she is at the higher speed.
+    Piece::Fix(Fix::DropBoost("E", MoveSpeed)),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: MoveSpeed, value: "MaxMS*100", less: None },
+        Some(Of("E", "Duration")),
+    )),
+    Piece::Fix(Fix::Empowers("E", Said(1), Some(Of("E", "Duration")))),
+];

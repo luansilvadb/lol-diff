@@ -1,0 +1,87 @@
+//! A champion's sheet as abilities, lasting effects and rules over its stats.
+
+mod boost;
+mod cast;
+mod control;
+mod cooldown;
+mod hits;
+mod keys;
+mod mechanics;
+mod milestone;
+mod passive;
+mod permanent;
+mod rank;
+mod slot;
+
+use combat::Effect;
+use gamedata::kit::{Kit, Slot};
+
+use crate::context::Ctx;
+use crate::late::Late;
+use crate::stats::{Bag, CritRule, Rule};
+
+pub(crate) use boost::{packet, shred, state};
+pub(crate) use cast::give_back;
+pub(crate) use control::held;
+pub(crate) use hits::{crits, lands, ticks};
+pub(crate) use keys::Key;
+
+pub(crate) struct Champion<'a> {
+    pub abilities: Vec<Late<'a, combat::Ability>>,
+    /// The key each of them is on.
+    pub slots: Vec<String>,
+    pub effects: Vec<Late<'a, Vec<Effect>>>,
+    pub rules: Vec<Rule<'a>>,
+    pub crit: CritRule,
+    /// Flat extras.
+    pub bag: Bag,
+}
+
+/// The keys a champion presses at these ranks.
+pub(crate) fn keys<'a>(ctx: &Ctx, kit: &'a Kit) -> Vec<Key<'a>> {
+    keys::split(ctx, kit).0
+}
+
+/// One key as the simulator casts it.
+pub(crate) fn cast(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
+    cast::ability(ctx, kit, key)
+}
+
+pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
+    let (keys, passive) = keys::split(ctx, kit);
+    let abilities = keys.iter().map(|&key| Late::new(ctx, move |ctx| cast::ability(ctx, kit, &key))).collect();
+
+    let slots = keys.iter().map(|key| format!("{:?}", key.slot)).collect();
+
+    let mut effects = Vec::new();
+    for &sheet in &passive {
+        effects.push(Late::new(ctx, move |ctx| passive::effects(ctx, kit, sheet)));
+    }
+    for &key in &keys {
+        effects.push(Late::new(ctx, move |ctx| {
+            let mut out = passive::half(ctx, &key, &cast::way(ctx, kit, &key));
+            out.extend(cast::rules(ctx, &key));
+            out
+        }));
+    }
+    for mechanic in &kit.mechanics {
+        effects.push(Late::new(ctx, move |ctx| mechanics::effects(ctx, kit, mechanic)));
+    }
+    // Nothing is gained by carrying what turned out to be empty.
+    effects.retain(|made| !matches!(made, Late::Ready(made) if made.is_empty()));
+    for what in kit.abilities.iter().flat_map(|a| a.unresolved.iter().map(move |u| (a.slot, u))) {
+        use crate::left_out::{LeftOut, Why};
+        ctx.note(|| LeftOut::new(format!("{:?}", what.0), &what.1.what, Why::Unresolved, 0.0));
+    }
+
+    let rules = permanent::rules(ctx, kit, &passive);
+    let bag = permanent::drains(ctx, kit, &passive);
+    Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), bag }
+}
+
+/// How long what a key leaves lasts, when its sheet tells.
+fn slot_seconds(ctx: &Ctx, kit: &Kit, slot: Slot) -> Option<f64> {
+    let sheet = kit.abilities.iter().find(|a| a.slot == slot && a.form.is_none())?;
+    let key = Key { slot, index: 0, rank: ctx.who.rank(slot).max(1), sheet, main: true };
+    cast::way(ctx, kit, &key).seconds
+}

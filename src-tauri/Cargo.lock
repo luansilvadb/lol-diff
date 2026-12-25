@@ -600,6 +600,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "coach"
+version = "0.0.0"
+dependencies = [
+ "advisor",
+ "combat",
+ "fighters",
+ "gamedata",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "combat"
 version = "0.0.0"
 
@@ -1159,6 +1171,16 @@ checksum = "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
 dependencies = [
  "memoffset",
  "rustc_version",
+]
+
+[[package]]
+name = "fighters"
+version = "0.0.0"
+dependencies = [
+ "combat",
+ "gamedata",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

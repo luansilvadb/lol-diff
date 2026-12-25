@@ -1,0 +1,28 @@
+use gamedata::kit::ControlKind::Root;
+use gamedata::kit::HitKind::Physical;
+use gamedata::kit::Slot::W;
+use gamedata::kit::Trigger::Attack;
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::Empowers("P", Of("P", "PStacksPerCast"), Some(Of("P", "PEmpoweredDuration")))),
+    Piece::Fix(Fix::AddShareOfAttack("W", Physical, "BonusDamagePercent")),
+    Piece::During {
+        slot: W,
+        seconds: Some(Of("W", "WAttackSpeedDuration")),
+        on: &[Attack],
+        hits: &[Take("W", "BonusDamagePercent")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    // She calls back at least the three feathers that root, each weaker than the one before.
+    Piece::Fix(Fix::Ramped { at: "E", value: "FeatherDamage", step: Some("FeatherFalloff*-1"), more: 2 }),
+    Piece::Fix(Fix::Certain("E", Root)),
+    // Straight up: the distance is the reach of the daggers.
+    Piece::Fix(Fix::DropDash("R")),
+];

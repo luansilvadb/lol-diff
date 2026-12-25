@@ -8,7 +8,7 @@ use super::grants;
 use super::piece::{At, Fix, Name};
 use crate::formula::algebra;
 
-fn hit(kind: HitKind, formula: gamedata::kit::Formula, name: Name, when: When, timing: Timing) -> Hit {
+pub fn hit(kind: HitKind, formula: gamedata::kit::Formula, name: Name, when: When, timing: Timing) -> Hit {
     let source = name.to_string();
     Hit {
         kind,

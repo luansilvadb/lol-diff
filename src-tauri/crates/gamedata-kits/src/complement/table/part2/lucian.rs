@@ -8,18 +8,22 @@ use super::super::super::piece::{Fix, Num, Piece, Take};
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // The passive's second shot is what gives the dash back, not the dash.
+    // Each of the two shots of the passive gives the dash that much back, not the dash itself.
     Piece::Fix(Fix::Refund {
         at: "E",
         on: Hit(P),
         what: Refunded::Itself,
-        seconds: Some("CDRefundChampion"),
+        seconds: Some("CDRefundChampion*2"),
         share: None,
     }),
+    // The second shot is an attack of its own but for its damage.
+    Piece::Fix(Fix::Crit("P", "TotalDamage")),
+    Piece::Fix(Fix::OnHit("P", "TotalDamage")),
     Piece::AfterCast { seconds: Some(Of("P", "PassiveDuration")), hits: &[Take("P", "TotalDamage")] },
     // Vigilance needs an ally's heal or shield, or an enemy held near him.
     Piece::Fix(Fix::When("P", "PassiveTotalDamage", IfCondition)),
     Piece::Fix(Fix::Count("R", "DamagePerBullet", Said(1))),
+    Piece::Fix(Fix::NoCast(&["E", "R"])),
     Piece::RapidFire {
         slot: R,
         per_second: Num::Ratio("R", "NumShots", "Duration"),

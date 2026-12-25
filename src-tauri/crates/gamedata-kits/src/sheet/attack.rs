@@ -7,7 +7,7 @@ use crate::formula::algebra::round;
 use crate::game::Records;
 
 /// Reach up to this is a melee champion's.
-const MELEE_REACH: f64 = 325.0;
+pub const MELEE_REACH: f64 = 325.0;
 /// The windup the game assumes when a record gives no offset.
 const BASE_WINDUP: f64 = 0.3;
 
@@ -45,6 +45,8 @@ pub fn attack(records: &Records) -> Attack {
         base_attack_speed: round(read("attackSpeedModifiable")),
         attack_speed_ratio: round(read("attackSpeedRatioModifiable")),
         attack_speed_per_level: round(read("attackSpeedPerLevelModifiable") / 100.0),
+        base_growth_per_level: None,
+        ranged_from_level: None,
         missile_speed: ranged.then(|| missile(records)).flatten(),
     }
 }

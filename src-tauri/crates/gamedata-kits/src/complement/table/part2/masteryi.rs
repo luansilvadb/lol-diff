@@ -1,13 +1,68 @@
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::BoostStat::DamageReduction;
+use gamedata::kit::Refunded::Itself;
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Trigger::{Attack, Takedown};
+use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Beyond, Hundredths, Of, Said};
 
-pub const PIECES: &[Piece] = &[Piece::EveryNth {
-    counted: &[Attack],
-    every: Of("P", "AttackCount"),
-    hits: &[Take("P", "TotalDamage")],
-    per_stack: &[],
-    controls: &[],
-}];
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::Crit("P", "TotalDamage")),
+    Piece::Fix(Fix::OnHit("P", "TotalDamage")),
+    Piece::EveryNth {
+        counted: &[Attack],
+        every: Of("P", "AttackCount"),
+        hits: &[Take("P", "TotalDamage")],
+        per_stack: &[],
+        controls: &[],
+    },
+    // Alone with him, a target takes all four strikes: one whole and three weaker.
+    Piece::Fix(Fix::Drop("Q", "SingleTotalDamage")),
+    Piece::Fix(Fix::When("Q", "SubesquentDamage", Always)),
+    Piece::Fix(Fix::Count("Q", "SubesquentDamage", Beyond("Q", "AlphaStrikeBounces"))),
+    Piece::OnHitShare { slot: Q, take: Take("Q", "TotalDamage"), share: Of("Q", "BaseOnHitMultiplier"), times: None },
+    Piece::OnHitShare {
+        slot: Q,
+        take: Take("Q", "SubesquentDamage"),
+        share: Of("Q", "BaseOnHitMultiplier*SubsequentHitMultiplier"),
+        times: Some(("Q", "AlphaStrikeBounces+-1")),
+    },
+    Piece::Fix(Fix::Explained("Q", "damage")),
+    // Gone from the cast until the last strike.
+    Piece::Fix(Fix::CastTime("Q", Hundredths(109))),
+    Piece::Fix(Fix::StateFor("Q", Untargetable, Hundredths(109))),
+    Piece::Fix(Fix::Refund { at: "Q", on: Attack, what: Itself, seconds: Some("BasicAttackCDR"), share: None }),
+    Piece::Fix(Fix::CastTime("W", Of("W", "HealDuration"))),
+    Piece::Fix(Fix::ByMissingHealth {
+        at: "W",
+        value: "TotalHeal",
+        target: false,
+        most: Of("W", "MaxMissingHealthPercent"),
+        full: Said(1),
+    }),
+    // What it holds for the whole channel, and what the start adds.
+    Piece::Fix(Fix::DropBoost("W", DamageReduction)),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: DamageReduction, value: "DamageReduction*100", less: None },
+        Some(Of("W", "HealDuration")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: DamageReduction, value: "InitialExtraDR*100", less: None },
+        Some(Of("W", "InitialExtraDRDuration")),
+    )),
+    Piece::During {
+        slot: E,
+        seconds: Some(Of("E", "Duration")),
+        on: &[Attack],
+        hits: &[Take("E", "TotalDamage")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::Fix(Fix::NoCast(&["E", "R"])),
+    Piece::Extends { slot: R, on: &[Takedown], seconds: ("R", "RKillAssistExtension") },
+];

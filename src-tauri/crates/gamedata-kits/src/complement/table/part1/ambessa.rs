@@ -1,0 +1,42 @@
+use gamedata::kit::BoostStat::{AttackRange, AttackSpeed};
+use gamedata::kit::Trigger::{AbilityHit, AnyCast, Attack};
+
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    // Each cast readies one attack: faster, longer and with the damage.
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "P", stat: AttackSpeed, value: "Calc_Attack_Speed", less: None },
+        Some(Of("P", "Attack_Buff_Duration")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "P", stat: AttackRange, value: "Attack_Range_Amount", less: None },
+        Some(Of("P", "Attack_Buff_Duration")),
+    )),
+    Piece::Stacking {
+        counted: &[AnyCast],
+        max: Num::Said(1),
+        seconds: Of("P", "Attack_Buff_Duration"),
+        boosts_of: Some("P"),
+        gains: &[],
+    },
+    Piece::Primed {
+        counted: &[AnyCast],
+        needs: Num::Said(1),
+        seconds: Some(Of("P", "Attack_Buff_Duration")),
+        on: &[Attack],
+        hits: &[Take("P", "Calc_OnHit_Damage_Flat")],
+        controls: &[],
+    },
+    // In full only with the edge of the sweep.
+    Piece::Fix(Fix::UsuallyLess("Q", "Calc_Damage_1_Max", Of("Q", "Damage_1_Min_Ratio"))),
+    // The dash out of the ability strikes once more.
+    Piece::Fix(Fix::Count("E", "Calc_Damage_Flat", Num::Said(2))),
+    Piece::Fix(Fix::Drop("R", "Calc_Omnivamp")),
+    Piece::Drain { slot: None, seconds: None, on: &[AbilityHit], share: ("R", "Calc_Omnivamp") },
+    // Not the short lockouts the records time.
+    Piece::Fix(Fix::NoCast(&["W", "E"])),
+];

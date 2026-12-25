@@ -2,6 +2,7 @@
 
 use gamedata::kit::{Boost, CooldownRefund, Empowered, Formula, Refund, Scope, Shred, StatRef, State, Timing};
 
+use super::adjust;
 use super::find::{base, Sheet};
 use super::fixes::{ability, gain, hits};
 use super::piece::{At, Fix, Name, Num};
@@ -91,7 +92,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
                 found.timing = Timing::Every { interval, seconds: seconds.clone() };
             }
         }
-        _ => {}
+        other => adjust::apply(sheet, other)?,
     }
     Ok(())
 }

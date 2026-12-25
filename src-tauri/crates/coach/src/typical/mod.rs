@@ -1,0 +1,15 @@
+//! What champions usually buy, and who usually plays each lane. Made by the engine itself
+//! (`generate`), kept in `typical.json`, and never written by hand.
+
+mod cast;
+mod generate;
+mod measured;
+mod perks;
+mod simple;
+mod table;
+mod traits;
+
+pub use generate::{generate, Progress, ROUNDS};
+pub(crate) use simple::holding;
+pub(crate) use table::lane_name;
+pub use table::{Build, Extra, Spread, Typical};

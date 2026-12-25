@@ -45,5 +45,11 @@ pub struct Attack {
     pub attack_speed_ratio: f64,
     /// Bonus attack speed gained per level, as a fraction.
     pub attack_speed_per_level: f64,
+    /// Where bonus attack speed counts for nothing, the fraction the base itself gains per level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_growth_per_level: Option<f64>,
     pub missile_speed: Option<f64>,
+    /// The champion level from which a melee champion's attacks are ranged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ranged_from_level: Option<u8>,
 }

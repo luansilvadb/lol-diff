@@ -3,6 +3,10 @@
 //! patch removes is reported instead of guessed.
 
 mod add;
+mod adjust;
+mod aimed;
+mod carry;
+mod evolve;
 mod find;
 mod fix;
 mod fixes;
@@ -11,8 +15,14 @@ mod growth;
 mod mechanics;
 mod parts;
 mod piece;
+mod primed;
+mod refine;
 mod stacks;
+mod rhythm;
+mod shape;
 mod table;
+mod tune;
+mod unlocks;
 #[cfg(test)]
 mod tests;
 mod values;
@@ -20,6 +30,7 @@ mod values;
 use gamedata::kit::{Ability, Mechanic, Slot};
 
 use crate::game::Records;
+pub use aimed::of as attack;
 use find::Sheet;
 use mechanics::Taken;
 use piece::{Fix, Piece};

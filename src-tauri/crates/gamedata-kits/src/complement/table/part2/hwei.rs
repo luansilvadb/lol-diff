@@ -1,25 +1,30 @@
 use gamedata::kit::BoostStat::MoveSpeed;
-use gamedata::kit::Trigger::AnyCast;
+use gamedata::kit::ControlKind::{Pull, Root, Slow};
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
+// Each key opens three spells and one is cast: the first of Q and E, the lights of W.
 pub const PIECES: &[Piece] = &[
     Piece::Mark {
-        applied: &[AnyCast],
-        spent: &[AnyCast],
+        applied: &[Hit(Q), Hit(E), Hit(R)],
+        spent: &[Hit(Q), Hit(E), Hit(R)],
         seconds: Some(Of("P", "Duration")),
         hits: &[Take("P", "TotalDamage")],
     },
-    // One of the three spells of the key is cast, not all.
-    Piece::Fix(Fix::Drop("E", "Tooltip_EWDamage")),
-    Piece::Fix(Fix::Drop("E", "Tooltip_EEDamage")),
-    // One subject per cast: the first of each palette is the one counted.
+    Piece::Fix(Fix::AimedAs("Q", "HweiQQ")),
     Piece::Fix(Fix::When("Q", "Tooltip_QWDamage", IfCondition)),
+    Piece::Fix(Fix::When("Q", "Tooltip_QWBonusDamage", IfCondition)),
     Piece::Fix(Fix::When("Q", "Tooltip_QEDamage", IfCondition)),
     Piece::Fix(Fix::When("Q", "Tooltip_QEDamagePerSecond", IfCondition)),
+    Piece::Fix(Fix::Conditional("Q", Slow)),
+    // The lights go with his next three attacks.
+    Piece::Fix(Fix::NextAttack("W", "Tooltip_WEOnHitDamage")),
+    Piece::Fix(Fix::Empowers("W", Said(3), Some(Of("HweiWE", "Duration")))),
     Piece::Fix(Fix::When("W", "Tooltip_WWShieldAmount", IfCondition)),
     // The current lasts as long as its own area, not as the lights of another spell.
     Piece::Fix(Fix::DropBoost("W", MoveSpeed)),
@@ -27,4 +32,17 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "W", stat: MoveSpeed, value: "Tooltip_WQMoveSpeed", less: None },
         Some(Of("W", "Tooltip_WQAreaDuration")),
     )),
+    Piece::Fix(Fix::ConditionalBoost("W", MoveSpeed)),
+    Piece::Fix(Fix::AimedAs("E", "HweiEQ")),
+    Piece::Fix(Fix::Drop("E", "Tooltip_EWDamage")),
+    Piece::Fix(Fix::Drop("E", "Tooltip_EEDamage")),
+    Piece::Fix(Fix::Conditional("E", Root)),
+    Piece::Fix(Fix::DropControl("E", Pull)),
+    Piece::Fix(Fix::DropControl("E", Slow)),
+    Piece::Fix(Fix::Every("R", "DamageOverTime", Said(1), Some(Of("R", "Duration")))),
+    // One more stack each quarter of a second, up to twelve: about six of them on average.
+    Piece::Fix(Fix::Strength("R", Slow, "SlowPercentPerStack*6")),
+    Piece::Fix(Fix::Explained("R", "control Slow")),
+    Piece::Fix(Fix::Lasts("R", Slow, Of("R", "Duration"))),
+    Piece::Fix(Fix::NoCast(&["W"])),
 ];

@@ -1,11 +1,24 @@
 use gamedata::kit::BoostStat;
-use gamedata::kit::When::Always;
+use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow};
+use gamedata::kit::StateKind::CcImmune;
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::{Hundredths, Said};
 
 pub const PIECES: &[Piece] = &[
+    // Only once dead, for the few seconds he goes on fighting.
+    Piece::Fix(Fix::When("P", "PercentMaxHP", IfCondition)),
+    // Thrown up and held at once: the hold is the longer one. The slow is a moment's.
+    Piece::Fix(Fix::DropControl("Q", KnockUp)),
+    Piece::Fix(Fix::Lasts("Q", Slow, Hundredths(25))),
     Piece::Fix(Fix::When("W", "TotalDamage", Always)),
     Piece::Fix(Fix::DropBoost("W", BoostStat::Health)),
+    // Only minions and monsters fly.
+    Piece::Fix(Fix::DropControl("E", KnockBack)),
+    // Three seconds of charge are worth all of the damage; it goes on for up to eight.
+    Piece::Fix(Fix::StateFor("R", CcImmune, Said(3))),
     // Stacks come from farming: a takedown is worth more than the one stack it would add.
     Piece::Counter {
         name: "SoulFurnaceKills",

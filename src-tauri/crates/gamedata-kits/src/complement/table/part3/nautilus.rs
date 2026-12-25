@@ -1,0 +1,42 @@
+use gamedata::kit::ControlKind::{KnockUp, Root, Stun};
+use gamedata::kit::HitKind::{Magic, Physical};
+use gamedata::kit::Slot::W;
+use gamedata::kit::Trigger::Attack;
+use gamedata::kit::When::Always;
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::{Of, Said};
+
+pub const PIECES: &[Piece] = &[
+    // The tooltip shows the attack's own damage with the bonus.
+    Piece::Fix(Fix::Drop("P", "TotalDamageTooltip")),
+    Piece::Fix(Fix::Add("P", Physical, "BonusDamage", Always)),
+    Piece::Fix(Fix::DropControl("P", Root)),
+    Piece::Fix(Fix::AddControl("P", Root, Said(1))),
+    Piece::Fix(Fix::LastsBy("P", Root, "RootDuration")),
+    Piece::Waits {
+        counted: &[Attack],
+        cooldown: ("P", "PerTargetCD"),
+        hits: &[Take("P", "BonusDamage")],
+        controls: &[("P", Root)],
+    },
+    // "Briefly", says the tooltip: about a second.
+    Piece::Fix(Fix::DropControl("Q", Stun)),
+    Piece::Fix(Fix::AddControl("Q", Stun, Said(1))),
+    Piece::Fix(Fix::Dash { at: "Q", distance: None, blink: false }),
+    Piece::Fix(Fix::CastTime("W", Said(0))),
+    Piece::During {
+        slot: W,
+        seconds: Some(Of("W", "ShieldDuration")),
+        on: &[Attack],
+        hits: &[Take("W", "DotDamageCalc")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::Fix(Fix::Count("E", "DamageCalc", Said(1))),
+    Piece::Fix(Fix::AddWeaker { at: "E", kind: Magic, value: "DamageCalc", share: "MultiHitReduction", count: 2 }),
+    Piece::Fix(Fix::Lasts("R", KnockUp, Said(1))),
+];

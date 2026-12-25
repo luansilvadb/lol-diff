@@ -40,6 +40,9 @@ pub fn gain(sheet: &Sheet, gain: Gain, duration: Option<f64>) -> Result<Boost, S
             | Omnivamp
             | Tenacity
             | SlowResist
+            | HealingReceived
+            | MagicReduction
+            | PhysicalReduction
     );
     if shown_in_percent {
         amount = algebra::scale(amount, 0.01);

@@ -1,9 +1,28 @@
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::ControlKind::Slow;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::{Beyond, Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
-    // The death explosion is no part of a duel.
-    Piece::Fix(Fix::When("P", "PassiveDamage", IfCondition)),
     Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Fix(Fix::Explained("P", "trigger")),
+    Piece::PastDeath {
+        seconds: Of("P", "TooltipPassiveDuration"),
+        casts: false,
+        attacks: false,
+        hits: &[Take("P", "PassiveDamage")],
+    },
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // The ooze slows for as long as the target stays on it.
+    Piece::Fix(Fix::UpTo("E", Slow, Of("E", "TrailDuration"))),
+    // Below 40% health the doubled shot takes over, which is the other hit.
+    Piece::Fix(Fix::ByMissingHealth {
+        at: "R",
+        value: "BaseDamageCalc",
+        target: true,
+        most: Beyond("R", "MidDamageMult"),
+        full: Hundredths(60),
+    }),
+    Piece::Fix(Fix::Explained("R", "Magic")),
 ];

@@ -1,5 +1,7 @@
-use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::BoostStat::{AttackSpeed, DamageReduction};
+use gamedata::kit::Slot::R;
 use gamedata::kit::Trigger::Attack;
+use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -21,4 +23,9 @@ pub const PIECES: &[Piece] = &[
         per_stack: &[],
         controls: &[],
     },
+    Piece::CountsSooner { slot: R, seconds: ("R", "Duration"), every: Said(2) },
+    // Only against abilities that hit an area.
+    Piece::Fix(Fix::ConditionalBoost("E", DamageReduction)),
+    Piece::Fix(Fix::When("E", "MaxDamage", AtBest)),
+    Piece::Fix(Fix::NoCast(&["Q", "W"])),
 ];

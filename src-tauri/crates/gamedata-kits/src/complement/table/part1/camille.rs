@@ -1,4 +1,29 @@
-use super::super::super::piece::{Fix, Piece};
+use gamedata::kit::Slot::R;
+use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Trigger::Attack;
 
-pub const PIECES: &[Piece] =
-    &[Piece::Fix(Fix::Drop("W", "OuterConeHealingRatio")), Piece::Fix(Fix::Drain("W", "OuterEdgeTooltip"))];
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    // The second cast, held for its time, is the stronger attack.
+    Piece::Fix(Fix::PartlyTrue { at: "Q", value: "EmpoweredBonusDamage", share: "DamageConversionPercentage" }),
+    Piece::Fix(Fix::Drop("W", "OuterConeHealingRatio")),
+    Piece::Fix(Fix::Drain("W", "OuterEdgeTooltip")),
+    Piece::Fix(Fix::Instantly("W", "OuterEdgeTooltip")),
+    Piece::Fix(Fix::Explained("W", "healing")),
+    // Only for the leap; the time read is the trap's.
+    Piece::Fix(Fix::DropState("R", Untargetable)),
+    Piece::During {
+        slot: R,
+        seconds: Some(Of("R", "RDuration")),
+        on: &[Attack],
+        hits: &[Take("R", "RPercentCurrentHPDamage")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::Fix(Fix::NoCast(&["Q", "W", "E", "R"])),
+];

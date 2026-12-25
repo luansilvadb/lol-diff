@@ -1,0 +1,47 @@
+use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Trigger::{Attack, Hit, Takedown};
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::{Hundredths, Of};
+
+pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::GrowsTo {
+        at: "P",
+        low: "MinOnHitDamage",
+        high: "MaxOnHitDamage",
+        target: true,
+        full: Hundredths(70),
+    }),
+    // One cast throws three nails; what they leave goes off at once with the next attack.
+    Piece::Fix(Fix::Count("Q", "MissileDamage", Of("Q", "Ammo"))),
+    Piece::Fix(Fix::Instantly("Q", "NailDamage")),
+    Piece::Fix(Fix::Count("Q", "NailDamage", Of("Q", "MaxStacks"))),
+    Piece::Fix(Fix::Scale("Q", "NailDamage", Of("Q", "1+ThreeMarkBonusPercent*0.01"))),
+    Piece::Mark {
+        applied: &[Hit(Q)],
+        spent: &[Attack, Hit(E)],
+        seconds: Some(Of("Q", "NailDuration")),
+        hits: &[Take("Q", "NailDamage")],
+    },
+    // The records give no cast time.
+    Piece::Fix(Fix::CastTime("Q", Hundredths(25))),
+    // The slow of the last nail.
+    Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "SlowDuration3"))),
+    Piece::Fix(Fix::Strength("Q", Slow, "SlowAmount3*100")),
+    Piece::Fix(Fix::Explained("Q", "control Slow")),
+    Piece::Fix(Fix::Explained("Q", "mechanic")),
+    // Only the speed he runs with decays.
+    Piece::Fix(Fix::BoostLasts("W", AttackSpeed, Of("W", "BaseDuration"))),
+    // The most health the extra healing can leave him with, not a heal.
+    Piece::Fix(Fix::Drop("W", "MaxHealingThreshold")),
+    Piece::Fix(Fix::ForEachMissing { at: "W", value: "AdditionalHeal", each: "1" }),
+    // The second dash is a strike of its own, which applies on-hit effects.
+    Piece::Fix(Fix::Instantly("E", "DashDamage")),
+    Piece::Fix(Fix::OnHit("E", "DashDamage")),
+    Piece::Fix(Fix::Renewed("E", Takedown)),
+    Piece::Execute { slot: R, below: Of("R", "ExecutionThreshold*100") },
+    Piece::Fix(Fix::RefundOfWhole { at: "R", on: Takedown, share: "CooldownReduction" }),
+];

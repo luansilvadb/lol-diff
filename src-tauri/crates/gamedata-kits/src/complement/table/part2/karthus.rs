@@ -1,0 +1,16 @@
+use gamedata::kit::When::{Always, IfCondition};
+
+use super::super::super::piece::{Fix, Num, Piece};
+
+use Num::{Of, Said};
+
+pub const PIECES: &[Piece] = &[
+    // He goes on casting, for nothing, once he is dead.
+    Piece::PastDeath { seconds: Of("P", "PassiveDuration"), casts: true, attacks: false, hits: &[] },
+    // Twice as much on a target with no one beside it.
+    Piece::Fix(Fix::When("Q", "QSingleTargetDamage", Always)),
+    Piece::Fix(Fix::When("Q", "QDamage", IfCondition)),
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // Channeled for three seconds, in words, before it lands.
+    Piece::Fix(Fix::CastTime("R", Said(3))),
+];

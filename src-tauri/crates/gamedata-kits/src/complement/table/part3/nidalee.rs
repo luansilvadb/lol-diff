@@ -1,6 +1,9 @@
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Trigger::Hit;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Num, Piece};
+
+use Num::{Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "Takedown")),
@@ -14,4 +17,31 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
         attack_range: None,
     },
+    Piece::Fix(Fix::GrowsTo {
+        at: "E",
+        low: "TotalHealing",
+        high: "MaxHealing",
+        target: false,
+        full: Rest("E", "MaxHealThreshold"),
+    }),
+    // So much more for each percent of health the target is missing.
+    Piece::Fix(Fix::GrowsTo {
+        at: "Takedown",
+        low: "TotalTakedownDamage",
+        high: "spell.AspectOfTheCougar:TotalTakedownDamage+\
+               spell.AspectOfTheCougar:TotalTakedownDamage*spell.AspectOfTheCougar:TakedownDamageAmp",
+        target: true,
+        full: Said(1),
+    }),
+    Piece::Fix(Fix::ReplacesAttack("Takedown", "TotalTakedownDamage")),
+    Piece::Fix(Fix::Explained("Takedown", "Magic spell.AspectOfTheCougar:TakedownDamageAmp")),
+    Piece::Fix(Fix::CastTime("Takedown", Said(0))),
+    Piece::Fix(Fix::CastTime("Pounce", Said(0))),
+    Piece::Fix(Fix::Dash { at: "Pounce", distance: None, blink: false }),
+    Piece::Fix(Fix::FollowsUltimate("Takedown")),
+    Piece::Fix(Fix::FollowsUltimate("Pounce")),
+    Piece::Fix(Fix::FollowsUltimate("Swipe")),
+    Piece::Fix(Fix::CastTime("R", Said(0))),
+    // A spear that lands gives the change of shape back.
+    Piece::Fix(Fix::Renewed("R", Hit(Q))),
 ];

@@ -1,0 +1,65 @@
+//! Items by the names the player sees.
+
+use coach::Lane;
+use fighters::Sheets;
+
+pub struct Names {
+    texts: serde_json::Value,
+    /// Every item with its English name, by id.
+    items: Vec<(u32, String)>,
+}
+
+impl Names {
+    pub fn new(sheets: &Sheets) -> Result<Names, String> {
+        let mut items: Vec<(u32, String)> =
+            sheets.items().map(|i| (i.id, i.name.clone())).collect();
+        items.sort();
+        Ok(Names {
+            texts: super::load::portuguese()?,
+            items,
+        })
+    }
+
+    /// In Portuguese; what no text names keeps the name of its sheet.
+    pub fn item(&self, id: u32) -> String {
+        let translated = self.texts["items"][id.to_string()]["name"].as_str();
+        translated.map_or_else(
+            || {
+                let sheet = self.items.iter().find(|(known, _)| *known == id);
+                sheet.map_or_else(|| id.to_string(), |(_, name)| name.clone())
+            },
+            str::to_string,
+        )
+    }
+
+    pub fn list(&self, ids: &[u32]) -> String {
+        let names: Vec<String> = ids.iter().map(|&id| self.item(id)).collect();
+        names.join(" > ")
+    }
+
+    /// An item by id, or by its name in either language.
+    pub fn find(&self, text: &str) -> Result<u32, String> {
+        if let Ok(id) = text.parse() {
+            return Ok(id);
+        }
+        let wanted = text.to_lowercase();
+        let same = |id: u32, name: &str| {
+            name.to_lowercase() == wanted || self.item(id).to_lowercase() == wanted
+        };
+        let found = self.items.iter().find(|(id, name)| same(*id, name));
+        found
+            .map(|(id, _)| *id)
+            .ok_or_else(|| format!("no item named {text}"))
+    }
+}
+
+pub fn lane(text: &str) -> Option<Lane> {
+    Some(match text.to_lowercase().as_str() {
+        "top" | "topo" => Lane::Top,
+        "jungle" | "selva" | "jg" => Lane::Jungle,
+        "middle" | "mid" | "meio" => Lane::Middle,
+        "bottom" | "bot" | "adc" | "atirador" | "embaixo" => Lane::Bottom,
+        "support" | "sup" | "suporte" => Lane::Support,
+        _ => return None,
+    })
+}

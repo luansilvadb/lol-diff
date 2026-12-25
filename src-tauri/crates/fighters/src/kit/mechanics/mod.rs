@@ -1,0 +1,62 @@
+//! The mechanics of a champion that are no single key's: each becomes one or more lasting effects.
+
+mod counting;
+mod forms;
+mod marks;
+mod steady;
+mod waiting;
+
+pub(super) use marks::burn;
+pub(super) use steady::on_hit;
+pub(super) use waiting::{event, of_what_was_dealt};
+
+use combat::Effect;
+use gamedata::kit::{Kit, Mechanic};
+
+use super::{milestone, rank};
+use crate::context::Ctx;
+use crate::left_out::{LeftOut, Why};
+
+pub(super) const PASSIVE: &str = "passive";
+
+/// Empty for a mechanic another part of the translation takes care of.
+pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> {
+    let rank = rank::of(ctx.who, kit, mechanic);
+    if rank == 0 {
+        return Vec::new();
+    }
+    use Mechanic as M;
+    match mechanic {
+        M::EveryNth { .. } | M::Empower { .. } => counting::every(ctx, kit, mechanic, rank),
+        M::Stacking { .. } | M::AtMaxStacks { .. } | M::Building { .. } => counting::stacks(ctx, mechanic, rank),
+        M::Stored { .. } | M::Mark { .. } | M::Primed { .. } => marks::effects(ctx, mechanic, rank),
+        M::OnCooldown { .. } | M::EachOnCooldown { .. } | M::AfterCast { .. } | M::Lifeline { .. } => {
+            waiting::effects(ctx, kit, mechanic, rank)
+        }
+        M::Boomerang { .. } | M::Proxy { .. } | M::Echo { .. } | M::During { .. } | M::Reset { .. } => {
+            forms::effects(ctx, kit, mechanic, rank)
+        }
+        M::Milestone { .. } => milestone::effects(ctx, mechanic),
+        // These are the keys' own, or change the stats.
+        M::Recast { .. }
+        | M::RapidFire { .. }
+        | M::Steal { .. }
+        | M::Weaken { .. }
+        | M::KeepsDamage { .. }
+        | M::OnHitShare { .. }
+        | M::Cleanse { .. }
+        | M::EnemyStasis { .. }
+        | M::BlocksFirst { .. }
+        | M::SpendsCharges { .. }
+        | M::Gate { .. }
+        | M::Charged { .. }
+        | M::Counter { .. }
+        | M::CritRule { .. }
+        | M::Transform { slot: Some(_), .. } => Vec::new(),
+        M::Transform { slot: None, .. } => {
+            ctx.note(|| LeftOut::new(PASSIVE, "the second form", Why::OtherForm, 0.0));
+            Vec::new()
+        }
+        _ => steady::effects(ctx, mechanic, rank),
+    }
+}

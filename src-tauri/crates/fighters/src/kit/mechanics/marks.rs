@@ -1,0 +1,126 @@
+//! Stacks and marks left on a target.
+
+use combat::{Bonus, Effect};
+use gamedata::kit::{Hit, Mechanic, Timing, Trigger};
+
+use super::PASSIVE;
+use crate::context::Ctx;
+use crate::formula::{number, scaled};
+use crate::guess;
+use crate::kit::{control, hits};
+use crate::words;
+
+pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
+    let casts = &ctx.who.casts;
+    match mechanic {
+        Mechanic::Stored { counted, release, max, seconds, while_held, first, each, at_max, further } => {
+            let mut bonus = Bonus::default();
+            for raised in at_max {
+                if let Some(stat) = words::boost(raised.stat) {
+                    words::stack(&mut bonus, stat, number(ctx, &raised.amount, rank));
+                }
+            }
+            let max = max.unwrap_or(u16::MAX).max(1);
+            let seconds = seconds.unwrap_or(guess::MARK_SECONDS);
+            // Stacks that count for less after the first: the average one of a full load.
+            let share = further.map_or(1.0, |further| {
+                let held = f64::from(max.min(10));
+                (1.0 + further * (held - 1.0)) / held
+            });
+            let mut dealt = Vec::new();
+            for hit in while_held {
+                let per_second = share / lasting(ctx, hit, rank, seconds);
+                dealt.extend(hits::strikes(ctx, std::slice::from_ref(&once(hit)), rank, per_second));
+            }
+            vec![Effect::Stored {
+                counted: words::counted(casts, counted),
+                max,
+                release: release.and_then(|slot| casts.index(slot)),
+                while_held: dealt,
+                first: hits::strikes(ctx, first, rank, 1.0),
+                each: hits::strikes(ctx, each, rank, 1.0),
+                at_max: bonus,
+            }]
+        }
+        Mechanic::Mark { applied, spent, seconds, hits: dealt, controls } => {
+            let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
+            let struck = hits::strikes(ctx, dealt, rank, 1.0);
+            let spent = words::counted(casts, spent);
+            let mut out = vec![Effect::Mark {
+                applied: words::counted(casts, applied),
+                spent,
+                seconds: seconds.unwrap_or(guess::MARK_SECONDS),
+                hits: struck,
+                crowd,
+            }];
+            let on = combat::Event::Counted(spent);
+            out.extend(hits::whenever(on, guess::MARK_SECONDS, hits::aid(ctx, dealt, rank)));
+            out
+        }
+        Mechanic::Primed { counted, needs, seconds, on, hits: dealt, controls } => {
+            primed(ctx, (counted, *needs, *seconds, on), dealt, controls, rank)
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// `needs` stacks of `counted`, all spent by one of `on`.
+fn primed(
+    ctx: &Ctx,
+    (counted, needs, seconds, on): (&[Trigger], u8, Option<f64>, &[Trigger]),
+    dealt: &[Hit],
+    controls: &[gamedata::kit::Control],
+    rank: u8,
+) -> Vec<Effect> {
+    let casts = &ctx.who.casts;
+    let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
+    let hits = hits::strikes(ctx, dealt, rank, 1.0);
+    // A trigger listed twice leaves two.
+    let twice = counted.iter().enumerate().any(|(n, trigger)| counted[..n].contains(trigger));
+    let needs = if twice { needs.div_ceil(2) } else { needs };
+    let (applied, spent) = (words::counted(casts, counted), words::counted(casts, on));
+    if needs <= 1 {
+        let seconds = seconds.unwrap_or(guess::MARK_SECONDS);
+        return vec![Effect::Mark { applied, spent, seconds, hits, crowd }];
+    }
+    let counted =
+        combat::Counted { attacks: applied.attacks || spent.attacks, abilities: applied.abilities | spent.abilities };
+    vec![Effect::EveryNth {
+        counted,
+        every: needs.saturating_add(1),
+        per_target: true,
+        hits,
+        per_stack: Vec::new(),
+        crowd,
+    }]
+}
+
+/// How many seconds the amount of a hit that lasts is spread over.
+fn lasting(ctx: &Ctx, hit: &Hit, rank: u8, held: f64) -> f64 {
+    let seconds = match &hit.timing {
+        Timing::Over(over) => number(ctx, over, rank),
+        Timing::Every { interval, .. } => *interval,
+        _ => held,
+    };
+    seconds.max(0.1)
+}
+
+/// The same hit without its time, which the caller spreads by itself.
+fn once(hit: &Hit) -> Hit {
+    Hit { timing: Timing::Instant, ..hit.clone() }
+}
+
+/// Damage that starts over each time it is set off again, `per_second` of each hit.
+pub(crate) fn burn(ctx: &Ctx, applied: combat::Counted, hit: &Hit, rank: u8) -> Option<Effect> {
+    let every = lasting(ctx, hit, rank, guess::MARK_SECONDS);
+    let seconds = match &hit.timing {
+        Timing::Every { seconds: Some(seconds), .. } => number(ctx, seconds, rank),
+        Timing::Every { .. } => guess::MARK_SECONDS,
+        _ => every,
+    };
+    let mut hits = hits::strikes(ctx, std::slice::from_ref(&once(hit)), rank, 1.0);
+    for strike in &mut hits {
+        strike.damage = scaled(std::mem::take(&mut strike.damage), 1.0 / every);
+    }
+    (!hits.is_empty()).then_some(Effect::Burn { applied, seconds, hits })
+}

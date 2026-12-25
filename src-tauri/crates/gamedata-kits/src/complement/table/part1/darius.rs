@@ -1,6 +1,6 @@
 use gamedata::kit::HitKind::True;
-use gamedata::kit::Slot::{Q, W};
-use gamedata::kit::Trigger::{Attack, Cast};
+use gamedata::kit::Slot::{Q, R};
+use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -9,7 +9,7 @@ use Num::Of;
 
 pub const PIECES: &[Piece] = &[
     Piece::Stored {
-        counted: &[Attack, Cast(Q), Cast(W), Cast(gamedata::kit::Slot::R)],
+        counted: &[Attack, Hit(Q), Hit(R)],
         release: None,
         max: Some(Of("P", "MaxStacks")),
         seconds: Some(Of("P", "BleedDuration")),
@@ -20,5 +20,8 @@ pub const PIECES: &[Piece] = &[
     },
     // Blade or handle, never both.
     Piece::Fix(Fix::When("Q", "HandleDamage", IfCondition)),
+    // The most it heals, off three enemies.
+    Piece::Fix(Fix::Drop("Q", "MissingHealPercent")),
     Piece::Fix(Fix::AddPerStack("R", True, "Damage", Some("RDamagePercentPerHemoStack"))),
+    Piece::Fix(Fix::NoCast(&["W"])),
 ];

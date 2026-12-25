@@ -1,14 +1,31 @@
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::StateKind::Invisible;
 use gamedata::kit::Trigger::{Attack, Cast};
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Of, Said};
 
-pub const PIECES: &[Piece] = &[Piece::EveryNth {
-    counted: &[Attack, Cast(E)],
-    every: Said(3),
-    hits: &[Take("W", "TotalDamage")],
-    per_stack: &[],
-    controls: &[],
-}];
+pub const PIECES: &[Piece] = &[
+    Piece::EveryNth {
+        counted: &[Attack, Cast(E)],
+        every: Said(3),
+        hits: &[Take("W", "TotalDamage")],
+        per_stack: &[],
+        controls: &[],
+    },
+    // Tumbling hides her, and comes back sooner, only while the ultimate lasts.
+    Piece::Fix(Fix::DropState("Q", Invisible)),
+    Piece::Fix(Fix::DropState("R", Invisible)),
+    Piece::Fix(Fix::Drop("R", "TumbleCDReduction")),
+    Piece::During {
+        slot: R,
+        seconds: Some(Of("R", "BaseDuration")),
+        on: &[Cast(Q)],
+        hits: &[],
+        controls: &[],
+        gains: &[],
+        states: &[(Invisible, Some(Of("R", "TumbleStealthDuration")))],
+        cooldown_less: Some(("R", "TumbleCDReduction")),
+    },
+];

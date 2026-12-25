@@ -1,0 +1,41 @@
+# The situations looked at first: name | what `coach build` takes.
+Kalista x Draven | Kalista bot --vs bot=Draven
+Kalista x Smolder (calm lane) | Kalista bot --vs bot=Smolder
+Kalista x Draven and Leona | Kalista bot --vs bot=Draven,sup=Leona
+Kalista x Smolder and Sona | Kalista bot --vs bot=Smolder,sup=Sona
+Vayne x Caitlyn | Vayne bot --vs bot=Caitlyn
+Ashe with Braum | Ashe bot --with sup=Braum
+Ashe with Soraka | Ashe bot --with sup=Soraka
+Ezreal | Ezreal bot
+Draven at 15, Syndra 2500 ahead | Draven bot --minute 15 --vs mid=Syndra+2500
+Draven at 15, Syndra as usual | Draven bot --minute 15 --vs mid=Syndra+0
+Diana x AD | Diana jungle --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Diana x AP | Diana jungle --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Diana x tanks | Diana jungle --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Ekko x AD | Ekko mid --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Ekko x AP | Ekko mid --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Ekko x tanks | Ekko mid --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Viktor x AD | Viktor mid --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Viktor x AP | Viktor mid --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Viktor x tanks | Viktor mid --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Lux x AD | Lux mid --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Lux x AP | Lux mid --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Lux x tanks | Lux mid --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Lucian x AD | Lucian bot --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Lucian x AP | Lucian bot --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Lucian x tanks | Lucian bot --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Swain x AD | Swain sup --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Swain x AP | Swain sup --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Swain x tanks | Swain sup --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Urgot x AD | Urgot top --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Urgot x AP | Urgot top --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Urgot x tanks | Urgot top --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Twitch x AD | Twitch bot --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Twitch x AP | Twitch bot --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Twitch x tanks | Twitch bot --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Blitzcrank x AD | Blitzcrank sup --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Blitzcrank x AP | Blitzcrank sup --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Blitzcrank x tanks | Blitzcrank sup --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona
+Malphite x AD | Malphite top --vs top=Riven,jungle=Khazix,mid=Zed,bot=Draven,sup=Pyke
+Malphite x AP | Malphite top --vs top=Gwen,jungle=Lillia,mid=Syndra,bot=Ziggs,sup=Zyra
+Malphite x tanks | Malphite top --vs top=Ornn,jungle=Sejuani,mid=Galio,bot=Ezreal,sup=Leona

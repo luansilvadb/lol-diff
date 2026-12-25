@@ -55,5 +55,9 @@ pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit,
     let mut review = review::of(&abilities);
     review.extend(notes);
     review.extend(unplaced.into_iter().map(|name| format!("ability {name} belongs to no key")));
-    Ok(Kit { champion: alias.to_string(), attack: sheet::attack::attack(&records), abilities, mechanics, review })
+    let mut attack = sheet::attack::attack(&records);
+    if let Err(why) = complement::attack(records, &mut abilities, &mut attack) {
+        review.push(format!("complement: {why}"));
+    }
+    Ok(Kit { champion: alias.to_string(), attack, abilities, mechanics, review })
 }

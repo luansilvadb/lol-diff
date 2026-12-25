@@ -4,7 +4,7 @@ use gamedata::kit::{Dash, Target};
 use lazy_regex::regex;
 
 use crate::formula::{algebra, Context};
-use crate::game::Spell;
+use crate::game::{Records, Spell};
 
 pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
     let text = text.to_lowercase();
@@ -26,6 +26,12 @@ pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
         }
         _ => Target::Single,
     }
+}
+
+/// Where a spell that hurts reaches, how fast it flies and what it is aimed at.
+pub fn of(records: &Records, spell: Spell) -> (Option<f64>, Option<f64>, Target) {
+    let speed = super::numbers::missile_speed(&records.family(spell));
+    (super::numbers::range(spell), speed, target(spell, "", true))
 }
 
 fn distance(ctx: &Context, spell: Spell, goes_to_target: bool) -> Option<f64> {

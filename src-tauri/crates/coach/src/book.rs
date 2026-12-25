@@ -1,0 +1,101 @@
+//! Everything that does not change from one question to the next: sheets, items and usual builds.
+
+use advisor::{Catalog, Held};
+use combat::Fighter;
+use fighters::{prepare, Person, Prepared, Sheets};
+use gamedata::gear::ItemSheet;
+use gamedata::Champion;
+
+use crate::future::Actor;
+use crate::typical::{Spread, Typical};
+
+pub(crate) struct Book<'a> {
+    pub sheets: &'a Sheets,
+    /// Every item's sheet, by id.
+    pub items: Vec<ItemSheet>,
+    pub catalog: Catalog,
+    pub typical: &'a Typical,
+}
+
+/// The items in one order, whatever order the sheets keep them in.
+fn items(sheets: &Sheets) -> Vec<ItemSheet> {
+    let mut items: Vec<ItemSheet> = sheets.items().cloned().collect();
+    items.sort_by_key(|item| item.id);
+    items
+}
+
+/// The champions in the order of their ids.
+pub(crate) fn champions(sheets: &Sheets) -> Vec<&Champion> {
+    let mut all: Vec<&Champion> = sheets.champions().collect();
+    all.sort_by(|a, b| a.id.cmp(&b.id));
+    all
+}
+
+impl<'a> Book<'a> {
+    pub fn new(sheets: &'a Sheets, typical: &'a Typical) -> Book<'a> {
+        let items = items(sheets);
+        Book {
+            sheets,
+            catalog: Catalog::new(&items),
+            items,
+            typical,
+        }
+    }
+
+    pub fn champion(&self, id: &str) -> Option<&Champion> {
+        self.sheets
+            .champions()
+            .find(|c| c.id.eq_ignore_ascii_case(id))
+    }
+
+    /// Whether there is a sheet to fight with.
+    pub fn knows(&self, id: &str) -> bool {
+        let person = Person {
+            champion: id.to_string(),
+            level: 1,
+            ranks: Some([1, 0, 0, 0]),
+            ..Person::default()
+        };
+        prepare(self.sheets, &person).is_some()
+    }
+
+    pub fn ranged(&self, id: &str) -> bool {
+        self.champion(id).is_some_and(|c| c.attack_type == "RANGED")
+    }
+
+    /// `actor` at `minute`, ready to be given items. `alone` is without a team around.
+    pub fn body(&self, actor: &Actor, minute: f64, alone: bool) -> Option<Body<'a>> {
+        let (perks, level) = (&actor.perks, actor.level_at(minute));
+        let person = Person {
+            champion: actor.champion.clone(),
+            level,
+            minute,
+            runes: perks.runes.clone(),
+            shards: perks.shards.clone(),
+            spells: perks.spells.clone(),
+            // Ranks seen now say nothing of a later level.
+            ranks: perks
+                .ranks
+                .filter(|_| minute - actor.player.minute < 1.0)
+                .or_else(|| self.typical.ranks(&actor.champion, level)),
+            counters: actor.counters_at(minute),
+            alone,
+        };
+        prepare(self.sheets, &person).map(Body)
+    }
+
+    /// How far champions usually get towards someone, and away from someone.
+    pub fn usual_approach(&self) -> Option<(Spread, Spread)> {
+        self.typical.approach.zip(self.typical.escape)
+    }
+}
+
+/// A champion waiting for its items.
+pub(crate) struct Body<'a>(Prepared<'a>);
+
+impl Body<'_> {
+    pub fn with(&self, held: &Held) -> Fighter {
+        let items: Vec<(u32, f64)> = held.items().iter().map(|i| (i.id, i.units)).collect();
+        self.0.with(&items)
+    }
+}

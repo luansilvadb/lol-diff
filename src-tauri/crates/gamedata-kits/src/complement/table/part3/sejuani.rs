@@ -1,0 +1,39 @@
+use gamedata::kit::BoostStat::{Armor, MagicResist};
+use gamedata::kit::ControlKind::{Slow, Stun};
+use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Trigger::{Attack, Hit};
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    // The first attack on whom she has stunned.
+    Piece::Mark {
+        applied: &[Hit(E), Hit(R)],
+        spent: &[Attack],
+        seconds: Some(Of("R", "EmpoweredStunDuration")),
+        hits: &[Take("P", "PercentHPDamage")],
+    },
+    // The armor is gone soon after the first blow, for as long as the fight goes on.
+    Piece::Fix(Fix::BoostLasts("P", Armor, Of("P", "FrostArmorDuration"))),
+    Piece::Fix(Fix::BoostLasts("P", MagicResist, Of("P", "FrostArmorDuration"))),
+    Piece::Fix(Fix::Dash { at: "Q", distance: Some(Of("Q", "MaxTravelDistance")), blink: false }),
+    Piece::Fix(Fix::NoCast(&["Q"])),
+    // Two swings, a second from the first to the end of the second.
+    Piece::Fix(Fix::CastTime("W", Num::Said(1))),
+    // Four stacks of frost first; both swings of the flail leave one.
+    Piece::Charged {
+        slot: E,
+        counted: &[Attack, Hit(W), Hit(W)],
+        count: Of("E", "MaxStacks"),
+        seconds: Some(Of("E", "StackDuration")),
+    },
+    Piece::Fix(Fix::TargetCooldown("E", "PerChampionCD")),
+    // From any distance but point-blank it is the stronger one.
+    Piece::Fix(Fix::Drop("R", "MinorDamageTooltip")),
+    Piece::Fix(Fix::DropControl("R", Stun)),
+    Piece::Fix(Fix::AddControl("R", Stun, Of("R", "EmpoweredStunDuration"))),
+    // The storm slows the others, not the one it hit.
+    Piece::Fix(Fix::Conditional("R", Slow)),
+];

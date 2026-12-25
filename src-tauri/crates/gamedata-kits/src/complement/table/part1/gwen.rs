@@ -1,7 +1,64 @@
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::BoostStat::AttackRange;
+use gamedata::kit::HitKind::{Heal, True};
+use gamedata::kit::Slot::E;
+use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Trigger::Attack;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-// The passive's number left there is the cap of the heal, not what each hit restores.
-pub const PIECES: &[Piece] =
-    &[Piece::Fix(Fix::PerAttack("E", "OnHitDamage")), Piece::Fix(Fix::When("P", "healcap", IfCondition))];
+use Num::{Of, Said};
+
+const CUTS: Take = Take("P", "PercentHealth1000Cuts");
+
+const fn cuts(at: &'static str, count: u8) -> Piece {
+    Piece::Fix(Fix::AddPartOf { at, of: CUTS, share: None, count: Said(count), kind: None })
+}
+
+const fn healed(at: &'static str, count: u8) -> Piece {
+    let share = Some("spell.GwenP:HealingPercent*0.01");
+    Piece::Fix(Fix::AddPartOf { at, of: CUTS, share, count: Said(count), kind: Some(Heal) })
+}
+
+pub const PIECES: &[Piece] = &[
+    // The number left there is the cap of the heal, not what each hit restores.
+    Piece::Fix(Fix::Drop("P", "healcap")),
+    Piece::Fix(Fix::Explained("P", "Heal HealingPercent")),
+    healed("P", 1),
+    // Four attacks between two casts: one snip, one more for each stack, and the last.
+    Piece::Fix(Fix::Count("Q", "MiniSwipeDamage", Said(5))),
+    Piece::Fix(Fix::SplitKind {
+        at: "Q",
+        value: "MiniSwipeDamage",
+        share: Of("Q", "TrueDamageConversion"),
+        kind: True,
+    }),
+    Piece::Fix(Fix::SplitKind {
+        at: "Q",
+        value: "FinalSwipeDamage",
+        share: Of("Q", "TrueDamageConversion"),
+        kind: True,
+    }),
+    // The middle of each snip and each needle also cut.
+    cuts("Q", 6),
+    healed("Q", 6),
+    cuts("R", 9),
+    healed("R", 9),
+    // All three casts, one, three and five needles.
+    Piece::Fix(Fix::Explained("R", "mechanic")),
+    // Only for those outside the mist.
+    Piece::Fix(Fix::DropState("W", Untargetable)),
+    Piece::During {
+        slot: E,
+        seconds: Some(Of("E", "BuffDuration")),
+        on: &[Attack],
+        hits: &[Take("E", "OnHitDamage")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: AttackRange, value: "BonusAttackRange", less: None },
+        Some(Of("E", "BuffDuration")),
+    )),
+];

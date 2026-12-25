@@ -1,0 +1,57 @@
+use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::HitKind::Physical;
+use gamedata::kit::Slot::{P, R};
+use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::When::Always;
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::{Hundredths, Of, Said};
+
+pub const PIECES: &[Piece] = &[
+    // The health and the attack damage of the Mist Walkers, not his.
+    Piece::Fix(Fix::Drop("P", "YorickPassiveGhoulHealth")),
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Fix(Fix::Add("P", Physical, "YorickPassiveGhoulDamage", Always)),
+    // They attack 0.5 times a second at first, a little faster with each level.
+    Piece::Proxy {
+        slot: P,
+        max: Of("P", "YorickPassiveGhoulMax"),
+        seconds: None,
+        interval: Some(Hundredths(200)),
+        hits: &[Take("P", "YorickPassiveGhoulDamage")],
+        replaces: false,
+    },
+    // How many attacks the wall takes.
+    Piece::Fix(Fix::Drop("W", "WallHealthTooltip")),
+    Piece::Fix(Fix::Shred {
+        at: "E",
+        armor: Some("ArmorShred*100"),
+        magic_resist: None,
+        percent: true,
+        seconds: Of("E", "MarkDuration"),
+    }),
+    // Towards the one he marked.
+    Piece::Fix(Fix::BoostLasts("E", MoveSpeed, Of("E", "MarkDuration"))),
+    // The Maiden's own health.
+    Piece::Fix(Fix::Drop("R", "YorickBigGhoulHealth")),
+    Piece::Proxy {
+        slot: R,
+        max: Said(1),
+        seconds: None,
+        interval: Some(Said(1)),
+        hits: &[Take("R", "YorickBigGhoulDamage")],
+        replaces: false,
+    },
+    // While she lives, on the target she attacks.
+    Piece::During {
+        slot: R,
+        seconds: None,
+        on: &[Attack, AbilityHit],
+        hits: &[Take("R", "RMarkDamagePercent")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+];

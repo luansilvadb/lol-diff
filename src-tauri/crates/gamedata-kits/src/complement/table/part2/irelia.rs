@@ -1,18 +1,45 @@
-use gamedata::kit::Slot::{E, Q, R, W};
-use gamedata::kit::Trigger::{Attack, Cast};
+use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Trigger::{AbilityHit, Hit, Takedown};
+use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::Of;
 
-// The tooltip gives the bonus at full stacks, which a fight reaches at once.
 pub const PIECES: &[Piece] = &[
-    Piece::Fix(Fix::PerAttack("P", "OnHitBonus")),
+    // Abilities that land give the stacks; attacks only keep them.
     Piece::Stacking {
-        counted: &[Attack, Cast(Q), Cast(W), Cast(E), Cast(R)],
+        counted: &[AbilityHit],
         max: Of("P", "MaxStacks"),
         seconds: Of("P", "BuffDuration"),
         boosts_of: Some("P"),
         gains: &[],
     },
+    Piece::AtMaxStacks {
+        counted: &[AbilityHit],
+        max: Of("P", "MaxStacks"),
+        seconds: Of("P", "BuffDuration"),
+        hits: &[Take("P", "OnHitBonus")],
+        times: None,
+    },
+    Piece::Reset { applied: &[Hit(E), Hit(R)], reset: Q, seconds: Of("E", "MarkDuration") },
+    Piece::Fix(Fix::Renewed("Q", Takedown)),
+    Piece::Fix(Fix::Explained("Q", "damage MinionDamage")),
+    // Held until it is worth all it can be, and no longer.
+    Piece::Fix(Fix::When("W", "MaxDamageCalc", Always)),
+    Piece::Fix(Fix::When("W", "MinDamageCalc", IfCondition)),
+    Piece::Fix(Fix::CastTime("W", Of("W", "ChargeTimeForMax"))),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: PhysicalReduction, value: "FinalPhysicalDR", less: None },
+        Some(Of("W", "ChargeTimeForMax")),
+    )),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "W", stat: MagicReduction, value: "FinalMagicDR", less: None },
+        Some(Of("W", "ChargeTimeForMax")),
+    )),
+    // Only for walking through the blades around the one hit.
+    Piece::Fix(Fix::When("R", "ZoneDamage", IfCondition)),
+    Piece::Fix(Fix::Conditional("R", Slow)),
 ];

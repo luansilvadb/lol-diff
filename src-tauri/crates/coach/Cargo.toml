@@ -1,0 +1,17 @@
+[package]
+name = "coach"
+version = "0.0.0"
+description = "The judge of LoL Diff: how many seconds of fighting a set of items is worth in this match"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+advisor = { path = "../advisor" }
+combat = { path = "../combat" }
+# Only the translation: its command, which reads files, is not needed here.
+fighters = { path = "../fighters", default-features = false }
+gamedata = { path = "../gamedata" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,13 +1,14 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::{AnyCast, Attack, Cast};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::NoCast(&["W", "E"])),
     Piece::Fix(Fix::DropBoosts("P")),
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: AttackSpeed, value: "BonusAS", less: None })),
     Piece::Stacking {
@@ -25,6 +26,8 @@ pub const PIECES: &[Piece] = &[
         controls: &[],
     },
     Piece::Reset { applied: &[Cast(Q)], reset: E, seconds: Of("Q", "MoonlightDuration") },
+    // In melee range all three spheres burst, which gives the shield once more.
+    Piece::Fix(Fix::When("W", "ShieldValue", Always)),
     // Only with a second champion in the circle.
     Piece::Fix(Fix::When("R", "RMultihitAmplification", IfCondition)),
 ];

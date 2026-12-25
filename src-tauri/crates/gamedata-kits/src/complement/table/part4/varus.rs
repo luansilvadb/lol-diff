@@ -1,18 +1,40 @@
-use gamedata::kit::Slot::Q;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed};
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::Of;
 
-// Attacks build the stacks an ability detonates.
-pub const PIECES: &[Piece] = &[Piece::Stored {
-    counted: &[Attack],
-    release: Some(Q),
-    max: Some(Of("W", "MaxStacks")),
-    seconds: Some(Of("W", "DebuffDuration")),
-    while_held: &[],
-    first: &[],
-    each: &[Take("W", "PercentHPPerStack")],
-    at_max: None,
-}];
+// All the stacks, which is when he detonates them.
+const FULL: &str = "spell.VarusW:CDRPerBlightStack*300";
+
+pub const PIECES: &[Piece] = &[
+    // After a kill or a takedown, not from the start.
+    Piece::Fix(Fix::BoostLasts("P", AttackSpeed, Of("P", "ASDuration"))),
+    Piece::Fix(Fix::BoostLasts("P", AttackDamage, Of("P", "ASDuration"))),
+    Piece::Fix(Fix::BoostLasts("P", AbilityPower, Of("P", "ASDuration"))),
+    Piece::Fix(Fix::ConditionalBoost("P", AttackSpeed)),
+    Piece::Fix(Fix::ConditionalBoost("P", AttackDamage)),
+    Piece::Fix(Fix::ConditionalBoost("P", AbilityPower)),
+    // Attacks build the stacks an ability detonates; the chains leave three by themselves.
+    Piece::Stored {
+        counted: &[Attack, Hit(R), Hit(R), Hit(R)],
+        release: Some(Q),
+        max: Some(Of("W", "MaxStacks")),
+        seconds: Some(Of("W", "DebuffDuration")),
+        while_held: &[],
+        first: &[Take("W", "PercentHPPerStack")],
+        each: &[Take("W", "PercentHPPerStack")],
+        at_max: None,
+    },
+    Piece::Fix(Fix::Explained("W", "refund ")),
+    Piece::Fix(Fix::RefundOfWhole { at: "Q", on: Hit(Q), share: FULL }),
+    Piece::Fix(Fix::RefundOfWhole { at: "Q", on: Hit(E), share: FULL }),
+    Piece::Fix(Fix::RefundOfWhole { at: "W", on: Hit(Q), share: FULL }),
+    Piece::Fix(Fix::RefundOfWhole { at: "W", on: Hit(E), share: FULL }),
+    Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(Q), share: FULL }),
+    Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(E), share: FULL }),
+    Piece::Fix(Fix::Lasts("E", Slow, Of("E", "GroundDuration"))),
+];

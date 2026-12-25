@@ -1,0 +1,105 @@
+//! What goes off once and then has to wait: for a cooldown, a cast, or the last of the health.
+
+use combat::{Ability, Effect, Event};
+use gamedata::gear::Refunded;
+use gamedata::kit::{Factor, Formula, Hit, HitKind, Kit, Mechanic, Slot, Stat, Trigger};
+
+use super::PASSIVE;
+use crate::context::Ctx;
+use crate::formula::{lower, number};
+use crate::guess;
+use crate::kit::{control, cooldown, hits};
+use crate::words;
+
+pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
+    match mechanic {
+        Mechanic::OnCooldown { counted, cooldown, hits: dealt, controls } => {
+            let wait = shortened(ctx, kit, number(ctx, cooldown, rank));
+            on_cooldown(ctx, counted, wait, 1, dealt, controls, rank)
+        }
+        Mechanic::EachOnCooldown { count, counted, cooldown, hits: dealt } => {
+            on_cooldown(ctx, counted, number(ctx, cooldown, rank), *count, dealt, &[], rank)
+        }
+        Mechanic::AfterCast { hits: dealt, controls, .. } => {
+            let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
+            let struck = hits::strikes(ctx, dealt, rank, 1.0);
+            let mut out = vec![Effect::AfterCast { hits: struck, cooldown: 0.0, crowd }];
+            let pace = 1.0 / ctx.who.casts.hits_per_second.max(0.1);
+            let on = Event::Counted(combat::Counted::ATTACKS);
+            out.extend(hits::whenever(on, pace, hits::aid(ctx, dealt, rank)));
+            out
+        }
+        Mechanic::Lifeline { below, hits: given, .. } => vec![lifeline(ctx, *below, given, rank)],
+        _ => Vec::new(),
+    }
+}
+
+fn on_cooldown(
+    ctx: &Ctx,
+    counted: &[Trigger],
+    cooldown: f64,
+    charges: u8,
+    dealt: &[Hit],
+    controls: &[gamedata::kit::Control],
+    rank: u8,
+) -> Vec<Effect> {
+    let events = words::counted(&ctx.who.casts, counted);
+    let held = control::held(ctx, PASSIVE, controls, rank);
+    let simple = charges <= 1 && held.is_empty() && dealt.iter().all(|hit| words::damage(hit.kind).is_some());
+    if simple && events != combat::Counted::default() {
+        return vec![Effect::OnCooldown { counted: events, cooldown, hits: hits::strikes(ctx, dealt, rank, 1.0) }];
+    }
+    let way = hits::Way { rank, ..Default::default() };
+    let packets = hits::counting(ctx, PASSIVE, dealt, rank)
+        .into_iter()
+        .map(|(hit, share)| hits::packet(ctx, hit, &way, share))
+        .collect();
+    let mut does = Ability { cooldown, charges, packets, range: guess::FAR, ..Default::default() };
+    held.join(&mut does);
+    let when = Vec::new();
+    vec![Effect::Triggered { on: event(ctx, counted), when, does: Box::new(does) }]
+}
+
+/// The moment that sets something off, where it is not only for what hits an enemy.
+pub(crate) fn event(ctx: &Ctx, counted: &[Trigger]) -> Event {
+    let events = words::counted(&ctx.who.casts, counted);
+    match counted {
+        [Trigger::Takedown] => Event::Takedown,
+        [Trigger::Attacked] => Event::Hurt(combat::Against::All),
+        // A cast counts whether or not it hits anyone.
+        [Trigger::AnyCast | Trigger::Cast(_), ..] if !events.attacks => Event::Cast(events.abilities),
+        _ => Event::Counted(events),
+    }
+}
+
+/// The passive's own cooldown after what gives it back: `seconds` off for each time something
+/// that happens at a steady pace does.
+fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
+    let mut faster = 1.0;
+    for refund in kit.abilities.iter().filter(|a| a.slot == Slot::P).flat_map(|a| &a.refunds) {
+        if let (Refunded::Itself, Some(seconds)) = (refund.refund.what, &refund.refund.seconds) {
+            faster += cooldown::rate(ctx, &[refund.on]) * number(ctx, seconds, 1);
+        }
+    }
+    cooldown / faster
+}
+
+pub(crate) fn lifeline(ctx: &Ctx, below: f64, given: &[Hit], rank: u8) -> Effect {
+    let whole = |kind: HitKind| {
+        let of_kind = given.iter().filter(|hit| hit.kind == kind);
+        of_kind.map(|hit| lower(ctx, &hit.formula, rank)).reduce(crate::formula::sum).unwrap_or_default()
+    };
+    Effect::Lifeline {
+        below,
+        shield: whole(HitKind::Shield),
+        heal: whole(HitKind::Heal),
+        seconds: guess::SHIELD_SECONDS,
+        magic_only: given.iter().any(|hit| hit.magic_only),
+    }
+}
+
+/// It is a share of the damage dealt at the same moment.
+pub(crate) fn of_what_was_dealt(formula: &Formula) -> bool {
+    let dealt = |factor: &Factor| matches!(factor, Factor::Stat(of) if of.stat == Stat::DamageDealt);
+    formula.terms.iter().any(|term| term.factors.iter().any(dealt))
+}

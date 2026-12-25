@@ -3,7 +3,7 @@
 mod common;
 
 use common::{ability, at, close, kit};
-use gamedata::kit::{Kit, Mechanic, Slot, Trigger};
+use gamedata::kit::{Factor, Kit, Mechanic, Slot, Stat, Trigger};
 
 fn found<T>(sheet: &Kit, pick: impl Fn(&Mechanic) -> Option<T>) -> T {
     let found = sheet.mechanics.iter().find_map(pick);
@@ -78,7 +78,32 @@ fn rapid_fire_execute_and_a_hit_on_cooldown() {
         _ => None,
     });
     close(below, 0.25);
-    found(&sheet, |m| matches!(m, Mechanic::OnCooldown { .. }).then_some(()));
+    let legs = found(&sheet, |m| match m {
+        Mechanic::EachOnCooldown { count, .. } => Some(*count),
+        _ => None,
+    });
+    assert_eq!(legs, 6);
+}
+
+#[test]
+fn what_a_critical_strike_and_full_stacks_give() {
+    let tryndamere = kit("tryndamere");
+    let back = &ability(&tryndamere, Slot::E).refunds;
+    let [given] = back.as_slice() else {
+        panic!("{back:?}");
+    };
+    assert_eq!(given.on, Trigger::Attack);
+    let seconds = given.refund.seconds.as_ref().expect("in seconds");
+    let always_critical = |f: &Factor| f64::from(matches!(f, Factor::Stat(s) if s.stat == Stat::CritChance));
+    close(seconds.value(1, 1, &always_critical), 1.5);
+    close(seconds.value(1, 1, &|_| 0.0), 0.0);
+
+    let zaahen = kit("zaahen");
+    let times = found(&zaahen, |m| match m {
+        Mechanic::AtMaxStacks { times, .. } => Some(*times),
+        _ => None,
+    });
+    assert_eq!(times, Some(2.0));
 }
 
 #[test]

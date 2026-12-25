@@ -37,8 +37,7 @@ fn ability(of: &Ability) -> Vec<String> {
     of.controls.iter().for_each(|c| add(parts::control(c)));
     of.boosts.iter().for_each(|b| add(parts::boost(b)));
     for state in &of.states {
-        let time = state.seconds.as_ref().map_or(String::new(), |s| format!(" {}s", formula(s)));
-        add(format!("state {:?}{time}", state.kind));
+        add(parts::state(state));
     }
     if let Some(dash) = &of.dash {
         add(format!("dash distance {:?} blink {}", dash.distance, dash.blink));

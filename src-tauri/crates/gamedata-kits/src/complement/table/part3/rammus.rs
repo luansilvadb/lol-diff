@@ -1,0 +1,26 @@
+use gamedata::kit::ControlKind::{KnockBack, Slow, Stun};
+use gamedata::kit::Slot::W;
+use gamedata::kit::Trigger::Attacked;
+
+use super::super::super::piece::{Fix, Num, Piece, Take};
+
+use Num::Of;
+
+pub const PIECES: &[Piece] = &[
+    // Pushed a step away and held for a moment: the hold is what counts.
+    Piece::Fix(Fix::DropControl("Q", KnockBack)),
+    Piece::Fix(Fix::AddControl("Q", Stun, Of("Q", "StunDuration"))),
+    Piece::During {
+        slot: W,
+        seconds: Some(Of("W", "BuffDuration")),
+        on: &[Attacked],
+        hits: &[Take("W", "ReturnDamageCalc")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // The aftershocks renew it for whoever stays.
+    Piece::Fix(Fix::UpTo("R", Slow, Of("R", "BuffDuration"))),
+];

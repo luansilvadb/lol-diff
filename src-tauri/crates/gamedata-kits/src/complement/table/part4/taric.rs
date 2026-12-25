@@ -1,10 +1,19 @@
+use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::Refunded::BasicAbilities;
+use gamedata::kit::Slot::Q;
+use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::AfterCast { seconds: Some(Of("P", "Duration")), hits: &[Take("P", "TotalDamage")] },
+    Piece::Fix(Fix::Empowers("P", Said(2), Some(Of("P", "Duration")))),
+    Piece::Fix(Fix::WrittenBoost { at: "P", stat: AttackSpeed, percent: 100, seconds: Some(Of("P", "Duration")) }),
+    // Only the two empowered attacks give it back.
+    Piece::Fix(Fix::Refund { at: "P", on: Attack, what: BasicAbilities, seconds: Some("CDR"), share: None }),
     Piece::Fix(Fix::When("Q", "MaxStackHealing", AtBest)),
+    Piece::SpendsCharges { slot: Q, gained_by: &[Attack] },
 ];

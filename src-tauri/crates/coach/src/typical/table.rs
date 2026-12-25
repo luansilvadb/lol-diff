@@ -1,0 +1,82 @@
+//! The table itself.
+
+use std::collections::BTreeMap;
+
+use advisor::Lane;
+use serde::{Deserialize, Serialize};
+
+/// The usual choices of a champion in a lane.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Build {
+    /// What it starts the match with.
+    pub start: Vec<u32>,
+    /// Finished items and boots, in order.
+    pub order: Vec<u32>,
+    pub runes: Vec<u32>,
+    pub shards: Vec<u32>,
+    pub spells: Vec<u32>,
+}
+
+/// One of the champions that stand for a whole lane.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Extra {
+    pub champion: String,
+    /// Share of the lane's games played by champions closest to this one.
+    pub share: f64,
+}
+
+/// Average and spread of a figure over all champions.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spread {
+    pub mean: f64,
+    pub deviation: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Typical {
+    /// The patch of the sheets it was worked out from.
+    pub patch: String,
+    /// A few champions that stand for everyone who plays the lane.
+    pub cast: BTreeMap<String, Vec<Extra>>,
+    /// By champion id, then by lane.
+    pub builds: BTreeMap<String, BTreeMap<String, Build>>,
+    /// Ranks of Q, W, E and R by champion id, from level 1 up. Working them out takes a few
+    /// fights, far more than putting a champion on the field.
+    pub ranks: BTreeMap<String, Vec<[u8; 4]>>,
+    /// How far champions get to someone who does not want to be reached (`judge::reach`).
+    pub approach: Option<Spread>,
+    /// How far they get away from someone.
+    pub escape: Option<Spread>,
+}
+
+/// The name `gamedata::ROLES` gives a lane.
+pub(crate) fn lane_name(lane: Lane) -> &'static str {
+    match lane {
+        Lane::Top => "TOP",
+        Lane::Jungle => "JUNGLE",
+        Lane::Middle => "MIDDLE",
+        Lane::Bottom => "BOTTOM",
+        Lane::Support => "SUPPORT",
+    }
+}
+
+impl Typical {
+    /// What this champion usually buys here; in a lane it is never seen in, what it buys
+    /// elsewhere.
+    pub fn build(&self, champion: &str, lane: Lane) -> Option<&Build> {
+        let lanes = self.builds.get(champion)?;
+        lanes.get(lane_name(lane)).or_else(|| lanes.values().next())
+    }
+
+    pub(crate) fn ranks(&self, champion: &str, level: u8) -> Option<[u8; 4]> {
+        let ranks = self.ranks.get(champion)?;
+        ranks
+            .get(usize::from(level.max(1)) - 1)
+            .or(ranks.last())
+            .copied()
+    }
+
+    pub fn cast(&self, lane: Lane) -> &[Extra] {
+        self.cast.get(lane_name(lane)).map_or(&[], Vec::as_slice)
+    }
+}

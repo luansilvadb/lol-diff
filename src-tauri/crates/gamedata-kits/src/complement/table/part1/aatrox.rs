@@ -1,7 +1,32 @@
-use super::super::super::piece::{Fix, Piece};
+use gamedata::kit::BoostStat::{HealingReceived, Omnivamp};
+use gamedata::kit::Refunded::Itself;
+use gamedata::kit::Trigger::{AbilityHit, Attack};
 
-// Each slash after the first is stronger than the one before.
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+
+use Num::{Of, Said};
+
 pub const PIECES: &[Piece] = &[
+    Piece::OnCooldown {
+        counted: &[Attack],
+        cooldown: Of("P", "PCooldown"),
+        hits: &[Take("P", "PDamage"), Take("P", "PHealingRatio")],
+    },
+    Piece::Fix(Fix::AlsoRefund { at: "P", on: Attack, what: Itself, seconds: Some("PChargeRate"), share: None }),
+    Piece::Fix(Fix::AlsoRefund { at: "P", on: AbilityHit, what: Itself, seconds: Some("PChargeRate"), share: None }),
+    // Each slash after the first is stronger than the one before.
     Piece::Fix(Fix::Ramped { at: "Q", value: "QDamage", step: Some("QRampBonus"), more: 2 }),
     Piece::Fix(Fix::Ramped { at: "Q", value: "QEdgeDamage", step: Some("QRampBonus"), more: 2 }),
+    // Again when the chain pulls the target back.
+    Piece::Fix(Fix::Count("W", "WDamage", Said(2))),
+    // A passive of the key: the dash heals nothing.
+    Piece::Fix(Fix::Drop("E", "TotalEVamp")),
+    Piece::Fix(Fix::Boost(Gain { at: "E", stat: Omnivamp, value: "TotalEVamp", less: None }, None)),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "EMaxRange")), blink: false }),
+    Piece::Fix(Fix::CastTime("E", Said(0))),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "R", stat: HealingReceived, value: "RHealingAmp*100", less: None },
+        Some(Of("R", "RDuration")),
+    )),
+    Piece::Fix(Fix::Explained("R", "healing")),
 ];

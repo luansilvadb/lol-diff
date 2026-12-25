@@ -1,6 +1,32 @@
-use super::super::super::piece::{Fix, Piece};
+use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::HitKind::Physical;
+use gamedata::kit::Stat::MissingHealth;
+use gamedata::kit::Trigger::Attack;
+use gamedata::kit::When::{Always, IfCondition};
+
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     // Get Excited needs a takedown.
     Piece::Fix(Fix::DropBoosts("P")),
+    // The minigun is what hurts one target most; the rockets are for reach and for groups.
+    Piece::Fix(Fix::When("Q", "RocketDamage", IfCondition)),
+    Piece::Fix(Fix::Boost(Gain { at: "Q", stat: AttackSpeed, value: "MinigunAttackSpeedMax", less: None }, None)),
+    Piece::Fix(Fix::Per("Q", AttackSpeed, Of("Q", "MinigunAttackSpeedStacks"))),
+    Piece::Stacking {
+        counted: &[Attack],
+        max: Of("Q", "MinigunAttackSpeedStacks"),
+        seconds: Of("Q", "MinigunAttackSpeedDuration"),
+        boosts_of: Some("Q"),
+        gains: &[],
+    },
+    Piece::Fix(Fix::NoCast(&["Q", "E"])),
+    // Shorter with attack speed, down to 0.4; the records hold the animation.
+    Piece::Fix(Fix::CastTime("W", Hundredths(60))),
+    // It is at its strongest after one second of flight, and then adds the health already missing.
+    Piece::Fix(Fix::When("R", "DamageFloor", IfCondition)),
+    Piece::Fix(Fix::When("R", "DamageMax", Always)),
+    Piece::Fix(Fix::AddShareOf { at: "R", kind: Physical, value: "PercentDamage", of: MissingHealth, target: true }),
 ];

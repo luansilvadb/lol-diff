@@ -17,7 +17,12 @@ fn data_values_and_stat_coefficients_by_rank() {
 #[test]
 fn a_curve_over_the_champions_level() {
     let irelia = kit("irelia");
-    let blades = hit(ability(&irelia, Slot::P), "OnHitBonus");
+    let Some(blades) = irelia.mechanics.iter().find_map(|m| match m {
+        Mechanic::AtMaxStacks { hits, .. } => hits.iter().find(|h| h.source == "OnHitBonus"),
+        _ => None,
+    }) else {
+        panic!("{:?}", irelia.mechanics);
+    };
     close(at(&blades.formula, 1, 1), 10.0 + 0.2 * 50.0);
     close(at(&blades.formula, 1, 18), 61.0 + 0.2 * 50.0);
 }
@@ -56,9 +61,14 @@ fn a_value_borrowed_from_another_spell() {
 #[test]
 fn breakpoints_named_by_data_values() {
     let zaahen = kit("zaahen");
-    let revive = hit(ability(&zaahen, Slot::P), "RevivePercentCalc");
-    close(at(&revive.formula, 1, 1), 0.3 * 2000.0);
-    close(at(&revive.formula, 1, 18), 0.75 * 2000.0);
+    let Some(health) = zaahen.mechanics.iter().find_map(|m| match m {
+        Mechanic::Revive { health, .. } => Some(health),
+        _ => None,
+    }) else {
+        panic!("{:?}", zaahen.mechanics);
+    };
+    close(at(health, 1, 1), 0.3 * 2000.0);
+    close(at(health, 1, 18), 0.75 * 2000.0);
 }
 
 #[test]

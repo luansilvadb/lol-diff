@@ -1,0 +1,127 @@
+//! What a value's own bounds, the ultimate's rank or the whole cooldown say about what was read,
+//! and how long an ability goes on while the champion keeps fighting.
+
+use gamedata::gear::{Refund, Refunded};
+use gamedata::kit::{Boost, BoostStat, Formula, Hit, Mechanic, Scope, Stat, StatRef, When};
+
+use super::find::Sheet;
+use super::fixes::{ability, hits};
+use super::mechanics::Taken;
+use super::piece::{Fix, Num, Piece};
+use super::tune::by_level;
+use crate::formula::algebra;
+
+// The first ranks of a formula, as many as the ultimate has.
+fn cut(mut formula: Formula, ranks: usize) -> Formula {
+    formula.terms.iter_mut().filter(|t| t.coef.len() > 1).for_each(|t| t.coef.truncate(ranks));
+    formula
+}
+
+pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
+    match fix {
+        Fix::LastsBy(at, kind, name) => {
+            let seconds = sheet.formula(at, name)?;
+            let found = ability(sheet, at)?;
+            let controls: Vec<_> = found.controls.iter_mut().filter(|c| c.kind == kind).collect();
+            if controls.is_empty() {
+                return Err(format!("no {kind:?} in {at}"));
+            }
+            controls.into_iter().for_each(|c| c.duration = seconds.clone());
+            let what = format!("control {kind:?}");
+            found.unresolved.retain(|u| u.what != what);
+        }
+        Fix::Bounded { at, value, least, most } => {
+            let bound = |name: Option<&'static str>| match name {
+                Some(name) => {
+                    let found = algebra::by_rank(&sheet.formula(at, name)?);
+                    found.ok_or_else(|| format!("{name} of {at} is not a plain number"))
+                }
+                None => Ok(Vec::new()),
+            };
+            let (least, most) = (bound(least)?, bound(most)?);
+            for found in hits(sheet, at, value)? {
+                found.formula = algebra::bounded(std::mem::take(&mut found.formula), least.clone(), most.clone());
+            }
+        }
+        Fix::FollowsUltimate(at) => {
+            let ranks = usize::from(ability(sheet, "R")?.ranks);
+            let found = ability(sheet, at)?;
+            for hit in &mut found.hits {
+                hit.formula = by_level(cut(std::mem::take(&mut hit.formula), ranks));
+            }
+            found.ranks = 1;
+            found.cooldown.truncate(1);
+        }
+        Fix::HealthBecomes { at, to, per } => {
+            let each = 1.0 / sheet.number(per)?.max(1.0);
+            let health = StatRef { stat: Stat::Health, scope: Scope::Bonus, target: false };
+            let boost = |stat: BoostStat, share: f64| Boost {
+                stat,
+                amount: algebra::stat(health, vec![share]),
+                duration: None,
+                ally: false,
+                conditional: false,
+            };
+            ability(sheet, at)?.boosts.extend([boost(to, each), boost(BoostStat::Health, -1.0)]);
+        }
+        Fix::RefundOfWhole { at, on, share } => {
+            let share = algebra::scale(sheet.formula(at, share)?, 0.01);
+            let found = ability(sheet, at)?;
+            let seconds = algebra::mul(share, algebra::per_rank(found.cooldown.clone()));
+            found.unresolved.retain(|u| !u.what.starts_with("refund "));
+            let refund = Refund { what: Refunded::Itself, seconds: Some(seconds), share: None };
+            found.refunds.push(gamedata::kit::CooldownRefund { on, refund });
+        }
+        Fix::TimesByUltimate { at, value, share } => {
+            let ranks = usize::from(ability(sheet, "R")?.ranks);
+            let share = algebra::scale(by_level(cut(sheet.formula("R", share)?, ranks)), 0.01);
+            for found in hits(sheet, at, value)? {
+                found.formula = algebra::mul(std::mem::take(&mut found.formula), share.clone());
+            }
+        }
+        Fix::Pays(at, with) => ability(sheet, at)?.resource = with,
+        Fix::FillsUp { at, whole, per_second } => {
+            let whole = sheet.number(Num::Of(at, whole))?;
+            let gained = algebra::by_rank(&sheet.formula(at, per_second)?).ok_or("no plain gain")?;
+            let found = ability(sheet, at)?;
+            let seconds = |gain: &f64| (whole / gain.max(f64::EPSILON) * 100.0).round() / 100.0;
+            found.cooldown = gained.iter().take(usize::from(found.ranks)).map(seconds).collect();
+            found.unresolved.retain(|u| u.what != "cooldown");
+        }
+        Fix::ForEachMissing { at, value, each } => {
+            let each = sheet.number(Num::Of(at, each))?.max(f64::EPSILON);
+            let missing = StatRef { stat: Stat::MissingHealthFraction, scope: Scope::Total, target: false };
+            let times = algebra::stat(missing, vec![1.0 / each]);
+            for found in hits(sheet, at, value)? {
+                found.formula = algebra::mul(std::mem::take(&mut found.formula), times.clone());
+            }
+        }
+        Fix::CastTwice(at) => {
+            let found = ability(sheet, at)?;
+            let again: Vec<_> = found.hits.iter().filter(|h| h.when == When::Always).cloned().collect();
+            found.hits.extend(again.into_iter().map(|h| Hit { when: When::IfCondition, ..h }));
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mechanic, String> {
+    Ok(match piece {
+        Piece::Extends { slot, on, seconds } => {
+            Mechanic::Extends { slot, on: on.to_vec(), seconds: sheet.formula(seconds.0, seconds.1)? }
+        }
+        other => super::evolve::build(sheet, taken, other)?,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_as_many_ranks_as_the_ultimate_has() {
+        let by_rank = algebra::per_rank(vec![5.0, 30.0, 55.0, 80.0, 105.0]);
+        assert_eq!(algebra::by_rank(&cut(by_rank, 4)), Some(vec![5.0, 30.0, 55.0, 80.0]));
+    }
+}

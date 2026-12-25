@@ -7,6 +7,7 @@ use super::find::Sheet;
 use super::growth;
 use super::parts::{boosts, controls, count, lasting, many, stacking};
 use super::piece::{Num, Piece};
+use super::unlocks;
 use crate::formula::algebra;
 
 pub use super::parts::Taken;
@@ -20,6 +21,9 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             hits: taken.take(sheet, hits)?,
             per_stack: taken.take(sheet, per_stack)?,
             controls: controls(sheet, wanted)?,
+            boosts: Vec::new(),
+            per_attack: None,
+            target_wait: None,
         },
         Piece::Stored { counted, release, max, seconds, while_held, first, each, at_max } => Mechanic::Stored {
             counted: counted.to_vec(),
@@ -30,6 +34,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             first: taken.take(sheet, first)?,
             each: taken.take(sheet, each)?,
             at_max: boosts(sheet, at_max)?,
+            further: None,
         },
         Piece::Boomerang { slot, held, flight } => {
             Mechanic::Boomerang { slot, held: count(sheet, held)?, flight_seconds: sheet.number(flight)? }
@@ -79,7 +84,16 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             let (max, seconds) = (count(sheet, max)?, lasting(sheet, seconds)?);
             let interval = lasting(sheet, interval)?;
             let hits = taken.take(sheet, hits)?;
-            Mechanic::Proxy { slot, max, seconds, hits, replaces_attacks: replaces, interval }
+            Mechanic::Proxy {
+                slot,
+                max,
+                seconds,
+                hits,
+                replaces_attacks: replaces,
+                interval,
+                further: None,
+                on_hit_share: None,
+            }
         }
         // The copy leaves the ability's own hits alone.
         Piece::Echo { slot, copied, seconds, hits } => {
@@ -116,5 +130,6 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         other @ (Piece::Counter { .. } | Piece::CritRule { .. } | Piece::Transform { .. } | Piece::Steal { .. }) => {
             growth::build(sheet, other)?
         }
+        other => unlocks::build(sheet, taken, other)?,
     })
 }

@@ -16,6 +16,10 @@ pub enum Num {
     Past(At, Name),
     /// What the value leaves of one: a reduction of 0.25 leaves 0.75.
     Rest(At, Name),
+    /// The value, one less: a multiplier of 3 adds 2.
+    Beyond(At, Name),
+    /// A percentage the records hold in points, as a share: 25 is 0.25.
+    Percent(At, Name),
     /// One divided by the value: "1 for every 30".
     Inverse(At, Name),
     /// One value divided by another: shots over seconds.
@@ -24,8 +28,17 @@ pub enum Num {
     Charges(At),
     /// The flight time of a spell's missile.
     Flight(Name),
+    /// How long the key is channeled.
+    Channel(At),
+    /// So many times the value ("every 100", for the third time).
+    Multiple(At, Name, u8),
     /// A count the tooltip writes in words ("every third attack").
     Said(u8),
+    /// A number the champion's own files do not hold (a script's, a summon's own), in hundredths.
+    /// No patch moves it: only where there is no name to point at.
+    Hundredths(u8),
+    /// How far the key reaches, as its record says.
+    Reach(At),
 }
 
 /// A hit the automatic reading put on an ability, by the name of its value.

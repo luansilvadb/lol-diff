@@ -1,8 +1,16 @@
-use gamedata::kit::HitKind::True;
+use gamedata::kit::BoostStat::FlatPhysicalReduction;
+use gamedata::kit::HitKind::{Magic, True};
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::Said;
 
 pub const PIECES: &[Piece] = &[
-    // Cursed enemies take that share of magic damage again as true damage.
-    Piece::Fix(Fix::AddShareOfDealt("P", True, "DamageAmp")),
+    // Cursed enemies, as good as always in a fight, take that share of magic damage again.
+    Piece::DealtAgain { of: Magic, share: ("P", "DamageAmp*100"), kind: True },
+    Piece::Fix(Fix::Explained("P", "True DamageAmp")),
+    Piece::Fix(Fix::Explained("P", "damage")),
+    Piece::Fix(Fix::Dash { at: "Q", distance: None, blink: false }),
+    Piece::Fix(Fix::CastTime("W", Said(0))),
+    Piece::Fix(Fix::Boost(Gain { at: "E", stat: FlatPhysicalReduction, value: "DamageReduction", less: None }, None)),
 ];

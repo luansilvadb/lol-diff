@@ -1,0 +1,37 @@
+use gamedata::kit::BoostStat::Damage;
+use gamedata::kit::HitKind::Physical;
+use gamedata::kit::Slot::{Q, R, W};
+use gamedata::kit::Trigger::{Cast, Hit};
+use gamedata::kit::When::Always;
+
+use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+
+use Num::{Of, Said};
+
+pub const PIECES: &[Piece] = &[
+    // The slam of the tentacle that Q swings; W has the one standing near do the same.
+    Piece::Fix(Fix::Explained("Q", "Physical")),
+    Piece::Fix(Fix::Add("W", Physical, "spell.IllaoiQ:TentacleDamageTotal", Always)),
+    Piece::Fix(Fix::Bounded { at: "W", value: "HealthPercentTotal", least: Some("WMinDamage"), most: None }),
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // Every slam on a champion heals her.
+    every_nth(&[Hit(Q), Hit(W)], Said(1), &[Take("P", "MissingHPPercentHeal")]),
+    // The leap raises a tentacle more for each champion hit, which slams with every W, and W comes
+    // back sooner.
+    Piece::During {
+        slot: R,
+        seconds: Some(Of("R", "Duration")),
+        on: &[Cast(W)],
+        hits: &[Take("P", "TentacleDamageTotal")],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
+    Piece::CooldownDuring { slot: R, seconds: ("R", "Duration"), key: W, becomes: ("W", "CooldownDuringR") },
+    // What hits the spirit beside its owner counts again, in part.
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: Damage, value: "EchoPercent*0.01", less: None },
+        Some(Of("E", "SpiritDuration")),
+    )),
+];

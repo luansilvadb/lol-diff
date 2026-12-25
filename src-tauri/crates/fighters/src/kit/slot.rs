@@ -1,0 +1,148 @@
+//! Mechanics that change what one key does: they go into the ability itself.
+
+use combat::{Aim, BoostStat as Fight, Channel, Delivery, Packet, PacketEffect, Recast, StateKind};
+use gamedata::kit::{BoostStat, Kit, Mechanic, Stat, StatRef, Timing, Trigger};
+
+use super::hits::{self, Way};
+use super::keys::Key;
+use super::{boost, control, milestone};
+use crate::context::Ctx;
+use crate::formula::{lower, number, own, scaled};
+use crate::guess;
+use crate::left_out::{LeftOut, Why};
+use crate::words;
+
+pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: &Way, out: &mut combat::Ability) {
+    use Mechanic as M;
+    let rank = key.rank;
+    let from = format!("{:?}", key.slot);
+    match mechanic {
+        M::Recast { slot, times, hits, .. } if *slot == key.slot => {
+            let packets = hits.iter().map(|hit| hits::packet(ctx, hit, way, 1.0)).collect();
+            out.recast = Some(Recast { times: *times, packets });
+        }
+        M::Boomerang { slot, .. } if *slot == key.slot => {
+            // Its hits are what each weapon thrown does, counted there.
+            let thrown = |delivery| matches!(delivery, Delivery::NextAttacks { .. } | Delivery::OnAttacks { .. });
+            out.packets.retain(|p| !(matches!(p.effect, PacketEffect::Damage(_)) && thrown(p.delivery)));
+        }
+        M::RapidFire { slot, per_second, seconds, on_hit_share, replaces_attacks, total } if *slot == key.slot => {
+            let shots = total.as_ref().map(|total| number(ctx, total, rank) / seconds.max(0.1));
+            channel(out, shots.unwrap_or(*per_second), *seconds, *on_hit_share, *replaces_attacks);
+        }
+        M::Transform { slot: Some(slot), boosts, attack_range, .. } if *slot == key.slot => {
+            let seconds = way.seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
+            for raised in boosts {
+                let lasts = boost::seconds(ctx, raised.duration.as_ref(), rank, seconds);
+                out.packets.extend(boost::timed(ctx, &from, raised, rank, lasts));
+            }
+            if let Some(range) = attack_range {
+                let effect = PacketEffect::Boost { stat: Fight::AttackRange, seconds };
+                out.packets.push(boost::packet(effect, combat::Formula::flat(*range), Aim::Caster));
+            }
+        }
+        M::Steal { slot, stats, share, seconds } if *slot == key.slot => {
+            let seconds = seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
+            out.packets.extend(stats.iter().flat_map(|stat| stolen(*stat, *share, seconds)));
+        }
+        M::During { slot, on, hits, controls, boosts, states, .. } if *slot == key.slot => {
+            let lasts = Way { seconds: Some(way.seconds.unwrap_or(guess::LASTING_SECONDS)), ..*way };
+            if on.contains(&Trigger::Attack) {
+                // Whatever the timing inside, it happens on the attacks made meanwhile.
+                let each = hits.iter().map(|hit| gamedata::kit::Hit { timing: Timing::PerAttack, ..hit.clone() });
+                out.packets.extend(each.map(|hit| hits::packet(ctx, &hit, &lasts, 1.0)));
+            }
+            control::held(ctx, &from, controls, rank).join(out);
+            for raised in boosts {
+                let seconds = boost::seconds(ctx, raised.duration.as_ref(), rank, lasts.seconds.unwrap_or(0.0));
+                out.packets.extend(boost::timed(ctx, &from, raised, rank, seconds));
+            }
+            out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &from, s, rank, lasts.seconds)));
+        }
+        M::Weaken { slot, seconds, boosts } if *slot == key.slot => {
+            let seconds = number(ctx, seconds, rank);
+            out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
+        }
+        M::KeepsDamage { slot, share, max, seconds, .. } if *slot == key.slot => {
+            // What it is missing stands for what it has taken.
+            let lost = StatRef { stat: Stat::MissingHealth, scope: Default::default(), target: false };
+            let share = number(ctx, share, rank);
+            let term = gamedata::kit::Term {
+                coef: vec![share],
+                level: Vec::new(),
+                factors: vec![gamedata::kit::Factor::Stat(lost)],
+            };
+            let mut kept = lower(ctx, &gamedata::kit::Formula { terms: vec![term], ..Default::default() }, rank);
+            kept.ceiling = max.as_ref().map(|max| number(ctx, max, rank));
+            let shield = PacketEffect::Shield { seconds: *seconds, magic_only: false };
+            out.packets.push(boost::packet(shield, kept, Aim::Caster));
+        }
+        M::OnHitShare { slot, share, .. } if *slot == key.slot => out.on_hit = number(ctx, share, rank).max(0.0),
+        M::Cleanse { slot, only_slows } if *slot == key.slot => {
+            let effect = if *only_slows {
+                PacketEffect::Boost { stat: Fight::SlowResist, seconds: 1.0 }
+            } else {
+                PacketEffect::Cleanse { airborne: false }
+            };
+            out.packets.push(boost::packet(effect, combat::Formula::flat(1.0), Aim::Caster));
+        }
+        M::EnemyStasis { slot, seconds } if *slot == key.slot => {
+            let seconds = number(ctx, seconds, rank);
+            out.controls.push(combat::Control { kind: combat::ControlKind::Airborne, seconds });
+            ctx.note(|| LeftOut::new(&from, "the enemy cannot be hurt meanwhile", Why::NoWord, seconds));
+        }
+        M::BlocksFirst { slot, seconds } if *slot == key.slot => {
+            let state = PacketEffect::State { kind: StateKind::SpellShield, seconds: number(ctx, seconds, rank) };
+            out.packets.push(boost::packet(state, combat::Formula::default(), Aim::Caster));
+        }
+        M::SpendsCharges { slot, .. } if *slot == key.slot => {
+            let held = key.sheet.charges.as_ref().map_or(1, |charges| charges.max.max(1));
+            let damages = |packet: &&mut Packet| matches!(packet.effect, PacketEffect::Damage(_) | PacketEffect::Heal);
+            for packet in out.packets.iter_mut().filter(damages) {
+                packet.amount = scaled(std::mem::take(&mut packet.amount), f64::from(held));
+            }
+        }
+        M::Drain { slot: Some(slot), seconds, share, .. } if *slot == key.slot => {
+            let seconds = boost::seconds(ctx, seconds.as_ref(), rank, way.seconds.unwrap_or(guess::LASTING_SECONDS));
+            let effect = PacketEffect::Boost { stat: Fight::Omnivamp, seconds };
+            out.packets.push(boost::packet(effect, lower(ctx, share, rank), Aim::Caster));
+        }
+        M::Milestone { slot: Some(slot), .. } if *slot == key.slot => milestone::on_key(ctx, kit, mechanic, way, out),
+        _ => {}
+    }
+}
+
+/// Turns what lands into one shot of a stream.
+fn channel(out: &mut combat::Ability, per_second: f64, seconds: f64, on_hit: f64, replaces_attacks: bool) {
+    for packet in &mut out.packets {
+        if matches!(packet.effect, PacketEffect::Damage(_)) {
+            packet.delivery = Delivery::Instant;
+        }
+    }
+    out.channel = Some(Channel { seconds, per_second, on_hit, replaces_attacks });
+    out.on_hit = 0.0;
+}
+
+/// A share of a stat of the target, taken from it and given to the champion.
+fn stolen(stat: BoostStat, share: f64, seconds: f64) -> Vec<Packet> {
+    let Some(to) = words::boost(stat) else { return Vec::new() };
+    let (of, fraction) = match stat {
+        BoostStat::AttackDamage => (Stat::AttackDamage, false),
+        BoostStat::AbilityPower => (Stat::AbilityPower, false),
+        BoostStat::Armor => (Stat::Armor, false),
+        BoostStat::MagicResist => (Stat::MagicResist, false),
+        BoostStat::Health => (Stat::Health, false),
+        // Boosts of attack speed are shares already.
+        _ => (Stat::AttackSpeed, true),
+    };
+    let amount = |target: bool| {
+        if fraction {
+            return combat::Formula::flat(share);
+        }
+        // The simulator gives the champion what its own stats say, so an ordinary enemy is read.
+        let ordinary = own(&crate::context::ordinary(), &StatRef { stat: of, scope: Default::default(), target });
+        combat::Formula::flat(share * ordinary)
+    };
+    let effect = PacketEffect::Boost { stat: to, seconds };
+    vec![boost::packet(effect, amount(true), Aim::Enemy), boost::packet(effect, amount(false), Aim::Caster)]
+}

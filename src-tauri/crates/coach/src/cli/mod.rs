@@ -1,0 +1,28 @@
+mod args;
+mod build;
+mod cases;
+mod load;
+mod names;
+mod show;
+mod typical;
+
+const USAGE: &str = "\
+coach build <champion> [lane] [--vs lane=champion,...] [--with lane=champion,...]
+            [--minute N] [--gold N] [--items id-or-name,...] [--explain] [--steady]
+coach cases <file>       one situation a line: name | what `build` takes
+coach typical <output> [rounds]   makes the table of usual builds
+A champion may carry a gold lead: --vs mid=Syndra+2000
+LOLDIFF_TYPICAL names another table than target/typical/typical.json";
+
+pub fn run(args: &[String]) -> Result<(), String> {
+    let Some((command, rest)) = args.split_first() else {
+        return Err(USAGE.to_string());
+    };
+    match (command.as_str(), rest) {
+        ("build", rest) if !rest.is_empty() => build::run(rest),
+        ("cases", [file]) => cases::run(file),
+        ("typical", [output]) => typical::run(output, None),
+        ("typical", [output, rounds]) => typical::run(output, Some(rounds)),
+        _ => Err(USAGE.to_string()),
+    }
+}

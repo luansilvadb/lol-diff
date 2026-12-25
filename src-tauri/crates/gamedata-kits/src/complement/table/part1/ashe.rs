@@ -1,6 +1,11 @@
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::Q;
+use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Num, Piece};
+
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The flurry's damage is the attack's own.
@@ -9,4 +14,14 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("Q", "EmpoweredDamage", Always)),
     // The damage of her plain attacks, which the tooltip leaves without a type.
     Piece::Fix(Fix::AttackShare("P", "DamageBonus")),
+    // Champions hit by the volley take the slow of a critical strike.
+    Piece::Fix(Fix::AddControl("W", Slow, Of("P", "SlowDuration"))),
+    Piece::Fix(Fix::Strength("W", Slow, "spell.AshePassive:EmpoweredSlowAmount")),
+    Piece::Fix(Fix::CastTime("Q", Said(0))),
+    Piece::Charged {
+        slot: Q,
+        counted: &[Attack],
+        count: Of("Q", "MaxStacks"),
+        seconds: Some(Of("Q", "StackDuration")),
+    },
 ];

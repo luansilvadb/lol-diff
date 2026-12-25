@@ -9,5 +9,6 @@ mod internal;
 mod numbers;
 pub mod quotes;
 
+pub use aim::of as aimed;
 pub use ability::{ability, passive_cooldown};
 pub use internal::limit_passive;

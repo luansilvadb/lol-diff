@@ -1,0 +1,55 @@
+//! Reads the sheets from where the builders leave them.
+
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use coach::Typical;
+use fighters::Sheets;
+use gamedata::gear::Gear;
+use gamedata::{Champion, Kits, GEAR_FILE, KITS_FILE};
+use serde::de::DeserializeOwned;
+
+pub struct Data {
+    pub sheets: Sheets,
+    pub gear: Gear,
+}
+
+/// The `src-tauri` folder.
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+pub fn read<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub fn data() -> Result<Data, String> {
+    let root = root();
+    let champions: Vec<Champion> = read(&root.join("../resources/data/champions.json"))?;
+    let kits: Kits = read(&root.join("target/kits").join(KITS_FILE))?;
+    let gear: Gear = read(&root.join("target/gear").join(GEAR_FILE))?;
+    Ok(Data {
+        sheets: Sheets::new(&champions, kits, gear.clone()),
+        gear,
+    })
+}
+
+/// The table already made; without one, it is made now and kept.
+pub fn typical(data: &Data) -> Result<Typical, String> {
+    let named = std::env::var_os("LOLDIFF_TYPICAL").map(PathBuf::from);
+    let path = named.unwrap_or_else(|| root().join("target/typical/typical.json"));
+    if path.exists() {
+        return read(&path);
+    }
+    eprintln!("no table at {}: making it", path.display());
+    let begun = Instant::now();
+    let table = super::typical::make(data, coach::ROUNDS);
+    super::typical::write(&path, &table)?;
+    eprintln!("made in {:.0} s", begun.elapsed().as_secs_f64());
+    Ok(table)
+}
+
+pub fn portuguese() -> Result<serde_json::Value, String> {
+    read(&root().join("../resources/data/texts/pt-BR.json"))
+}

@@ -1,17 +1,29 @@
-use gamedata::kit::BoostStat::Health;
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::Cast;
+use gamedata::kit::BoostStat::{AttackRange, Health};
+use gamedata::kit::Trigger::Takedown;
 
-use super::super::super::piece::{Fix, Gain, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece};
+
+use Num::Of;
 
 pub const PIECES: &[Piece] = &[
+    Piece::Fix(Fix::Boost(
+        Gain { at: "E", stat: AttackRange, value: "AttackRangeIncrease", less: None },
+        Some(Of("E", "BuffDuration")),
+    )),
     Piece::Fix(Fix::DropBoost("R", Health)),
+    Piece::Fix(Fix::Explained("R", "boost Health")),
+    // Only what the bite kills feeds him.
     Piece::Counter {
         name: "FeastStacks",
         stacks: Some("{8682fc00}"),
-        per: &[Cast(R)],
+        per: &[Takedown],
         max: None,
         boosts_of: None,
-        gains: &[Gain { at: "R", stat: Health, value: "RHealthPerStack", less: None }],
+        gains: &[
+            Gain { at: "R", stat: Health, value: "RHealthPerStack", less: None },
+            Gain { at: "R", stat: AttackRange, value: "AttackRangePerStack", less: None },
+        ],
     },
+    Piece::Fix(Fix::DefaultCast(&["Q", "W"])),
+    Piece::Fix(Fix::NoCast(&["E"])),
 ];

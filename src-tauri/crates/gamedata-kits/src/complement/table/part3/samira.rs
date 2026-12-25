@@ -1,15 +1,37 @@
+use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece};
 
-use Num::Said;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Inferno Trigger wants Style S: six grades, each from a hit unlike the last.
     Piece::Gate { slot: R, counted: &[Attack, AbilityHit], count: Said(6) },
-    // Only within blade range.
+    Piece::Stacking {
+        counted: &[Attack, AbilityHit],
+        max: Said(6),
+        seconds: Of("P", "DurationTOOLTIP"),
+        boosts_of: Some("P"),
+        gains: &[],
+    },
+    // Only within blade range, and twice as much on a dying target.
+    Piece::Fix(Fix::GrowsTo {
+        at: "P",
+        low: "BonusMeleeDamage",
+        high: "EmpoweredMeleeDamageTooltip",
+        target: true,
+        full: Said(1),
+    }),
+    Piece::Fix(Fix::Drop("P", "EmpoweredMeleeDamageTooltip")),
     Piece::Fix(Fix::When("P", "BonusMeleeDamage", IfCondition)),
+    Piece::Fix(Fix::Lasts("P", KnockUp, Of("P", "spell.SamiraPJuggle:Duration"))),
+    // The shot or the slash, never both.
+    Piece::Fix(Fix::Single("Q", "DamageCalc")),
+    Piece::Fix(Fix::CritWeight("Q", "DamageCalc", Of("Q", "CritDamageMod"))),
     Piece::Fix(Fix::Count("W", "DamageCalc", Said(2))),
+    Piece::Fix(Fix::Renewed("E", Takedown)),
+    Piece::Fix(Fix::NoCast(&["R"])),
 ];

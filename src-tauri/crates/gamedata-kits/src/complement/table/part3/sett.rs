@@ -1,14 +1,36 @@
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::HitKind::{Physical, True};
+use gamedata::kit::Slot::W;
+use gamedata::kit::When::AtBest;
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Num, Piece};
 
-use Num::Of;
+use Num::{Hundredths, Of, Said};
 
-// Jab, then the hook: every second punch hits harder.
-pub const PIECES: &[Piece] = &[Piece::EveryNth {
-    counted: &[Attack],
-    every: Of("P", "NumHits"),
-    hits: &[Take("P", "RightPunchBonus")],
-    per_stack: &[],
-    controls: &[],
-}];
+pub const PIECES: &[Piece] = &[
+    // Jab, then a hook thrown eight times as fast: the two take the time of 1.125 attacks. So to
+    // every attack at his own pace he adds 78% of another, and 89% of a hook's bonus.
+    Piece::Fix(Fix::AddShareOfAttack("P", Physical, "JabDamagePercent*78")),
+    Piece::Fix(Fix::OnHit("P", "JabDamagePercent")),
+    Piece::Fix(Fix::Scale("P", "RightPunchBonus", Hundredths(89))),
+    Piece::Fix(Fix::PerAttack("P", "RightPunchBonus")),
+    Piece::Fix(Fix::Explained("P", "trigger")),
+    Piece::Fix(Fix::ForEachMissing { at: "P", value: "TooltipRegenPerMissingHealthCalc", each: "MissingHealthUnit*5" }),
+    Piece::Fix(Fix::Every("P", "TooltipRegenPerMissingHealthCalc", Said(1), None)),
+    Piece::Fix(Fix::Empowers("Q", Said(2), Some(Of("Q", "Duration")))),
+    Piece::Fix(Fix::NoCast(&["Q"])),
+    // Grit: the damage taken, up to half of his health, comes back as a shield and as damage.
+    Piece::KeepsDamage {
+        slot: W,
+        share: ("W", "DamageStored*100"),
+        max: Some(("W", "MaxGrit")),
+        seconds: Of("W", "ShieldMaxDuration"),
+        healed: None,
+    },
+    Piece::Fix(Fix::Add("W", True, "DamageCalc+MaxGrit*DamageConversion*0.01", AtBest)),
+    Piece::Fix(Fix::Explained("W", "Shield ShieldConversion")),
+    Piece::Fix(Fix::Explained("W", "True DamageConversion")),
+    Piece::Fix(Fix::Explained("W", "True f1")),
+    Piece::Fix(Fix::Explained("W", "shield")),
+    Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
+    Piece::Fix(Fix::NoCast(&["R"])),
+];

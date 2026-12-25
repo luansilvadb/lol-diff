@@ -1,0 +1,28 @@
+[package]
+name = "fighters"
+version = "0.0.0"
+description = "Turns a champion with items, runes and spells into a fighter the simulator understands"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+default-run = "fighters"
+
+# The library only knows the sheets and the simulator; reading files is the command's business.
+[features]
+default = ["cli"]
+cli = ["dep:serde_json", "dep:serde"]
+
+[[bin]]
+name = "fighters"
+required-features = ["cli"]
+
+[dependencies]
+combat = { path = "../combat" }
+gamedata = { path = "../gamedata" }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }

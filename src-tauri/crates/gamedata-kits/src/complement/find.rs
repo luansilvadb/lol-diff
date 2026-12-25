@@ -18,6 +18,26 @@ pub fn base(source: &str) -> &str {
     name.split(['*', '.']).next().unwrap_or(name)
 }
 
+/// A name may join values of the records: products ("SlowBase*AttackSpeedSlowMult") and sums
+/// ("Least*0.5+Most*0.5"). A number alone is one the tooltip writes in words.
+fn joined(name: &str, one: &dyn Fn(&str) -> Result<Formula, String>) -> Result<Formula, String> {
+    let number = |text: &str| text.trim().parse::<f64>().ok();
+    let product = |name: &str| {
+        let mut parts = name.split('*');
+        let first = parts.next().unwrap_or(name);
+        let rest: Vec<&str> = parts.collect();
+        if number(first).is_none() && rest.len() < 2 && rest.iter().all(|part| number(part).is_some()) {
+            return one(name.trim());
+        }
+        let value = |part: &str| number(part).map_or_else(|| one(part.trim()), |n| Ok(algebra::constant(n)));
+        rest.into_iter().try_fold(value(first)?, |whole, part| Ok(algebra::mul(whole, value(part)?)))
+    };
+    if !name.contains('+') {
+        return product(name);
+    }
+    name.split('+').try_fold(Formula::default(), |sum, part| Ok(algebra::add(sum, product(part)?)))
+}
+
 pub fn key(at: At) -> Option<Slot> {
     Some(match at {
         "P" => Slot::P,
@@ -29,11 +49,16 @@ pub fn key(at: At) -> Option<Slot> {
     })
 }
 
+/// "Rhaast/Q" is what Q becomes in that form.
+fn in_form(ability: &Ability, at: At) -> bool {
+    at.split_once('/').is_some_and(|(form, slot)| ability.form.as_deref() == Some(form) && key(slot) == Some(ability.slot))
+}
+
 impl Sheet<'_, '_> {
     pub fn index(&self, at: At) -> Result<usize, String> {
         let found = self.abilities.iter().position(|a| match key(at) {
             Some(slot) => a.slot == slot && a.form.is_none(),
-            None => same(&a.spell, at),
+            None => same(&a.spell, at) || in_form(a, at),
         });
         found.ok_or_else(|| format!("no ability {at}"))
     }
@@ -48,7 +73,7 @@ impl Sheet<'_, '_> {
         let family = self.records.family(spell);
         let ranks = self.index(at).ok().and_then(|i| self.abilities.get(i)).map_or(5, |a| a.ranks);
         let ctx = Context { records: self.records, family: &family, ranks };
-        formula::shown(&ctx, name).map(|c| c.formula)
+        joined(name, &|one| formula::shown(&ctx, one).map(|c| c.formula))
     }
 
     /// A plain number: the value of a formula that depends on nothing but the rank, at rank 1.
@@ -61,13 +86,26 @@ impl Sheet<'_, '_> {
         match num {
             Num::Of(at, name) => plain(at, name),
             Num::Past(at, name) => Ok(plain(at, name)? + 1.0),
+            Num::Multiple(at, name, times) => Ok(plain(at, name)? * f64::from(times)),
             Num::Said(n) => Ok(f64::from(n)),
+            Num::Hundredths(n) => Ok(algebra::round(f64::from(n) / 100.0)),
             Num::Rest(at, name) => Ok(algebra::round(1.0 - plain(at, name)?)),
+            Num::Beyond(at, name) => Ok(algebra::round(plain(at, name)? - 1.0)),
+            Num::Percent(at, name) => Ok(algebra::round(plain(at, name)? / 100.0)),
             Num::Inverse(at, name) => Ok(1.0 / plain(at, name)?.max(f64::EPSILON)),
             Num::Ratio(at, over, under) => Ok(algebra::round(plain(at, over)? / plain(at, under)?.max(f64::EPSILON))),
             Num::Charges(at) => {
                 let found = self.abilities.get(self.index(at)?).and_then(|a| a.charges.as_ref());
                 found.map(|c| f64::from(c.max)).ok_or_else(|| format!("{at} has no charges"))
+            }
+            Num::Channel(at) => {
+                let spell = self.abilities.get(self.index(at)?).and_then(|a| self.records.named(&a.spell));
+                let found = spell.and_then(|s| s.field("mChannelDuration")?.as_array()?.first()?.as_f64());
+                found.map(algebra::round).ok_or_else(|| format!("no channel in {at}"))
+            }
+            Num::Reach(at) => {
+                let found = self.abilities.get(self.index(at)?).and_then(|a| a.range);
+                found.ok_or_else(|| format!("no range in {at}"))
             }
             Num::Flight(spell) => {
                 let found = self.records.named(spell).and_then(|s| {

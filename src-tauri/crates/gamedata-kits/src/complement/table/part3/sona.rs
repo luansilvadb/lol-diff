@@ -1,17 +1,37 @@
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, W};
-use gamedata::kit::Trigger::Cast;
+use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-// The chord comes every third spell.
+use Num::Of;
+
 pub const PIECES: &[Piece] = &[
-    Piece::Fix(Fix::When("Q", "TotalStaccatoDamage", IfCondition)),
+    // The chord comes every third spell, and the last one played changes it.
     Piece::EveryNth {
         counted: &[Cast(Q), Cast(W), Cast(E)],
-        every: Num::Of("P", "PowerChordPassiveCountMax"),
+        every: Of("P", "PowerChordPassiveCountMax"),
         hits: &[Take("P", "PowerChordDamage")],
         per_stack: &[],
         controls: &[],
     },
+    Piece::Fix(Fix::When("Q", "TotalStaccatoDamage", IfCondition)),
+    Piece::Fix(Fix::Conditional("P", Slow)),
+    // One for each champion her song hurts, or heals when it was needed.
+    Piece::Counter {
+        name: "Accelerando",
+        stacks: Some("{1705b20f}"),
+        per: &[Hit(Q), Hit(W)],
+        max: Some(Num::Ratio("P", "AccelerandoCap", "AccelerandoAHPerStack")),
+        boosts_of: None,
+        gains: &[Gain {
+            at: "P",
+            stat: gamedata::kit::BoostStat::AbilityHaste,
+            value: "AccelerandoAHPerStack",
+            less: None,
+        }],
+    },
+    Piece::Fix(Fix::Explained("P", "refund")),
+    Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
 ];

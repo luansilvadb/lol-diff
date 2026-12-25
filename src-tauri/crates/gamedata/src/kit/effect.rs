@@ -95,6 +95,14 @@ pub enum BoostStat {
     AbilityHaste,
     /// A fraction added to the damage dealt.
     Damage,
+    /// A fraction added to the healing the champion gets.
+    HealingReceived,
+    /// Like `DamageReduction`, for one kind of damage only.
+    MagicReduction,
+    PhysicalReduction,
+    /// Points taken off each hit the champion takes; the second for physical ones only.
+    FlatReduction,
+    FlatPhysicalReduction,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

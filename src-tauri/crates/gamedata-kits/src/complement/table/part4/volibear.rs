@@ -1,17 +1,43 @@
+use gamedata::kit::BoostStat::Health;
 use gamedata::kit::Slot::{E, Q, R, W};
-use gamedata::kit::Trigger::{Attack, Cast};
+use gamedata::kit::Trigger::{Attack, Cast, Hit};
+use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::Of;
 
 pub const PIECES: &[Piece] = &[
-    Piece::Fix(Fix::Drop("R", "TowerDamageTooltip")),
     Piece::Stacking {
         counted: &[Attack, Cast(Q), Cast(W), Cast(E), Cast(R)],
-        max: Said(5),
+        max: Of("P", "BounceCounterMax"),
         seconds: Of("P", "BuffDuration"),
         boosts_of: Some("P"),
         gains: &[],
     },
+    // The lightning comes with the last stack.
+    Piece::AtMaxStacks {
+        counted: &[Attack, Cast(Q), Cast(W), Cast(E), Cast(R)],
+        max: Of("P", "BounceCounterMax"),
+        seconds: Of("P", "BuffDuration"),
+        hits: &[Take("P", "ChainLightningDamage")],
+        times: None,
+    },
+    // A second bite on the wound also deals and heals this.
+    Piece::Fix(Fix::OnlyMore { at: "W", of: "EmpoweredDamage", over: "TotalDamage" }),
+    Piece::Mark {
+        applied: &[Hit(W)],
+        spent: &[Hit(W)],
+        seconds: Some(Of("W", "MarkDuration")),
+        hits: &[Take("W", "EmpoweredDamage"), Take("W", "BaseHeal")],
+    },
+    // He stands in his own storm.
+    Piece::Fix(Fix::When("E", "ShieldAPRatioTooltip", Always)),
+    // More health for as long as the form lasts, not a heal.
+    Piece::Fix(Fix::Drop("R", "HealthAmount")),
+    Piece::Fix(Fix::Boost(
+        Gain { at: "R", stat: Health, value: "HealthAmount", less: None },
+        Some(Of("R", "TransformDuration")),
+    )),
+    Piece::Fix(Fix::Drop("R", "TowerDamageTooltip")),
 ];
