@@ -20,7 +20,7 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
-    Piece::Fix(Fix::NoCast(&["W"])),
+    Piece::Fix(Fix::NoCast(&["W", "R"])),
     // The aftershocks renew it for whoever stays.
     Piece::Fix(Fix::UpTo("R", Slow, Of("R", "BuffDuration"))),
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "BaseCastRange")), blink: false }),

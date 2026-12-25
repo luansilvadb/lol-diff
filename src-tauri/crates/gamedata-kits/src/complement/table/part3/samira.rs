@@ -1,5 +1,6 @@
 use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::R;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
 use gamedata::kit::When::IfCondition;
 
@@ -37,4 +38,6 @@ pub const PIECES: &[Piece] = &[
     // the first of them after a moment.
     Piece::Fix(Fix::CastTime("W", Of("W", "SlashDuration"))),
     Piece::Fix(Fix::CastTime("R", Hundredths(228))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

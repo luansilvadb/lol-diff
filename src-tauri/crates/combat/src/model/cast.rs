@@ -1,6 +1,7 @@
 use super::payload::{Payload, Reach};
 use crate::input::{AllyPick, Channel, Condition, Event, Shared};
 use crate::outcome::Source;
+use crate::sim::constants::WINDOW;
 
 /// An ability ready to run.
 #[derive(Clone, Debug, Default)]
@@ -10,6 +11,8 @@ pub(crate) struct Cast {
     /// Uses regained per second.
     pub recharge: f64,
     pub stored: f64,
+    /// Seconds from one stored use to the next, 0 for none.
+    pub wait: f64,
     pub mana_cost: f64,
     pub cast_time: f64,
     /// The part of `cast_time` before a channel starts to do its thing, and its cooldown to run.
@@ -23,6 +26,8 @@ pub(crate) struct Cast {
     pub retreat: f64,
     /// Enemies hit at once.
     pub area: f64,
+    /// In how many of the fights its caster finds it worth stopping for, 0..=1.
+    pub worth: f64,
     /// Casts that one use counts as (its recasts included).
     pub casts: f64,
     pub payload: Payload,
@@ -103,6 +108,17 @@ pub(crate) enum Waits {
 }
 
 impl Cast {
+    /// Nobody stands still in the middle of a fight for a heal or a shield worth less than what it
+    /// would do meanwhile, `hurts` being its damage per second. Only for what takes longer than any
+    /// other cast, and by how much it is worth, since nobody weighs it that finely.
+    pub fn weigh(&mut self, hurts: f64) {
+        if self.waits == Waits::Wound && self.trigger.is_none() && self.cast_time > WINDOW {
+            let lost = hurts * self.cast_time;
+            let (aid, lost) = (self.aid * self.aid, lost * lost);
+            self.worth = if aid > 0.0 { aid / (aid + lost) } else { 0.0 };
+        }
+    }
+
     /// Multiplies all the damage of the ability by `by`.
     pub fn finish(&mut self, by: f64) {
         for bundle in self.payload.bundles_mut() {

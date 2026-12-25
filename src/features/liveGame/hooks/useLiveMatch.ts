@@ -3,6 +3,7 @@
 // it, are those of the last change of items, gold (by 100), levels, scores or database.
 import { useRef } from 'react';
 import type { LiveGame, PlayingGame } from '../../../core/live/types.ts';
+import type { MatchAnswer } from '../../../core/recommendation/generatedTypes.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { EngineService, useEngine, type Question, type Unread } from '../../builds/index.ts';
 import { useGameData } from '../../database/index.ts';
@@ -23,9 +24,9 @@ export function useLiveMatch(game: LiveGame | null, charts: boolean): Shown | nu
     const match = [game.me.championId, game.enemies.map((e) => e.championId), !!game.demo, viewKey(game, charts, version)];
     question = {
       key: `live ${engine.depends()} ${JSON.stringify(match)}`,
-      ask: async () => {
-        const answer = await engine.match(matchInput(game, at.me.gold));
-        return { game, data: gameBuild(at, answer), pagesUnread: answer.pagesUnread };
+      ask: async (publish, last) => {
+        const shown = (answer: MatchAnswer & Unread): Shown => ({ game, data: gameBuild(at, answer), pagesUnread: answer.pagesUnread });
+        return shown(await engine.match(matchInput(game, at.me.gold), (partial) => publish(shown(partial)), !!last));
       },
     };
   } else built.current = null;

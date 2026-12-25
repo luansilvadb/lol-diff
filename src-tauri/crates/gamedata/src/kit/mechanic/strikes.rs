@@ -66,6 +66,18 @@ macro_rules! strikes {
                 seconds: f64,
                 hits: Vec<Hit>,
             },
+            /// `seconds` after `slot` lands on somebody, these come too: a chain that ends, ground that
+            /// goes off a second time. Whoever has gone farther than `within` by then escapes them.
+            Later {
+                slot: Slot,
+                seconds: f64,
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                within: Option<f64>,
+                #[serde(default, skip_serializing_if = "Vec::is_empty")]
+                hits: Vec<Hit>,
+                #[serde(default, skip_serializing_if = "Vec::is_empty")]
+                controls: Vec<Control>,
+            },
             /// Attacks deal these in place of the plain attack.
             AttackIs { hits: Vec<Hit> },
             /// At most once per `cooldown` seconds, one of `counted` also deals `hits`.

@@ -9,7 +9,8 @@ use combat::{
 };
 use common::body;
 use common::dummy::{
-    added, all_of, caster, dealt, dummy, gunner, instant_bolt, near, packet, procs, turret, with,
+    added, all_of, caster, crowd, dealt, dummy, gunner, instant_bolt, near, packet, procs, turret,
+    with,
 };
 
 /// A gunner whose bolt also does `crowd`.
@@ -110,7 +111,7 @@ fn a_proc_lands_on_every_enemy_its_area_reaches() {
     };
     near(
         total(&with(turret(), effect)) - total(&turret()),
-        300.0,
+        100.0 + 200.0 * crowd(4.0),
         10.0,
     );
 }

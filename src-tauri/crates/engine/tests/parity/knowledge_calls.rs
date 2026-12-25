@@ -1,7 +1,7 @@
 //! The curated tables against TypeScript's. Lookup tables compare as JSON values; the counter
 //! lists and the ally rules also compare in order, which answers depend on.
 
-use engine::builds::weights;
+use engine::old_items::weights;
 use engine::js::to_json;
 use engine::knowledge::{ByRole, ARCH_BEATS, BRIEFS, CHAMPIONS, COUNTERS, KEYSTONE_TIPS};
 use engine::{ItemStyle, ALLY_RULES};

@@ -13,8 +13,9 @@ const SPLINTERS: &str = "SplintersOfWrath";
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Single("E", "TotalDamage")),
-    // The three spheres that orbit her are always there; the others depend on the field.
-    Piece::Fix(Fix::Count("R", "DamageCalc", Of("R", "MinSpheresToUse"))),
+    // The three spheres that orbit her, and the one she has just thrown: they stay about as long as
+    // the next one takes to come. More depend on the field.
+    Piece::Fix(Fix::Count("R", "DamageCalc", Of("R", "MinSpheresToUse+1"))),
     Piece::Fix(Fix::When("R", "MaxDamageCalc", AtBest)),
     // The haste is the Dark Sphere's, not the champion's.
     Piece::Fix(Fix::DropBoost("R", AbilityHaste)),
@@ -87,4 +88,6 @@ pub const PIECES: &[Piece] = &[
     },
     // The sphere falls, however far it is thrown.
     Piece::Fix(Fix::Flight("Q", "SyndraQSpell")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["Q", "W"])),
 ];

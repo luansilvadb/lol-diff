@@ -6,7 +6,7 @@ mod common;
 use combat::{
     Ability, Aim, Bonus, Counted, DamageType, Effect, Event, Fighter, Formula, PacketEffect, Rule,
 };
-use common::dummy::{all_of, dealt, dummy, flat, gunner, near, packet, turret, with};
+use common::dummy::{all_of, crowd, dealt, dummy, flat, gunner, near, packet, turret, with};
 
 fn every_third(fighter: Fighter) -> Fighter {
     with(
@@ -107,8 +107,10 @@ fn hits_on_neighbours_land_on_the_neighbours() {
     mine.stats.move_speed = 0.0;
     let alone = on_each(mine.clone());
     let both = on_each(beside(mine));
-    // Attention is split, so each takes half of the attacks and all that splashes off the other.
+    // Attention is split, so each takes half of the attacks and what splashes off the other when both
+    // are there.
+    let beside = crowd(3.0);
     near(alone[0] + alone[1], 1500.0, 1.0);
-    near(both[0] + both[1], 3000.0, 30.0);
-    near(both[0] - alone[0], alone[1], 30.0);
+    near(both[0] + both[1], 1500.0 * (1.0 + beside), 30.0);
+    near(both[0] - alone[0], alone[1] * beside, 30.0);
 }

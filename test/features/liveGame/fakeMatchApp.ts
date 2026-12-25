@@ -2,7 +2,7 @@
 // client and the engine faked. The test mocks the platform: the game it serves is `game.read`.
 import * as demo from '../../../src/core/demo/index.ts';
 import type { GameMode } from '../../../src/core/lcu/types.ts';
-import type { MatchRequest } from '../../../src/core/recommendation/generatedTypes.ts';
+import type { MatchRequest, Progress } from '../../../src/core/recommendation/generatedTypes.ts';
 import { EngineService } from '../../../src/features/builds/EngineService.ts';
 import type { ClientService } from '../../../src/features/client/index.ts';
 import type { DatabaseService, GameData } from '../../../src/features/database/index.ts';
@@ -12,20 +12,21 @@ import type { SettingsService } from '../../../src/features/settings/index.ts';
 import { OverlayService } from '../../../src/features/widget/OverlayService.ts';
 import { Store } from '../../../src/shared/lib/Store.ts';
 import { fixture, nodeStorage, tempDir } from '../../helpers.ts';
-import { answer, db, item, ranked } from '../../core/history/moments/games.ts';
+import { answer, db, item, questionOf, ranked } from '../../core/history/moments/games.ts';
 
 const ORDER = ["Luden's Echo", "Sorcerer's Shoes", "Rabadon's Deathcap", "Zhonya's Hourglass", 'Void Staff', 'Shadowflame'].map(item);
 const lasting = (id: number) => ['legendary', 'boots', 'boots-upgrade'].includes(db.itemById[id]?.category);
 
-// An engine whose answer depends on the whole question: items, gold, the lane opponent and the
-// history learned from. It serves to tell a question asked again from the one first asked.
-export function fakeAnswer(request: Pick<MatchRequest, 'me' | 'enemies' | 'buildGold'>, learned: { items: number[] }[]) {
-  const liked = learned[0]?.items[0];
+type Question = Pick<MatchRequest, 'me' | 'allies' | 'enemies' | 'buildGold' | 'minute'>;
+
+// An engine whose answer depends on the whole question: items, gold and the lane opponent. It
+// serves to tell a question asked again from the one first asked.
+export function fakeAnswer(request: Question) {
   const armored = request.enemies.filter((e) => e.items.filter(lasting).length >= 3).length >= 3;
-  let order = liked ? [liked, ...ORDER.filter((id) => id !== liked)] : ORDER;
-  if (armored) order = [...order].reverse();
+  const order = armored ? [...ORDER].reverse() : ORDER;
   const next = order.find((id) => !request.me.items.includes(id)) ?? order[0];
-  return answer(order, next, Math.max(0, db.itemById[next].gold.total - request.buildGold));
+  const asked = questionOf({ ...request, gameTime: request.minute * 60 } as unknown as Parameters<typeof questionOf>[0], order);
+  return answer(order, next, Math.max(0, db.itemById[next].gold.total - request.buildGold), asked);
 }
 
 export async function matchApp(game: { read: () => Promise<unknown> }, mode: GameMode = ranked) {
@@ -43,13 +44,14 @@ export async function matchApp(game: { read: () => Promise<unknown> }, mode: Gam
     value: { language: 'en', pool: {}, counterOverrides: {}, overlay: { enabled: true, opacity: 1, scale: 1, toggleKey: 'F8', bounds: null } },
   });
   const asked: MatchRequest[] = [];
-  const uploads: { items: number[] }[][] = [];
   const history = new MatchHistoryService(storage, client, database);
   const engine = new EngineService(fixture({
-    history: async ({ entries }: { entries: { items: number[] }[] }) => uploads.push(entries),
-    match: async (request: MatchRequest) => {
-      asked.push(structuredClone(request));
-      return { release: 7, revision: 1, answer: fakeAnswer(request, uploads[request.history - 1] ?? []) };
+    match: async (request: MatchRequest, items: Progress) => {
+      if (items === 'items') asked.push(structuredClone(request));
+      const told = fakeAnswer(request);
+      // What is there at once is something else, which the file must not take for the answer.
+      const fullIds = items === 'quick' ? told.fullIds.slice(0, 1) : told.fullIds;
+      return { release: 7, revision: 1, answer: { ...told, fullIds, items: { ...told.items, progress: items } } };
     },
   }), database, settings, client, history);
   const live = new LiveGameService(database, client, history, { live: false, roster: null });

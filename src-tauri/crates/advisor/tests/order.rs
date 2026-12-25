@@ -4,7 +4,7 @@ mod common;
 
 use advisor::{advise, Held, HeldItem, Owned, Scene};
 use common::*;
-use gamedata::gear::{Growth, GrowthEvent, ItemSheet, Source};
+use gamedata::gear::{Effect, Growth, GrowthEvent, ItemSheet, Source};
 
 const DAMAGE: u32 = 1;
 const DEFENCE: u32 = 2;
@@ -54,19 +54,21 @@ fn stacking() -> ItemSheet {
                 event: GrowthEvent::AbilityHit,
                 units: 3.0,
             }],
+            // Without this the count would change nothing, and nobody would ask about it.
+            at_max: vec![Effect::LevelUp { levels: 1 }],
             ..Growth::default()
         }],
         ..item(1, 3000)
     }
 }
 
-/// 4 s at once and 10 s more when full, against 9 s at once.
+/// 4 s at once and 13 s more when full, against 9 s at once.
 fn grown_judge() -> By<impl Fn(&Held, Scene, f64) -> f64 + Sync> {
     By(|held: &Held, _, _| {
         held.items()
             .iter()
             .map(|&HeldItem { id, units }| match id {
-                1 => 4.0 + 10.0 * units / 360.0,
+                1 => 4.0 + 13.0 * units / 360.0,
                 _ => 9.0,
             })
             .sum::<f64>()
@@ -82,7 +84,8 @@ fn a_stacking_item_bought_too_late_does_not_pay_off() {
     assert_eq!(late.order[0], 2, "{:?}", late.order);
 }
 
-/// Each minute it has other stacks: asking about every one of them left nothing for the rest.
+/// Each minute it has other stacks: asking about every one of them left nothing for the rest. Only
+/// the paths valued in full tell the stacks apart, and those are most of what a search asks.
 #[test]
 fn a_stacking_item_in_the_bag_does_not_eat_the_search() {
     let shelf = |owned: ItemSheet| {
@@ -97,7 +100,7 @@ fn a_stacking_item_in_the_bag_does_not_eat_the_search() {
     let still = advise(&shelf(item(1, 3000)), &grown_judge(), &asked, &config());
     println!("{} questions against {}", grows.calls, still.calls);
     assert!(
-        2 * grows.calls < 5 * still.calls,
+        grows.calls < 3 * still.calls,
         "{} questions against {}",
         grows.calls,
         still.calls

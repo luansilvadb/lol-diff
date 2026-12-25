@@ -24,8 +24,8 @@ impl Default for Config {
             budget: 4500,
             candidates: 14,
             boots_candidates: 3,
-            finalists: 8,
-            changes: 12,
+            finalists: 4,
+            changes: 8,
         }
     }
 }

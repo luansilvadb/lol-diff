@@ -1,14 +1,14 @@
-//! The sweep: every champion, position and lane enemy, then every role's counter list. It tells
-//! the robot whether a database breaks the engine and how much of the main builds it changes.
-
-use std::collections::BTreeSet;
+//! The sweep: every champion, position and lane enemy, every usual build in a fight, then every
+//! role's counter list. It tells the robot whether a database breaks the engine and how many of the
+//! published builds it leaves behind.
 
 use ::engine::Db;
 use gamedata::ROLES;
 
-use super::build_check::{build, main_build, problem_of, published_build};
+use super::build_check::{build, problem_of};
+use super::compare::{compare, Compared};
 use super::counter_check::counter_problem;
-use super::{guarded, EngineFailure, EngineReport};
+use super::{guarded, table_check, EngineFailure, EngineReport};
 
 // No enemy, then one of each kind of lane threat.
 const ENEMIES: [Option<&str>; 5] = [None, Some("Darius"), Some("Ahri"), Some("Jinx"), Some("Leona")];
@@ -17,9 +17,6 @@ const ENEMIES: [Option<&str>; 5] = [None, Some("Darius"), Some("Ahri"), Some("Ji
 struct Sweep {
     total: u32,
     failures: Vec<EngineFailure>,
-    compared: u32,
-    same: u32,
-    changed: BTreeSet<String>,
 }
 
 impl Sweep {
@@ -30,7 +27,7 @@ impl Sweep {
         self.failures.push(EngineFailure { champion: owned(champion), role: owned(role), enemy: owned(enemy), reason });
     }
 
-    fn builds(&mut self, db: &Db, before: Option<&Db>, enemies: &[Option<&str>]) {
+    fn builds(&mut self, db: &Db, enemies: &[Option<&str>]) {
         for champion in db.champions() {
             let mut roles: Vec<Option<&str>> = champion.positions.iter().map(|role| Some(role.as_str())).collect();
             // A champion without a position still has to get a build.
@@ -40,34 +37,9 @@ impl Sweep {
             let id = champion.id.as_str();
             for role in roles {
                 for &enemy in enemies {
-                    let problem = match guarded(|| build(db, id, role, enemy)) {
-                        Ok(now) => {
-                            if let Some(was) = before.and_then(|before| published_build(before, id, role, enemy)) {
-                                self.compared += 1;
-                                if was == main_build(&now) {
-                                    self.same += 1;
-                                } else {
-                                    self.changed.insert(id.to_string());
-                                }
-                            }
-                            problem_of(db, &now)
-                        }
-                        Err(reason) => Some(reason),
-                    };
+                    let problem = guarded(|| build(db, id, role, enemy)).map_or_else(Some, |now| problem_of(db, &now));
                     self.computed(Some(id), role, enemy, problem);
                 }
-            }
-        }
-    }
-
-    // Champion and position of the published database that this one no longer has: their builds
-    // are gone, which is a change. Left out, losing positions would raise the share that stayed.
-    fn lost(&mut self, db: &Db, before: &Db, enemies: u32) {
-        for champion in before.champions() {
-            let kept = db.champion(&champion.id).map(|kept| &kept.positions);
-            for _ in champion.positions.iter().filter(|role| !kept.is_some_and(|kept| kept.contains(role))) {
-                self.compared += enemies;
-                self.changed.insert(champion.id.clone());
             }
         }
     }
@@ -77,9 +49,11 @@ pub fn check_engine(db: &Db, before: Option<&Db>) -> EngineReport {
     let enemies: Vec<Option<&str>> =
         ENEMIES.into_iter().filter(|enemy| enemy.is_none_or(|id| db.champion(id).is_some())).collect();
     let mut sweep = Sweep::default();
-    sweep.builds(db, before, &enemies);
-    if let Some(before) = before {
-        sweep.lost(db, before, enemies.len() as u32);
+    sweep.builds(db, &enemies);
+    if let Some(book) = db.book() {
+        let (tried, failures) = table_check::check(db, book);
+        sweep.total += tried;
+        sweep.failures.extend(failures);
     }
     for role in ROLES {
         for &enemy in &enemies {
@@ -87,7 +61,8 @@ pub fn check_engine(db: &Db, before: Option<&Db>) -> EngineReport {
             sweep.computed(None, Some(role), enemy, problem);
         }
     }
-    let Sweep { total, mut failures, compared, same, changed } = sweep;
+    let Sweep { total, mut failures } = sweep;
+    let Compared { compared, same, changed } = before.map(|before| compare(db, before)).unwrap_or_default();
     if db.champions().is_empty() {
         failures.push(EngineFailure { reason: "no champions".into(), ..EngineFailure::default() });
     }

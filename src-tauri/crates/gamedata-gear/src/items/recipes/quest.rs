@@ -75,7 +75,7 @@ pub fn void_explosion(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn going_sledding(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = r.num("MoveSpeedBuff")?;
     let lasts = Some(r.v("BuffDuration")?);
-    let run = ally_boost(BoostStat::MoveSpeed, speed, lasts);
+    let run = wearing_off(ally_boost(BoostStat::MoveSpeed, speed, lasts));
     // Bonus health that runs out, though the game's text calls it restoring.
     let sturdier = grant(GearStat::Health, r.calc("BonusHealthBuff")?, lasts);
     let reach = r.v("MoveSpeedRange")?;

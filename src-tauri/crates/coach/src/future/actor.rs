@@ -9,6 +9,7 @@ use super::imagined::imagined;
 use super::shopping::remaining;
 use crate::book::Book;
 use crate::known::{dated, earned, spent, Placed};
+use crate::skills::Ranks;
 use crate::typical::Build;
 
 /// Nothing is asked about later minutes than this many from now.
@@ -18,13 +19,38 @@ const NEXT_VISIT: f64 = 1.0;
 /// Part of a gold lead that is also a lead in experience.
 const LEAD_IN_LEVELS: f64 = 0.5;
 
+/// The ranks of someone's abilities.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Skills {
+    /// These now, where anybody saw them, and by this order from there on.
+    Going { seen: Option<Ranks>, order: String },
+    /// These at any level, to be weighed.
+    Fixed(Ranks),
+}
+
+impl Skills {
+    /// Those of someone who goes by `build`.
+    pub fn usual(build: Option<&Build>) -> Skills {
+        Skills::Going {
+            seen: None,
+            order: build.map(|build| build.skills.clone()).unwrap_or_default(),
+        }
+    }
+}
+
+impl Default for Skills {
+    fn default() -> Self {
+        Skills::usual(None)
+    }
+}
+
 /// Everything but items that a player brought to the match.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Perks {
     pub runes: Vec<u32>,
     pub shards: Vec<u32>,
     pub spells: Vec<u32>,
-    pub ranks: Option<[u8; 4]>,
+    pub skills: Skills,
     /// As they are now.
     pub counters: BTreeMap<String, f64>,
 }
@@ -96,7 +122,10 @@ impl Actor {
                 runes: known(&seat.runes, &build.runes),
                 shards: known(&seat.shards, &build.shards),
                 spells: known(&seat.spells, &build.spells),
-                ranks: seat.ranks,
+                skills: Skills::Going {
+                    seen: seat.ranks,
+                    order: build.skills.clone(),
+                },
                 counters: seat.counters.clone(),
             },
             level: seat
@@ -105,6 +134,25 @@ impl Actor {
             player,
             timeline,
         }
+    }
+
+    /// The same person standing as `player` does and buying `order` from here on.
+    pub fn following(&self, book: &Book, player: &Player, order: &[u32]) -> Actor {
+        let minute = player.minute;
+        let opening = Opening::At(minute + NEXT_VISIT);
+        Actor {
+            player: player.clone(),
+            timeline: Timeline::run(&book.catalog, player, order, opening, minute + AHEAD),
+            ..self.clone()
+        }
+    }
+
+    /// What the table says is still to be bought by someone standing as `player` does.
+    pub fn usual_order(&self, book: &Book, player: &Player) -> Vec<u32> {
+        let build = book.typical.build(&self.champion, self.lane);
+        build.map_or_else(Vec::new, |build| {
+            remaining(&book.catalog, player, &build.order)
+        })
     }
 
     /// The same person with other runes, shards or spells.

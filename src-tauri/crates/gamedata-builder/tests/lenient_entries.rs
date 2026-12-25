@@ -3,7 +3,7 @@
 
 mod common;
 
-use gamedata_builder::database::{build_database, Options, Report};
+use gamedata_builder::database::{build_database, Report};
 use gamedata_builder::source::{Source, FORK};
 use serde_json::{json, Value};
 
@@ -11,7 +11,7 @@ use common::*;
 
 fn build(source: &dyn Source, name: &str) -> (gamedata_builder::Result<Report>, std::path::PathBuf) {
     let out = folder(name);
-    (build_database(source, &Options { out: &out, icons: false }, &|_| {}), out)
+    (build_database(source, &options(&out, false), &|_| {}), out)
 }
 
 fn listed(resource: Value) -> Value {

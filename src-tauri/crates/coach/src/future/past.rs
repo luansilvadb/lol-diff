@@ -3,7 +3,7 @@
 use advisor::economy::income::{gold_at, level_at};
 use advisor::{visit_gap, Kind, Lane, Opening, Owned, Player, Slots, Timeline};
 
-use super::{Actor, Perks};
+use super::{Actor, Perks, Skills};
 use crate::book::Book;
 use crate::known::{dated, spent, Item};
 
@@ -128,6 +128,7 @@ impl Actor {
                 runes: vec![ended.keystone],
                 shards: usual.map(|build| build.shards.clone()).unwrap_or_default(),
                 spells: ended.spells.to_vec(),
+                skills: Skills::usual(usual),
                 ..Perks::default()
             },
             level: 1.0 + (f64::from(ended.level) - 1.0).max(0.0) * grown.min(1.0),

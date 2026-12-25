@@ -31,10 +31,11 @@ fn landed(mine: Fighter, target: Fighter) -> f64 {
     all_of(&[mine], &[target]).mine[0].damage_dealt
 }
 
-/// What lands on someone who walks this fast: half a second of it, out of 120 of width and 65 of
-/// body.
+/// What lands on someone who walks this fast: half a second of it, seven tenths of it well spent,
+/// out of 120 of width and 65 of body.
 fn by_hand(speed: f64) -> f64 {
-    100.0 / (1.0 + (speed * 0.5 / 185.0).powi(2))
+    let walked = combat::Tuning::default().dodging * speed * 0.5;
+    100.0 / (1.0 + (walked / 185.0).powi(2))
 }
 
 #[test]

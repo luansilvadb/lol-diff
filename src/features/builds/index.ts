@@ -7,6 +7,7 @@ export type { Unread } from './Answers.ts';
 export { StaleBase } from './StaleBase.ts';
 export { useEngine } from './hooks/useEngine.ts';
 export { prepare, type Question } from './question.ts';
+export { steady } from './steady.ts';
 export { ExportService } from './ExportService.ts';
 export { BuildView } from './views/BuildView.tsx';
 export { BuildActions } from './components/BuildActions.tsx';

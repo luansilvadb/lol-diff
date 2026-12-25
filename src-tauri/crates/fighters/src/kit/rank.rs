@@ -37,6 +37,7 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         | M::ExecuteUnder { slot, .. }
         | M::Proxy { slot, .. }
         | M::WhileReady { slot, .. }
+        | M::Later { slot, .. }
         | M::Steal { slot, .. } => Some(*slot),
         // What a key repeats, or does while another lasts, is as strong as that key is.
         M::Echo { slot, copied, .. } => Some(copied.first().copied().unwrap_or(*slot)),

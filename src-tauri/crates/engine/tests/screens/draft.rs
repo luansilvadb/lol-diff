@@ -74,7 +74,7 @@ fn the_focus_answer_has_the_guide_of_the_recommended_keystone_and_the_lane_oppon
     let db = db();
     let ask = |enemies: Vec<Value>| {
         let request = DraftFocusRequest { draft: draft(true, enemies, None), focus: Some("Ahri".into()), mine: Some("Ahri".into()), pages: None };
-        draft_focus(&db, &request, &[]).unwrap()
+        draft_focus(&db, &request, &[], None).unwrap()
     };
     let answer = ask(zed());
     let kit = answer.setup.kit.expect("a kit");

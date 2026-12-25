@@ -1,6 +1,6 @@
 //! One item as the planner sees it: price, recipe, exclusivity and what grows.
 
-use gamedata::gear::{Category, GearStat, Growth, ItemSheet, UtilityKind};
+use gamedata::gear::{Category, Condition, GearStat, Growth, ItemSheet, UtilityKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -37,6 +37,8 @@ pub struct Item {
     pub(crate) limits: Vec<(String, u8)>,
     pub(crate) passives: Vec<String>,
     pub(crate) growth: Option<Growth>,
+    /// The counts at which its growth changes anything, when it is only there and not on the way.
+    pub(crate) marks: Option<Vec<f64>>,
     /// The item this one turned out of.
     pub(crate) source: Option<u32>,
 }
@@ -77,6 +79,7 @@ impl Item {
                 .collect(),
             passives,
             growth: sheet.growth.first().cloned(),
+            marks: marks(sheet),
             source: None,
         }
     }
@@ -88,6 +91,30 @@ impl Item {
             _ => Some(growth),
         }
     }
+}
+
+/// A growth that gives nothing by the unit or when full only opens a piece at a count, or turns
+/// the item into another. One without a bound is left alone: it is there to be multiplied.
+fn marks(sheet: &ItemSheet) -> Option<Vec<f64>> {
+    let growth = sheet.growth.first()?;
+    let idle = |g: &Growth| g.per_unit.is_empty() && g.at_max.is_empty() && g.max.is_some();
+    if !idle(growth) || !growth.ranged.as_deref().is_none_or(idle) {
+        return None;
+    }
+    let pieces = sheet
+        .pieces
+        .iter()
+        .flat_map(|piece| [piece.for_owner(false), piece.for_owner(true)]);
+    let mut marks: Vec<f64> = pieces
+        .flat_map(|piece| &piece.conditions)
+        .filter_map(|condition| match condition {
+            Condition::AtLeast(units) => Some(*units),
+            _ => None,
+        })
+        .collect();
+    marks.sort_by(f64::total_cmp);
+    marks.dedup();
+    Some(marks)
 }
 
 fn speed_of(sheet: &ItemSheet) -> f64 {

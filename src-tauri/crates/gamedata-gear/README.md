@@ -31,6 +31,9 @@ Read whether the game's figure is the part **left** or the part **lost** before 
 `shared` is about the whole piece, so an item whose damage adds up and whose mark does not (Bloodsong)
 gives two pieces. Where no text settles it, `out.review(...)` says what was assumed.
 
+A bonus that decays evenly to nothing is written at the half it averages (`wearing_off`, as in
+Stridebreaker's speed). A shield is not: `decays` tells which of them fade.
+
 ## Attacks that carry on-hit effects
 
 | Effect | Means |

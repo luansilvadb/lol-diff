@@ -6,6 +6,7 @@
 pub mod compare;
 pub mod matches;
 pub mod measured;
+pub mod rules;
 
 use std::path::Path;
 use std::sync::OnceLock;

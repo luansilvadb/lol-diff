@@ -81,6 +81,11 @@ pub fn general(ctx: &Context, slot: Slot) -> Option<Formula> {
     usual.iter().find_map(|wanted| found(ctx, |name| name == *wanted))
 }
 
+/// The time of a shield, which only its own name tells apart from the times of the rest.
+pub fn shield(ctx: &Context) -> Option<Formula> {
+    found(ctx, |name| name.contains("shield"))
+}
+
 pub fn of(ctx: &Context, stat: BoostStat, slot: Slot) -> Option<Formula> {
     let of_stat = found(ctx, |name| words(stat).iter().any(|w| name.contains(w)));
     of_stat.or_else(|| general(ctx, slot)).or_else(|| {

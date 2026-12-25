@@ -6,6 +6,8 @@
 /// 1.6 for 1000 gold.
 pub(crate) const SECONDS_PER_GOLD: f64 = 0.0016;
 
-pub(crate) const fn worth_of(gold: f64) -> f64 {
+/// Seconds a minute that this much gold brings once it is spent, or that a thing is worth which the
+/// shop sells for it.
+pub const fn worth_of(gold: f64) -> f64 {
     gold * SECONDS_PER_GOLD
 }

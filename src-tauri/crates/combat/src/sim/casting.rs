@@ -49,8 +49,11 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let tempo = cast.tempo.map_or(1.0, |(per_bonus, at_most)| {
             1.0 / (1.0 - (per_bonus * attack_speed).clamp(0.0, at_most))
         });
-        let pace = cast.recharge * quicker * tempo * roster.stretch;
-        memory.refill.pass(pace * dt);
+        let pace = cast.recharge * quicker * tempo;
+        memory.refill.pass(roster.regained(pace, cast.stored) * dt);
+        if let Some(turn) = &mut memory.turn {
+            turn.pass(roster.regained(1.0 / cast.wait, 1.0) * dt);
+        }
         let mut gate = match cast.waits {
             Waits::Foe => aim.open(cast.range + view.range),
             Waits::Fight => need.max(aim.open(roster.units[i].reach + view.range)),
@@ -78,10 +81,9 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
             _ if cast.dash > 0.0 => able * (1.0 - grounded),
             _ => able,
         };
-        *want = memory
-            .refill
-            .at_hand()
-            .min(gate * usable * dt * memory.pace);
+        let turn = memory.turn.as_ref().map_or(f64::INFINITY, |t| t.at_hand());
+        let ready = memory.refill.at_hand().min(turn);
+        *want = ready.min(gate * usable * dt * memory.pace) * cast.worth;
         seconds += *want * cast.cast_time.min(WINDOW);
         mana += *want * cast.mana_cost;
     }
@@ -107,7 +109,12 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
             continue;
         }
         let memory = &mut step.board.memory[i].casts[c];
-        memory.refill.spend(uses);
+        // In the fights in which it is not worth the time, it is as if it were not there.
+        let gone = uses / cast.worth;
+        memory.refill.spend(gone);
+        if let Some(turn) = &mut memory.turn {
+            turn.spend(gone);
+        }
         // A channel begins like any cast, and keeps its caster busy long after that.
         let longer = cast.cast_time - WINDOW;
         if longer > 0.0 {

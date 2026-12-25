@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::Target;
 use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
@@ -15,5 +16,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Over("Q", "FlatDamage", Of("Q", "FlamespitterDuration"))),
     Piece::Fix(Fix::Over("Q", "EmpoweredDamage", Of("Q", "FlamespitterDuration"))),
     Piece::Fix(Fix::When("W", "EmpoweredShield", AtBest)),
-    Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    Piece::Fix(Fix::NoCast(&["Q", "W", "R"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

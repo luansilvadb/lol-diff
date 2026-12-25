@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use engine::{Build, Db};
 use serde_json::json;
 
-use crate::common::{build, db};
+use crate::common::{db, setup};
 
 const CASES: [(&str, &str, &str); 6] = [
     ("Jinx", "Caitlyn", "BOTTOM"), ("Darius", "Teemo", "TOP"), ("Syndra", "Zed", "MIDDLE"),
@@ -13,7 +13,7 @@ const CASES: [(&str, &str, &str); 6] = [
 ];
 
 fn of(db: &Db, champion: &str, enemy: &str, role: &str) -> Build {
-    build(db, json!({ "championId": champion, "enemyId": enemy, "enemyIds": [enemy], "role": role }))
+    setup(db, json!({ "championId": champion, "enemyId": enemy, "enemyIds": [enemy], "role": role }))
 }
 
 #[test]
@@ -48,12 +48,12 @@ fn summoner_spells_follow_the_role() {
 #[test]
 fn skill_order_levels_r_at_6_11_16_and_maxes_the_first_ability_first() {
     let db = db();
-    let skills = build(&db, json!({ "championId": "Jinx", "enemyId": "Caitlyn", "role": "BOTTOM" })).skills;
+    let skills = setup(&db, json!({ "championId": "Jinx", "enemyId": "Caitlyn", "role": "BOTTOM" })).skills;
     assert_eq!(skills.max, ["Q", "W", "E"]);
     let levels = skills.levels.unwrap();
     assert_eq!(levels.len(), 18);
     assert_eq!([&levels[5], &levels[10], &levels[15]], ["R", "R", "R"]);
     assert_eq!(levels.iter().filter(|k| *k == "Q").count(), 5);
-    let udyr = build(&db, json!({ "championId": "Udyr", "enemyId": "LeeSin", "role": "JUNGLE" })).skills;
+    let udyr = setup(&db, json!({ "championId": "Udyr", "enemyId": "LeeSin", "role": "JUNGLE" })).skills;
     assert_eq!(udyr.levels, None);
 }

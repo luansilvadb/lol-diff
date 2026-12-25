@@ -10,6 +10,7 @@ use gamedata_publisher::limits::RETRY_PAUSE;
 use gamedata_publisher::net::{HttpNetwork, Network, RecordedNetwork, Retrying};
 use gamedata_publisher::report::{markdown, text, Report};
 use gamedata_publisher::site::Site;
+use gamedata_publisher::typical::Coach;
 use gamedata_publisher::{Env, Error, Result};
 
 use crate::cli::{self, Args, Command};
@@ -32,6 +33,7 @@ fn execute(args: Args) -> Result<u8> {
         work: args.work.unwrap_or_default(),
         network: network.as_ref(),
         engine: &RustEngine,
+        table: &Coach,
         now: SystemTime::now(),
         // A step quotes the version a source gave: on a line of its own it could pass as a
         // command to GitHub Actions.
@@ -39,7 +41,8 @@ fn execute(args: Args) -> Result<u8> {
     };
     let report = match args.command {
         Command::Check => {
-            let ids = Ids { builder: args.builder_id.unwrap_or_default(), checker: args.checker_id };
+            let builder = args.builder_id.unwrap_or_default();
+            let ids = Ids { table: args.table_id.unwrap_or_else(|| builder.clone()), builder, checker: args.checker_id };
             check(&env, &ids)?
         }
         Command::Approve => approve(&env)?,

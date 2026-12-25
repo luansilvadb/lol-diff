@@ -1,6 +1,7 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
@@ -54,4 +55,6 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "HuntDuration")),
     )),
     Piece::Fix(Fix::NoCast(&["Q"])),
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
 ];

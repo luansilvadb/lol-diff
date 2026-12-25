@@ -2,7 +2,7 @@
 
 use gamedata::kit::{Boost, Control, ControlKind, Hit, Timing, When};
 
-use super::find::Sheet;
+use super::find::{base, Sheet};
 use super::fixes::{ability, gain};
 use super::piece::{At, Gain, Num, Take};
 
@@ -19,12 +19,49 @@ impl Taken {
             found.extend(sheet.hits(*t)?);
         }
         for hit in &mut found {
-            hit.when = When::Always;
+            // What wants an ally still does in the mechanic.
+            hit.when = if hit.when == When::WithAlly { When::WithAlly } else { When::Always };
             if matches!(hit.timing, Timing::NextAttack | Timing::PerAttack | Timing::PerStack) {
                 hit.timing = Timing::Instant;
             }
         }
         self.hits.extend_from_slice(takes);
+        Ok(found)
+    }
+
+    /// The hits of a key that come a while after it. Where the tooltip writes one twice, the first is
+    /// what the key does when it lands, and stays there.
+    pub fn after_the_first(&mut self, sheet: &mut Sheet, takes: &[Take]) -> Result<Vec<Hit>, String> {
+        let mut found = Vec::new();
+        for take in takes {
+            let mut more = sheet.hits(*take)?;
+            let repeats = more.first().is_some_and(|first| first.count > 1.0);
+            if more.len() == 1 && !repeats {
+                found.extend(self.take(sheet, &[*take])?);
+                continue;
+            }
+            // A heal and a damage of one name are no repetition of each other: both go.
+            let kind = more.first().map(|first| first.kind);
+            if !repeats && more.iter().any(|hit| Some(hit.kind) != kind) {
+                found.extend(self.take(sheet, &[*take])?);
+                continue;
+            }
+            let Take(at, name) = *take;
+            let mut seen = false;
+            ability(sheet, at)?.hits.retain_mut(|hit| {
+                let same = base(&hit.source) == name;
+                let first = same && !std::mem::replace(&mut seen, true);
+                if first {
+                    hit.count = 1.0;
+                }
+                first || !same
+            });
+            match more.first_mut() {
+                Some(first) if repeats => first.count -= 1.0,
+                _ => drop(more.remove(0)),
+            }
+            found.extend(more);
+        }
         Ok(found)
     }
 }

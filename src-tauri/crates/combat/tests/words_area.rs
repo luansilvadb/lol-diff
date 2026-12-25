@@ -50,14 +50,14 @@ fn an_aid_reaches_who_stands_near() {
     let [own, wide] = healed(healer(AllyPick::All, 3000.0, 0.0, 0.0));
     assert!((wide - own).abs() < 1.0, "wide: {wide:.0} of {own:.0}");
     // From the front line to the back there are about 300 units.
-    let [own, some] = healed(healer(AllyPick::All, 500.0, 0.0, 0.0));
+    let [own, some] = healed(healer(AllyPick::All, 450.0, 0.0, 0.0));
     assert!(
         some > 0.2 * own && some < 0.9 * own,
-        "500: {some:.0} of {own:.0}"
+        "450: {some:.0} of {own:.0}"
     );
     let [_, none] = healed(healer(AllyPick::All, 200.0, 0.0, 0.0));
     // All it gets is from before they took their places.
-    assert!(none < 0.5 * some, "200: {none:.0}, 500: {some:.0}");
+    assert!(none < 0.5 * some, "200: {none:.0}, 450: {some:.0}");
 }
 
 #[test]

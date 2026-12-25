@@ -1,14 +1,18 @@
-//! The network and the engine of the tests.
+//! The network, the engine and the maker of usual builds of the tests.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
+use gamedata::ROLES;
 use gamedata_builder::source::Source;
+use gamedata_builder::typical::Sources;
 use gamedata_builder::{Error, Result};
 use gamedata_publisher::engine::{Engine, EngineReport};
 use gamedata_publisher::files::sha256;
 use gamedata_publisher::net::Network;
+use gamedata_publisher::typical::TableMaker;
+use serde_json::{json, Map, Value};
 
 #[derive(Default)]
 pub struct FakeNetwork {
@@ -74,5 +78,39 @@ impl Engine for FakeEngine {
             None => report.same_percent = None,
         }
         Ok(report)
+    }
+}
+
+/// Everyone buys the same in every lane, and the first champion stands for each.
+#[derive(Default)]
+pub struct FakeTable {
+    pub calls: Mutex<usize>,
+    /// Why it cannot be made.
+    pub broken: Mutex<Option<String>>,
+    /// Nobody buys anything.
+    pub empty: Mutex<bool>,
+    /// Only this lane gets builds.
+    pub only: Mutex<Option<&'static str>>,
+}
+
+impl TableMaker for FakeTable {
+    fn make(&self, files: &Sources, _: &(dyn Fn(&str) + Sync)) -> Result<Vec<u8>> {
+        *self.calls.lock().unwrap() += 1;
+        if let Some(reason) = self.broken.lock().unwrap().clone() {
+            return Err(Error::Data(reason));
+        }
+        let read = |bytes: &[u8]| serde_json::from_slice::<Value>(bytes).unwrap();
+        let (champions, gear) = (read(files.champions), read(files.gear));
+        let ids: Vec<&str> = champions.as_array().unwrap().iter().map(|champion| champion["id"].as_str().unwrap()).collect();
+        let item = &gear["items"][0]["id"];
+        let order = if *self.empty.lock().unwrap() { json!([]) } else { json!([item]) };
+        let build = json!({ "start": [item], "order": order, "runes": [], "shards": [], "spells": [] });
+        let only = *self.only.lock().unwrap();
+        let lanes = ROLES.iter().filter(|lane| only.is_none_or(|only| only == **lane));
+        let lanes: Map<String, Value> = lanes.map(|lane| (lane.to_string(), build.clone())).collect();
+        let builds: Map<String, Value> = ids.iter().map(|id| (id.to_string(), json!(lanes))).collect();
+        let first = json!([{ "champion": ids.first(), "share": 1.0 }]);
+        let cast: Map<String, Value> = ROLES.iter().map(|lane| (lane.to_string(), first.clone())).collect();
+        Ok(json!({ "patch": gear["patch"], "cast": cast, "builds": builds, "ranks": {} }).to_string().into_bytes())
     }
 }

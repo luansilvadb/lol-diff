@@ -89,13 +89,13 @@ pub(crate) fn lower(
             group: *group,
         }),
         Effect::AntiHeal { seconds } => {
-            offense.anti_heal = offense.anti_heal.max(positive(*seconds));
+            offense.anti_heal = offense.anti_heal.max(ctx.felt(positive(*seconds)));
         }
         Effect::SlowOnHit {
             share: slow,
             seconds,
         } => {
-            let new = (share(*slow), positive(*seconds));
+            let new = (share(*slow), ctx.felt(positive(*seconds)));
             if offense.slow_on_hit.is_none_or(|old| old < new) {
                 offense.slow_on_hit = Some(new);
             }
@@ -105,7 +105,7 @@ pub(crate) fn lower(
             seconds,
         } => offense
             .speed
-            .push((number(*extra, 0.0, 5.0), positive(*seconds))),
+            .push((number(*extra, 0.0, 5.0), ctx.felt(positive(*seconds)))),
         // Applied to the allies before compiling them (`aura`).
         Effect::Aura { .. } => {}
         // Compiled after the abilities they change or sit beside (`compile`).

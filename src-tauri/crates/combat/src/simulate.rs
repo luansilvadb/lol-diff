@@ -120,14 +120,17 @@ pub(crate) fn fight<L: Ledger>(
     }
     let rhythm = scene::rhythm(scene, &how.tuning);
     let teams = [&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]];
-    let Built { units, mods, pools } = model::roster(teams, &rhythm);
+    let stretch = scene::stretch(sides[0].len() + sides[1].len());
+    let Built { units, mods, pools } = model::roster(teams, &rhythm, stretch);
     let mut roster = Roster {
         units,
         mods,
         pools,
         split: sides[0].len(),
         tuning: how.tuning,
-        stretch: scene::stretch(sides[0].len() + sides[1].len()),
+        stretch,
+        // Whoever is out of it for the moment is not in the area either.
+        crowd: how.tuning.bunched / stretch,
         close_call: scene::close_call(scene, &how.tuning),
     };
 

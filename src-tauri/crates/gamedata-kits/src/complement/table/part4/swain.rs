@@ -24,4 +24,5 @@ pub const PIECES: &[Piece] = &[
     },
     // The tooltip writes the wait in words.
     Piece::Fix(Fix::LandsAfter("W", Hundredths(150))),
+    Piece::Fix(Fix::DefaultCast(&["R"])),
 ];

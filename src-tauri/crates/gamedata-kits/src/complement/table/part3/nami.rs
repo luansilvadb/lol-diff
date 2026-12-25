@@ -10,4 +10,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::To("W", "TotalHeal", Whom::AllyOrSelf)),
     // The bubble rises and falls, however far it goes.
     Piece::Fix(Fix::Flight("Q", "NamiQMissile")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
 ];

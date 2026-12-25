@@ -37,10 +37,10 @@ macro_rules! knobs {
 }
 
 knobs! {
-    /// Attention a back liner draws against a front liner's 1, from a ranged attacker.
-    back_focus_ranged = 0.5 in 0.1..=1.0;
-    /// The same from a melee attacker, who has to get past the front line.
-    back_focus_melee = 0.35 in 0.05..=1.0;
+    /// Attention a back liner draws against a front liner's 1, from a ranged attacker. From a melee
+    /// one it draws the same as anyone it gets to: over the damage that each of 60 000 real deaths
+    /// took from each enemy, turning melee fighters to the front line only made the shares worse.
+    back_focus = 0.6 in 0.1..=1.0;
     /// Share of its speed left to whoever backs off while still attacking.
     kite_speed = 0.55 in 0.2..=0.9;
     /// Seconds of fighting by which half of the team fights, and of the ambushes, are over: for two
@@ -55,9 +55,12 @@ knobs! {
     lane_close_call = 0.33 in 0.0..=1.0;
     /// Chance, per second, of getting away for a side that is losing and that nothing holds.
     escape = 0.25 in 0.0..=1.0;
-    /// How much people turn to whoever falls fast: attention goes with this power of frailty. In
-    /// decoded matches they do not: the tough take a little more, for being closer.
-    focus_frail = 0.0 in -0.5..=1.0;
+    /// Share of its speed that someone manages to put into walking out of what is aimed at it:
+    /// nobody sees every shot coming, nor is free to step any way.
+    dodging = 0.7 in 0.2..=1.2;
+    /// Enemies past the first that an area gets, of those it could with everyone fighting side by
+    /// side: they seldom stand that close.
+    bunched = 0.6 in 0.1..=1.0;
     /// Seconds between one fight and the next, over which what was spent comes back: what takes
     /// longer than that is there in only some of the fights.
     between_fights = 60.0 in 30.0..=180.0;

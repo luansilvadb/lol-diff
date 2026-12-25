@@ -3,7 +3,7 @@
 mod common;
 
 use combat::{Ability, Aim, AllyPick, Fighter, PacketEffect, Scene, Shared};
-use common::dummy::{all_of, near, packet};
+use common::dummy::{all_of, near, packet, stretch};
 use common::{body, margin, ranged};
 
 /// Shields the whole team for 100 every `cooldown` seconds; `share` is what a second one gives.
@@ -33,15 +33,26 @@ fn kept(mine: &[Fighter]) -> f64 {
     done.iter().map(|c| c.damage_prevented).sum()
 }
 
+/// The part of these shields that is spent: all of the caster's own, and as much of the other's as
+/// there is of the time in which that one is fighting.
+fn found_fighting() -> f64 {
+    0.5 * (1.0 + 1.0 / stretch(3.0))
+}
+
 #[test]
 fn the_second_gives_its_share_and_no_more() {
     let once = 1.0e6;
     // Two shields of 100 on each of the two.
-    near(kept(&[guard(None, once), guard(None, once)]), 400.0, 1.0);
+    let each = found_fighting();
+    near(
+        kept(&[guard(None, once), guard(None, once)]),
+        400.0 * each,
+        1.0,
+    );
     let quarter = [guard(Some(0.25), once), guard(Some(0.25), once)];
-    near(kept(&quarter), 2.0 * 125.0, 1.0);
+    near(kept(&quarter), 2.0 * 125.0 * each, 1.0);
     let nothing = [guard(Some(0.0), once), guard(Some(0.0), once)];
-    near(kept(&nothing), 200.0, 1.0);
+    near(kept(&nothing), 200.0 * each, 1.0);
 }
 
 #[test]
@@ -57,7 +68,8 @@ fn alone_or_long_after_it_gives_all_of_it() {
     if let Some(shared) = &mut other.abilities[0].shared {
         shared.group = 8;
     }
-    near(kept(&[guard(Some(0.0), 1.0e6), other]), 400.0, 1.0);
+    let both = 400.0 * found_fighting();
+    near(kept(&[guard(Some(0.0), 1.0e6), other]), both, 1.0);
 }
 
 #[test]

@@ -2,6 +2,7 @@
 
 use gamedata::kit::{Ability, Kit, Mechanic, Slot, Timing, Trigger, When};
 
+use super::changed;
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -25,7 +26,7 @@ pub(crate) fn split<'a>(ctx: &Ctx, kit: &'a Kit) -> (Vec<Key<'a>>, Vec<&'a Abili
     for slot in PRESSED {
         let rank = ctx.who.rank(slot);
         for (n, sheet) in chosen(ctx, kit, slot).into_iter().enumerate() {
-            if rank == 0 {
+            if rank == 0 || changed::out_of_form(ctx.who, kit, slot) {
                 continue;
             }
             if is_cast(kit, sheet) {
@@ -56,6 +57,12 @@ fn chosen<'a>(ctx: &Ctx, kit: &'a Kit, slot: Slot) -> Vec<&'a Ability> {
             Some(form) if forms.iter().any(|f| *f == form || **f == ability.spell) => second.push(ability),
             Some(_) => rest.push(ability),
         }
+    }
+    // The keys of the form fought in take the place of the first ones instead of joining them.
+    let now = changed::into(ctx.who, kit);
+    let of_now = |a: &Ability| a.form.as_ref().is_some_and(|form| now.as_ref().is_some_and(|c| c.forms.contains(form)));
+    if let Some(at) = rest.iter().position(|a| of_now(a)) {
+        return vec![rest.remove(at)];
     }
     let mut out: Vec<&Ability> = plain.into_iter().take(1).chain(second).collect();
     if out.is_empty() && !rest.is_empty() {
@@ -111,7 +118,7 @@ fn moved_by(kit: &Kit, of: Slot) -> bool {
         | M::KeepsDamage { slot, .. }
         | M::Banks { slot, .. }
         | M::Echo { slot, .. } => *slot == of,
-        M::Proxy { slot, .. } => *slot == of,
+        M::Proxy { slot, .. } | M::Later { slot, .. } => *slot == of,
         M::Stored { release, .. } => *release == Some(of),
         M::Mark { applied, .. } => applied.contains(&Trigger::Cast(of)),
         M::Transform { slot, boosts, .. } => *slot == Some(of) && !boosts.is_empty(),

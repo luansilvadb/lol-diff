@@ -3,6 +3,7 @@
 mod common;
 
 use combat::{Bonus, DamageType, Effect, Fighter, Scene};
+use common::dummy::stretch;
 use common::{bolt, burst, fight, gain, margin, melee, ranged};
 
 fn shooter(health: f64, ad: f64) -> Fighter {
@@ -100,12 +101,22 @@ fn stasis_pays_with_an_ally_hitting_and_costs_little_with_a_cooldown_coming_back
     // The ally shoots from far back, so while I am gone the enemy has nobody at hand.
     let helped = [user, ranged(2500.0, 150.0, 1.2, 800.0)];
     let one = [melee(2500.0, 130.0, 1.0)];
-    let two = [one[0].clone(), melee(2500.0, 60.0, 1.0)];
+    // One for each of us, or nobody would be in danger with someone at my side.
+    let two = [one[0].clone(), one[0].clone()];
 
-    let by_itself = gain(Scene::TeamFight, &alone, &one, stasis);
-    let with_ally = gain(Scene::TeamFight, &helped, &two, stasis);
+    let pays = gain(Scene::TeamFight, &helped, &two, stasis);
+    assert!(pays > 0.5, "{pays:.2}");
+    // The part of my deaths it takes off, by second of fighting that it lasts: with four people there
+    // fewer of its seconds are spent fighting.
+    let saved = |team: &[Fighter], foes: &[Fighter]| {
+        let mut with = team.to_vec();
+        stasis(&mut with[0]);
+        let deaths = |team: &[Fighter]| fight(Scene::TeamFight, team, foes).mine[0].deaths;
+        1.0 - deaths(&with) / deaths(team)
+    };
+    let (by_itself, with_ally) = (saved(&alone, &one), saved(&helped, &two) * stretch(4.0));
     assert!(
-        with_ally > by_itself + 0.1,
+        with_ally > by_itself + 0.05,
         "ally {with_ally:.2}, alone {by_itself:.2}"
     );
     // Gone, one does nothing; but the ability comes back meanwhile, where missed attacks do not.

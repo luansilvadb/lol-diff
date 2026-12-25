@@ -74,7 +74,9 @@ fn harms(ability: &Ability, mechanics: &[Mechanic]) -> bool {
     };
     let released = |mechanic: &Mechanic| match mechanic {
         Mechanic::Stored { release, .. } => *release == Some(ability.slot),
-        Mechanic::Echo { slot, .. } | Mechanic::EnemyStasis { slot, .. } => *slot == ability.slot,
+        Mechanic::Echo { slot, .. } | Mechanic::EnemyStasis { slot, .. } | Mechanic::Later { slot, .. } => {
+            *slot == ability.slot
+        }
         _ => false,
     };
     ability.hits.iter().any(lands)

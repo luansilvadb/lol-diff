@@ -1,7 +1,7 @@
 //! Ahri with something to say in every source, and edits of the fake network the game's files are
 //! tested with.
 
-use gamedata_builder::database::{build_database, Options};
+use gamedata_builder::database::build_database;
 use gamedata_builder::source::{Source, FORK};
 use gamedata_builder::Result;
 use serde_json::{json, Value};
@@ -11,7 +11,7 @@ use super::*;
 /// The champions of a build and its warnings.
 pub fn built(source: &dyn Source, name: &str) -> Result<(Vec<Value>, Vec<String>)> {
     let out = folder(name);
-    let report = build_database(source, &Options { out: &out, icons: false }, &|_| {})?;
+    let report = build_database(source, &options(&out, false), &|_| {})?;
     let champions = std::fs::read(out.join("champions.json")).unwrap();
     Ok((serde_json::from_slice(&champions).unwrap(), report.warnings))
 }

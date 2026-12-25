@@ -29,6 +29,12 @@ pub enum Error {
     /// A request named saved matches that were replaced (platform/engine.ts reads this message).
     #[error("history out of date")]
     StaleHistory,
+    /// A newer question of the same screen took its place (platform/engine.ts reads this message).
+    #[error("superseded by a newer question")]
+    Superseded,
+    /// What was working on the answer ended without one.
+    #[error("no answer: {0}")]
+    NoAnswer(String),
     #[error("{0}")]
     Engine(#[from] ::engine::EngineError),
 }

@@ -5,9 +5,9 @@ import { adviceKey, advisedOf } from '../../../../src/core/history/moments/advis
 import { MomentLog } from '../../../../src/core/history/moments/MomentLog.ts';
 import type { MomentContext } from '../../../../src/core/history/moments/types.ts';
 import type { PlayingGame } from '../../../../src/core/live/types.ts';
-import { answer, db, held, identities, item, ranked, withEnemy } from './games.ts';
+import { answer, db, held, identities, item, questionOf, ranked, withEnemy } from './games.ts';
 
-const context: MomentContext = { release: 1, revision: 1, pages: null, learned: [] };
+const context: MomentContext = { release: 1, revision: 1, pages: null };
 const [phage, cleaver, boots] = [item('Phage'), item('Black Cleaver'), item("Sorcerer's Shoes")];
 
 function started(items = [phage]) {
@@ -93,14 +93,24 @@ test('the same answer asked with other gold is not recorded again, but the next 
 });
 
 test('every part of a recommendation but the gold missing makes it another one', () => {
-  const told = advisedOf(answer([cleaver], cleaver), 500);
+  const asked = questionOf(held(600, [phage]));
+  const told = advisedOf(answer([cleaver], cleaver, 100, asked), 500);
   const { main } = told.now;
 
+  assert.strictEqual(adviceKey({ ...told, question: { ...asked, minute: 11 } }), adviceKey(told));
   assert.strictEqual(adviceKey({ ...told, buildGold: 900, now: { ...told.now, main: { ...main!, missing: 1 } } }), adviceKey(told));
   for (const other of [
     { ...told, now: { ...told.now, others: [boots] } }, { ...told, now: { ...told.now, main: { ...main!, cost: 1 } } },
-    { ...told, boots: { ...told.boots!, reason: 'other' } },
+    { ...told, boots: { ...told.boots!, upgrade: 1 } },
   ]) assert.notStrictEqual(adviceKey(other), adviceKey(told));
+});
+
+test('a recommendation keeps the question its items answer, whole', () => {
+  const { log } = started();
+  const asked = questionOf(held(600, [phage]), [cleaver]);
+  log.advise(held(600, [phage]), log.data.moments[0], advisedOf(answer([cleaver], cleaver, 100, asked), 500), context);
+
+  assert.deepStrictEqual(log.data.moments[0].advice?.question, asked);
 });
 
 test('the file says which match it is and nothing of who played it', () => {

@@ -24,6 +24,8 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         item_haste: 0.0,
         casts: Casts::default(),
     };
+    // A form that fights up close is no longer one of those who attack from afar.
+    who.ranged &= kit::changed(&who, kit).is_none_or(|now| now.attack_range >= 0.0);
     brought(sheets, person, kit, &mut who);
     who.ranks = match person.ranks {
         Some([q, w, e, r]) => [1, q, w, e, r],
@@ -44,9 +46,16 @@ pub(crate) fn casts(who: &Who, kit: &Kit) -> Casts {
         who.casts.slots[key.slot as usize] |= 1 << key.index;
     }
     let made: Vec<Ability> = keys.iter().map(|key| kit::cast(&Ctx::early(&who), kit, key)).collect();
+    let later: Vec<(usize, Ability)> = keys
+        .iter()
+        .filter(|key| key.main)
+        .flat_map(|key| {
+            kit::later(&Ctx::early(&who), kit, key.slot).into_iter().map(|part| (usize::from(key.index), part))
+        })
+        .collect();
     let ultimate = keys.iter().position(|key| key.slot == gamedata::kit::Slot::R);
     who.casts.ultimate_cooldown = ultimate.and_then(|n| made.get(n)).map_or(0.0, |ability| ability.cooldown);
-    measure(&made, &mut who.casts);
+    measure(&made, &later, &mut who.casts);
     who.casts
 }
 
@@ -70,23 +79,30 @@ fn brought(sheets: &Sheets, person: &Person, kit: &Kit, who: &mut Who) {
 }
 
 /// Which abilities damage, and with what, from the way they came out.
-fn measure(made: &[Ability], casts: &mut Casts) {
+fn measure(made: &[Ability], later: &[(usize, Ability)], casts: &mut Casts) {
     let stats = ordinary();
     let attack = stats.base_attack_damage + stats.bonus_attack_damage;
     let mut by_kind = [0.0; 2];
+    let struck = |packet: &combat::Packet| match packet.effect {
+        PacketEffect::Damage(kind) if packet.aim == Aim::Enemy => Some((kind, worth(&packet.amount, &stats, &stats))),
+        _ => None,
+    };
     // Abilities used in a second, and the mana they cost.
     let (mut pace, mut mana) = (0.0, 0.0);
     for (n, ability) in made.iter().enumerate() {
         let itself = 1u16 << n;
         let mut lands = false;
-        for packet in ability.packets.iter().filter(|p| p.aim == Aim::Enemy) {
-            let PacketEffect::Damage(kind) = packet.effect else { continue };
+        for (packet, (kind, amount)) in ability.packets.iter().filter_map(|packet| Some((packet, struck(packet)?))) {
             // What goes on attacks is an attack's.
             lands |= !matches!(packet.delivery, Delivery::OnAttacks { .. } | Delivery::NextAttacks { .. });
             let physical = kind == DamageType::Physical;
             let mask = if physical { &mut casts.physical } else { &mut casts.magic };
             *mask |= itself;
-            by_kind[usize::from(!physical)] += worth(&packet.amount, &stats, &stats) / ability.cooldown.max(1.0);
+            by_kind[usize::from(!physical)] += amount / ability.cooldown.max(1.0);
+        }
+        let after = || later.iter().filter(|(of, _)| *of == n).map(|(_, part)| part);
+        for (kind, amount) in after().flat_map(|part| &part.packets).filter_map(struck) {
+            by_kind[usize::from(kind != DamageType::Physical)] += amount / ability.cooldown.max(1.0);
         }
         if lands {
             casts.damaging |= itself;
@@ -97,7 +113,7 @@ fn measure(made: &[Ability], casts: &mut Casts) {
             casts.dashing |= itself;
         }
         let holds = |kind| matches!(kind, ControlKind::Stun | ControlKind::Airborne | ControlKind::Root);
-        if ability.controls.iter().any(|control| holds(control.kind)) {
+        if ability.controls.iter().chain(after().flat_map(|part| &part.controls)).any(|control| holds(control.kind)) {
             casts.immobilizing |= itself;
         }
         let uses = guess::USED_AGAIN / ability.cooldown.max(0.5);

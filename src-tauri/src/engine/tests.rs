@@ -61,7 +61,7 @@ fn an_answer_names_its_base_and_another_base_is_read() {
 fn a_refusal_of_the_engine_is_an_error_and_an_unknown_champion_is_not_a_panic() {
     let host = EngineHost::default();
     let data = showing(Some(base("refusal", &format!("[{CHAMPION}]"))));
-    let refused = host.ask(&data, |db| ::engine::recommend_build(db, &::engine::BuildRequest::default()));
+    let refused = host.ask(&data, |db| ::engine::builds::Setup::of(db, &Default::default()).map(|_| ()));
     assert!(matches!(refused, Err(Error::Engine(EngineError::UnknownChampion(_)))));
     let draft: DraftRequest = serde_json::from_str(
         r#"{"live":true,"allies":[{"championId":"Nobody","role":"TOP","isMe":true}],"enemies":[{"championId":"Ghost","role":"TOP"}],

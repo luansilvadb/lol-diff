@@ -18,6 +18,7 @@ mod passive;
 mod qualifiers;
 mod refunds;
 mod repeats;
+mod shields;
 mod shred;
 mod span;
 mod spent;
@@ -106,6 +107,7 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Effec
     untagged::read(ctx, tooltip, &mut reading);
     let controls = control::read(ctx, tooltip);
     mark(tooltip, spell, &mut reading.hits);
+    shields::time(ctx, tooltip, &mut reading.hits);
     alternatives::read(tooltip, &mut reading.hits);
     alone_totals(&mut reading.hits);
     totals::read(tooltip, &mut reading.hits);

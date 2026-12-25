@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::Slot::R;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::Whom;
 
@@ -31,4 +32,12 @@ pub const PIECES: &[Piece] = &[
         times: None,
     },
     Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::Both)),
+    // The swords fall when she can be hurt again.
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "InvulnDuration"),
+        within: Some(Of("R", "AoERadius")),
+        hits: &[Take("R", "TotalDamage")],
+        controls: &[],
+    },
 ];

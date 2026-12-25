@@ -34,6 +34,7 @@ fn of_what_was_lost(ctx: &Ctx, share: f64, rank: u8) -> combat::Formula {
 
 pub(super) fn put(ctx: &Ctx, from: &str, key: &Key, mechanic: &Mechanic, out: &mut combat::Ability) {
     let rank = key.rank;
+    // What was kept decays as the simulator has it: Grit and the like never stand whole.
     let mut shield = |kept: combat::Formula, seconds: f64| {
         out.packets.push(boost::packet(PacketEffect::Shield { seconds, magic_only: false }, kept, Aim::Caster));
     };

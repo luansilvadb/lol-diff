@@ -3,8 +3,8 @@
 import type { LivePlayer, PlayingGame } from '../../live/types.ts';
 import type { MomentPlayer, MomentState } from './types.ts';
 
-function playerOf({ championId, position, level, items, scores, dead, keystone }: LivePlayer): MomentPlayer {
-  return { championId, position, level, items: [...items], scores: { ...scores }, dead, keystone };
+function playerOf({ championId, position, level, items, scores, dead, keystone, spells }: LivePlayer) {
+  return { championId, position, level, items: [...items], scores: { ...scores }, dead, keystone, spells: [...(spells ?? [])] } satisfies MomentPlayer;
 }
 
 export function momentState({ gameTime, me, allies, enemies, objectives }: PlayingGame): MomentState {
@@ -20,7 +20,7 @@ export function momentState({ gameTime, me, allies, enemies, objectives }: Playi
       abilities: { ...me.abilities },
       stats: { ...me.stats },
       hiddenBoots: me.hiddenBoots ?? null,
-      spells: [...(me.spells ?? [])],
+      runes: [...(me.runes?.selectedPerkIds ?? [])],
     },
     allies: allies.filter((_, i) => i !== at).map(playerOf),
     enemies: enemies.map(playerOf),

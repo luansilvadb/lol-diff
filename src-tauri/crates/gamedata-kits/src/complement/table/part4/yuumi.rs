@@ -2,6 +2,7 @@ use gamedata::kit::BoostStat::{AttackSpeed, DamageReduction, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::{Always, IfCondition};
 use gamedata::kit::Whom::{Both, OtherAlly};
@@ -47,4 +48,11 @@ pub const PIECES: &[Piece] = &[
         share: "MultiMissileReduction",
         count: 4,
     }),
+    // She does nothing else while the waves go out.
+    Piece::Fix(Fix::CastTime("R", Num::Channel("R"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // Five waves, one after another.
+    Piece::Fix(Fix::Over("R", "TotalMissileDamage", Num::Channel("R"))),
+    Piece::Fix(Fix::Over("R", "TotalHealPerWave", Num::Channel("R"))),
 ];

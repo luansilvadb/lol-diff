@@ -19,6 +19,8 @@ pub struct Ids {
     pub builder: String,
     /// Of the checks: new ones look again at a held build.
     pub checker: String,
+    /// Of what works out the usual builds: a new one works them out again.
+    pub table: String,
 }
 
 pub fn check(env: &Env, ids: &Ids) -> Result<Report> {
@@ -91,7 +93,7 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         return Ok(Outcome::StillHeld);
     }
     let mut asked = Vec::new();
-    let built = candidate::build(env, &patch, icons, &mut asked);
+    let built = candidate::build(env, &patch, &ids.table, (icons, &mut state.table), &mut asked);
     match &built {
         // Icons are asked for once every source has been read and the database assembled.
         Ok(Built::IconsMissing(_)) => state.end_source_hold(|_| true),

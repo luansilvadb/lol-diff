@@ -3,7 +3,7 @@ use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::StateKind::Undying;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::IfCondition;
-use gamedata::kit::Whom;
+use gamedata::kit::{Target, Whom};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
@@ -28,4 +28,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::State("W", Undying, Whom::AllyOrSelf)),
     Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::AllyOrSelf)),
     Piece::Goes(Goes::Boost("W", AttackSpeed, Whom::AllyOrSelf)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

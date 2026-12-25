@@ -3,7 +3,7 @@ use gamedata::kit::ControlKind::{Ground, Slow, Stun, Suppress};
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::Always;
-use gamedata::kit::Whom;
+use gamedata::kit::{Target, Whom};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
 
@@ -46,4 +46,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::To("R", "TotalShield", Whom::OtherAlly)),
     Piece::Goes(Goes::Either("R")),
     Piece::Fix(Fix::Dash { at: "W", distance: Some(Reach("W")), blink: true }),
+    // The records of the key itself give it no time.
+    Piece::Fix(Fix::CastTime("R", Of("R", "CastTime"))),
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

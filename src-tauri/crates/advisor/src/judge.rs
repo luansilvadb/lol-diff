@@ -57,4 +57,10 @@ impl Held {
 /// `minute` is one of a few fixed points ahead of now; the crate draws a line between them.
 pub trait Judge: Sync {
     fn margin(&self, held: &Held, scene: Scene, minute: f64) -> f64;
+
+    /// The same match with the enemies buying other things just as good, for whoever knows of any.
+    /// It only settles which of several equal starts is the safest.
+    fn elsewhere(&self) -> Option<&dyn Judge> {
+        None
+    }
 }

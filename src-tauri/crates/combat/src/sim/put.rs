@@ -11,14 +11,15 @@ use crate::model::parcel::Parcel;
 use crate::outcome::Source;
 use crate::rules::mitigation::multiplier;
 
-/// One parcel from `i` to `to`, `times` over, `dealt` being the damage behind it.
+/// One parcel from `i` to `to`, `times` over, `dealt` being the damage behind it and `spent` how
+/// much of its shields finds them fighting.
 pub(crate) fn put<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     to: usize,
     parcel: &Parcel,
     by: Source,
-    (times, dealt): (f64, f64),
+    (times, dealt, spent): (f64, f64, f64),
 ) {
     let view = &step.view[i];
     let live = view.live();
@@ -50,7 +51,7 @@ pub(crate) fn put<L: Ledger>(
             gift.heal = amount * power;
         }
         for (amount, seconds, magic_only) in &parcel.shields {
-            let value = amount.on(amount.user(&live), to, missing) * times * shields;
+            let value = amount.on(amount.user(&live), to, missing) * times * shields * spent;
             if *magic_only {
                 gift.ward += value;
                 gift.ward_weight += value * seconds;

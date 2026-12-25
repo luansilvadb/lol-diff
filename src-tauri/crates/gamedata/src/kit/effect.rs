@@ -36,6 +36,8 @@ pub enum When {
     Always,
     /// Only if something else happens (a wall, a mark, low health).
     IfCondition,
+    /// Only with an ally fighting beside the champion, as in nearly every fight but a duel.
+    WithAlly,
     /// The same hit at its best; replaces `Always`, never adds to it.
     AtBest,
     /// Other hits of this ability already summed up.
@@ -57,6 +59,9 @@ pub struct Hit {
     /// A shield that only takes magic damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub magic_only: bool,
+    /// How long a shield stands, when the game tells.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<Formula>,
     /// The whole damage of the empowered attack, in place of the plain one, not on top of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub replaces_attack: bool,

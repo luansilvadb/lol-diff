@@ -35,7 +35,11 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("Q", Hundredths(109))),
     Piece::Fix(Fix::StateFor("Q", Untargetable, Hundredths(109))),
     Piece::Fix(Fix::Refund { at: "Q", on: Attack, what: Itself, seconds: Some("BasicAttackCDR"), share: None }),
-    Piece::Fix(Fix::CastTime("W", Of("W", "HealDuration"))),
+    // In a fight he taps it: the half second that takes the most off what hits him, one tick of the
+    // heal and the attack back. The four seconds of the whole are for when nobody is near.
+    Piece::Fix(Fix::CastTime("W", Of("W", "InitialExtraDRDuration"))),
+    Piece::Fix(Fix::Over("W", "TotalHeal", Of("W", "InitialExtraDRDuration"))),
+    Piece::Fix(Fix::Scale("W", "TotalHeal", Num::Ratio("W", "InitialExtraDRDuration", "HealDuration"))),
     Piece::Fix(Fix::ByMissingHealth {
         at: "W",
         value: "TotalHeal",
@@ -43,11 +47,12 @@ pub const PIECES: &[Piece] = &[
         most: Of("W", "MaxMissingHealthPercent"),
         full: Said(1),
     }),
-    // What it holds for the whole channel, and what the start adds.
+    // What it holds, and what the start adds.
     Piece::Fix(Fix::DropBoost("W", DamageReduction)),
     Piece::Fix(Fix::Boost(
         Gain { at: "W", stat: DamageReduction, value: "DamageReduction*100", less: None },
-        Some(Of("W", "HealDuration")),
+        // It stays as long again after he stops.
+        Some(Num::Multiple("W", "InitialExtraDRDuration", 2)),
     )),
     Piece::Fix(Fix::Boost(
         Gain { at: "W", stat: DamageReduction, value: "InitialExtraDR*100", less: None },
@@ -65,4 +70,7 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::NoCast(&["E", "R"])),
     Piece::Extends { slot: R, on: &[Takedown], seconds: ("R", "RKillAssistExtension") },
+    // The strikes take as long as he is gone.
+    Piece::Fix(Fix::Over("Q", "TotalDamage", Hundredths(109))),
+    Piece::Fix(Fix::Over("Q", "SubesquentDamage", Hundredths(109))),
 ];

@@ -27,4 +27,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Lasts("R", Slow, Of("R", "BuffDuration"))),
     // The longer reach of an attack.
     Piece::Fix(Fix::DropDash("E")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
 ];

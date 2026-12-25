@@ -13,11 +13,19 @@ pub(crate) struct Against<'a> {
     pub user: usize,
     pub level: u8,
     pub stats: &'a [Stats],
+    /// Seconds that go by for each one that somebody spends fighting.
+    pub stretch: f64,
 }
 
 impl Against<'_> {
     pub fn own(&self) -> &Stats {
         &self.stats[self.user]
+    }
+
+    /// Seconds of fighting over which something that lasts `seconds` is felt: it runs out by the
+    /// clock, as cooldowns come back by it, or in a large fight it would never be over.
+    pub fn felt(&self, seconds: f64) -> f64 {
+        seconds / self.stretch
     }
 
     pub fn amount(&self, formula: &Formula) -> Amount {
@@ -44,12 +52,12 @@ impl Against<'_> {
             controls: crowd
                 .controls
                 .iter()
-                .map(|c| (c.kind, number(c.seconds, 0.0, 60.0)))
+                .map(|c| (c.kind, self.felt(number(c.seconds, 0.0, 60.0))))
                 .collect(),
             slows: crowd
                 .slows
                 .iter()
-                .map(|s| (share(s.share), number(s.seconds, 0.0, 60.0)))
+                .map(|s| (share(s.share), self.felt(number(s.seconds, 0.0, 60.0))))
                 .collect(),
         }
     }

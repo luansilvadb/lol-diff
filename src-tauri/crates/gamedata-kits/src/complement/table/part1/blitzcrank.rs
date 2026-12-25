@@ -1,8 +1,9 @@
+use gamedata::kit::ControlKind::Pull;
 use gamedata::kit::Slot::R;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::WhileReady { slot: R, hits: &[Take("R", "PassiveDamage")] },
@@ -14,4 +15,6 @@ pub const PIECES: &[Piece] = &[
     // Neither makes him stop: the records time the animation.
     Piece::Fix(Fix::CastTime("W", Said(0))),
     Piece::Fix(Fix::CastTime("E", Said(0))),
+    // Held until he lets go, in no file.
+    Piece::Fix(Fix::Lasts("Q", Pull, Hundredths(65))),
 ];

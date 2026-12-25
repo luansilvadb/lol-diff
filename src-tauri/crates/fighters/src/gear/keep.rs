@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use combat::Condition as Live;
-use gamedata::gear::{Condition, Effect as Does, Piece};
+use gamedata::gear::{Condition, Effect as Does, Piece, Trigger};
 use gamedata::kit::{Hit, When};
 
 use super::size;
@@ -95,4 +95,12 @@ pub(super) fn live(conditions: &[Condition]) -> Vec<Live> {
         })
     };
     conditions.iter().filter_map(one).collect()
+}
+
+/// Says what a piece gives only away from fights: a shield is brought into one, the rest is not.
+pub(super) fn told_away(ctx: &Ctx, piece: &Piece) {
+    let brought = piece.effects.iter().any(|does| matches!(does, Does::Shield { .. }));
+    if matches!(piece.trigger, Trigger::OutOfCombat { .. }) && !brought {
+        ctx.note(|| LeftOut::new(&piece.name, "what it gives away from fights", Why::OutsideFights, 0.0));
+    }
 }

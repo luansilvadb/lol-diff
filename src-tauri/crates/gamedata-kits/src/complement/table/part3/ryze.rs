@@ -1,6 +1,7 @@
 use gamedata::kit::ControlKind::Root;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::Always;
 
@@ -33,4 +34,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[],
         controls: &[("W", Root)],
     },
+    // He stands by the portal until it closes.
+    Piece::Fix(Fix::CastTime("R", Of("R", "ChargeTimeTooltip"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

@@ -18,7 +18,9 @@ const TEAM_FIGHTS_BY_LANE: [f64; 5] = [0.71, 1.11, 0.90, 1.11, 1.17];
 /// Deaths a minute to those who share the lane, while there are lanes. Nobody shares the jungle.
 const LANE: [f64; 5] = [0.070, 0.0, 0.043, 0.067, 0.050];
 /// Such fights keep their pace, drop to a half around this minute, and are gone two or three later.
-const LANE_END: (f64, f64) = (14.5, 1.2);
+const LANE_END: (f64, f64) = (LANES_LAST, 1.2);
+/// The minute half of the lanes are over.
+pub const LANES_LAST: f64 = 14.5;
 /// People a side in a team fight.
 const PEOPLE: [f64; 7] = [2.95, 2.95, 3.1, 3.55, 3.85, 4.0, 4.1];
 /// Shares of encounters: one against one, me alone against two, two of us against one, two against

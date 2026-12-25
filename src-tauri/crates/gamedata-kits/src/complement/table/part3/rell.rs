@@ -6,14 +6,14 @@ use gamedata::kit::{BoostStat, Stat};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // What she takes from the target, five times over once they have traded a few hits.
+    // What she takes from the target, a fifth with each hit: three of them on average.
     Piece::Fix(Fix::Shred {
         at: "P",
-        armor: Some("MaxPercentTooltipOnly"),
-        magic_resist: Some("MaxPercentTooltipOnly"),
+        armor: Some("MaxPercentTooltipOnly*0.6"),
+        magic_resist: Some("MaxPercentTooltipOnly*0.6"),
         percent: true,
         seconds: Of("P", "ShredDuration"),
     }),
@@ -67,4 +67,8 @@ pub const PIECES: &[Piece] = &[
         Some(Of("E", "Duration")),
     )),
     Piece::Fix(Fix::Empowers("E", Said(1), Some(Of("E", "Duration")))),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // The leap is as long as the tooltip of the game shows it, without a value.
+    Piece::Fix(Fix::CastTime("W", Hundredths(62))),
 ];

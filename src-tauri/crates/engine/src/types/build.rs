@@ -22,7 +22,13 @@ pub struct Starter {
 pub struct Boots {
     pub id: u32,
     pub upgrade: Option<u32>,
-    pub reason: String,
+    // Of the old item engine: goes away with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(skip))]
+    pub reason: Option<String>,
+    #[serde(default)]
+    #[cfg_attr(test, ts(type = "TextKey[]"))]
+    pub reasons: Vec<TextKey>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -88,6 +94,9 @@ pub struct Build {
     pub starters: Vec<Starter>,
     pub boots: Option<Boots>,
     pub core: Vec<BuildItem>,
+    // What comes after the core.
+    #[serde(default)]
+    pub later: Vec<BuildItem>,
     pub situational: Vec<BuildItem>,
     pub full: Vec<u32>,
     pub order: Vec<u32>,

@@ -2,6 +2,7 @@
 
 mod reuse;
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 use gamedata::cdn::FileEntry;
@@ -9,11 +10,12 @@ use gamedata::DbMeta;
 use gamedata_builder::database::{build_database, Options, Report};
 use gamedata_builder::model::Patch;
 use gamedata_builder::paths::safe_join;
+use gamedata_builder::typical::Sources;
 
 pub use reuse::{cache_key, ReusingSource};
 
-use crate::state::IconCache;
-use crate::{files, Env, Result};
+use crate::state::{IconCache, TableMemory};
+use crate::{files, typical, Env, Result};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct IconCount {
@@ -63,14 +65,32 @@ fn keep_icons(
     Ok(kept)
 }
 
-/// Builds the database of `patch`, taking from the site the icons it already has. `asked` gets the
-/// source files the build asked for, also when it fails.
-pub fn build(env: &Env, patch: &Patch, cache: &mut IconCache, asked: &mut Vec<String>) -> Result<Built> {
+/// Builds the database of `patch`, taking from the site the icons and the table of usual builds it
+/// already has, as far as they still stand: `table_id` names the code that works the table out.
+/// `asked` gets the source files the build asked for, also when it fails.
+pub fn build(
+    env: &Env,
+    patch: &Patch,
+    table_id: &str,
+    (cache, table): (&mut IconCache, &mut Option<TableMemory>),
+    asked: &mut Vec<String>,
+) -> Result<Built> {
     let folder = env.work.join("candidate");
     files::empty_dir(&folder)?;
     let source = ReusingSource::new(env.network, &env.site, cache, patch);
-    let options = Options { out: &folder, icons: true };
+    let made = RefCell::new(None);
+    let known = table.as_ref();
+    let usual = |files: &Sources| {
+        let (bytes, memory) = typical::reused(env, table_id, known, files)?;
+        made.replace(Some(memory));
+        Ok(bytes)
+    };
+    let options = Options { out: &folder, icons: true, typical: &usual };
     let built = build_database(&source, &options, env.progress);
+    // Remembered also when the rest of the build fails: the next one starts from here.
+    if let Some(memory) = made.take() {
+        *table = Some(memory);
+    }
     let (downloaded, reused) = source.counts();
     *asked = source.into_asked();
     let report = built?;

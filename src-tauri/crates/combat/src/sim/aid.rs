@@ -35,9 +35,13 @@ pub(crate) fn to_allies<L: Ledger>(
             Some(zone) => within(step, i, zone),
             None => [1.0; MAX_SIDE],
         };
+        // It goes off once for everyone, and whoever is out of the fight just then sees a shield run
+        // out unused. What is healed is still there when they come back.
+        let fighting = 1.0 / step.roster.stretch;
         for (j, near) in team.zip(near) {
             if near > 0.0 && (pick == AllyPick::All || j != i) {
-                put(step, i, j, parcel, by, (uses * near, dealt * near));
+                let spent = if j == i { 1.0 } else { fighting };
+                put(step, i, j, parcel, by, (uses * near, dealt * near, spent));
             }
         }
         return;
@@ -46,13 +50,13 @@ pub(crate) fn to_allies<L: Ledger>(
     for (weight, j) in weights.iter().zip(team) {
         let part = uses * weight;
         if part > 0.0 {
-            put(step, i, j, parcel, by, (part, dealt * weight));
+            put(step, i, j, parcel, by, (part, dealt * weight, 1.0));
         }
     }
     // The caster takes what there is no ally to take.
     let kept = 1.0 - presence;
     if kept > 0.0 {
-        put(step, i, i, parcel, by, (uses * kept, dealt * kept));
+        put(step, i, i, parcel, by, (uses * kept, dealt * kept, 1.0));
     }
 }
 

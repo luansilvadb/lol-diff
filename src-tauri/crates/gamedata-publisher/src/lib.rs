@@ -9,6 +9,7 @@
 //! - `state`: what one run leaves for the next
 //! - `net`: the outside world, replaceable in tests
 //! - `engine`: the app's recommendations over a database, replaceable in tests
+//! - `typical`: the table of usual builds, which takes minutes and is made only when it can change
 
 // A panic of the engine has to hold the data it happened on; a build that aborts on a panic
 // cannot do that.
@@ -28,6 +29,7 @@ pub mod problems;
 pub mod report;
 pub mod site;
 pub mod state;
+pub mod typical;
 pub mod validate;
 
 pub use env::Env;

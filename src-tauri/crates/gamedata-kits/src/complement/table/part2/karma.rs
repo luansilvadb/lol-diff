@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Root;
 use gamedata::kit::Refunded;
+use gamedata::kit::Slot::W;
 use gamedata::kit::Trigger::AbilityHit;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -30,4 +31,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", Root)),
     Piece::Fix(Fix::When("R", "REBonusShield", IfCondition)),
     Piece::Fix(Fix::BoostLasts("R", MoveSpeed, Of("E", "MoveSpeedDuration"))),
+    // Only who stays tied to her to the end.
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "TetherDuration"),
+        within: Some(Of("W", "LeashBreakRange")),
+        hits: &[Take("W", "InitialDamage")],
+        controls: &[("W", Root)],
+    },
+    Piece::Fix(Fix::ShieldLasts("R", Of("E", "ShieldDuration"))),
 ];

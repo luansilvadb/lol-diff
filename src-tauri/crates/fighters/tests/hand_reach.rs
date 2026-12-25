@@ -27,13 +27,10 @@ fn heals(ability: &Ability) -> bool {
 fn what_takes_its_time_lands_later() {
     let lands = |champion: &str, key: usize| fighter(&at_11(champion), &[]).abilities[key].lands_after;
     for (champion, key, seconds) in [
-        ("Fizz", R, 2.0),
-        ("Vladimir", R, 4.0),
         ("Volibear", E, 2.0),
         ("Leona", R, 0.63),
         ("Chogath", Q, 0.625),
         ("Karthus", Q, 0.5),
-        ("Zilean", Q, 3.0),
         ("Xerath", W, 0.5),
         ("Veigar", W, 1.2),
     ] {

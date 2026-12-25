@@ -4,6 +4,7 @@ use super::cast::{Shot, Zone};
 use super::payload::Payload;
 use super::sanitize::{number, positive};
 use crate::input::{Ability, AllyPick, ControlKind, Shape};
+use crate::sim::constants::WINDOW;
 
 /// Width assumed of a skill shot whose own is not known, and the body it has to touch.
 const USUAL_WIDTH: f64 = 120.0;
@@ -34,15 +35,16 @@ pub(crate) fn zone(ability: &Ability, pick: AllyPick) -> Option<Zone> {
     })
 }
 
-/// `warning` is how long its caster can be seen at it before the middle of what it does.
-pub(crate) fn shot(ability: &Ability, warning: f64) -> Shot {
+/// `cast` is how long its caster can be seen at it before it does anything. Whoever is at it for
+/// longer than a moment goes on turning to its target, and each blow is only seen coming for that long.
+pub(crate) fn shot(ability: &Ability, cast: f64) -> Shot {
     let width = match number(ability.width, 0.0, 5000.0) {
         unknown if unknown <= 0.0 => USUAL_WIDTH,
         width => width,
     };
     let speed = positive(ability.projectile_speed);
     Shot {
-        delay: warning + number(ability.lands_after, 0.0, 10.0),
+        delay: cast.min(WINDOW) + number(ability.lands_after, 0.0, 10.0),
         per_unit: if speed > 0.0 {
             1.0 / speed.max(1.0)
         } else {

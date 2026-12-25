@@ -1,4 +1,5 @@
 use gamedata::kit::Slot::{E, P, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::IfCondition;
 
@@ -42,4 +43,6 @@ pub const PIECES: &[Piece] = &[
         least: Of("W", "MinCastTime"),
         per_hundredth: Of("W", "ASpeedCastTimeScalarPerHundrethSecond"),
     }),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
 ];

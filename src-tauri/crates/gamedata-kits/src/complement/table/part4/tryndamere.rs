@@ -7,7 +7,7 @@ use gamedata::kit::When::{Always, AtBest};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Rest, Said};
+use Num::{Of, Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // An attack gives 5 of the 100 fury and a critical strike 10, so seven on average in the middle of
@@ -44,6 +44,6 @@ pub const PIECES: &[Piece] = &[
     },
     // Only those who turn their back.
     Piece::Fix(Fix::Conditional("W", Slow)),
-    Piece::Fix(Fix::Dash { at: "E", distance: None, blink: false }),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     Piece::Fix(Fix::GivenBackByCrit { at: "E", plain: None, critical: "ChampCDRefund" }),
 ];

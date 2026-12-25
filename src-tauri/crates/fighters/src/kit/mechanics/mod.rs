@@ -3,11 +3,13 @@
 mod again;
 mod counting;
 mod forms;
+mod later;
 mod marks;
 mod steady;
 mod waiting;
 
 pub(super) use again::{effect as again, is_a_blow};
+pub(crate) use later::parts as later;
 pub(super) use marks::burn;
 pub(super) use steady::on_hit;
 pub(super) use waiting::{event, of_what_was_dealt};
@@ -15,7 +17,7 @@ pub(super) use waiting::{event, of_what_was_dealt};
 use combat::Effect;
 use gamedata::kit::{Kit, Mechanic};
 
-use super::{blows, milestone, rank};
+use super::{blows, changed, milestone, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -24,7 +26,7 @@ pub(super) const PASSIVE: &str = "passive";
 /// Empty for a mechanic another part of the translation takes care of.
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> {
     let rank = rank::of(ctx.who, kit, mechanic);
-    if rank == 0 {
+    if rank == 0 || changed::left_behind(ctx.who, kit, mechanic) {
         return Vec::new();
     }
     use Mechanic as M;
@@ -40,6 +42,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         M::Boomerang { .. } | M::Proxy { .. } | M::Echo { .. } | M::During { .. } | M::Reset { .. } => {
             forms::effects(ctx, kit, mechanic, rank)
         }
+        M::Later { .. } => later::effect(ctx, kit, mechanic, rank),
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
         // On a key it goes into the ability itself.
         M::OnHitShare { slot, hit, .. } => {
@@ -70,6 +73,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Charged { .. }
         | M::CritRule { .. }
         | M::Transform { slot: Some(_), .. } => Vec::new(),
+        M::Transform { slot: None, .. } if changed::into(ctx.who, kit).is_some() => Vec::new(),
+        M::NeedsForm { .. } => Vec::new(),
         M::Transform { slot: None, .. } => {
             ctx.note(|| LeftOut::new(PASSIVE, "the second form", Why::OtherForm, 0.0));
             Vec::new()

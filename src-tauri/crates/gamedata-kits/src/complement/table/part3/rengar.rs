@@ -2,6 +2,7 @@ use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::Stat::Health;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
 
@@ -42,4 +43,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("RengarEEmp", "tooltip")),
     Piece::Fix(Fix::NextAttack("R", "BonusDamage")),
     Piece::Fix(Fix::NoCast(&["R"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["E", "RengarEEmp"], Target::Single)),
 ];

@@ -40,6 +40,10 @@ pub(crate) fn lower(
         by,
         recharge: 1.0 / cooldown.max(WINDOW),
         stored: f64::from(ability.charges.max(1)),
+        wait: match ability.charges {
+            0 | 1 => 0.0,
+            _ => number(ability.charge_wait, 0.0, 60.0),
+        },
         mana_cost: positive(ability.mana_cost),
         cast_time,
         wind_up: cast_time - during,
@@ -47,27 +51,28 @@ pub(crate) fn lower(
         range: range.max(stance) + dash,
         dash,
         to_foe: ability.dash_needs_enemy,
-        lands_after: number(ability.lands_after, 0.0, 10.0) + late,
+        lands_after: ctx.felt(number(ability.lands_after, 0.0, 10.0)) + late,
         area: match ability.shape {
             Shape::Single => 1.0,
             Shape::Area { targets } => number(targets, 1.0, 5.0),
         },
         casts: 1.0,
+        worth: 1.0,
         on_hit: number(ability.on_hit, 0.0, 10.0),
         resets_attack: ability.resets_attack,
         channel: ability.channel,
-        shot: walkable(ability).then(|| shot(ability, cast_time - 0.5 * during)),
+        shot: walkable(ability).then(|| shot(ability, cast_time - during)),
         ..Cast::default()
     };
     cast.payload.controls = ability
         .controls
         .iter()
-        .map(|c| (c.kind, number(c.seconds, 0.0, 60.0)))
+        .map(|c| (c.kind, ctx.felt(number(c.seconds, 0.0, 60.0))))
         .collect();
     cast.payload.slows = ability
         .slows
         .iter()
-        .map(|s| (share(s.share), number(s.seconds, 0.0, 60.0)))
+        .map(|s| (share(s.share), ctx.felt(number(s.seconds, 0.0, 60.0))))
         .collect();
     if let Some(shot) = &mut cast.shot {
         shot.holds = holds(&cast.payload);
@@ -104,7 +109,7 @@ pub(crate) fn lower(
     cast.retreat = away.map(|a| a.typical(&Live::default(), ctx.user)).sum();
     cast.waits = waits(&cast);
     if let Some(shared) = &ability.shared {
-        let shared = share_out(&mut cast, shared);
+        let shared = share_out(&mut cast, shared, ctx);
         for added in &mut mods[first_mod..] {
             added.shared = Some((shared, ctx.user));
         }
@@ -113,10 +118,10 @@ pub(crate) fn lower(
 }
 
 /// Marks what the cast does as shared by its group.
-fn share_out(cast: &mut Cast, shared: &Shared) -> Shared {
+fn share_out(cast: &mut Cast, shared: &Shared, ctx: &Against) -> Shared {
     let shared = Shared {
         group: shared.group,
-        seconds: number(shared.seconds, 0.0, 120.0),
+        seconds: ctx.felt(number(shared.seconds, 0.0, 120.0)),
         share: share(shared.share),
     };
     let shots = shots(cast);

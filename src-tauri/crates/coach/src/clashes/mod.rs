@@ -7,6 +7,7 @@
 mod against;
 mod beyond;
 mod bout;
+mod channels;
 mod field;
 mod files;
 mod fit;
@@ -17,8 +18,10 @@ mod places;
 mod read;
 mod record;
 mod score;
+mod weigh;
 
 pub use bout::{Bout, Held, There};
+pub use channels::{parted, without, yields, Channel, Parted, Yield, Yields};
 pub use field::Said;
 pub use files::deal;
 pub use groups::{apart, groups, Group};

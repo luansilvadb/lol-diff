@@ -40,7 +40,8 @@ The rule: **point at the NAME of the game's value, never copy the number**, so a
   `"spell.ZedE:ShadowHitCDR"`.
 - `Num` is where a number comes from: `Of(at, name)`, `Past` (value + 1), `Rest` (1 − value),
   `Inverse` (1 / value), `Ratio(at, a, b)`, `Charges(at)`, `Flight(spell)`, `Cast(spell)` and
-  `Casts(first, n, more)` for how long a record's cast takes, and `Said(n)` only for a count the
+  `Casts(first, n, more)` for how long a record's cast takes, `Reach(spell)` and `Width(at)` for how
+  far it goes and how wide it is, and `Said(n)` only for a count the
   tooltip writes in words. A time in `Hundredths` is one no file names, and its comment says so.
 - `Take(at, name)` is a hit the reading put on an ability; a mechanic that takes it moves it there.
 
@@ -57,6 +58,7 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 | --- | --- |
 | `EveryNth`, `every_nth` | every Nth attack or cast |
 | `Stored`, `Mark`, `Reset` | stacks or marks on the target |
+| `Later` | what a key does a while after it landed: a second blast, the end of a chain |
 | `AfterCast`, `Recast`, `RapidFire`, `Magazine`, `Boomerang` | how attacks and casts chain |
 | `OnCooldown`, `WhileReady` | at most once per cooldown, or while a key is ready |
 | `Stacking` | bonuses that build up during the fight |
@@ -81,11 +83,17 @@ shreds, refunds, conversions of one stat into another, and forms of a key (`Form
 
 Those of time say what the files keep elsewhere: `CastTime` and `CastTimeBy` (a cast that attack
 speed shortens), `LandsAfter` (the area opens or the missile comes down that much later), `Flight`
-(a missile that takes a fixed time and not a speed) and `DashWith` (a dash that comes with each
+(a missile that takes a fixed time and not a speed), `NoCast` (a key that stops nobody, whatever
+the record of its animation says), `Over` (hits spread over a channel), `ShieldLasts` and `DashWith` (a dash that comes with each
 attack or cast, and how short it is without boots).
 
-A fight in normal use adds up only what is `When::Always`: mark alternatives `AtBest` and
-anything that needs something first `IfCondition`.
+`Later` moves the hits and controls it names out of the key. With `within` it is on the ground, and
+whoever gets that far from it in time takes nothing; without it, it stuck to the target. A hit that
+grows with the health missing is one hit (`GrowsTo`, `ByMissingHealth`), not its least and its most.
+
+A fight in normal use adds up only what is `When::Always`: mark alternatives `AtBest`, anything that
+needs something first `IfCondition`, and what only wants a friend nearby `WithAlly`, which every
+fight but a duel has.
 
 ## Aim, recipients and dashes
 
@@ -94,6 +102,9 @@ Read without a complement wherever the files allow it:
 - **`aimed`**: a line, a cone or an area put on the ground, that harms somebody and does not home.
   What is clicked on, cast on oneself or around oneself is not (`src/sheet/skillshot.rs`, `aim.rs`):
   a record whose `mCastType` is 7 opens around its caster even if it carries a direction.
+- **`target`** of a line that stops at the first enemy is `Single`, still `aimed`: it can be dodged, and
+  hits one. The tooltip says so ("the first enemy hit", `src/sheet/stops.rs`), or a complement does
+  (`LandsOn`).
 - **`width`**: the whole width of a line, the radius of an area. A value the champion names comes
   before the missile's, and that one before the cursor's. Absent when no file names it. On what
   harms nobody and helps several allies it is how far that help reaches: the spell's own `Radius`
@@ -102,6 +113,10 @@ Read without a complement wherever the files allow it:
   @X@ seconds" and that holds for all of it, or when a complement names the delay (`LandsAfter`).
   Help that comes in parts, or that something may hurry, has none. The flight of a missile is not in
   it: that one has a speed.
+- **What decays** ("slowing by @X@%, decaying over @Y@ seconds") is written at the half it averages
+  (`src/sheet/fades.rs`), slows and speeds alike, for as long as the game gives.
+- **`seconds`** (of a shield): how long it stands (`src/text/shields.rs`). Absent when it lasts until
+  broken, or when no file tells.
 - **`quicker_cast`**: the cast time by the champion's own stats, when attack speed shortens it;
   `cast_time` is then what it takes without any.
 - **`helps`**: whom each heal, shield, state or bonus is for, from the words of the tooltip

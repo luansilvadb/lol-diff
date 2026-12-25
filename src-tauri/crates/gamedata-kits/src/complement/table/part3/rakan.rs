@@ -1,10 +1,10 @@
-use gamedata::kit::Refunded;
 use gamedata::kit::Slot::E;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::{Refunded, Target};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Refund { at: "P", on: Attack, what: Refunded::Itself, seconds: Some("HitCooldown"), share: None }),
@@ -28,4 +28,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("E", "TotalShield")],
     },
     Piece::Fix(Fix::NoCast(&["E"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // He spins up a moment after he arrives, which no record says.
+    Piece::Fix(Fix::LandsAfter("W", Hundredths(35))),
 ];

@@ -54,7 +54,7 @@ Ravenous Hydra|maxprocperauto|noted|the cleave reaches every enemy in its range
 Titanic Hydra|maxprocperauto|noted|the cone reaches every enemy in its range
 Titanic Hydra|primarytargethpratio splashhpratio|noted|the damage calculations write these figures themselves
 Stridebreaker|maxprocperauto|noted|the cleave reaches every enemy in its range
-Stridebreaker|decayrate|noted|the speed decays, and a boost holds no curve
+Stridebreaker|decayrate|noted|the speed decays to nothing, and the boost holds its average
 Stridebreaker|movespeedduration|unsaid|the active's speed lasts Duration
 Lost Chapter|restorationduration|outside|mana back on level up
 Spectre's Cowl|damagetoregendurationratio healthregenduration|unsaid|the text lists stats alone

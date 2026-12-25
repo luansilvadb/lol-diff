@@ -3,9 +3,12 @@
 // name, tag or puuid of anyone. The text of a file leaves out repeated states (writeMoments).
 import type { Role } from '../../data/types.ts';
 import type { HiddenBoots, Objectives, Scores } from '../../live/types.ts';
-import type { MatchAnswer, MatchRequest } from '../../recommendation/generatedTypes.ts';
+import type { ItemQuestion, MatchRequest } from '../../recommendation/generatedTypes.ts';
 
-export const MOMENTS_VERSION = 1;
+// 2: each recommendation keeps the very question its items were worked out from.
+export const MOMENTS_VERSION = 2;
+// Of an older file the state of the match and what was told can still be read.
+export const READ_VERSIONS: readonly number[] = [1, MOMENTS_VERSION];
 
 export interface MomentPlayer {
   championId: string | null;
@@ -15,6 +18,8 @@ export interface MomentPlayer {
   scores: Scores;
   dead: boolean;
   keystone: number | null;
+  // Not in a file of version 1.
+  spells?: (number | null)[];
 }
 
 export interface MomentMe extends MomentPlayer {
@@ -25,14 +30,8 @@ export interface MomentMe extends MomentPlayer {
   stats: Record<string, number>;
   hiddenBoots: HiddenBoots | null;
   spells: (number | null)[];
-}
-
-// A game of the player's history as far as the engine reads it for a build.
-export interface LearnedGame {
-  opponentId: string | null;
-  enemies: (string | null)[];
-  items: number[];
-  win: boolean | null;
+  // The whole page, shards included. Not in a file of version 1.
+  runes?: number[];
 }
 
 // What a request carries besides the match itself; it rarely changes, so it is kept once.
@@ -40,8 +39,6 @@ export interface MomentContext {
   release: number | null;
   revision: number | null;
   pages: MatchRequest['pages'];
-  // Only the games of the champion being played: the others teach this build nothing.
-  learned: LearnedGame[];
 }
 
 // What the screens recommended.
@@ -51,11 +48,14 @@ export interface Advised {
   role: Role;
   opponent: number | null;
   order: number[];
-  boots: MatchAnswer['build']['boots'];
+  boots: { id: number; upgrade: number | null } | null;
   starting: boolean;
   // What to buy now, as the match view says it and as the widget does.
   now: { state: string; main: { id: number; cost: number; missing: number; buy: number | null } | null; others: number[] };
   next: { id: number; cost: number; buy: number | null } | null;
+  // What the items answer, to the minute, the gold and the recommendation before it: asked again
+  // over the same database (`context`) it gets the same answer.
+  question?: ItemQuestion;
 }
 
 export type MomentReason = 'start' | 'resume' | 'items' | 'finished' | 'advice' | 'interval';

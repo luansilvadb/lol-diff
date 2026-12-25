@@ -6,7 +6,7 @@ mod common;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use gamedata_builder::database::{build_database, Options, Report};
+use gamedata_builder::database::{build_database, Report};
 use gamedata_builder::source::Source;
 use gamedata_builder::Result;
 use serde_json::Value;
@@ -15,7 +15,7 @@ use common::*;
 
 fn build(source: &dyn Source, name: &str) -> (Report, Value, Value) {
     let out = folder(name);
-    let report = build_database(source, &Options { out: &out, icons: false }, &|_| {}).unwrap();
+    let report = build_database(source, &options(&out, false), &|_| {}).unwrap();
     let read = |file: &str| serde_json::from_slice(&std::fs::read(out.join(file)).unwrap()).unwrap();
     (report, read("kits.json"), read("gear.json"))
 }

@@ -11,8 +11,8 @@ use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::roster::Roster;
 use super::view::View;
 
-/// Bars behind, by fighter, that make a side want to leave.
-const ENOUGH: f64 = 0.25;
+/// Bars lost, by fighter, that make a side that is losing want to leave.
+const ENOUGH: f64 = 0.5;
 /// How far real fights stray from the average one, as a share of what was lost so far.
 const LUCK: f64 = 0.25;
 /// What the winner of a decided fight loses for each bar of the loser.
@@ -42,24 +42,23 @@ impl Leaving {
         let size = roster.team(0).len().max(roster.team(1).len()) as f64;
         let [mine, theirs] = lost.map(|bars| bars.max(0.0) / size);
         let luck = LUCK * mine.hypot(theirs) + 0.01;
-        // The chance of a side being behind by more than `bars`.
-        let behind = |side: usize, bars: f64| {
-            let by = if side == 0 {
-                mine - theirs
-            } else {
-                theirs - mine
-            };
-            likely((by - bars) / luck)
-        };
         let still = [0, 1].map(|side| {
             let free = freedom(roster, board, views, aims, side);
             let before = self.spent[side];
-            self.spent[side] += roster.tuning.escape * behind(side, ENOUGH) * free * seconds;
+            // By what it lost itself. Counting off what the others did had whoever hurt them more
+            // stay for longer in a fight lost all the same, and be worse off for it.
+            let wants = likely(([mine, theirs][side] - ENOUGH) / luck);
+            self.spent[side] += roster.tuning.escape * wants * free * seconds;
             (-0.5 * (before + self.spent[side])).exp()
         });
         [0, 1].map(|side| {
             // Either this side is the loser, or it is the winner and loses less.
-            let loser = behind(side, 0.0);
+            let behind = if side == 0 {
+                mine - theirs
+            } else {
+                theirs - mine
+            };
+            let loser = likely(behind / luck);
             let winner = WINNER * (1.0 - loser);
             (loser * still[side] + winner * still[1 - side]) / (loser + winner)
         })

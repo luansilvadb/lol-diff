@@ -1,5 +1,8 @@
 use gamedata::kit::BoostStat::{HealingReceived, Omnivamp};
+use gamedata::kit::ControlKind::Pull;
 use gamedata::kit::Refunded::Itself;
+use gamedata::kit::Slot::W;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
@@ -17,6 +20,9 @@ pub const PIECES: &[Piece] = &[
     // Each slash after the first is stronger than the one before.
     Piece::Fix(Fix::Ramped { at: "Q", value: "QDamage", step: Some("QRampBonus"), more: 2 }),
     Piece::Fix(Fix::Ramped { at: "Q", value: "QEdgeDamage", step: Some("QRampBonus"), more: 2 }),
+    // Three swings, each one a stop of its own.
+    Piece::Fix(Fix::CastTime("Q", Num::Casts("AatroxQWrapperCast", 2, "AatroxQWrapperCast"))),
+    Piece::Fix(Fix::Over("Q", "QDamage", Num::Casts("AatroxQWrapperCast", 2, "AatroxQWrapperCast"))),
     // Again when the chain pulls the target back.
     Piece::Fix(Fix::Count("W", "WDamage", Said(2))),
     // A passive of the key: the dash heals nothing.
@@ -29,4 +35,14 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "RDuration")),
     )),
     Piece::Fix(Fix::Explained("R", "healing")),
+    // Only who is still in the ground the chain is tied to.
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "WSlowDuration"),
+        within: Some(Said(250)),
+        hits: &[Take("W", "WDamage")],
+        controls: &[("W", Pull)],
+    },
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
 ];

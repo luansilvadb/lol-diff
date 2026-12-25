@@ -5,7 +5,7 @@ use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     Piece::Stored {
@@ -24,4 +24,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("Q", "MissingHealPercent")),
     Piece::Fix(Fix::AddPerStack("R", True, "Damage", Some("RDamagePercentPerHemoStack"))),
     Piece::Fix(Fix::NoCast(&["W"])),
+    // He spins the axe before it cuts, and does not attack meanwhile.
+    Piece::Fix(Fix::CastTime("Q", Hundredths(75))),
 ];

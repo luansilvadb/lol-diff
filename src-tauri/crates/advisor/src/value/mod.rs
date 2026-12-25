@@ -3,5 +3,6 @@
 
 pub(crate) mod clock;
 pub(crate) mod memo;
+pub(crate) mod outlook;
 pub(crate) mod profile;
 pub(crate) mod scale;

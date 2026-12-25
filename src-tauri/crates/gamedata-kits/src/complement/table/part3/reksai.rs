@@ -46,4 +46,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["Q", "W", "RekSaiWBurrowed"])),
     Piece::Fix(Fix::Renewed("W", Hit(R))),
     Piece::Fix(Fix::Dash { at: "RekSaiEBurrowed", distance: Some(Of("E", "DashDistance")), blink: false }),
+    // Nobody can reach her from the start of it.
+    Piece::Fix(Fix::Over("R", "RBaseDamageCalc", Of("R", "CastBuffDuration"))),
 ];

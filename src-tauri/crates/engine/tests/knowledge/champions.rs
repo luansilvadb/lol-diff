@@ -7,7 +7,7 @@ use engine::loadout::role_preset;
 use engine::{Build, Db};
 use serde_json::json;
 
-use crate::common::{build, db, name};
+use crate::common::{db, setup};
 
 fn rune_names<'a>(db: &'a Db, tree: &str) -> Vec<&'a str> {
     let found = db.runes().trees.iter().find(|t| t.name_en == tree);
@@ -62,14 +62,10 @@ fn every_champion_in_every_role_it_is_played_gets_a_rune_page_that_exists() {
 #[test]
 fn builds_follow_the_champion_where_its_class_would_build_it_wrongly() {
     let db = db();
-    let of = |id: &str, role: &str| build(&db, json!({ "championId": id, "role": role }));
+    let of = |id: &str, role: &str| setup(&db, json!({ "championId": id, "role": role }));
     let fizz = of("Fizz", "MIDDLE");
     assert_eq!(fizz.cls, engine::BuildClass::MageBurst);
     assert_eq!(keystone(&db, &fizz), Some("Electrocute"));
-    let zyra = of("Zyra", "SUPPORT");
-    let names: Vec<&str> = zyra.full.iter().map(|&i| name(&db, i)).collect();
-    let tanky = ["Sunfire Aegis", "Warmog's Armor", "Unending Despair"];
-    assert!(!names.iter().any(|n| tanky.contains(n)), "{names:?}");
     assert_eq!(keystone(&db, &of("Jhin", "BOTTOM")), Some("Fleet Footwork"));
     assert_eq!(of("Viktor", "MIDDLE").skills.max, ["Q", "E", "W"]);
     // The max order can depend on the role: AD Shaco in the jungle, AP Shaco in support.

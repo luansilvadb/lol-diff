@@ -1,6 +1,6 @@
 //! An ability of the sheet as one the simulator casts.
 
-use combat::{Aim, Packet, PacketEffect, Shape};
+use combat::{Aim, Delivery, Packet, PacketEffect, Shape};
 use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, When};
 
 use super::keys::Key;
@@ -151,14 +151,25 @@ fn reach(sheet: &Ability) -> f64 {
 }
 
 fn shape(sheet: &Ability, cast: &combat::Ability) -> Shape {
-    let harms = |packet: &Packet| matches!(packet.effect, PacketEffect::Damage(_)) && packet.aim == Aim::Enemy;
-    let targets = match sheet.target {
-        Target::Single | Target::Ally => return Shape::Single,
-        // Around the champion, or on its attacks, which the shape says nothing about.
-        Target::SelfCast if !cast.packets.iter().any(harms) => return Shape::Single,
-        Target::SelfCast | Target::Area => guess::AREA_TARGETS,
-        Target::Line => guess::LINE_TARGETS,
-        Target::Cone => guess::CONE_TARGETS,
+    // What waits for an attack lands on whom that attack is for, and so does what it holds.
+    let on_attacks =
+        |packet: &Packet| matches!(packet.delivery, Delivery::NextAttacks { .. } | Delivery::OnAttacks { .. });
+    let harms = |packet: &Packet| {
+        matches!(packet.effect, PacketEffect::Damage(_)) && packet.aim == Aim::Enemy && !on_attacks(packet)
     };
-    Shape::Area { targets }
+    // Around the champion, or on its attacks.
+    if sheet.target == Target::SelfCast && !cast.packets.iter().any(harms) {
+        return Shape::Single;
+    }
+    targets(sheet.target).map_or(Shape::Single, |targets| Shape::Area { targets })
+}
+
+/// Enemies reached at once by what is aimed that way, when it is more than one.
+pub(super) fn targets(target: Target) -> Option<f64> {
+    match target {
+        Target::Single | Target::Ally => None,
+        Target::SelfCast | Target::Area => Some(guess::AREA_TARGETS),
+        Target::Line => Some(guess::LINE_TARGETS),
+        Target::Cone => Some(guess::CONE_TARGETS),
+    }
 }

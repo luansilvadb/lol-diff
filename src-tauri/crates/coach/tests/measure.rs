@@ -5,8 +5,7 @@
 
 mod common;
 
-use coach::Effort;
-use common::measured::{ask, compare, matches, mean, table};
+use common::measured::{ask, compare, effort, matches, mean, table};
 use common::world;
 
 /// As in the command, so that the time told is the one it takes.
@@ -25,11 +24,11 @@ fn time_and_questions() {
             if unknown {
                 (known.allies, known.enemies) = (Vec::new(), Vec::new());
             }
-            let (answer, took) = ask(&world.sheets, &table, &known, &Effort::default());
+            let (answer, took) = ask(&world.sheets, &table, &known, &effort());
             full.push(took);
             calls.push(answer.calls as f64);
             known.previous = Some(answer.previous);
-            let (again, took) = ask(&world.sheets, &table, &known, &Effort::default());
+            let (again, took) = ask(&world.sheets, &table, &known, &effort());
             assert!(again.kept);
             kept.push(took);
             few.push(again.calls as f64);
@@ -49,7 +48,7 @@ fn time_and_questions() {
 fn against_a_full_search(name: &str, unknown: bool) {
     let Some(world) = world() else { return };
     let table = table();
-    let usual = Effort::default();
+    let usual = effort();
     let mut full = usual;
     full.planner.budget = 60_000;
     full.planner.candidates = 24;

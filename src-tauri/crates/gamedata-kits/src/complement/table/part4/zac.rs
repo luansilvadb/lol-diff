@@ -32,4 +32,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::UpTo("E", KnockUp, Of("E", "MaxStun"))),
     Piece::Fix(Fix::Count("R", "DamagePerSubsequentBounce", Beyond("R", "Bounces"))),
     Piece::Fix(Fix::BoostLasts("R", MoveSpeed, Of("R", "DurationTooltip"))),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
 ];

@@ -5,14 +5,14 @@ mod common;
 
 use std::sync::Mutex;
 
-use gamedata_builder::database::{build_database, Options};
+use gamedata_builder::database::build_database;
 use gamedata_builder::source::{DirSource, Recording, Source, FORK};
 use gamedata_builder::{Error, Result};
 
 use common::*;
 
 fn error_of(source: &dyn Source, out: &std::path::Path) -> String {
-    let built = build_database(source, &Options { out, icons: false }, &|_| {});
+    let built = build_database(source, &options(out, false), &|_| {});
     built.err().map(|e| e.to_string()).unwrap_or_default()
 }
 
@@ -48,7 +48,7 @@ impl Source for Logged {
 // Every address a build asks for, with the icons.
 fn asked(source: FakeSource, name: &str) -> Vec<String> {
     let logged = Logged(source, Mutex::new(Vec::new()));
-    build_database(&logged, &Options { out: &folder(name), icons: true }, &|_| {}).unwrap();
+    build_database(&logged, &options(&folder(name), true), &|_| {}).unwrap();
     logged.1.into_inner().unwrap()
 }
 
@@ -83,7 +83,7 @@ fn the_files_of_the_patch_are_asked_with_the_stamp_of_its_folders() {
 fn a_source_missing_from_the_recorded_folder_is_a_clear_error() {
     let recorded = folder("incomplete");
     let recording = Recording::new(Box::new(network()), &recorded);
-    build_database(&recording, &Options { out: &folder("incomplete-first"), icons: false }, &|_| {}).unwrap();
+    build_database(&recording, &options(&folder("incomplete-first"), false), &|_| {}).unwrap();
     std::fs::remove_file(recorded.join("raw.communitydragon.org/15.9/game/items.cdtb.bin.json")).unwrap();
     let error = error_of(&DirSource::new(&recorded), &folder("incomplete-out"));
     let url = records_url("15.9");
@@ -95,8 +95,8 @@ fn recorded_answers_build_the_same_database() {
     let recorded = folder("recorded");
     let (first, second) = (folder("recording-out"), folder("replayed-out"));
     let recording = Recording::new(Box::new(network()), &recorded);
-    build_database(&recording, &Options { out: &first, icons: false }, &|_| {}).unwrap();
-    build_database(&DirSource::new(&recorded), &Options { out: &second, icons: false }, &|_| {}).unwrap();
+    build_database(&recording, &options(&first, false), &|_| {}).unwrap();
+    build_database(&DirSource::new(&recorded), &options(&second, false), &|_| {}).unwrap();
     assert!(recorded.join("raw.communitydragon.org/latest/content-metadata.json").is_file());
     // The listing of a folder is kept as a file inside it, beside the champions'.
     let champions = "raw.communitydragon.org/15.9/plugins/rcp-be-lol-game-data/global/default/v1/champions";

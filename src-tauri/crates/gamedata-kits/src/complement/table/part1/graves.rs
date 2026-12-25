@@ -1,13 +1,13 @@
 use gamedata::kit::ControlKind::KnockBack;
 use gamedata::kit::LeapTo;
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::StateKind::AttackReset;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Said, Width};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("P", "MultiBulletDamage", Said(3))),
@@ -44,4 +44,12 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Leap("E", LeapTo::Free)),
     // The recoil.
     Piece::Goes(Goes::Leap("R", LeapTo::Away)),
+    // The powder goes off a while later, as the tooltip writes in words, sooner only at a wall.
+    Piece::Later {
+        slot: Q,
+        seconds: Said(2),
+        within: Some(Width("GravesQReturn")),
+        hits: &[Take("Q", "TotalDetonationDamage")],
+        controls: &[],
+    },
 ];

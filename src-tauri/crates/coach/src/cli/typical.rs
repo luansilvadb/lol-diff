@@ -3,12 +3,13 @@ use std::time::Instant;
 
 use coach::{generate, Progress, Typical, ROUNDS};
 
-use super::load::{data, write, Data};
+use super::load::{data, threads, write, Data};
 
 pub fn make(data: &Data, rounds: usize) -> Typical {
     // A fight allocates, and threads wait for each other at the allocator: on a machine with 24 of
     // them, 12 run as many fights a second as any other number, and leave the rest for others.
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
+    let half = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
+    let threads = threads(half);
     let begun = Instant::now();
     let mut report = |p: Progress| {
         eprintln!(

@@ -6,6 +6,8 @@ mod client;
 mod fakes;
 mod game;
 mod listing;
+#[path = "../../../engine/tests/common/made_up.rs"]
+mod made_up;
 mod optional;
 mod record;
 mod sample;
@@ -26,7 +28,7 @@ use gamedata_publisher::{Env, Result};
 
 use client::champion_base;
 pub use client::*;
-pub use fakes::{FakeEngine, FakeNetwork};
+pub use fakes::{FakeEngine, FakeNetwork, FakeTable};
 pub use game::*;
 use listing::listings;
 use record::record_file;
@@ -40,6 +42,7 @@ pub struct Robot {
     pub folder: PathBuf,
     pub network: FakeNetwork,
     pub engine: FakeEngine,
+    pub table: FakeTable,
     pub now: Cell<SystemTime>,
     pub world: World,
     pub ids: Ids,
@@ -58,9 +61,10 @@ impl Robot {
             folder: folder(name),
             network: FakeNetwork::default(),
             engine: FakeEngine::default(),
+            table: FakeTable::default(),
             now: Cell::new(UNIX_EPOCH + Duration::from_secs(1_800_000_000)),
             world: World::new(),
-            ids: Ids { builder: "builder-1".into(), checker: "checks-1".into() },
+            ids: Ids { builder: "builder-1".into(), checker: "checks-1".into(), table: "coach-1".into() },
         };
         robot.engine.report.get_mut().unwrap().same_percent = Some(100.0);
         robot.edit(|_| {});
@@ -104,6 +108,7 @@ impl Robot {
             work: self.folder.join("work"),
             network: &self.network,
             engine: &self.engine,
+            table: &self.table,
             now: self.now.get(),
             progress: &|_| {},
         }

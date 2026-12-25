@@ -9,11 +9,13 @@ use super::kit::{guide_for, keystone_of};
 use super::match_build::match_build;
 use super::match_request::{MatchEnemy, MatchMe, MatchRequest};
 use super::options::{option_for, ItemOption};
+use super::progress::{Progress, Worked};
 use crate::attributes::ItemNumbers;
 use crate::js::or_zero;
 use crate::live::NextSkill;
 use crate::runes::{GuideEnemy, RuneGuide};
-use crate::{next_skill, Build, Db, EngineError, Field, LearningEntry};
+use crate::plan::Plan;
+use crate::{next_skill, Build, Db, EngineError, Field};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +38,7 @@ pub struct MatchAnswer {
     pub situational: Vec<ItemOption>,
     pub guide: RuneGuide,
     pub wanted_pages: Option<WantedPages>,
+    pub items: Worked,
 }
 
 fn starting(db: &Db, me: &MatchMe) -> bool {
@@ -60,9 +63,9 @@ fn guide(db: &Db, request: &MatchRequest, build: &Build) -> Result<RuneGuide, En
     guide_for(db, taken.collect(), request.enemies.iter().map(enemy).collect())
 }
 
-pub fn match_screen(db: &Db, request: &MatchRequest, history: &[Option<LearningEntry>]) -> Result<MatchAnswer, EngineError> {
+pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchAnswer, EngineError> {
     let me = &request.me;
-    let mut model = match_build(db, request, history)?;
+    let mut model = match_build(db, request, plan)?;
     let wanted_pages = take_client_page(db, &mut model.build, &request.pages);
     let starting = starting(db, me);
     let shown = model.build.situational.iter().filter(|entry| db.item(entry.id).is_some());
@@ -76,6 +79,7 @@ pub fn match_screen(db: &Db, request: &MatchRequest, history: &[Option<LearningE
         situational,
         guide: guide(db, request, &model.build)?,
         wanted_pages,
+        items: Worked { progress: Progress::of(Some(plan)), question: Some(plan.question.clone()) },
         role: model.role,
         opponent: model.opponent,
         owned: model.owned,

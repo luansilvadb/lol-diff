@@ -6,8 +6,11 @@ use serde::{Deserialize, Serialize};
 use super::client_pages::ReadPages;
 use super::draft_request::{DraftRequest, DraftSeat};
 use super::kit::{lane_kit, KitAnswer};
+use crate::plan::Plan;
 use crate::team::{Brief, TeamNotes};
-use crate::{champion_brief, suggest_counters, team_notes, BuildRequest, CounterPick, Db, EngineError, Field, JsMap, LearningEntry};
+use crate::{
+    champion_brief, suggest_counters, team_notes, BuildRequest, CounterPick, Db, EngineError, Field, JsMap, LearningEntry,
+};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -71,7 +74,10 @@ fn briefs(db: &Db, seats: &[&[DraftSeat]], focus: Option<&str>) -> JsMap<Option<
     seated.chain(focus).filter_map(|id| db.champion(id)).map(brief).collect()
 }
 
-pub fn draft_focus(db: &Db, request: &DraftFocusRequest, history: &[Option<LearningEntry>]) -> Result<DraftFocus, EngineError> {
+/// `plan`: what the champion in focus is to buy, as far as it is worked out.
+pub fn draft_focus(
+    db: &Db, request: &DraftFocusRequest, history: &[Option<LearningEntry>], plan: Option<&Plan>,
+) -> Result<DraftFocus, EngineError> {
     let draft = &request.draft;
     let opponent = draft.opponent(db);
     let focus = request.focus.as_deref().filter(|id| !id.is_empty());
@@ -87,11 +93,10 @@ pub fn draft_focus(db: &Db, request: &DraftFocusRequest, history: &[Option<Learn
             enemy_id: Field::from(opponent.clone()),
             enemy_ids: Field::Value(draft.enemy_ids()),
             role: Field::Value(draft.my_role.clone()),
-            history: Field::Value(history.to_vec()),
             ..BuildRequest::default()
         };
-        lane_kit(db, &build, &request.pages)
+        lane_kit(db, &build, &request.pages, plan)
     });
     let briefs = briefs(db, &[&draft.allies, &draft.enemies], focus);
-    Ok(DraftFocus { pick, notes, briefs, setup: setup.unwrap_or_default() })
+    Ok(DraftFocus { pick, notes, briefs, setup: setup.unwrap_or_else(KitAnswer::nothing) })
 }

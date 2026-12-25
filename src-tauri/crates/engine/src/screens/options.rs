@@ -45,22 +45,24 @@ pub fn reasons_for(db: &Db, build: &Build, id: u32) -> Why {
         return told(reasons);
     }
     if let Some(boots) = build.boots.as_ref().filter(|boots| boots.id == id) {
-        return told(&[TextKey::new(boots.reason.clone())]);
+        if !boots.reasons.is_empty() {
+            return told(&boots.reasons);
+        }
     }
-    let entry = build.core.iter().chain(&build.situational).find(|entry| entry.id == id);
+    let entry = build.core.iter().chain(&build.later).chain(&build.situational).find(|entry| entry.id == id);
     if let Some(entry) = entry.filter(|entry| !entry.reasons.is_empty()) {
         return told(&entry.reasons);
     }
-    // Items past the core come without either: what they give says the most.
-    let stats = match entry.and_then(|entry| entry.stats.as_ref()).filter(|stats| !stats.is_empty()) {
-        Some(stats) => stats.clone(),
-        None => {
-            let given = db.item(id).map(|item| item.features.stats.keys());
-            let named = given.into_iter().flatten().filter(|stat| NAMED.contains(&stat.as_str()));
-            named.take(SHOWN_STATS).cloned().collect()
-        }
-    };
-    Why { reasons: Vec::new(), stats }
+    // What it gives says the most of one without a reason.
+    let stats = entry.and_then(|entry| entry.stats.clone()).filter(|stats| !stats.is_empty());
+    Why { reasons: Vec::new(), stats: stats.unwrap_or_else(|| named_stats(db, id)) }
+}
+
+/// The first few stats an item gives, by the names the texts have for them.
+pub(crate) fn named_stats(db: &Db, id: u32) -> Vec<String> {
+    let given = db.item(id).map(|item| item.features.stats.keys());
+    let named = given.into_iter().flatten().filter(|stat| NAMED.contains(&stat.as_str()));
+    named.take(SHOWN_STATS).cloned().collect()
 }
 
 /// Any item of the build as an option: the purchase planner prices it against the inventory.

@@ -20,4 +20,6 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Lasts("W", gamedata::kit::ControlKind::Slow, Of("W", "Duration"))),
     Piece::Fix(Fix::Renewed("Q", Takedown)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["Q"])),
 ];

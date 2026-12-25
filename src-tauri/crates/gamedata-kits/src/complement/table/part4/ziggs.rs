@@ -24,4 +24,6 @@ pub const PIECES: &[Piece] = &[
         share: "SubsequentMineDamageMod",
         count: 1,
     }),
+    // The mines take that long to arm, which no record says.
+    Piece::Fix(Fix::LandsAfter("E", Hundredths(50))),
 ];

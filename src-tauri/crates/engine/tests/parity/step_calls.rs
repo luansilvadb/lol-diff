@@ -1,9 +1,10 @@
 //! The steps behind the answers, compared with their exact numbers.
 
-use engine::builds::{analyze_threats, class_of, item_style, score_items, situational, synergy, threat_lines, Scored};
+use engine::builds::{analyze_threats, class_of, item_style, threat_lines};
 use engine::counters::{blind_score, matchup};
 use engine::live::{apply_enemy_items, enemy_defence, enemy_effects, threat_weights};
 use engine::loadout::{skill_order, tune, typical_keystone};
+use engine::old_items::{score_items, situational, synergy, Scored};
 use engine::{BuildClass, BuildRequest, Db, EnemyItems, EnemyScore, ItemStyle, JsMap, Overrides, Threats};
 use gamedata::{Champion, Item};
 use serde::{Deserialize, Serialize};

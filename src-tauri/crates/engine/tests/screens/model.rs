@@ -4,7 +4,7 @@ use engine::screens::{MatchBuild, MatchMe};
 use engine::{Build, Db, Field};
 use serde_json::{json, Value};
 
-use crate::common::{build, id, parse};
+use crate::common::{id, parse, setup};
 
 pub struct Ids {
     pub luden: u32,
@@ -32,9 +32,9 @@ pub fn total(db: &Db, item: u32) -> f64 {
 pub fn model(db: &Db, owned: &[u32], next: Option<u32>) -> MatchBuild {
     let ids = ids(db);
     let item = |id: u32, key: &str| json!({ "id": id, "reasons": [{ "key": key }] });
-    let mut made: Build = build(db, json!({ "championId": "Ahri", "role": "MIDDLE" }));
+    let mut made: Build = setup(db, json!({ "championId": "Ahri", "role": "MIDDLE" }));
     made.order = vec![ids.luden, ids.boots, ids.zhonya, ids.void];
-    made.boots = Some(parse(json!({ "id": ids.boots, "upgrade": Value::Null, "reason": "build.bootsSorcerer" })));
+    made.boots = Some(parse(json!({ "id": ids.boots, "upgrade": Value::Null, "reasons": [{ "key": "build.why.damage" }] })));
     made.core = vec![parse(item(ids.luden, "build.synAp")), parse(item(ids.zhonya, "build.stasis"))];
     made.situational = vec![parse(item(ids.heart, "build.armor"))];
     made.next = match next {

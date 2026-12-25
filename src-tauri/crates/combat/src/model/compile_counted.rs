@@ -66,7 +66,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
             source,
             applied: *applied,
             spent: *spent,
-            seconds: lasting(*seconds),
+            seconds: ctx.felt(lasting(*seconds)),
             hits: ctx.hits(hits),
             crowd: ctx.snare(crowd),
         }),
@@ -88,7 +88,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
             offense.magazine = Some(Magazine {
                 source,
                 shots: f64::from((*shots).max(1)),
-                reload: number(*reload_seconds, 0.0, 30.0),
+                reload: ctx.felt(number(*reload_seconds, 0.0, 30.0)),
                 last: ctx.hits(last),
             });
         }

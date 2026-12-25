@@ -14,8 +14,8 @@ use crate::future::Actor;
 pub(crate) struct Stage<'s> {
     minute: f64,
     /// Without a team around: what only helps company does nothing then.
-    alone: Option<Body<'s>>,
-    joined: Option<Body<'s>>,
+    pub alone: Option<Body<'s>>,
+    pub joined: Option<Body<'s>>,
     /// By `Scene::index`.
     pub fights: [Vec<Fight>; 3],
 }
@@ -69,26 +69,26 @@ impl<'s> Stage<'s> {
         sum(fights, alone, joined, held, (simulator, refused))
     }
 
-    /// The margin for me with other runes or other spells. Whoever is in the fights stays the
-    /// same.
-    pub fn margin_as(
+    /// The margin of each scene in `counted`, for me with other runes, spells or ranks. Whoever is
+    /// in the fights stays the same.
+    pub fn margins_as(
         &self,
         me: &Actor,
         book: &Book,
         held: &Held,
-        scene: Scene,
+        counted: [bool; 3],
         simulator: Simulator,
-    ) -> f64 {
-        let fights = &self.fights[scene.index()];
+    ) -> [f64; 3] {
         let body = |alone: bool| book.body(me, self.minute, alone);
         let ignored = AtomicUsize::new(0);
         let (alone, joined) = (body(true), body(false));
-        sum(
-            fights,
-            alone.as_ref(),
-            joined.as_ref(),
-            held,
-            (simulator, &ignored),
-        )
+        std::array::from_fn(|scene| {
+            let fights = &self.fights[scene];
+            let (alone, joined) = (alone.as_ref(), joined.as_ref());
+            match counted[scene] {
+                true => sum(fights, alone, joined, held, (simulator, &ignored)),
+                false => 0.0,
+            }
+        })
     }
 }

@@ -97,4 +97,6 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: Some(("E", "CooldownModAO*100")),
     },
+    // The push, as fast as he carries, and the stun at the end of it.
+    Piece::Fix(Fix::AddControl("R", Stun, Of("R", "TackleRange*0.001+NoWallStunDuration"))),
 ];

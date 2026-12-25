@@ -1,6 +1,7 @@
 use gamedata::kit::BoostStat::{FlatMoveSpeed, SlowResist};
 use gamedata::kit::ControlKind::{Fear, Suppress};
 use gamedata::kit::Slot::{R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
@@ -40,4 +41,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Lasts("R", Suppress, Of("R", "RChannelTimeReel"))),
     Piece::Fix(Fix::Conditional("R", Fear)),
     Piece::Fix(Fix::LandsAfter("Q", Of("Q", "ExplosionDelayPostMissile"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

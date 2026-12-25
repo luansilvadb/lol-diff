@@ -2,6 +2,7 @@
 //! judged on.
 
 use super::bout::Bout;
+use super::field::Said;
 use super::fit::{chance, fit, score};
 use super::groups::size;
 
@@ -55,14 +56,11 @@ pub(super) fn figures(bout: &Bout) -> [f64; 4] {
     ]
 }
 
-/// Seconds of a health bar: the margin is counted in bars.
-const BAR: f64 = 10.0;
-
-/// Bars for each pair of people who can meet. The margin adds up over the team, so five against
+/// Deaths for each pair of people who can meet. The margin adds up over the team, so five against
 /// five have five times as much to win as a duel, and are no surer for it.
 fn margin(bout: &Bout) -> f64 {
-    let fewest = bout.people[0].len().min(bout.people[1].len());
-    bout.margin / BAR / fewest.max(1) as f64
+    let (margin, falls) = (bout.margin, bout.falls);
+    Said { margin, falls }.deaths() / bout.pairs()
 }
 
 /// The figures and what the simulator says, as a chance: a margin twice as wide is not a fight

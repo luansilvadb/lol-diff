@@ -43,10 +43,17 @@ fn resolve(catalog: &Catalog, slot: Slot, lane: Lane, ranged: bool, at: f64) -> 
             }
         }
         let units = units_after(growth, lane, at - since);
-        return HeldItem {
-            id,
-            units: quantize(growth, lane, units),
+        // Equal states are asked about once: between two marks nothing changes.
+        let marks = catalog.get(id).and_then(|item| item.marks.as_ref());
+        let units = match marks {
+            Some(marks) => marks
+                .iter()
+                .copied()
+                .filter(|mark| units >= mark - 1e-9)
+                .fold(0.0, f64::max),
+            None => quantize(growth, lane, units),
         };
+        return HeldItem { id, units };
     }
     HeldItem { id, units: 0.0 }
 }

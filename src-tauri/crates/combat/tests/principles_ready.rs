@@ -77,7 +77,8 @@ fn spell_shield(f: &mut Fighter, cooldown: f64) {
 
 #[test]
 fn a_long_cooldown_is_worth_as_much_less_as_it_is_seldom_ready() {
-    let mine = [ranged(1500.0, 130.0, 1.0, 550.0), melee(2000.0, 90.0, 1.0)];
+    // Frail enough to be in danger, or there is little to be saved from.
+    let mine = [ranged(1000.0, 130.0, 1.0, 550.0), melee(1400.0, 90.0, 1.0)];
     let mut caster = ranged(1700.0, 60.0, 0.8, 550.0);
     shot(&mut caster, 6.0);
     let theirs = [caster, melee(2200.0, 110.0, 1.0)];
@@ -94,14 +95,12 @@ fn a_long_cooldown_is_worth_as_much_less_as_it_is_seldom_ready() {
     ];
     for (name, give) in given {
         let worth = |cooldown| gain(Scene::TeamFight, &mine, &theirs, |f| give(f, cooldown));
-        // Just back for each fight, and back for one in five, or a little into it. Being saved a
-        // little counts for more than a fifth of being saved a lot.
+        // Just back for each fight, and back for one in five, or a little into it.
         let (always, seldom) = (worth(between), worth(5.0 * between));
-        assert!(always > 0.05, "{name}: {always:.2}");
-        // A few hundredths of a second are no difference.
-        let (least, most) = (0.1 * always - 0.03, 0.45 * always + 0.03);
+        assert!(always > 0.1, "{name}: {always:.2}");
+        let part = seldom / always;
         assert!(
-            (least..most).contains(&seldom),
+            (0.1..0.4).contains(&part),
             "{name}: {always:.2} always there, {seldom:.2} one time in five"
         );
     }

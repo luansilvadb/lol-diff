@@ -1,5 +1,6 @@
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
 
@@ -24,4 +25,6 @@ pub const PIECES: &[Piece] = &[
         count: Of("Q", "MaxStacks"),
         seconds: Some(Of("Q", "StackDuration")),
     },
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

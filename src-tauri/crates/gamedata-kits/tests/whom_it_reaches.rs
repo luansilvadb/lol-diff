@@ -14,7 +14,8 @@ fn a_line_is_aimed_and_as_wide_as_what_flies() {
     let morgana = kit("morgana");
     let bind = ability(&morgana, Slot::Q);
     assert!(bind.aimed);
-    assert_eq!((bind.target, bind.width), (Target::Line, Some(140.0)));
+    // It binds the first enemy it meets, and only that one.
+    assert_eq!((bind.target, bind.width), (Target::Single, Some(140.0)));
 }
 
 #[test]

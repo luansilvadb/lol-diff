@@ -1,25 +1,23 @@
-//! The build of one champion, role and lane enemy: what makes it broken, and its main items.
+//! The build of one champion, role and lane enemy, as the champion page has it at once, and what
+//! makes it broken.
 
-use ::engine::{recommend_build, Build, BuildRequest, Db, EngineError, Field};
-
-use super::guarded;
+use ::engine::plan::{lane_question, usual};
+use ::engine::screens::{champion_page, ChampionRequest};
+use ::engine::{Build, Db, EngineError};
 
 pub(super) fn build(db: &Db, champion: &str, role: Option<&str>, enemy: Option<&str>) -> Result<Build, EngineError> {
-    let request = BuildRequest {
+    let request = ChampionRequest {
         champion_id: champion.to_string(),
-        role: role.map_or(Field::Absent, |role| Field::Value(role.to_string())),
-        enemy_id: Field::from(enemy.map(String::from)),
-        enemy_ids: Field::Value(enemy.into_iter().map(|id| Some(id.to_string())).collect()),
-        ..BuildRequest::default()
+        role: role.map(String::from),
+        enemy_id: enemy.map(String::from),
+        enemy_ids: enemy.map(String::from).into_iter().collect(),
+        overrides: Default::default(),
+        pages: Default::default(),
     };
-    recommend_build(db, &request)
-}
-
-/// The three core items, in any order.
-pub(super) fn main_build(build: &Build) -> Vec<u32> {
-    let mut ids: Vec<u32> = build.core.iter().map(|item| item.id).collect();
-    ids.sort_unstable();
-    ids
+    let plan = db.book().map(|book| usual(db, book, &lane_question(db, &request)));
+    let setup = champion_page(db, &request, plan.as_ref())?.setup;
+    let refused = setup.kit_error.unwrap_or_else(|| EngineError::UnknownChampion(champion.to_string()));
+    setup.kit.map(|kit| kit.build).ok_or(refused)
 }
 
 pub(super) fn problem_of(db: &Db, build: &Build) -> Option<String> {
@@ -27,20 +25,9 @@ pub(super) fn problem_of(db: &Db, build: &Build) -> Option<String> {
         return Some("empty build".into());
     }
     let starters = build.starters.iter().map(|item| item.id);
-    let listed = build.core.iter().chain(&build.situational).map(|item| item.id);
+    let listed = build.core.iter().chain(&build.later).chain(&build.situational).map(|item| item.id);
     let boots = build.boots.iter().flat_map(|boots| std::iter::once(boots.id).chain(boots.upgrade));
     let path = build.full.iter().chain(&build.order).copied();
     let mut named = starters.chain(listed).chain(boots).chain(path);
     named.find(|&id| db.item(id).is_none()).map(|id| format!("item {id} is not in the database"))
-}
-
-/// The main build of the published database, when it can be compared: same champion and role.
-pub(super) fn published_build(db: &Db, champion: &str, role: Option<&str>, enemy: Option<&str>) -> Option<Vec<u32>> {
-    let positions = &db.champion(champion)?.positions;
-    if !role.map_or(positions.is_empty(), |role| positions.iter().any(|position| position == role)) {
-        return None;
-    }
-    let enemy = enemy.filter(|id| db.champion(id).is_some());
-    // A published build that cannot be made leaves nothing to compare with.
-    guarded(|| build(db, champion, role, enemy)).ok().map(|built| main_build(&built))
 }

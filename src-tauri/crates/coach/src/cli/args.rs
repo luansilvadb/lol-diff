@@ -10,6 +10,8 @@ pub struct Asked {
     pub known: Match,
     pub explain: bool,
     pub effort: Effort,
+    /// Of `perks`: times items and runes are chosen for each other, 0 for the usual.
+    pub passes: usize,
 }
 
 /// Splits on commas; names with spaces come quoted from the shell or from a line of `cases`.
@@ -73,8 +75,16 @@ pub fn parse(sheets: &Sheets, names: &Names, args: &[String]) -> Result<Asked, S
                 };
                 known.me.items = Some(pieces(value()?).map(item).collect::<Result<_, String>>()?);
             }
+            "--level" => known.me.level = Some(number(value()?)? as u8),
+            "--ranks" => {
+                let ranks = pieces(value()?).map(|rank| Ok(number(rank)? as u8));
+                let ranks: Vec<u8> = ranks.collect::<Result<_, String>>()?;
+                let four = ranks.try_into().map_err(|_| "--ranks takes four numbers")?;
+                known.me.ranks = Some(four);
+            }
             "--explain" => asked.explain = true,
             "--steady" => asked.effort.steady = true,
+            "--passes" => asked.passes = number(value()?)?.max(1.0) as usize,
             "--threads" => asked.effort.planner.threads = number(value()?)?.max(1.0) as usize,
             name if known.me.champion.is_none() => {
                 known.me.champion = Some(champion(sheets, name)?);

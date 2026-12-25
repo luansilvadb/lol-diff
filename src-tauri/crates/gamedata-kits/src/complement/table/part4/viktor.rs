@@ -1,5 +1,5 @@
 use gamedata::kit::ControlKind::{Slow, Stun};
-use gamedata::kit::Slot::{E, Q};
+use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -52,5 +52,13 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
         charges: None,
         execute_below: None,
+    },
+    // Whoever stays in the field for that long.
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "StackCadence*StacksForStun"),
+        within: Some(Of("W", "Size")),
+        hits: &[],
+        controls: &[("W", Stun)],
     },
 ];

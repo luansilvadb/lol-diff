@@ -27,7 +27,7 @@ export type Spells = { ids: Array<number>, reason: string, };
 
 export type Starter = { id: number, count: number, };
 
-export type Boots = { id: number, upgrade: number | null, reason: string, };
+export type Boots = { id: number, upgrade: number | null, reasons: TextKey[], };
 
 export type BuildItem = { id: number, stats?: Array<string>, owned?: boolean, reasons: TextKey[], };
 
@@ -37,7 +37,7 @@ export type Part = { id: number, owned: boolean, cost: number, };
 
 export type NextPurchase = { id: number, cost: number, buy: Purchase | null, parts: Array<Part>, reasons?: TextKey[], };
 
-export type Build = { championId: string, enemyId: string | null, role?: Role, cls: BuildClass, style: ItemStyle, threats: TextKey[], starters: Array<Starter>, boots: Boots | null, core: Array<BuildItem>, situational: Array<BuildItem>, full: Array<number>, order: Array<number>, runes: RecommendedRunes | null, spells: Spells, skills: SkillOrder, next?: NextPurchase | null, };
+export type Build = { championId: string, enemyId: string | null, role?: Role, cls: BuildClass, style: ItemStyle, threats: TextKey[], starters: Array<Starter>, boots: Boots | null, core: Array<BuildItem>, later: Array<BuildItem>, situational: Array<BuildItem>, full: Array<number>, order: Array<number>, runes: RecommendedRunes | null, spells: Spells, skills: SkillOrder, next?: NextPurchase | null, };
 
 export type Matchups = { strong: Array<string>, weak: Array<string>, };
 
@@ -60,6 +60,56 @@ export type EnemyKeystone = { championId: string, role: string | null, keystone:
 export type RuneGuide = { tips: Record<number, KeystoneTip>, enemies: Array<EnemyKeystone>, };
 
 export type Answered<T> = { release: number, revision: number, answer: T, };
+
+/**
+ * An item someone holds, and the minute it was first seen when somebody was watching.
+ */
+export type SeenItem = { id: number, since?: number, };
+
+/**
+ * One of the ten. What is absent is not known.
+ */
+export type ItemSeat = { champion?: string, role?: string, level?: number, items?: Array<SeenItem>, 
+/**
+ * Alone, the rest of the page is what the champion usually takes.
+ */
+keystone?: number, 
+/**
+ * The six runes, the keystone first.
+ */
+runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [number, number, number, number], };
+
+/**
+ * The recommendation before this one and the state of the match it was weighed against.
+ */
+export type LastPlan = { order: Array<number>, minute: number, earned: number, owned: Array<number>, towersDown: number, goldLead: number, leads: Array<number>, enemyItems: number, };
+
+export type ItemQuestion = { minute: number, me: ItemSeat, allies: Array<ItemSeat>, enemies: Array<ItemSeat>, 
+/**
+ * Gold not spent yet.
+ */
+gold?: number, 
+/**
+ * Of both sides.
+ */
+towersDown?: number, inBase?: boolean, 
+/**
+ * Minute of my last purchase.
+ */
+lastPurchase?: number, previous?: LastPlan, };
+
+export type Progress = "quick" | "items" | "whole";
+
+/**
+ * The screens that ask before a match: each waits for its own latest question only.
+ */
+export type Asker = "page" | "draft" | "details";
+
+export type Worked = { progress: Progress, 
+/**
+ * The question the items answer, whole: with the same database it can be asked again.
+ */
+question?: ItemQuestion, };
 
 /**
  * A seat of the draft as the request names it.
@@ -85,7 +135,7 @@ export type Kit = { build: Build, guide: RuneGuide, };
 /**
  * A kit, or why there is none: the rest of the screen still has its answer.
  */
-export type KitAnswer = { kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, };
+export type KitAnswer = { kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, items: Worked, };
 
 export type DraftSeat = { championId: string | null, role: Role | null, isMe: boolean, hovering: boolean, };
 
@@ -95,19 +145,19 @@ export type DraftBoard = { opponent: string | null, all: Array<CounterPick>, };
 
 export type DraftFocusRequest = { draft: DraftRequest, focus: string | null, mine: string | null, pages: Record<string, ClientPage[]> | null, };
 
-export type DraftFocus = { pick: CounterPick | null, notes: TeamNotes, briefs: Record<string, Brief | null>, kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, };
+export type DraftFocus = { pick: CounterPick | null, notes: TeamNotes, briefs: Record<string, Brief | null>, kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, items: Worked, };
 
-export type ChampionRequest = { championId: string, enemyId: string | null, enemyIds: Array<string>, role: Role | null, overrides: Record<string, string[]>, history: number, pages: Record<string, ClientPage[]> | null, };
+export type ChampionRequest = { championId: string, enemyId: string | null, enemyIds: Array<string>, role: Role | null, overrides: Record<string, string[]>, pages: Record<string, ClientPage[]> | null, };
 
-export type ChampionAnswer = { matchups: Matchups, kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, };
+export type ChampionAnswer = { matchups: Matchups, kit: Kit | null, kitError: string | null, wantedPages: WantedPages | null, items: Worked, };
 
-export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, keystone: number | null, };
+export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, keystone: number | null, runes: number[], spells: Array<number | null>, dead: boolean, };
 
-export type MatchAlly = { championId: string | null, name: string, items: number[], };
+export type MatchAlly = { championId: string | null, name: string, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
 
-export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], level: number | null, scores: Scores | null, keystone: number | null, };
+export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], level: number | null, scores: Scores | null, keystone: number | null, spells: Array<number | null>, };
 
-export type MatchRequest = { me: MatchMe, allies: Array<MatchAlly>, enemies: Array<MatchEnemy>, buildGold: number, history: number, pages: Record<string, ClientPage[]> | null, };
+export type MatchRequest = { me: MatchMe, allies: Array<MatchAlly>, enemies: Array<MatchEnemy>, buildGold: number, minute: number, towersDown: number | null, pages: Record<string, ClientPage[]> | null, };
 
 export type ItemOption = { id: number, cost: number, missing: number, buy: Purchase | null, reasons: TextKey[], stats: Array<string>, };
 
@@ -121,7 +171,7 @@ export type StepPart = { id: number, owned: boolean, };
 
 export type BuyStep = { id: number, state: StepState, cost: number, missing: number, parts: Array<StepPart>, reasons: TextKey[], stats: Array<string>, };
 
-export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, guide: RuneGuide, wantedPages: WantedPages | null, };
+export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, guide: RuneGuide, wantedPages: WantedPages | null, items: Worked, };
 
 export type LoadingRequest = { team: TeamQuery, };
 

@@ -30,4 +30,12 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropControl("R", Root)),
     Piece::Fix(Fix::Lasts("LeblancRE", Root, Of("E", "RootDuration"))),
     Piece::Fix(Fix::NoCast(&["W", "LeblancRW"])),
+    // Only who stays chained to her to the end.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "TetherDuration"),
+        within: Some(Of("E", "TetherDistance")),
+        hits: &[Take("E", "DelayedDamage")],
+        controls: &[("E", Root)],
+    },
 ];

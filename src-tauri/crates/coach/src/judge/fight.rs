@@ -72,14 +72,52 @@ impl Fight {
         answer
     }
 
+    /// The same fight without the enemy at `person`. `None` when nobody would be left to fight.
+    pub fn less(&self, person: usize) -> Option<Fight> {
+        let at = self
+            .sides
+            .enemies
+            .iter()
+            .position(|&other| other == person)?;
+        // Somebody without a sheet is on the list and not on the field.
+        if self.theirs.len() != self.sides.enemies.len() || self.theirs.len() == 1 {
+            return None;
+        }
+        let (mut sides, mut theirs) = (self.sides.clone(), self.theirs.clone());
+        sides.enemies.remove(at);
+        theirs.remove(at);
+        Some(Fight::new(
+            self.scene,
+            sides,
+            self.share,
+            self.allies.clone(),
+            theirs,
+        ))
+    }
+
     /// How much more the fight costs the other side than mine, in the seconds of `combat`. A fight
     /// the simulator refuses counts for nothing and is told.
     pub fn margin(&self, me: &Fighter, run: Simulator, refused: &AtomicUsize) -> f64 {
+        self.with(me, |mine, theirs| self.told(mine, theirs, run, refused))
+    }
+
+    /// The same fight with nobody in my place.
+    pub fn without(&self, run: Simulator, refused: &AtomicUsize) -> f64 {
+        self.told(&self.allies, &self.theirs, run, refused)
+    }
+
+    fn told(
+        &self,
+        mine: &[Fighter],
+        theirs: &[Fighter],
+        run: Simulator,
+        refused: &AtomicUsize,
+    ) -> f64 {
         // For `combat` the second side is always the one that finds the first.
-        let fought = self.with(me, |mine, theirs| match self.sides.finds {
+        let fought = match self.sides.finds {
             true => run(self.scene, theirs, mine).map(|outcome| -outcome.margin),
             false => run(self.scene, mine, theirs).map(|outcome| outcome.margin),
-        });
+        };
         match fought {
             Ok(margin) if margin.is_finite() => margin,
             _ => {

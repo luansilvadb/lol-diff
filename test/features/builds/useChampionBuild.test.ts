@@ -14,7 +14,7 @@ import { ServiceRegistry } from '../../../src/shared/hooks/services.tsx';
 import { Store } from '../../../src/shared/lib/Store.ts';
 import { fixture } from '../../helpers.ts';
 import { deferred, renderHook } from '../../renderHook.ts';
-import { answered, CLIENT_PAGE, fakeEngine, WANTED } from './fakeEngine.ts';
+import { answered, CLIENT_PAGE, fakeEngine, WANTED, WHOLE } from './fakeEngine.ts';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -27,7 +27,7 @@ test('the build appears with its own runes, then has the client\'s', async () =>
   source.champion.mockImplementation(async (request) => {
     const read = !!(request as { pages: { MIDDLE?: unknown } }).pages?.MIDDLE;
     const build = { championId: 'Ahri', runes: read ? 'client page' : 'own' };
-    return answered({ matchups: { strong: [], weak: [] }, kit: { build, guide: null }, wantedPages: read ? null : WANTED });
+    return answered({ matchups: { strong: [], weak: [] }, kit: { build, guide: null }, items: WHOLE, wantedPages: read ? null : WANTED });
   });
   const registry = new ServiceRegistry();
   registry.add(EngineService, engine);

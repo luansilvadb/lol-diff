@@ -1,6 +1,6 @@
 //! The corrections no champion uses yet, applied to a recording so that they are known to work.
 
-use gamedata::kit::{BoostStat, HitKind, Refunded, Slot, StateKind, Timing, Trigger};
+use gamedata::kit::{BoostStat, HitKind, Refunded, Slot, StateKind, Target, Timing, Trigger};
 use serde_json::Value as Json;
 
 use super::find::Sheet;
@@ -79,6 +79,7 @@ fn a_hit_is_split_borrowed_and_given_the_attack() {
         Fix::PlusCritAttack("R", "Damage"),
         Fix::DropRefunds("W"),
         Fix::WrittenRefund { at: "W", on: Trigger::Takedown, percent: 60 },
+        Fix::LandsOn(&["Q"], Target::Single),
     ];
     for fix in fixes {
         fixes::apply(&mut sheet, fix).unwrap_or_else(|why| panic!("{fix:?}: {why}"));
@@ -89,5 +90,18 @@ fn a_hit_is_split_borrowed_and_given_the_attack() {
     let healed = r.hits.iter().find(|h| h.kind == HitKind::Heal);
     assert!(healed.is_some_and(|h| h.count == 3.0 && h.source == "BladeDamage"), "{:?}", r.hits);
     assert!(r.hits.iter().any(|h| h.source == "Damage" && h.crit));
-    assert_eq!(w.refunds.len(), 1);
+    assert_eq!((w.refunds.len(), q.target), (1, Target::Single));
+}
+
+#[test]
+fn a_correction_that_finds_nothing_to_correct_says_so() {
+    let strings = Strings::from_table(&fixture("lol.stringtable.json"));
+    let file = fixture("characters/darius.bin.json");
+    let records = Records::read("darius", &file).unwrap_or_else(|| panic!("no record"));
+    let spell = records.slots()[0];
+    let mut abilities = vec![sheet::ability(&records, &strings, spell, Slot::Q, None)];
+    let mut sheet = Sheet { records, abilities: &mut abilities };
+    for fix in [Fix::ShieldLasts("Q", Num::Said(2)), Fix::LandsOn(&["E"], Target::Area)] {
+        assert!(fixes::apply(&mut sheet, fix).is_err(), "{fix:?}");
+    }
 }

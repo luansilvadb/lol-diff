@@ -1,11 +1,11 @@
 use gamedata::kit::ControlKind::{Root, Slow, Stun};
 use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::Invisible;
-use gamedata::kit::Trigger::Cast;
+use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // A new element gives the slash back.
@@ -21,4 +21,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropControl("R", Stun)),
     Piece::Fix(Fix::AddControl("R", Stun, Of("R", "StunDurationMin"))),
     Piece::Fix(Fix::UpTo("R", Stun, Of("R", "StunDuration"))),
+    // The tooltip writes the wait in words; what the records call by its name is an older one.
+    Piece::OnCooldown { counted: &[Attack, AbilityHit], cooldown: Said(25), hits: &[Take("P", "FinalDamage")] },
+    // A new element also gives the passive back, on everyone.
+    Piece::Primed {
+        counted: &[Cast(W)],
+        needs: Said(1),
+        seconds: None,
+        on: &[Attack, AbilityHit],
+        hits: &[Take("P", "FinalDamage")],
+        controls: &[],
+    },
 ];

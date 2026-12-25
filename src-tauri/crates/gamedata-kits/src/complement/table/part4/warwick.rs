@@ -1,11 +1,13 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::ControlKind::Fear;
 use gamedata::kit::HitKind::Heal;
-use gamedata::kit::Slot::R;
+use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // The bite heals him by what it deals under half of his health, and 2.5 times that under a quarter:
@@ -42,4 +44,17 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::HealsDealt("R", 100)),
     // Three attacks, each with everything that comes on hit.
     Piece::OnHitShare { slot: R, take: Take("R", "DamageCumulative"), share: Said(3), times: None },
+    // He howls when the time he takes less damage is over.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "DRDuration"),
+        within: Some(Reach("E")),
+        hits: &[],
+        controls: &[("E", Fear)],
+    },
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["Q", "R"], Target::Single)),
+    // He mauls the target for as long as he holds it, and does nothing else.
+    Piece::Fix(Fix::CastTime("R", Of("R", "RDuration"))),
+    Piece::Fix(Fix::Over("R", "DamageCumulative", Of("R", "RDuration"))),
 ];

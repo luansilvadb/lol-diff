@@ -1,8 +1,9 @@
+use gamedata::kit::ControlKind::KnockBack;
 use gamedata::kit::Slot::W;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Percent};
+use Num::{Of, Percent, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Summons {
@@ -20,4 +21,6 @@ pub const PIECES: &[Piece] = &[
     // The Sun Disc is a turret, not part of a fight between champions.
     Piece::Fix(Fix::Drop("P", "TowerDamage")),
     Piece::Fix(Fix::DropBoosts("P")),
+    // They push for a whole second, which no record says.
+    Piece::Fix(Fix::Lasts("R", KnockBack, Said(1))),
 ];

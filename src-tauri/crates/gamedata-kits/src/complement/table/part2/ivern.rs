@@ -1,5 +1,6 @@
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Physical;
-use gamedata::kit::Slot::R;
+use gamedata::kit::Slot::{E, R};
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -21,4 +22,12 @@ pub const PIECES: &[Piece] = &[
         replaces: false,
     },
     Piece::Fix(Fix::Every("R", "TotalShockwaveDamage", Of("R", "ShockwaveCD"), Some(Of("R", "DaisyDuration")))),
+    // The shield bursts when it is over.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "ShieldDuration"),
+        within: None,
+        hits: &[Take("E", "TotalDamage")],
+        controls: &[("E", Slow)],
+    },
 ];

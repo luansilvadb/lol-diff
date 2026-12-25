@@ -51,4 +51,5 @@ pub const PIECES: &[Piece] = &[
     dragon(&[Hit(W)], &[Take("W", "Calc_Base_Heal")]),
     // The fireball bursts on whom it hits, and burns the ground.
     dragon(&[Hit(E)], &[Take("E", "Calc_Dragon_Damage"), Take("E", "DamagePerSecond")]),
+    Piece::Fix(Fix::ShieldLasts("W", Of("W", "Duration"))),
 ];

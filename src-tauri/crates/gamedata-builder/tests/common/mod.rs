@@ -9,8 +9,9 @@ mod records;
 mod world;
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use gamedata_builder::database::Options;
 use gamedata_builder::source::{Source, FORK};
 use gamedata_builder::{Error, Result};
 use serde_json::json;
@@ -31,6 +32,11 @@ impl Source for FakeSource {
         let answer = self.0.get(address).map(|text| text.clone().into_bytes());
         answer.ok_or_else(|| Error::Source { url: url.into(), reason: "offline".into() })
     }
+}
+
+/// Without the minutes the table of usual builds takes.
+pub fn options(out: &Path, icons: bool) -> Options<'_> {
+    Options { out, icons, typical: &|_| Ok(b"{}".to_vec()) }
 }
 
 /// Every source file of patch 15.9 with Ahri alone, whom the fork and the position rates do not

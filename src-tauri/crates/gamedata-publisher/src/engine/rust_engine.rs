@@ -11,7 +11,7 @@ pub struct RustEngine;
 
 // A file missing or broken counts as empty, as the app reads them.
 fn load(folder: &Path) -> std::result::Result<Db, String> {
-    guarded(|| Ok(Db::read(|file| std::fs::read_to_string(folder.join(file)).ok())))
+    guarded(|| Ok::<_, String>(Db::read(|file| std::fs::read_to_string(folder.join(file)).ok())))
 }
 
 impl Engine for RustEngine {

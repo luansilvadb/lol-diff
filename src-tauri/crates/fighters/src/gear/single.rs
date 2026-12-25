@@ -6,11 +6,12 @@ use gamedata::kit::{Hit, HitKind, StateKind, Timing, When as Counts};
 
 use super::wait::hasted;
 use super::{event, hits, keep, stacking};
-use crate::context::Ctx;
+use crate::context::{ordinary, Ctx};
 use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::kit;
 use crate::left_out::{LeftOut, Why};
+use crate::shield;
 use crate::words;
 
 /// `None` when the effect has to go into the triggered one; empty when there is nothing to add.
@@ -45,13 +46,13 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
             one(Effect::Barrier { amount: lower(ctx, &hit.formula, 1), magic_only: hit.magic_only })
         }
         (Trigger::OutOfCombat { .. }, _) => Some(Vec::new()),
-        (Trigger::LowHealth { below }, Does::Shield { hit, seconds, .. }) if hit.when == Counts::Always => {
+        (Trigger::LowHealth { below }, Does::Shield { hit, seconds, decays, .. }) if hit.when == Counts::Always => {
             one(Effect::Lifeline {
                 cooldown: wait,
                 below,
                 shield: lower(ctx, &hit.formula, 1),
                 heal: combat::Formula::default(),
-                seconds: seconds.unwrap_or(guess::SHIELD_SECONDS),
+                seconds: shield::seconds(seconds.unwrap_or(guess::SHIELD_SECONDS), *decays),
                 magic_only: hit.magic_only,
             })
         }
@@ -77,7 +78,14 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
         }
         (_, Does::Hit(hit) | Does::Adaptive(hit)) => dealt(ctx, piece, does, hit, free, wait),
         (Trigger::AttackAfterCast { .. }, Does::Control(control)) => {
-            let crowd = kit::held(ctx, &piece.name, std::slice::from_ref(control), 1).crowd();
+            let mut crowd = kit::held(ctx, &piece.name, std::slice::from_ref(control), 1).crowd();
+            // Frost on the ground: it slows whoever is on it, and they walk out.
+            if let (On::Area, Some(radius)) = (piece.on, piece.radius) {
+                for slow in &mut crowd.slows {
+                    let out = radius / (ordinary().base_move_speed * (1.0 - slow.share).max(0.1));
+                    slow.seconds = slow.seconds.min(out);
+                }
+            }
             one(Effect::AfterCast { hits: Vec::new(), cooldown: wait, crowd })
         }
         _ => None,

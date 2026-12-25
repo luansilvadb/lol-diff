@@ -63,6 +63,9 @@ fn what_is_left_out_is_told() {
     assert!(wall.is_some_and(|left| left.size > 0.0), "the wall she may pin someone to: {:?}", vayne.left_out());
     let (kraken, _) = item("Kraken Slayer");
     assert!(!vayne.item_left_out(kraken).is_empty());
+    // Its healing starts eight seconds after the last blow.
+    let (heart, _) = item("Warmog's Armor");
+    assert!(vayne.item_left_out(heart).iter().any(|left| left.why == Why::OutsideFights));
 }
 
 #[test]
@@ -70,10 +73,10 @@ fn what_the_simulator_has_no_room_for_is_told() {
     // Every item with a passive that something sets off is more than it takes.
     let held: Vec<(u32, f64)> = sheets().items().map(|item| (item.id, 0.0)).collect();
     let (fighter, origins) = prepare(sheets(), &person("Garen", 11)).expect("a sheet").explained(&held);
-    assert!(fighter.abilities.len() <= 12);
+    assert!(fighter.abilities.len() <= combat::MAX_CASTS);
     assert_eq!((fighter.abilities.len(), fighter.effects.len()), (origins.abilities.len(), origins.effects.len()));
     let set_off = fighter.effects.iter().filter(|effect| matches!(effect, Effect::Triggered { .. })).count();
-    assert_eq!(set_off, 12);
+    assert_eq!(set_off, combat::MAX_TRIGGERED);
     assert!(origins.dropped.iter().all(|left| left.why == Why::NoRoom) && !origins.dropped.is_empty());
 }
 

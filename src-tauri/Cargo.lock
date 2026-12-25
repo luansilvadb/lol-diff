@@ -1073,8 +1073,12 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 name = "engine"
 version = "0.0.0"
 dependencies = [
+ "advisor",
+ "coach",
+ "fighters",
  "gamedata",
  "indexmap 2.14.2",
+ "mimalloc",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -1364,10 +1368,13 @@ dependencies = [
 name = "gamedata-builder"
 version = "0.0.0"
 dependencies = [
+ "coach",
+ "fighters",
  "gamedata",
  "gamedata-gear",
  "gamedata-kits",
  "lazy-regex",
+ "mimalloc",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -1415,9 +1422,12 @@ dependencies = [
 name = "gamedata-publisher"
 version = "0.0.0"
 dependencies = [
+ "coach",
  "engine",
+ "fighters",
  "gamedata",
  "gamedata-builder",
+ "mimalloc",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

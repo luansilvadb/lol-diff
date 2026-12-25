@@ -12,9 +12,9 @@ export interface BuyStep {
 }
 
 export function buySteps(build: Build): BuyStep[] {
-  const picked = new Map([...build.situational, ...build.core].map((item) => [item.id, item]));
+  const picked = new Map([...build.situational, ...build.later, ...build.core].map((item) => [item.id, item]));
   return build.order.map((id) => {
-    if (build.boots && id === build.boots.id) return { id, reasons: [{ key: build.boots.reason }], stats: [], upgrade: build.boots.upgrade };
+    if (build.boots && id === build.boots.id) return { id, reasons: build.boots.reasons, stats: [], upgrade: build.boots.upgrade };
     const item = picked.get(id);
     return { id, reasons: item?.reasons ?? [], stats: item?.stats ?? [], upgrade: null };
   });

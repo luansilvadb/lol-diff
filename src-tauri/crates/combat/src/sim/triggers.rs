@@ -35,7 +35,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let memory = &mut step.board.memory[i].casts[c];
         let mut uses = count * gate;
         if !trigger.uncapped {
-            memory.refill.pass(cast.recharge * step.dt * roster.stretch);
+            let regained = roster.regained(cast.recharge, cast.stored);
+            memory.refill.pass(regained * step.dt);
             uses = uses.min(memory.refill.at_hand());
         }
         let state = &step.board.state[i];
@@ -104,7 +105,12 @@ fn on_enemies<L: Ledger>(
             let total: f64 = landed.iter().sum();
             landed.map(|hit| hit / total)
         }
-        _ => spread(aim, cast.range + step.view[i].range, cast.area),
+        _ => spread(
+            aim,
+            cast.range + step.view[i].range,
+            cast.area,
+            step.roster.crowd,
+        ),
     };
     dodge(step, i, c, uses, &mut on);
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {

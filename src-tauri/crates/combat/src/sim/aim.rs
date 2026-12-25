@@ -75,10 +75,7 @@ pub(crate) fn aims(
     pulls: &[[f64; MAX_SIDE]; MAX_UNITS],
     aims: &mut [Aim; MAX_UNITS],
 ) {
-    let (ranged, melee) = (
-        roster.tuning.back_focus_ranged,
-        roster.tuning.back_focus_melee,
-    );
+    let ranged = roster.tuning.back_focus;
     let there = [0, 1].map(|side| there(roster, board, views, side));
     for (i, unit) in roster.units.iter().enumerate() {
         let team = roster.foes(i);
@@ -86,7 +83,8 @@ pub(crate) fn aims(
         let aim = &mut aims[i];
         aim.first = team.start;
         aim.count = team.len();
-        let back = ranged + unit.front * (melee - ranged);
+        // Who fights at arm's length hits whoever it gets to.
+        let back = ranged + unit.front * (1.0 - ranged);
         let local = roster.local(i);
         let mut total = 0.0;
         for (k, j) in team.enumerate() {

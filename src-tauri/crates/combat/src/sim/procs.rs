@@ -12,7 +12,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (p, proc) in roster.units[i].offense.procs.iter().enumerate() {
         let (refill, pending) = &mut step.board.memory[i].procs[p];
-        refill.pass(proc.recharge * step.dt * roster.stretch);
+        refill.pass(roster.regained(proc.recharge, 1.0) * step.dt);
         let by = Source::Effect(usize::from(proc.source));
         match proc.counted {
             // A cast loads it; the next attack carries it.

@@ -1,137 +1,103 @@
-//! The usual runes, shards and summoner spells of a champion: those that move its fights most,
-//! as far as the game lets them be taken together.
+//! What a champion usually brings to its build: runes, shards and spells by the search a
+//! recommendation makes (`perks`), and the order of its abilities (`skills`).
 
-use std::collections::BTreeMap;
-
-use advisor::{scene_weights, Held, Lane, Scene};
-use gamedata::gear::Gear;
+use advisor::Situation;
 
 use super::Build;
-use crate::future::Perks;
+use crate::future::{Perks, Skills};
 use crate::judge::MatchJudge;
+use crate::perks::{again, search, Depth, Found, Loadout, Trees, Trial};
+use crate::skills::{choose, letters, Course, Rules};
 
-/// The fights the choice has to be good at: lanes are still fought, teams already meet.
-const MINUTE: f64 = 14.0;
-/// The game's three rows of stat shards, which the sheets do not tell.
-const SHARD_ROWS: [[u32; 3]; 3] = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]];
-/// Nobody plays without Flash, for what it does outside of the fights simulated here.
-const FLASH: u32 = 4;
-/// The jungle's item needs it.
-pub(crate) const SMITE: u32 = 11;
-
-struct Trial<'a, 'b> {
-    judge: &'a MatchJudge<'b>,
-    held: Held,
-    base: f64,
+/// What to look for, and against what.
+pub(super) struct Bring<'a> {
+    pub trees: &'a Trees,
+    /// What was usual in the round before, once there is something.
+    pub before: Option<&'a Build>,
+    /// Whether every page is looked at again, and not only those next to the one there was.
+    pub anew: bool,
+    /// Part of what it brings by which another choice has to be better to take its place.
+    pub noise: f64,
 }
 
-impl Trial<'_, '_> {
-    /// What my fights are worth with these perks and my usual items.
-    fn value(&self, perks: Perks) -> f64 {
-        let me = self.judge.me.with_perks(perks);
-        let weights = scene_weights(me.lane, 0.0, &self.judge.book.usual(), MINUTE);
-        let stage = self.judge.stage(MINUTE);
-        let margin = |scene: Scene| {
-            stage.margin_as(&me, self.judge.book, &self.held, scene, combat::simulate)
-        };
-        let scenes = Scene::ALL.iter();
-        scenes
-            .map(|&scene| weights[scene.index()] * margin(scene))
-            .sum()
-    }
-
-    fn gain(&self, perks: Perks) -> f64 {
-        self.value(perks) - self.base
+fn loadout(build: &Build) -> Loadout {
+    Loadout {
+        runes: build.runes.clone(),
+        shards: build.shards.clone(),
+        spells: build.spells.clone(),
     }
 }
 
-/// The first of the best: ties go to the lower id, which is the order they come in.
-fn best(all: impl Iterator<Item = (f64, u32)>) -> Option<(f64, u32)> {
-    all.fold(None, |best: Option<(f64, u32)>, one| match best {
-        Some(kept) if kept.0 >= one.0 => Some(kept),
-        _ => Some(one),
-    })
-}
-
-/// A page: a whole tree, and two rows of another one.
-fn page(gear: &Gear, gains: &BTreeMap<u32, f64>) -> Vec<u32> {
-    let row = |tree: u32, row: u8| {
-        let mut ids: Vec<u32> = gear
-            .runes
-            .iter()
-            .filter(|r| r.tree == tree && r.row == row)
-            .map(|r| r.id)
-            .collect();
-        ids.sort_unstable();
-        best(
-            ids.into_iter()
-                .map(|id| (gains.get(&id).copied().unwrap_or(0.0), id)),
-        )
-    };
-    let mut trees: Vec<u32> = gear.runes.iter().map(|r| r.tree).collect();
-    trees.sort_unstable();
-    trees.dedup();
-    let mut chosen: (f64, Vec<u32>) = (f64::NEG_INFINITY, Vec::new());
-    for &first in &trees {
-        for &second in trees.iter().filter(|&&t| t != first) {
-            let main = (0..4).filter_map(|r| row(first, r));
-            let mut side: Vec<(f64, u32)> = (1..4).filter_map(|r| row(second, r)).collect();
-            side.sort_by(|a, b| b.0.total_cmp(&a.0));
-            let all: Vec<(f64, u32)> = main.chain(side.into_iter().take(2)).collect();
-            let sum: f64 = all.iter().map(|r| r.0).sum();
-            if sum > chosen.0 {
-                chosen = (sum, all.into_iter().map(|r| r.1).collect());
-            }
+/// The search of a recommendation, without the last closer look: two hundred builds weigh in it,
+/// and none has to be exact.
+fn page(judge: &MatchJudge, situation: &Situation, bring: &Bring) -> Option<Loadout> {
+    let mut trial = Trial::new(judge, situation, Depth::FIRST.cuts, 1);
+    let before = bring.before.map(loadout).filter(|b| b.runes.len() == 6);
+    let found = match &before {
+        Some(before) if !bring.anew => {
+            let from = Found::only(before.clone());
+            again(&mut trial, bring.trees, &from, &Depth::TOUCH)
         }
-    }
-    chosen.1
+        _ => {
+            let from = before.clone().unwrap_or_default();
+            search(&mut trial, bring.trees, &from, &Depth::TABLE)
+        }
+    };
+    let best = found.pages.into_iter().next()?.0;
+    let Some(before) = before else {
+        return Some(best);
+    };
+    let bare = Loadout {
+        runes: Vec::new(),
+        ..before.clone()
+    };
+    trial.learn(&[before.clone(), bare.clone()]);
+    let value = |one: &Loadout| trial.value(one).total();
+    let brings = (value(&before) - value(&bare)).max(0.0);
+    let better = value(&best) - value(&before) > bring.noise * brings;
+    Some(if better { best } else { before })
 }
 
-/// Fills in the runes, shards and spells of `build`, whose items are what `judge.me` buys.
-pub(super) fn choose(judge: &MatchJudge, gear: &Gear, build: &mut Build) {
-    let mut trial = Trial {
-        judge,
-        held: judge.me.held_at(judge.book, MINUTE),
-        base: 0.0,
-    };
-    trial.base = trial.value(Perks::default());
-    let runes = |id: u32| Perks {
-        runes: vec![id],
-        ..Perks::default()
-    };
-    let gains = gear.runes.iter().map(|r| (r.id, trial.gain(runes(r.id))));
-    build.runes = page(gear, &gains.collect());
-    let shard = |id: u32| {
-        let shards = vec![id];
-        (
-            trial.gain(Perks {
-                shards,
-                ..Perks::default()
-            }),
-            id,
-        )
-    };
-    let shards = SHARD_ROWS
-        .iter()
-        .filter_map(|row| best(row.iter().map(|&id| shard(id))));
-    build.shards = shards.map(|(_, id)| id).collect();
-    let taken = [FLASH, SMITE];
-    let mut others: Vec<u32> = gear.spells.iter().map(|s| s.id).collect();
-    others.sort_unstable();
-    let spell = |id: u32| {
-        let spells = vec![FLASH, id];
-        (
-            trial.gain(Perks {
-                spells,
-                ..Perks::default()
-            }),
-            id,
-        )
-    };
-    let other = others.into_iter().filter(|id| !taken.contains(id));
-    let second = match judge.me.lane {
-        Lane::Jungle => Some(SMITE),
-        _ => best(other.map(spell)).map(|(_, id)| id),
-    };
-    build.spells = [FLASH].into_iter().chain(second).collect();
+/// Only plain orders: the table is of what people usually do.
+fn order(judge: &MatchJudge, situation: &Situation, bring: &Bring) -> Option<String> {
+    let rules = Rules::of(judge.book.champion(&judge.me.champion)?);
+    let course = Course::new(rules, [0; 4], 1);
+    let found = choose(judge, &course, situation, (false, 1));
+    let before = bring.before.map(|build| build.skills.as_str());
+    let kept = before.and_then(|before| {
+        let value = found.of(before)?;
+        let brings = found.best.value - found.worst;
+        (found.best.value - value <= bring.noise * brings).then(|| before.to_string())
+    });
+    Some(kept.unwrap_or_else(|| letters(&found.best.keys)))
+}
+
+/// Fills in what goes with the items of `build`. The judge comes back as it was, but for me.
+pub(super) fn bring<'b>(
+    judge: MatchJudge<'b>,
+    situation: &Situation,
+    bring: &Bring,
+    build: &mut Build,
+) -> MatchJudge<'b> {
+    let me = judge
+        .me
+        .following(judge.book, &judge.me.player, &build.order);
+    let judge = judge.with_me(me);
+    if let Some(page) = page(&judge, situation, bring) {
+        build.runes = page.runes;
+        build.shards = page.shards;
+        build.spells = page.spells;
+    }
+    let me = judge.me.with_perks(Perks {
+        runes: build.runes.clone(),
+        shards: build.shards.clone(),
+        spells: build.spells.clone(),
+        skills: Skills::usual(bring.before),
+        ..judge.me.perks.clone()
+    });
+    let judge = judge.with_me(me);
+    if let Some(order) = order(&judge, situation, bring) {
+        build.skills = order;
+    }
+    judge
 }

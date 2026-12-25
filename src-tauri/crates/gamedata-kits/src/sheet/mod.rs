@@ -4,6 +4,7 @@ mod ability;
 mod aim;
 pub mod attack;
 pub mod ceiling;
+mod fades;
 pub mod forms;
 mod given;
 mod internal;
@@ -11,6 +12,7 @@ mod leap;
 mod numbers;
 pub mod quotes;
 mod skillshot;
+mod stops;
 
 pub use ability::{ability, passive_cooldown};
 pub use aim::{settle, Aim};

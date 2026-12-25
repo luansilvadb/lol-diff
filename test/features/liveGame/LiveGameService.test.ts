@@ -11,7 +11,7 @@ import { matchInput } from '../../../src/features/liveGame/gameModel.ts';
 import { momentRequest } from '../../../src/features/liveGame/momentRequest.ts';
 import type { MatchHistoryService } from '../../../src/features/matchHistory/MatchHistoryService.ts';
 import { fixture } from '../../helpers.ts';
-import { db, identities, item } from '../../core/history/moments/games.ts';
+import { db, identities } from '../../core/history/moments/games.ts';
 import { fakeAnswer, matchApp } from './fakeMatchApp.ts';
 
 const game = vi.hoisted(() => ({ read: async (): Promise<unknown> => null }));
@@ -31,17 +31,14 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(Date.parse('2026-12-24T2
 afterEach(() => { vi.useRealTimers(); });
 
 // The screen's question with the names a moment does not keep replaced, as the replay has them.
-function nameless({ me, allies, enemies, buildGold }: MatchRequest) {
+function nameless({ me, allies, enemies, buildGold, minute, towersDown }: MatchRequest) {
   let n = 0;
-  return { me: { ...me, name: 'me' }, allies: allies.map((a) => ({ ...a, name: a.name === me.name ? 'me' : `ally${++n}` })), enemies, buildGold };
+  const named = allies.map((a) => ({ ...a, name: a.name === me.name ? 'me' : `ally${++n}` }));
+  return { me: { ...me, name: 'me' }, allies: named, enemies, buildGold, minute, towersDown };
 }
 
 async function playWholeMatch() {
   const app = await matchApp(game);
-  // What the player's history taught about the champion goes along with every question.
-  app.history.record({
-    id: '1', championId: 'Ahri', opponentId: 'Zed', items: [item('Void Staff')], win: true, enemies: [{ championId: 'Zed', position: 'MIDDLE', items: [] }],
-  } as Parameters<typeof app.history.record>[0]);
   const start = Date.now();
   game.read = async () => demo.snapshot(db, (Date.now() - start) / 1000);
   app.phase('InProgress');
@@ -60,17 +57,17 @@ test('every moment of a recorded match asks the engine again as the screen asked
   const answered = file.moments.map((moment, at) => ({ moment, at })).filter(({ moment }) => moment.advice);
 
   for (const { moment, at } of answered) {
-    const { input, history } = momentRequest(file, at);
+    const { input, question } = momentRequest(file, at);
     assert.ok(screen.has(JSON.stringify(input)), `the screen never asked moment ${at}`);
     const { context, ...advice } = moment.advice!;
-    assert.deepStrictEqual(advisedOf(fakeAnswer(input, history), input.buildGold), advice);
+    assert.deepStrictEqual(advisedOf(fakeAnswer(input), input.buildGold), advice);
+    assert.deepStrictEqual(question, fakeAnswer(input).items.question);
     assert.strictEqual(file.contexts[context].release, 7);
   }
   // Nothing the screen was told is missing.
   const kept = new Set(answered.map(({ moment }) => adviceKey(moment.advice!)));
   for (const request of asked) {
-    const told = fakeAnswer(request, [{ items: [item('Void Staff')] }]);
-    assert.ok(kept.has(adviceKey(advisedOf(told, request.buildGold))));
+    assert.ok(kept.has(adviceKey(advisedOf(fakeAnswer(request), request.buildGold))));
   }
   assert.ok(!text.includes('#') && identities().every((identity) => !text.includes(identity)));
 
@@ -118,7 +115,7 @@ test('the simulated match is never recorded', async () => {
   await vi.advanceTimersByTimeAsync(60_000);
   // The match view asks about the simulated match too.
   const shown = live.store.get().game!;
-  await engine.match(matchInput({ ...shown, me: shown.me! }, shown.me!.gold));
+  await engine.match(matchInput({ ...shown, me: shown.me! }, shown.me!.gold), () => {}, false);
   live.stopDemo();
   await history.moments.remove('none');
 

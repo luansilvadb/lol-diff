@@ -133,6 +133,7 @@ fn group<'a>(ctx: &Ctx, name: &'a str, pieces: Vec<&'a Piece>, kind: Kind) -> Gr
     let mut set_off: Vec<&'a Piece> = Vec::new();
     for piece in pieces {
         shared::told(ctx, piece);
+        keep::told_away(ctx, piece);
         match piece.trigger {
             Trigger::Always => always::piece(ctx, piece, &mut out),
             Trigger::Active if kind == Kind::Item => pressed.push(piece),

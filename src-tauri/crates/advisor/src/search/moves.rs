@@ -4,6 +4,9 @@ use super::prune::Pool;
 use super::shape::Shape;
 use crate::catalog::{Catalog, Kind};
 
+/// Places near the front whose targets change places: which of the last two comes first decides
+/// nothing yet.
+const MOVED_PLACES: usize = 5;
 /// Places near the front where another item is tried; later ones hardly change the value.
 const REPLACED_PLACES: usize = 4;
 /// Items tried in each of those places.
@@ -51,9 +54,10 @@ pub(crate) fn neighbours(
         from: order,
         out: Vec::new(),
     };
-    // Any target to any other place.
-    for from in 0..order.len() {
-        for to in 0..order.len() {
+    // Any of the first targets to any other place among them.
+    let moved = order.len().min(MOVED_PLACES);
+    for from in 0..moved {
+        for to in 0..moved {
             let mut moved = order.to_vec();
             let id = moved.remove(from);
             moved.insert(to, id);
@@ -62,7 +66,7 @@ pub(crate) fn neighbours(
     }
     let find = |kind: Kind| order.iter().position(|&id| catalog.kind(id) == Some(kind));
     if let Some(boots) = find(Kind::Boots) {
-        for &other in &pool.boots {
+        for &other in &shape.boots {
             let mut changed = order.to_vec();
             changed[boots] = other;
             offers.offer(changed);

@@ -1,5 +1,5 @@
 use gamedata::kit::ControlKind::{KnockUp, Stun};
-use gamedata::kit::Slot::{Q, R, W};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::{Hit, Takedown};
 use gamedata::kit::When::Always;
 use gamedata::kit::{LeapTo, Whom};
@@ -32,4 +32,12 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddControl("E", Stun, Of("E", "StunDuration"))),
     Piece::Fix(Fix::CastTime("E", Said(0))),
     Piece::Cleanse { slot: R, only_slows: false },
+    // Five tramples, one each half a second, before an attack can stun.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "FullChargeDuration*0.5"),
+        within: Some(Reach("E")),
+        hits: &[Take("E", "AttackBonusDamage")],
+        controls: &[("E", Stun)],
+    },
 ];

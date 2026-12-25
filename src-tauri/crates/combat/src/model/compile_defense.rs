@@ -50,7 +50,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
                 below: share(*below),
                 shield: ctx.amount(shield),
                 heal: ctx.amount(heal),
-                seconds: number(*seconds, 0.25, 60.0),
+                seconds: ctx.felt(number(*seconds, 0.25, 60.0)),
                 magic_only: *magic_only,
                 recharge: recharge(*cooldown),
             });
@@ -75,13 +75,13 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
             defense.stasis.push(Stasis {
                 source,
                 below: share(*below),
-                seconds: number(*seconds, 0.0, 30.0),
+                seconds: ctx.felt(number(*seconds, 0.0, 30.0)),
                 recharge: recharge(*cooldown),
             });
             defense.stasis.sort_by(|a, b| b.below.total_cmp(&a.below));
         }
         Effect::Undying { seconds, cooldown } => {
-            let new = (number(*seconds, 0.0, 30.0), recharge(*cooldown));
+            let new = (ctx.felt(number(*seconds, 0.0, 30.0)), recharge(*cooldown));
             // Only one of them holds: the one that does for longer, in fights a minute apart.
             let holds = |(seconds, recharge): (f64, f64)| seconds * (60.0 * recharge).min(1.0);
             if holds(new) > holds(defense.undying) {
@@ -94,7 +94,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
             cooldown,
         } => defense.revives.push(Revive {
             share: share(*health_share),
-            delay: positive(*delay),
+            delay: ctx.felt(positive(*delay)),
             recharge: recharge(*cooldown),
         }),
         Effect::Reflect {
@@ -107,7 +107,9 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
                 amount: ctx.amount(damage),
             };
             defense.reflect.push((source, hit));
-            defense.reflect_anti_heal = defense.reflect_anti_heal.max(positive(*anti_heal_seconds));
+            defense.reflect_anti_heal = defense
+                .reflect_anti_heal
+                .max(ctx.felt(positive(*anti_heal_seconds)));
         }
         // The rest hurts and is lowered by `compile_effects`.
         _ => {}

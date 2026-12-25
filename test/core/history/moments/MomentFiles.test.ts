@@ -104,11 +104,12 @@ test('the emptied files an earlier build left are deleted when the profile is op
   assert.deepStrictEqual(await storage.list(DIR), ['20261201T005000Z_Ahri.json']);
 });
 
-test('a reader takes its own format only', () => {
+test('a reader takes its own format and the one before it, which had no questions', () => {
   const file = match(0).data;
 
   assert.deepStrictEqual(readMoments(JSON.stringify(file)), file);
-  assert.strictEqual(readMoments(JSON.stringify({ ...file, version: 2 })), null);
+  assert.deepStrictEqual(readMoments(JSON.stringify({ ...file, version: 1 })), file);
+  assert.strictEqual(readMoments(JSON.stringify({ ...file, version: 3 })), null);
   assert.strictEqual(readMoments(''), null);
   assert.strictEqual(readMoments(null), null);
   assert.strictEqual(readMoments('{"version":1'), null);

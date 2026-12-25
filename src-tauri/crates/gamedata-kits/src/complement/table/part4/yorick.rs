@@ -58,4 +58,13 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
+    // The Maiden brings Mist Walkers of her own: half of them, as above, live to attack.
+    Piece::Proxy {
+        slot: R,
+        max: Of("R", "RGhoulNumbers*0.5"),
+        seconds: None,
+        interval: Some(Hundredths(150)),
+        hits: &[Take("P", "YorickPassiveGhoulDamage")],
+        replaces: false,
+    },
 ];

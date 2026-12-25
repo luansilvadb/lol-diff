@@ -1,4 +1,5 @@
 use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Target;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
@@ -35,4 +36,8 @@ pub const PIECES: &[Piece] = &[
         full: Said(1),
     }),
     Piece::Fix(Fix::LandsAfter("E", Of("E", "TrapDetonationTime"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
+    // Shot by shot, not all of them once he puts the rifle down.
+    Piece::Fix(Fix::Over("R", "DamageCalc", Of("R", "MInimumDelayBetweenShots*4"))),
 ];

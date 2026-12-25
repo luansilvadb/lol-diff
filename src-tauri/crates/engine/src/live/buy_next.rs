@@ -41,6 +41,22 @@ fn buy_now(node: &PlanNode, gold: f64) -> Option<&PlanNode> {
     best
 }
 
+/// The biggest purchase towards `tree` that `gold` covers.
+pub(crate) fn best_purchase(tree: &PlanNode, gold: f64) -> Option<Purchase> {
+    buy_now(tree, gold).map(|node| Purchase { id: node.id, cost: node.cost })
+}
+
+/// `id` as a purchase towards `tree`: None when it is no missing part of it.
+pub(crate) fn cost_within(tree: &PlanNode, id: u32) -> Option<Purchase> {
+    if tree.owned {
+        return None;
+    }
+    if tree.id == id {
+        return Some(Purchase { id, cost: tree.cost });
+    }
+    tree.children.iter().find_map(|part| cost_within(part, id))
+}
+
 // The recipe tree of the first item of the buy order not owned yet. An item that would not fit
 // the inventory (six slots full and none of its parts owned, boots as a seventh item) is
 // skipped. Hidden boots (in a slot the game does not report) take no inventory slot: finished
@@ -91,7 +107,7 @@ pub fn next_purchase(
     hidden: Option<&HiddenBoots>,
 ) -> Result<Option<NextPurchase>, EngineError> {
     let Some(plan) = next_plan(db, full, boots, owned, hidden)? else { return Ok(None) };
-    let buy = gold.and_then(|gold| buy_now(&plan, gold)).map(|node| Purchase { id: node.id, cost: node.cost });
+    let buy = gold.and_then(|gold| best_purchase(&plan, gold));
     let parts = plan.children.iter().map(|c| Part { id: c.id, owned: c.owned, cost: c.cost }).collect();
     Ok(Some(NextPurchase { id: plan.id, cost: plan.cost, buy, parts, reasons: None }))
 }

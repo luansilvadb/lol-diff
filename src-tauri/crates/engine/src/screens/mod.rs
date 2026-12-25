@@ -16,6 +16,7 @@ mod match_build;
 mod match_request;
 mod match_screen;
 mod options;
+mod progress;
 mod roles;
 #[cfg(test)]
 mod typescript;
@@ -33,5 +34,7 @@ pub use loading::{headline_tip, loading, LoadingAnswer, LoadingRequest};
 pub use match_build::{match_build, MatchBuild};
 pub use match_request::{MatchAlly, MatchEnemy, MatchMe, MatchRequest};
 pub use match_screen::{match_screen, MatchAnswer};
+pub(crate) use options::named_stats;
 pub use options::{option_for, reasons_for, ItemOption, Why};
+pub use progress::{Asker, Progress, Worked};
 pub use roles::{roles, RolesAnswer, RolesRequest};

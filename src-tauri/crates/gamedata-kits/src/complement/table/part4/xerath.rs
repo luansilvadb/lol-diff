@@ -15,4 +15,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("W", Of("W", "DamageDelay"))),
     // Each shot falls from above, however far.
     Piece::Fix(Fix::Flight("R", "XerathLocusPulse")),
+    // One shot after another, and nothing else meanwhile: five of them in the middle of a match.
+    Piece::Fix(Fix::CastTime("R", Of("R", "CDPerShot*5"))),
+    Piece::Fix(Fix::Over("R", "TooltipTotalDamage", Of("R", "CDPerShot*5"))),
+    Piece::Fix(Fix::Over("R", "RampDamageCalc", Of("R", "CDPerShot*5"))),
 ];

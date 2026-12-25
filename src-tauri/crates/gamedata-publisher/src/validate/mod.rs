@@ -17,6 +17,7 @@ mod reasons;
 mod references;
 mod sheets;
 mod texts;
+mod typical;
 mod unique;
 mod zeroed;
 
@@ -75,6 +76,7 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
     references::check(db, context.declared_items, &mut hard);
     assets::check(db, context.folder, &mut hard);
     sheets::readable(db, &mut hard);
+    typical::check(db, &mut hard);
     for failure in &context.engine.failures {
         hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }

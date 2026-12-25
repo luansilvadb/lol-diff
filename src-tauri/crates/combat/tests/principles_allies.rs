@@ -6,12 +6,13 @@ use combat::{Ability, Aim, AllyPick, Effect, Event, Fighter, PacketEffect, Rule,
 use common::dummy::{all_of, instant_bolt, packet, with};
 use common::{body, melee, ranged};
 
-/// Shields one ally for 150 every 3 s: less than is coming, or anyone would be a good pick.
+/// Shields one ally for 150 every 3 s: less than is coming, or anyone would be a good pick. Its 5 s
+/// are 3 of those that four people spend fighting.
 fn guardian(pick: AllyPick) -> Fighter {
     let mut fighter = body(4000.0);
     fighter.stats.attack_range = 550.0;
     let shield = PacketEffect::Shield {
-        seconds: 3.0,
+        seconds: 5.0,
         magic_only: false,
     };
     fighter.abilities = vec![Ability {
@@ -32,7 +33,7 @@ fn kept(mine: &[Fighter], theirs: &[Fighter]) -> f64 {
 fn unseen(fighter: Fighter) -> Fighter {
     let state = PacketEffect::State {
         kind: StateKind::Invisible,
-        seconds: 30.0,
+        seconds: 60.0,
     };
     let does = Box::new(Ability {
         cooldown: 1000.0,

@@ -1,7 +1,7 @@
 use gamedata::kit::ControlKind::KnockBack;
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::WithAlly;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
@@ -29,8 +29,19 @@ pub const PIECES: &[Piece] = &[
         at_max: None,
     },
     Piece::Fix(Fix::Renewed("E", Takedown)),
-    // Soul-Mark needs the bound ally to mark the same target, and Fate's Call throws that ally.
-    Piece::Fix(Fix::When("W", "MaxHealthDamage", IfCondition)),
+    // Soul-Mark needs the bound ally to mark the same target, which one who fights beside her does.
+    Piece::Fix(Fix::When("W", "MaxHealthDamage", WithAlly)),
+    Piece::Rhythm {
+        counted: &[Attack],
+        per_attack: None,
+        every: Said(1),
+        wait: Some(("W", "PerTargetCooldown")),
+        hits: &[Take("W", "MaxHealthDamage")],
+        controls: &[],
+        gains: &[],
+        lasts: None,
+    },
+    // Fate's Call throws that ally.
     Piece::Fix(Fix::Conditional("R", KnockBack)),
     Piece::Fix(Fix::NoCast(&["R"])),
     // The bound ally is thrown along a line.

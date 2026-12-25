@@ -3,6 +3,7 @@
 // placed where the player left it.
 // The widget window itself only renders what it is sent (WidgetApp).
 import type { PlayingGame } from '../../core/live/types.ts';
+import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import { nativeEvents, registerHotkeys, widgetWindow, windowMessages } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 import type { EngineService } from '../builds/index.ts';
@@ -96,7 +97,11 @@ export class OverlayService {
       if (key !== this.modelKey || !this.model) {
         this.modelKey = key;
         if (build !== this.built.key) this.built = { key: build, gold: playing.me.gold };
-        const model = await this.ask(playing);
+        const model = await this.ask(playing, (partial) => {
+          if (key !== this.modelKey) return;
+          this.model = partial;
+          void this.send(playing);
+        });
         // A later push asked for something else meanwhile, and sends it.
         if (key !== this.modelKey) return;
         // Without an answer the widget keeps what it had, and the next poll asks again.
@@ -107,14 +112,20 @@ export class OverlayService {
       this.model = null;
       this.modelKey = '';
     }
+    await this.send(playing);
+  }
+
+  private async send(game: PlayingGame | null) {
     const { language, overlay } = this.settings.value;
-    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game: playing, model: this.model };
+    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game, model: this.model };
     await windowMessages.send('overlay', WIDGET_UPDATE, update).catch(() => {});
   }
 
-  private async ask(game: PlayingGame): Promise<GameBuild | null> {
+  // `show` gets each step of the answer while the rest is worked out.
+  private async ask(game: PlayingGame, show: (partial: GameBuild) => void): Promise<GameBuild | null> {
     try {
-      return gameBuild(game, await this.engine.match(matchInput(game, this.built.gold)));
+      const partial = (answer: MatchAnswer) => show(gameBuild(game, answer));
+      return gameBuild(game, await this.engine.match(matchInput(game, this.built.gold), partial, !!this.model));
     } catch (error) {
       console.error('[engine]', error);
       return null;

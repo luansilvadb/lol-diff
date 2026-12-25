@@ -2,13 +2,13 @@ use gamedata::kit::BoostStat::{AttackSpeed, Health};
 use gamedata::kit::ControlKind::{Pull, Slow};
 use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Refunded;
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Hundredths, Of, Said};
+use Num::{Hundredths, Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // Skaarl takes the damage first, and his record counts only Kled's own health.
@@ -50,4 +50,14 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("E", "RecastWindow")),
         hits: &[Take("E", "TotalDamage")],
     },
+    // The rope closes in and pulls whoever did not get away from it.
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "TetherPopTime"),
+        within: Some(Reach("Q")),
+        hits: &[Take("Q", "TotalYankDamage")],
+        controls: &[("Q", Pull), ("Q", Slow)],
+    },
+    // It goes that long after the charge, as the tooltip writes in words.
+    Piece::Fix(Fix::ShieldLasts("R", Said(2))),
 ];

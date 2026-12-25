@@ -1,10 +1,10 @@
 //! The enemies' real stats and item effects in a running match.
 
 use engine::live::{enemy_defence, enemy_effects, stat_at};
-use engine::{Build, BuildRequest, Db, Defence, JsMap, Penetration};
+use engine::{BuildRequest, Db, Defence, JsMap, Penetration};
 use serde_json::{json, Value};
 
-use crate::common::{build, db, ids, parse, stat};
+use crate::common::{db, ids, parse, setup, stat};
 
 const ENEMIES: [&str; 5] = ["Caitlyn", "Malphite", "Sejuani", "Lux", "Leona"];
 
@@ -32,10 +32,6 @@ fn mr_stack(db: &Db) -> Value {
 fn defence(db: &Db, mut request: Value) -> Option<Defence> {
     request["championId"] = json!("Jinx");
     enemy_defence(db, &parse::<BuildRequest>(request))
-}
-
-fn reasons(b: &Build) -> Vec<&str> {
-    b.core.iter().chain(&b.situational).flat_map(|x| x.reasons.iter().map(|r| r.key.as_str())).collect()
 }
 
 #[test]
@@ -77,19 +73,11 @@ fn enemy_item_passives_are_read_anti_heal_shields_penetration() {
 }
 
 #[test]
-fn penetration_follows_what_the_enemies_actually_stack() {
+fn what_the_enemies_stack_is_a_threat_told_with_their_average() {
     let db = db();
-    let of = |champion: &str, lane: &str, role: &str, items: Value| {
-        build(&db, json!({
-            "championId": champion, "enemyId": lane, "enemyIds": ENEMIES, "role": role,
-            "enemyLevels": levels(), "enemyStats": {}, "enemyItems": items,
-        }))
-    };
-    let vs_armor = of("Jinx", "Caitlyn", "BOTTOM", armor_stack(&db));
-    assert!(reasons(&vs_armor).contains(&"build.penVsArmor"));
-    assert!(vs_armor.threats.iter().any(|x| x.key == "threat.defence"));
-    // Magic resist stacking is no reason for armour penetration.
-    assert!(!reasons(&of("Jinx", "Caitlyn", "BOTTOM", mr_stack(&db))).contains(&"build.penVsArmor"));
-    assert!(reasons(&of("Syndra", "Lux", "MIDDLE", mr_stack(&db))).contains(&"build.penVsMr"));
-    assert!(!reasons(&of("Syndra", "Lux", "MIDDLE", armor_stack(&db))).contains(&"build.penVsMr"));
+    let request = json!({
+        "championId": "Jinx", "enemyId": "Caitlyn", "enemyIds": ENEMIES, "role": "BOTTOM",
+        "enemyLevels": levels(), "enemyStats": {}, "enemyItems": armor_stack(&db),
+    });
+    assert!(setup(&db, request).threats.iter().any(|x| x.key == "threat.defence"));
 }

@@ -79,4 +79,12 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
         attack_range: None,
     },
+    // He is inside the target, and strikes when he comes out.
+    Piece::Fix(Fix::CastTime("R", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::Over("R", "Damage", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::CastTime("Rhaast/R", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::Over("Rhaast/R", "SlayerDamage", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::Over("Rhaast/R", "SlayerHealPercent", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::CastTime("ShadowAssassin/R", Of("R", "InfestDuration"))),
+    Piece::Fix(Fix::Over("ShadowAssassin/R", "Damage", Of("R", "InfestDuration"))),
 ];

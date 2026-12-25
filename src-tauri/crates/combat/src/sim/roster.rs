@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use super::constants::STINT;
 use crate::model::modifier::Mod;
 use crate::model::unit::{Pool, Unit};
 use crate::tuning::Tuning;
@@ -15,11 +16,20 @@ pub(crate) struct Roster {
     pub tuning: Tuning,
     /// Seconds that go by for each one that someone in the fight spends fighting.
     pub stretch: f64,
+    /// Of the others an area could get, how many are there to be hit by it.
+    pub crowd: f64,
     /// What someone who leaves the fight with nothing left costs, in deaths.
     pub close_call: f64,
 }
 
 impl Roster {
+    /// Uses regained for each second spent fighting, of what regains `pace` a second by the clock.
+    /// While out of it people get back the `stored` uses at most, however long they stay there.
+    #[inline]
+    pub fn regained(&self, pace: f64, stored: f64) -> f64 {
+        (pace + stored / STINT).min(pace * self.stretch)
+    }
+
     #[inline]
     pub fn side(&self, i: usize) -> usize {
         usize::from(i >= self.split)

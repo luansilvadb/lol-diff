@@ -29,6 +29,7 @@ fn new(kind: HitKind, formula: Formula, timing: Timing, source: &str) -> Hit {
         on_hit: false,
         crit: false,
         magic_only: false,
+        seconds: None,
         replaces_attack: false,
         on_attack: false,
         source: source.to_string(),
@@ -67,6 +68,12 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         Fix::ShredLasts(at, seconds) => {
             let seconds = sheet.number(seconds)?;
             ability(sheet, at)?.shreds.iter_mut().for_each(|s| s.seconds = seconds);
+        }
+        Fix::ShieldLasts(at, seconds) => {
+            let seconds = time(sheet, seconds)?;
+            let shields = ability(sheet, at)?.hits.iter_mut().filter(|hit| hit.kind == HitKind::Shield);
+            let timed = shields.map(|shield| shield.seconds = Some(seconds.clone())).count();
+            (timed > 0).then_some(()).ok_or_else(|| format!("no shield in {at}"))?;
         }
         Fix::OfOwn(at, stat, of) => {
             for found in ability(sheet, at)?.boosts.iter_mut().filter(|b| b.stat == stat) {

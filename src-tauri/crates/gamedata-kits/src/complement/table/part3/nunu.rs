@@ -1,12 +1,13 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::ControlKind::{Root, Slow};
 use gamedata::kit::HitKind::Magic;
+use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::{Always, AtBest};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // The bonus is Nunu's too, once every ten seconds on the same target.
@@ -34,4 +35,23 @@ pub const PIECES: &[Piece] = &[
     // Few enemies stay for the whole channel.
     Piece::Fix(Fix::When("R", "MaximumDamage", AtBest)),
     Piece::Fix(Fix::Add("R", Magic, "MinDamage", Always)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // After the last volley, those hit by the snow who are still near.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "TotalSpellDuration"),
+        within: Some(Reach("E")),
+        hits: &[Take("E", "TotalRootDamage")],
+        controls: &[("E", Root)],
+    },
+    // The cold bursts on whoever did not get out of it.
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "ChannelDuration"),
+        within: Some(Reach("R")),
+        hits: &[Take("R", "MaximumDamage")],
+        controls: &[],
+    },
+    Piece::Fix(Fix::Drop("R", "MinDamage")),
 ];

@@ -36,4 +36,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ConditionalBoost("R", ArmorPenPercent)),
     // Only on whoever is in the air already: nothing to walk out of.
     Piece::Goes(Goes::Aimed("R", false)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E", "R"])),
+    // How long it stands, which no record says.
+    Piece::Fix(Fix::ShieldLasts("P", Said(1))),
 ];

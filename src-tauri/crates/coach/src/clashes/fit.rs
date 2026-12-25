@@ -13,7 +13,7 @@ const PULL: f64 = 1e-3;
 const STEPS: usize = 25;
 
 /// Solves `a x = b`; whatever `a` says nothing about stays 0.
-fn solve<const N: usize>(mut a: [[f64; N]; N], mut b: [f64; N]) -> [f64; N] {
+pub(super) fn solve<const N: usize>(mut a: [[f64; N]; N], mut b: [f64; N]) -> [f64; N] {
     for at in 0..N {
         let largest = (at..N).max_by(|&i, &j| a[i][at].abs().total_cmp(&a[j][at].abs()));
         let from = largest.unwrap_or(at);
@@ -44,27 +44,36 @@ pub(super) fn score<const N: usize>(weights: &[f64; N], figures: &[f64; N]) -> f
     weights.iter().zip(figures).map(|(w, f)| w * f).sum()
 }
 
+/// How sharply what happened gets less likely as the weights move away from where they are.
+pub(super) fn curve<const N: usize>(weights: &[f64; N], all: &[([f64; N], bool)]) -> [[f64; N]; N] {
+    let mut bend = [[0.0; N]; N];
+    for (at, row) in bend.iter_mut().enumerate() {
+        row[at] = PULL;
+    }
+    for (figures, _) in all {
+        let said = chance(score(weights, figures));
+        for (row, one) in bend.iter_mut().zip(figures) {
+            for (sum, other) in row.iter_mut().zip(figures) {
+                *sum += said * (1.0 - said) * one * other;
+            }
+        }
+    }
+    bend
+}
+
 /// The weights of the figures that make what happened most likely (Newton's steps, which for this
 /// curve cannot get lost).
 pub(super) fn fit<const N: usize>(all: &[([f64; N], bool)]) -> [f64; N] {
     let mut weights = [0.0; N];
     for _ in 0..STEPS {
         let mut slope = weights.map(|w| -PULL * w);
-        let mut bend = [[0.0; N]; N];
-        for (at, row) in bend.iter_mut().enumerate() {
-            row[at] = PULL;
-        }
         for (figures, won) in all {
-            let said = chance(score(&weights, figures));
-            let (off, doubt) = (f64::from(u8::from(*won)) - said, said * (1.0 - said));
-            for i in 0..N {
-                slope[i] += off * figures[i];
-                for j in 0..N {
-                    bend[i][j] += doubt * figures[i] * figures[j];
-                }
+            let off = f64::from(u8::from(*won)) - chance(score(&weights, figures));
+            for (slope, figure) in slope.iter_mut().zip(figures) {
+                *slope += off * figure;
             }
         }
-        let step = solve(bend, slope);
+        let step = solve(curve(&weights, all), slope);
         for (weight, step) in weights.iter_mut().zip(step) {
             *weight += step;
         }

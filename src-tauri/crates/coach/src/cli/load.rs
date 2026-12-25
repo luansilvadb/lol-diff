@@ -67,6 +67,13 @@ pub fn typical(data: &Data) -> Result<Typical, String> {
     Ok(table)
 }
 
+/// Threads for work that takes minutes: `usual`, unless whoever shares the machine says so.
+pub fn threads(usual: usize) -> usize {
+    let named = std::env::var("LOLDIFF_THREADS").ok();
+    let named = named.and_then(|text| text.parse().ok());
+    named.unwrap_or(usual).max(1)
+}
+
 pub fn portuguese() -> Result<serde_json::Value, String> {
     read(&root().join("../resources/data/texts/pt-BR.json"))
 }

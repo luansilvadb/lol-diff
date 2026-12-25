@@ -1,5 +1,6 @@
 //! `coach fights`: does the simulator know who comes out ahead of a real fight?
 
+mod channels;
 mod map;
 mod show;
 
@@ -18,9 +19,14 @@ pub use show::{table, told};
 /// Fights in which only one side had something, before anything is said of it.
 const LEAST: usize = 300;
 
+/// Matches looked at by `--channels`, unless told otherwise: every fight is fought fifteen times.
+const SAMPLE: usize = 1500;
+
 /// All of them unless told otherwise: it takes seconds.
 pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
-    let asked = options(args, Options::of(None), &["--near", "--where"])?;
+    let by_channel = args.iter().any(|arg| arg == "--channels");
+    let usual = Options::of(by_channel.then_some(SAMPLE));
+    let asked = options(args, usual, &["--near", "--where", "--channels"])?;
     let near = asked.has("--near");
     let data = data()?;
     let typical = typical(&data)?;
@@ -32,6 +38,11 @@ pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
         takes: &|game| taken.contains(&game),
         threads: asked.threads,
     };
+    if by_channel {
+        channels::run((&data.sheets, &typical), &reading, taken.len())?;
+        eprintln!("{:.1} s", begun.elapsed().as_secs_f64());
+        return Ok(());
+    }
     let (bouts, read) = bouts((&data.sheets, &typical), &reading, &Tuning::default())?;
     told(&read, bouts.len(), taken.len());
     let said = models(&bouts);

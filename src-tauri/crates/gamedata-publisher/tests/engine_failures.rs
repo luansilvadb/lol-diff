@@ -41,18 +41,18 @@ fn an_error_of_the_engine_is_one_failure_per_build_not_the_end_of_the_check() {
     let report = check_engine(&slim.db(), None);
 
     // Every build fails, and every counter list was still computed.
-    assert_eq!(report.total, slim.pairs() * 5 + 5 * 5);
+    assert_eq!(report.total, slim.pairs() * 6 + 5 * 5);
     assert_eq!(report.failures.len() as u32, slim.pairs() * 5);
     assert!(report.failures.iter().all(|f| f.champion.is_some() && f.reason.contains("rune trees")));
 }
 
 #[test]
 fn a_panic_of_the_engine_is_a_reason_like_an_error() {
-    let refused = guarded::<()>(|| Err(EngineError::UnknownChampion("Nobody".into())));
+    let refused = guarded::<(), _>(|| Err(EngineError::UnknownChampion("Nobody".into())));
     assert_eq!(refused, Err("Unknown champion Nobody".into()));
-    let literal = guarded::<()>(|| panic!("out of range"));
+    let literal = guarded::<(), String>(|| panic!("out of range"));
     assert_eq!(literal, Err("the engine panicked: out of range".into()));
-    let formatted = guarded::<()>(|| panic!("no row {}", 3));
+    let formatted = guarded::<(), String>(|| panic!("no row {}", 3));
     assert_eq!(formatted, Err("the engine panicked: no row 3".into()));
 }
 
@@ -80,13 +80,14 @@ fn folders_are_loaded_and_compared() {
 
 #[test]
 fn the_robot_holds_a_database_the_real_engine_cannot_build_for() {
-    // The items of the small world are no items a build could be made of.
     let robot = Robot::new("real-engine");
+    *robot.table.empty.lock().unwrap() = true;
     let env = Env {
         site: robot.site(),
         work: robot.folder.join("work"),
         network: &robot.network,
         engine: &RustEngine,
+        table: &robot.table,
         now: robot.now.get(),
         progress: &|_| {},
     };
@@ -94,6 +95,20 @@ fn the_robot_holds_a_database_the_real_engine_cannot_build_for() {
     let report = check(&env, &robot.ids).unwrap();
 
     assert_eq!((report.outcome, report.approvable), (Outcome::Held, false));
-    assert_eq!(report.reasons[0].code, "engine-failed");
+    let failed = report.reasons.iter().find(|reason| reason.code == "engine-failed").expect("the engine's own word");
+    assert!(failed.detail.contains("empty build"), "{}", failed.detail);
     assert!(robot.site().index().unwrap().is_none(), "nothing was published");
+}
+
+#[test]
+fn every_usual_build_is_tried_in_a_fight() {
+    let slim = Slim::new();
+    // Each against five enemies and once in a fight, then the counter lists.
+    let sound = check_engine(&slim.db(), None);
+    assert_eq!((sound.total, sound.failures.len()), (slim.pairs() * 6 + 5 * 5, 0));
+
+    let unknown = slim.without_sheet("Darius");
+    let failures = check_engine(&unknown.db(), None).failures;
+    assert!(!failures.is_empty());
+    assert!(failures.iter().all(|f| f.champion.as_deref() == Some("Darius") && f.reason.contains("no answer")));
 }

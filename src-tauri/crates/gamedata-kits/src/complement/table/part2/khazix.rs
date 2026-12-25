@@ -1,6 +1,6 @@
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{Q, R, W};
-use gamedata::kit::Trigger::Cast;
+use gamedata::kit::Trigger::{Attack, Cast};
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -53,4 +53,6 @@ pub const PIECES: &[Piece] = &[
     },
     // Who fights one enemy up close stands in the blast.
     Piece::Fix(Fix::When("W", "HealAmount", Always)),
+    // Nobody sees him come: the first attack of a fight has it too, once.
+    Piece::OnCooldown { counted: &[Attack], cooldown: Said(60), hits: &[Take("P", "TotalDamage")] },
 ];

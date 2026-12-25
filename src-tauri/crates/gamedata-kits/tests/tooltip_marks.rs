@@ -61,11 +61,11 @@ fn control_with_its_duration_by_rank() {
 
 #[test]
 fn a_displacement_without_a_time_is_said_so() {
-    let azir = kit("azir");
-    let soldiers = ability(&azir, Slot::R);
-    let push = soldiers.controls.iter().find(|c| c.kind == ControlKind::KnockBack).expect("a push");
+    let kled = kit("kled");
+    let charge = ability(&kled, Slot::R);
+    let push = charge.controls.iter().find(|c| c.kind == ControlKind::KnockBack).expect("a push");
     assert!(push.duration.terms.is_empty());
-    assert!(soldiers.unresolved.iter().any(|u| u.what == "control KnockBack"));
+    assert!(charge.unresolved.iter().any(|u| u.what == "control KnockBack"));
 }
 
 #[test]

@@ -4,6 +4,7 @@ mod aura;
 mod blows;
 mod boost;
 mod cast;
+mod changed;
 mod control;
 mod cooldown;
 mod earned;
@@ -29,9 +30,11 @@ use crate::late::Late;
 use crate::stats::{Bag, CritRule, Pace, Rule};
 
 pub(crate) use boost::{packet, shred, state};
+pub(crate) use changed::into as changed;
 pub(crate) use control::held;
 pub(crate) use hits::{crits, lands, ticks};
 pub(crate) use keys::Key;
+pub(crate) use mechanics::later;
 pub(crate) use refunds::give_back;
 
 pub(crate) struct Champion<'a> {
@@ -88,7 +91,8 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     }
 
     let rules = permanent::rules(ctx, kit, &passive, &keys);
-    let bag = permanent::drains(&passive);
+    let mut bag = permanent::drains(&passive);
+    bag.add(gamedata::gear::GearStat::AttackRange, changed(ctx.who, kit).map_or(0.0, |now| now.attack_range));
     Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), pace: permanent::pace(ctx, kit), bag }
 }
 

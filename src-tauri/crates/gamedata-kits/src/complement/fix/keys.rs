@@ -50,6 +50,9 @@ macro_rules! keys {
             DefaultCast(&'static [At]),
             /// The key is aimed as that spell of its own: how far, how fast, at what.
             AimedAs(At, At),
+            /// Whom the keys land on, where the records say otherwise: one, for a shot that goes no farther than
+            /// the first it meets, or those around, for one that goes off where it lands.
+            LandsOn(&'static [At], Target),
             /// The base attack speed grows by that much per level, and nothing else raises it.
             OwnPace(At, Name),
             /// The attacks are ranged and reach that far, which the champion's record does not say.

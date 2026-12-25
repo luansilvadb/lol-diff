@@ -1,6 +1,7 @@
 use gamedata::kit::BoostStat::AttackRange;
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::StateKind::Undying;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Takedown};
 use gamedata::kit::Whom::Team;
 
@@ -66,4 +67,6 @@ pub const PIECES: &[Piece] = &[
     // each 27 units; the heal is whole with 80% of her health missing.
     Piece::Fix(Fix::ForEachMissing { at: "W", value: "AttackHeal", each: "0.8" }),
     every_nth(&[Attack], Said(10), &[Take("W", "AttackHeal")]),
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

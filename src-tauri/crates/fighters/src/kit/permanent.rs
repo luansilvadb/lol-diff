@@ -5,7 +5,7 @@ use gamedata::gear::GearStat;
 use gamedata::kit::{Ability, HitKind, Kit, Mechanic, Timing, Trigger, When};
 
 use super::mechanics::of_what_was_dealt;
-use super::{for_good, keys::Key, rank};
+use super::{changed, for_good, keys::Key, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 use crate::stats::{Bag, CritRule, How, Pace, Rule};
@@ -75,6 +75,7 @@ pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability], keys: 
             }
             Mechanic::Counter { name, boosts, .. } => (boosts, ctx.who.count(name).unwrap_or(0.0)),
             Mechanic::InForm { form: None, boosts, .. } => (boosts, 1.0),
+            Mechanic::Transform { slot: None, boosts, .. } if changed::into(ctx.who, kit).is_some() => (boosts, 1.0),
             _ => continue,
         };
         for raised in boosts.iter().filter(|_| rank > 0 && times > 0.0) {

@@ -1,10 +1,11 @@
 //! The functions of the public API.
 
 use engine::loadout::ClientPage;
+use engine::old_items::{item_lessons, recommend_build};
 use engine::team::Pick;
 use engine::{
     ally_tips, champion_brief, champion_matchups, champion_record, closest_page, counter_nudge, infer_roles,
-    is_finished_boots, item_lessons, next_purchase, next_skill, plan_item, recommend_build, rune_guide,
+    is_finished_boots, next_purchase, next_skill, plan_item, rune_guide,
     suggest_counters, team_notes, Boots, Db, HiddenBoots, JsMap, LearningEntry, Overrides, RunePage, SkillOrder,
 };
 use serde::Deserialize;
@@ -54,15 +55,22 @@ fn learning(name: &str, args: &Args) -> Result<Answer, Answer> {
         "counterNudge" => result(counter_nudge(history, champion, enemy)),
         _ => {
             let enemy_id = enemy.filter(|id| !id.is_empty());
-            let context = engine::history::Context { enemy_id, enemy_ids: &args.enemy_ids };
+            let context = engine::old_items::Context { enemy_id, enemy_ids: &args.enemy_ids };
             result(item_lessons(history, champion, &context))
         }
     }
 }
 
+// What a build has gained since the answers were recorded, and the old engine leaves empty.
+fn as_recorded(answer: Answer) -> Answer {
+    let Answer::Given { json, request } = answer else { return answer };
+    let json = json.replace(r#""later":[],"#, "").replace(r#","reasons":[]},"core""#, r#"},"core""#);
+    Answer::Given { json, request }
+}
+
 pub fn call(db: &Db, name: &str, json: &str) -> Result<Answer, Answer> {
     match name {
-        "recommendBuild" => return request(json, |req| recommend_build(db, req)),
+        "recommendBuild" => return request(json, |req| recommend_build(db, req)).map(as_recorded),
         "suggestCounters" => return request(json, |req| suggest_counters(db, req)),
         "runeGuide" => return request(json, |query| rune_guide(db, query)),
         "teamNotes" => return request(json, |query| team_notes(db, query)),

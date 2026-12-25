@@ -7,7 +7,8 @@ use std::fs;
 use std::hint::black_box;
 use std::time::Instant;
 
-use engine::{recommend_build, suggest_counters, Build, BuildRequest, CounterRequest, Db, Field};
+use engine::old_items::recommend_build;
+use engine::{suggest_counters, Build, BuildRequest, CounterRequest, Db, Field};
 use serde_json::json;
 
 const ENEMIES: [Option<&str>; 5] = [None, Some("Darius"), Some("Ahri"), Some("Jinx"), Some("Leona")];

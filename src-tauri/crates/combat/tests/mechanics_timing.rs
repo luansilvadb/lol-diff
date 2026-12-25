@@ -36,6 +36,46 @@ fn charges_come_back_one_at_a_time() {
 }
 
 #[test]
+fn stored_charges_go_out_no_faster_than_their_wait() {
+    // At 0, 5, 10, 15, 20 and 25 s, of the twelve it could use at once.
+    let mut mine = gunner(1000.0);
+    mine.abilities[0].charges = 12;
+    near(uses(&mine), 12.0, 0.1);
+    mine.abilities[0].charge_wait = 5.0;
+    near(uses(&mine), 6.0, 0.1);
+    // Haste does not shorten it.
+    mine.stats.ability_haste = 100.0;
+    near(uses(&mine), 6.0, 0.1);
+}
+
+#[test]
+fn the_later_part_of_a_key_waits_on_its_own() {
+    // Half at once and half two seconds after the cast, on its own way there.
+    let mut mine = turret();
+    mine.stats.base_attack_damage = 0.0;
+    mine.abilities = vec![instant_bolt(500.0, 1000.0)];
+    let mut later = instant_bolt(500.0, 0.0);
+    later.lands_after = 2.0;
+    let on_cast = |later: &combat::Ability| {
+        common::dummy::with(
+            mine.clone(),
+            Effect::Triggered {
+                on: Event::Cast(1),
+                when: Vec::new(),
+                does: Box::new(later.clone()),
+            },
+        )
+    };
+    let both = on_cast(&later);
+    let first = versus(&both, &body(499.0)).time_to_kill;
+    near(versus(&both, &body(999.0)).time_to_kill - first, 2.0, 0.6);
+    // Only that part can be walked out of, and it is the one seen coming.
+    (later.aimed, later.width) = (true, 100.0);
+    let landed = dealt(&on_cast(&later));
+    assert!((510.0..800.0).contains(&landed), "{landed:.0}");
+}
+
+#[test]
 fn a_cooldown_given_back_is_one_use_more_and_no_more_than_were_spent() {
     // The small one at 0, 8, 16 and 24 s brings the other back each time.
     let mut mine = gunner(8.0);
@@ -118,12 +158,12 @@ fn what_is_on_its_way_lands_though_its_caster_fell() {
     let mut mine = body(100.0);
     mine.stats.attack_range = 1000.0;
     mine.abilities = vec![instant_bolt(500.0, 1000.0)];
-    mine.abilities[0].lands_after = 3.0;
+    mine.abilities[0].lands_after = 5.0;
     let mut quick = body(1.0e6);
     quick.stats.attack_range = 1000.0;
     quick.abilities = vec![instant_bolt(300.0, 1000.0)];
     // Its own takes longer to leave the hand than theirs would to end it.
-    quick.abilities[0].lands_after = 1.5;
+    quick.abilities[0].lands_after = 2.5;
     // Someone else keeps the fight going.
     let team = [mine, turret()];
     let found = common::dummy::all_of(&team, &[quick.clone(), quick]);

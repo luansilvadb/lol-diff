@@ -105,7 +105,7 @@ export class LiveGameService {
   advised(input: MatchInput, answer: MatchAnswer, pages: MatchRequest['pages']) {
     if (this.demoStartedAt !== null) return;
     const { release = null, revision = null } = this.database.data ?? {};
-    this.moments.advised(input, answer, { pages, history: this.history.learnFrom(), release, revision });
+    this.moments.advised(input, answer, { pages, release, revision });
   }
 
   // Starts the simulated match (refused while a real one runs). The first minutes are filled

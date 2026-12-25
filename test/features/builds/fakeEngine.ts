@@ -3,7 +3,7 @@
 // pages.
 import { vi } from 'vitest';
 import type { LearningEntry } from '../../../src/core/history/types.ts';
-import type { WantedPages } from '../../../src/core/recommendation/generatedTypes.ts';
+import type { WantedPages, Worked } from '../../../src/core/recommendation/generatedTypes.ts';
 import type { ClientService } from '../../../src/features/client/index.ts';
 import type { DatabaseService } from '../../../src/features/database/index.ts';
 import type { MatchHistoryService } from '../../../src/features/matchHistory/index.ts';
@@ -19,6 +19,9 @@ export const CLIENT_PAGE = {
   perks: [8112, 8139, 8138, 8135, 8226, 8210, 5008, 5008, 5001].map((id) => ({ id })),
 };
 
+// Nothing more to wait for.
+export const WHOLE: Worked = { progress: 'whole' };
+
 export const WANTED: WantedPages = { championKey: 103, role: 'MIDDLE' };
 
 export function fakeEngine() {
@@ -26,13 +29,13 @@ export function fakeEngine() {
   let uploads = 0;
   const data = { version: 1, release: 1, revision: 1, champ: (id: string | null) => (id ? { key: 103, id } : null) };
   const client = { connected: false, mastery: {}, pickable: [] as number[], lcu: { get: vi.fn(async (): Promise<unknown> => [CLIENT_PAGE]) } };
-  const command = (answer: unknown) => vi.fn(async (_request: unknown): Promise<unknown> => answered(answer));
+  const command = (answer: unknown) => vi.fn(async (_request: unknown, _items?: unknown): Promise<unknown> => answered(answer));
   const source = {
     history: vi.fn(async () => ++uploads),
     draft: command({ opponent: null, all: [] }),
-    focus: command({ kit: null, wantedPages: null }),
-    champion: command({ kit: null, wantedPages: null }),
-    match: command({ wantedPages: null }),
+    focus: command({ kit: null, wantedPages: null, items: WHOLE }),
+    champion: command({ kit: null, wantedPages: null, items: WHOLE }),
+    match: command({ wantedPages: null, items: WHOLE }),
     loading: command({ opponent: null }),
   };
   const settings = { value: { pool: {}, counterOverrides: {} } };
@@ -47,7 +50,7 @@ export function fakeEngine() {
     // The engine built without the client's pages and asks for them; with them, it is done.
     wantPages: (command: 'focus' | 'champion' | 'match') => source[command].mockImplementation(async (request) => {
       const read = !!(request as { pages: Record<string, unknown> | null }).pages?.MIDDLE;
-      return answered({ kit: null, wantedPages: read ? null : WANTED, pages: (request as { pages: unknown }).pages });
+      return answered({ kit: null, items: WHOLE, wantedPages: read ? null : WANTED, pages: (request as { pages: unknown }).pages });
     }),
   };
 }

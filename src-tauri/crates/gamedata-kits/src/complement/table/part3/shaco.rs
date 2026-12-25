@@ -1,6 +1,8 @@
 use gamedata::kit::ControlKind::{Fear, Slow};
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{R, W};
+use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Target;
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -49,4 +51,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("R", "STDamage", Always)),
     Piece::Fix(Fix::Count("R", "STDamage", Said(3))),
     Piece::Fix(Fix::LandsAfter("W", Of("W", "ArmTime"))),
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // He is gone for a moment before the two of them come back.
+    Piece::Fix(Fix::State("R", Untargetable, Some(Hundredths(50)))),
 ];

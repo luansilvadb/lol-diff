@@ -78,8 +78,8 @@ pub fn breaking_shockwave(r: &Reader, out: &mut Out) -> Read<()> {
     let reach = r.v("CleaveRadius")?;
     out.piece(r.name, Trigger::Active, On::Around, effects).active().radius(reach).cooldown(r.cooldown()?);
     let speed = boost(gamedata::kit::BoostStat::MoveSpeed, r.num("ActiveMS")?, Some(seconds));
-    out.piece(r.name, Trigger::Active, On::Owner, vec![speed]).active().cooldown(r.cooldown()?);
-    out.review(format!("{}: the speed is per champion hit and decays", r.name));
+    out.piece(r.name, Trigger::Active, On::Owner, vec![wearing_off(speed)]).active().cooldown(r.cooldown()?);
+    out.review(format!("{}: the speed is per champion hit; it decays, and this is its average", r.name));
     Ok(())
 }
 

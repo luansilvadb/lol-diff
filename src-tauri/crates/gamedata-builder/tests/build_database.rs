@@ -5,7 +5,7 @@ mod common;
 
 use std::sync::Mutex;
 
-use gamedata_builder::database::{build_database, Options, Report};
+use gamedata_builder::database::{build_database, Report};
 use gamedata_builder::model::current_patch;
 use gamedata_builder::source::Source;
 
@@ -13,7 +13,7 @@ use common::*;
 
 fn build(source: &dyn Source, out: &std::path::Path, icons: bool) -> gamedata_builder::Result<(Report, Vec<String>)> {
     let steps = Mutex::new(Vec::new());
-    let report = build_database(source, &Options { out, icons }, &|step| steps.lock().unwrap().push(step.to_string()))?;
+    let report = build_database(source, &options(out, icons), &|step| steps.lock().unwrap().push(step.to_string()))?;
     Ok((report, steps.into_inner().unwrap()))
 }
 
@@ -46,7 +46,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     // These and nothing else.
     assert_eq!(
         names(&out),
-        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts"]
+        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts", "typical.json"]
     );
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");

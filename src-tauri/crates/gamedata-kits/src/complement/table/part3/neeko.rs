@@ -1,16 +1,15 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Root;
+use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Of, Said, Width};
 
 pub const PIECES: &[Piece] = &[
-    // On a champion it blooms twice more.
     Piece::Fix(Fix::When("Q", "SecondDamage", Always)),
-    Piece::Fix(Fix::Count("Q", "SecondDamage", Said(2))),
     Piece::Rhythm {
         counted: &[Attack],
         per_attack: None,
@@ -36,4 +35,19 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Of("R", "DelayUntilExplosion"))),
     // She pops up only then, and falls after that.
     Piece::Fix(Fix::LandsAfter("R", Of("R", "DelayUntilReveal"))),
+    // The seed blooms twice more where it fell, on whoever is still there.
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "RepeatDelay"),
+        within: Some(Width("Q")),
+        hits: &[Take("Q", "SecondDamage")],
+        controls: &[],
+    },
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "RepeatDelay*2"),
+        within: Some(Width("Q")),
+        hits: &[Take("Q", "SecondDamage")],
+        controls: &[],
+    },
 ];

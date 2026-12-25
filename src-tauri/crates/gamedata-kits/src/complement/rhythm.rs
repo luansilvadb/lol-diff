@@ -8,6 +8,7 @@ use super::find::Sheet;
 use super::fixes::gain;
 use super::parts::{controls, count, lasting, many, Taken};
 use super::piece::{Gain, Num, Piece};
+use super::unlocks::certain;
 use crate::formula::algebra;
 
 fn gained(sheet: &mut Sheet, gains: &[Gain], lasts: Option<Num>) -> Result<Vec<Boost>, String> {
@@ -91,6 +92,13 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             cooldown: sheet.formula(cooldown.0, cooldown.1)?,
             hits: taken.take(sheet, hits)?,
             controls: controls(sheet, wanted)?,
+        },
+        Piece::Later { slot, seconds, within, hits, controls: wanted } => Mechanic::Later {
+            slot,
+            seconds: sheet.number(seconds)?,
+            within: lasting(sheet, within)?,
+            hits: taken.after_the_first(sheet, hits)?,
+            controls: certain(controls(sheet, wanted)?),
         },
         Piece::Drain { slot, seconds, on, share } => {
             sheet.covered(share.0);

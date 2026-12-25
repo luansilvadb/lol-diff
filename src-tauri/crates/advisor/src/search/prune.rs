@@ -11,8 +11,10 @@ use crate::value::clock::{trimmed, Point, AHEAD};
 use crate::value::memo::Evaluator;
 use crate::value::profile::{stock, values, Profile};
 
-/// The two moments an item is tried at, as anchors, and how much each counts.
-const SAMPLES: [(usize, f64); 2] = [(1, 0.6), (2, 0.4)];
+/// When an item is tried alone and when on top of a core, as anchors: by the time there is a core
+/// the match is that much older.
+const ALONE: usize = 1;
+const JOINED: usize = 2;
 /// Items of the core the others are tried on top of.
 const CORE: usize = 3;
 /// Share of the typical gain per gold that gold still unplanned is expected to bring.
@@ -27,8 +29,14 @@ pub(crate) struct Pool {
     pub rate: f64,
 }
 
-/// The value of holding what is owned plus `extra`, all bought now.
-fn instant(ctx: &Context, eval: &mut Evaluator, situation: &Situation, extra: &[u32]) -> Profile {
+/// The value of holding what is owned plus `extra`, all bought now, at one of the anchors.
+fn instant(
+    ctx: &Context,
+    eval: &mut Evaluator,
+    situation: &Situation,
+    extra: &[u32],
+    anchor: usize,
+) -> Profile {
     let now = ctx.player.minute;
     let mut bag = Bag::from_owned(ctx.catalog, &ctx.player.owned);
     for &id in extra {
@@ -36,19 +44,17 @@ fn instant(ctx: &Context, eval: &mut Evaluator, situation: &Situation, extra: &[
         bag.take(ctx.catalog, ctx.player.ranged, id, &used, now);
     }
     let mut profile = Profile::default();
-    for (anchor, share) in SAMPLES {
-        let minute = now + AHEAD[anchor];
-        let weights = scene_weights(ctx.player.lane, now, situation, minute);
-        let point = Point {
-            minute,
-            weight: share,
-            scenes: trimmed(weights, 0.1),
-            anchor,
-            blend: 0.0,
-        };
-        let held = bag.held(ctx.catalog, ctx.player.lane, ctx.player.ranged, minute);
-        profile.add(stock(ctx.catalog, eval, held), &point, share);
-    }
+    let minute = now + AHEAD[anchor];
+    let weights = scene_weights(ctx.player.lane, now, situation, minute);
+    let point = Point {
+        minute,
+        weight: 1.0,
+        scenes: trimmed(weights, 0.1),
+        anchor,
+        blend: 0.0,
+    };
+    let held = bag.held(ctx.catalog, ctx.player.lane, ctx.player.ranged, minute);
+    profile.add(stock(ctx.catalog, eval, held), &point, 1.0);
     profile
 }
 
@@ -74,8 +80,11 @@ fn take_turns(rankings: &[Vec<(f64, u32)>], count: usize) -> Vec<u32> {
 
 pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situation) -> Pool {
     let all: Vec<u32> = shape.items.iter().chain(&shape.boots).copied().collect();
-    let mut profiles: Vec<Profile> = all.iter().map(|&id| instant(ctx, eval, s, &[id])).collect();
-    profiles.push(instant(ctx, eval, s, &[]));
+    let mut profiles: Vec<Profile> = all
+        .iter()
+        .map(|&id| instant(ctx, eval, s, &[id], ALONE))
+        .collect();
+    profiles.push(instant(ctx, eval, s, &[], ALONE));
     let mut solo = values(eval, &profiles);
     let base = solo.pop().unwrap_or(0.0);
     let worth: BTreeMap<u32, f64> = all
@@ -107,9 +116,9 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
                 beside.pop();
             }
         }
-        pairs.push(instant(ctx, eval, s, &beside));
+        pairs.push(instant(ctx, eval, s, &beside, JOINED));
         beside.push(id);
-        pairs.push(instant(ctx, eval, s, &beside));
+        pairs.push(instant(ctx, eval, s, &beside, JOINED));
     }
     let combined = values(eval, &pairs);
     let with_core: Vec<(f64, u32)> = shape

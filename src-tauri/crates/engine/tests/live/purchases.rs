@@ -1,9 +1,9 @@
 //! The buy order and the next purchase towards it.
 
+use engine::live::purchase_order;
 use engine::{next_purchase, plan_item, Boots, Db, NextPurchase};
-use serde_json::json;
 
-use crate::common::{build, db, id, name};
+use crate::common::{db, id, name};
 
 fn next(db: &Db, full: &[u32], boots: Option<&Boots>, owned: &[u32], gold: Option<f64>) -> Option<NextPurchase> {
     let owned: Vec<Option<f64>> = owned.iter().map(|&i| Some(f64::from(i))).collect();
@@ -15,8 +15,8 @@ fn buy_order_puts_boots_second_the_part_to_buy_fits_the_gold_and_uses_owned_part
     let db = db();
     let cleaver = id(&db, "Black Cleaver");
     let phage = id(&db, "Phage");
-    let b = build(&db, json!({ "championId": "XinZhao", "role": "JUNGLE" }));
-    assert_eq!(b.order[1], b.boots.unwrap().id);
+    let greaves = boots(&db, "Berserker's Greaves");
+    assert_eq!(purchase_order(&[cleaver, phage], Some(&greaves)), [cleaver, greaves.id, phage]);
     // Black Cleaver with Phage owned: Kindlegem + Pickaxe + combine cost remain.
     let plan = plan_item(&db, cleaver, &[Some(f64::from(phage))]).unwrap();
     assert_eq!(plan.cost, 3000.0 - 1100.0);
@@ -30,7 +30,7 @@ fn buy_order_puts_boots_second_the_part_to_buy_fits_the_gold_and_uses_owned_part
 }
 
 fn boots(db: &Db, name: &str) -> Boots {
-    Boots { id: id(db, name), upgrade: None, reason: String::new() }
+    Boots { id: id(db, name), upgrade: None, reason: None, reasons: Vec::new() }
 }
 
 #[test]

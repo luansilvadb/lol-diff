@@ -33,4 +33,8 @@ pub const PIECES: &[Piece] = &[
         least: Of("Q", "MinCastTime"),
         per_hundredth: Of("Q", "ASpeedCastTimeScalarPerHundrethSecond"),
     }),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // The feathers leave while she is up there, not once she is back.
+    Piece::Fix(Fix::Over("R", "Damage", Hundredths(150))),
 ];

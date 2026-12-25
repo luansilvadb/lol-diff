@@ -4,7 +4,7 @@ use std::fmt;
 
 use crate::advise::advise;
 use crate::search::{idle, Context};
-use crate::timeline::Opening;
+use crate::timeline::{Opening, Timeline};
 use crate::value::memo::Evaluator;
 use crate::{Catalog, Config, Judge, Request, Scene};
 
@@ -21,6 +21,13 @@ pub fn appraise(
     let nothing = idle(&ctx, &mut eval);
     let values = ctx.exact(&mut eval, orders);
     values.into_iter().map(|value| value - nothing).collect()
+}
+
+/// The match as it goes if `order` is followed from now on, the trips to base being those the
+/// order was valued with.
+pub fn follow(catalog: &Catalog, request: &Request, config: &Config, order: &[u32]) -> Timeline {
+    let ctx = Context::new(catalog, request, config);
+    ctx.timeline(order, Opening::At(ctx.first_visit))
 }
 
 #[derive(Clone, Debug)]

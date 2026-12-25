@@ -32,6 +32,34 @@ impl Names {
         )
     }
 
+    fn told(&self, kind: &str, id: u32) -> String {
+        let name = self.texts[kind][id.to_string()]["name"].as_str();
+        name.map_or_else(|| id.to_string(), str::to_string)
+    }
+
+    pub fn rune(&self, id: u32) -> String {
+        self.told("runes", id)
+    }
+
+    pub fn spell(&self, id: u32) -> String {
+        self.told("summoners", id)
+    }
+
+    /// What the shard gives: no text names them.
+    pub fn shard(&self, id: u32) -> String {
+        let name = match id {
+            5001 => "health by level",
+            5005 => "attack speed",
+            5007 => "haste",
+            5008 => "adaptive force",
+            5010 => "move speed",
+            5011 => "health",
+            5013 => "tenacity",
+            _ => return id.to_string(),
+        };
+        name.to_string()
+    }
+
     pub fn list(&self, ids: &[u32]) -> String {
         let names: Vec<String> = ids.iter().map(|&id| self.item(id)).collect();
         names.join(" > ")

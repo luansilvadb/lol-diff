@@ -8,13 +8,13 @@ use crate::stage::{scene_weights, Situation};
 pub(crate) const ANCHORS: usize = 4;
 pub(crate) const AHEAD: [f64; ANCHORS] = [0.5, 6.0, 14.0, 26.0];
 /// Nothing further ahead than this is looked at.
-const HORIZON: usize = 30;
+pub(super) const HORIZON: usize = 30;
 /// What is far ahead is less certain: its weight falls by a factor of e over this many minutes.
 const DISCOUNT: f64 = 25.0;
 /// Minutes counting for less than this share of the first are not worth a question.
-const CUTOFF: f64 = 0.05;
+pub(super) const CUTOFF: f64 = 0.05;
 /// A scene with less than this share of the minute is not asked about.
-const SCENE_CUTOFF: f64 = 0.03;
+pub(super) const SCENE_CUTOFF: f64 = 0.03;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Point {
@@ -43,13 +43,19 @@ pub(crate) fn trimmed(scenes: [f64; 3], cutoff: f64) -> [f64; 3] {
     kept.map(|scene| scene * all / left.max(f64::MIN_POSITIVE))
 }
 
+/// What a minute `ahead` of now counts for: the chance that the match gets there, less for what is
+/// far ahead.
+pub(super) fn weight(now: f64, ahead: f64) -> f64 {
+    ongoing_from(now, now + ahead) * (-ahead / DISCOUNT).exp()
+}
+
 impl Clock {
     pub fn new(now: f64, lane: Lane, situation: &Situation) -> Clock {
         let mut points: Vec<Point> = Vec::new();
         for step in 0..HORIZON {
             let ahead = step as f64 + 0.5;
             let minute = now + ahead;
-            let weight = ongoing_from(now, minute) * (-ahead / DISCOUNT).exp();
+            let weight = weight(now, ahead);
             if points
                 .first()
                 .is_some_and(|first| weight < CUTOFF * first.weight)

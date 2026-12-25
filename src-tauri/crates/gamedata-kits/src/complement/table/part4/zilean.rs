@@ -31,5 +31,14 @@ pub const PIECES: &[Piece] = &[
     Piece::RevivedBy { slot: R, health: Take("R", "RTotalHeal"), seconds: Of("R", "ReviveStateDuration") },
     // Speed for a friend or a slow for an enemy: the slow is the one counted.
     Piece::Fix(Fix::ConditionalBoost("E", MoveSpeed)),
-    Piece::Fix(Fix::LandsAfter("Q", Of("Q", "FuseDuration"))),
+    // The bomb sticks to whoever it falls on: nobody walks out of it.
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "FuseDuration"),
+        within: None,
+        hits: &[Take("Q", "TotalDamage")],
+        controls: &[],
+    },
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W", "E", "R"])),
 ];

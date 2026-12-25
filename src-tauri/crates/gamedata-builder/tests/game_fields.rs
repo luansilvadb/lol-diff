@@ -2,7 +2,7 @@
 
 mod common;
 
-use gamedata_builder::database::{build_database, Options};
+use gamedata_builder::database::build_database;
 use gamedata_builder::source::FORK;
 use serde_json::json;
 
@@ -26,7 +26,7 @@ fn each_field_comes_from_its_source() {
     assert_eq!(ahri["positions"], json!(["MIDDLE", "BOTTOM"]));
     // Read from the file itself: a parsed value would not keep the order.
     let out = folder("game-order");
-    build_database(&complete(), &Options { out: &out, icons: false }, &|_| {}).unwrap();
+    build_database(&complete(), &options(&out, false), &|_| {}).unwrap();
     let written = std::fs::read_to_string(out.join("champions.json")).unwrap();
     let rates = r#""positionRates":{"TOP":0,"JUNGLE":0,"MIDDLE":5.42,"BOTTOM":1,"SUPPORT":0}"#;
     assert!(written.contains(rates), "{written}");

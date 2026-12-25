@@ -30,4 +30,6 @@ pub const PIECES: &[Piece] = &[
         at_max: None,
     },
     Piece::Fix(Fix::Lasts("R", Slow, Of("R", "DebuffDuration"))),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
 ];

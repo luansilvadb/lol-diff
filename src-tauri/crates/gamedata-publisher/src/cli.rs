@@ -17,6 +17,8 @@ gamedata-publisher <command> --site <folder> [options]
   --work <folder>      scratch space (check, approve)
   --builder-id <id>    identifies the builder's code; a new one builds again (check)
   --checker-id <id>    identifies the checks; new ones look again at a held build (check)
+  --table-id <id>      identifies the code that works out the usual builds; a new one works them
+                       out again (check; default: the builder's)
   --inputs <folder>    read recorded answers instead of the network (check)
   --record <folder>    keep a copy of every answer read, for --inputs (check)
   --release <number>   the release to go back to (rollback; default: the previous one)
@@ -37,6 +39,7 @@ pub struct Args {
     pub work: Option<PathBuf>,
     pub builder_id: Option<String>,
     pub checker_id: String,
+    pub table_id: Option<String>,
     pub inputs: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub release: Option<u32>,
@@ -61,8 +64,8 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         if name == "--help" || name == "-h" {
             return Ok(None);
         }
-        const KNOWN: [&str; 7] =
-            ["--site", "--work", "--builder-id", "--checker-id", "--inputs", "--record", "--release"];
+        const KNOWN: [&str; 8] =
+            ["--site", "--work", "--builder-id", "--checker-id", "--table-id", "--inputs", "--record", "--release"];
         if !KNOWN.contains(&name.as_str()) {
             return Err(usage(format!("unknown argument {name} (see --help)")));
         }
@@ -83,6 +86,7 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         work: path("--work"),
         builder_id: text(&options, "--builder-id"),
         checker_id: text(&options, "--checker-id").unwrap_or_default(),
+        table_id: text(&options, "--table-id"),
         inputs: path("--inputs"),
         record: path("--record"),
         release,

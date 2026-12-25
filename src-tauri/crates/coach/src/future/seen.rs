@@ -2,7 +2,7 @@
 
 use advisor::{Lane, Opening, Player, Timeline};
 
-use super::{Actor, Perks};
+use super::{Actor, Perks, Skills};
 use crate::book::Book;
 use crate::known::{dated, Item};
 
@@ -44,6 +44,7 @@ impl Actor {
                 runes: vec![seen.keystone],
                 shards: usual.map(|build| build.shards.clone()).unwrap_or_default(),
                 spells: seen.spells.to_vec(),
+                skills: Skills::usual(usual),
                 ..Perks::default()
             },
             level: f64::from(seen.level),

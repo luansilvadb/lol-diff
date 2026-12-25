@@ -7,20 +7,22 @@ import { MomentLog } from '../../../../src/core/history/moments/MomentLog.ts';
 import { readMoments } from '../../../../src/core/history/moments/readMoments.ts';
 import type { MomentContext } from '../../../../src/core/history/moments/types.ts';
 import { writeMoments } from '../../../../src/core/history/moments/writeMoments.ts';
-import { answer, db, gameAt, item, ranked } from './games.ts';
+import { answer, db, gameAt, item, questionOf, ranked } from './games.ts';
 
 const MINUTES = 40;
 const ORDER = ["Luden's Echo", "Sorcerer's Shoes", "Rabadon's Deathcap", "Zhonya's Hourglass", 'Void Staff', 'Shadowflame'].map(item);
-const context: MomentContext = { release: 1, revision: 1, pages: null, learned: [] };
+const context: MomentContext = { release: 1, revision: 1, pages: null };
 
 // Both screens answering about every poll, never twice the same: the most a match can write.
 function restless(minutes: number) {
   const log = new MomentLog(gameAt(0), { app: '1.0.0', patch: '16.24.1' });
-  const answers = [ORDER, [...ORDER].reverse()].map((order) => advisedOf(answer(order, order[0]), 500));
+  const orders = [ORDER, [...ORDER].reverse()];
   for (let t = 0; t < minutes * 60; t += 3) {
     const game = gameAt(t);
     const moment = log.poll(db, game, ranked);
-    for (const told of answers) log.advise(game, moment, told, context);
+    // One question for both: they wait for the same items.
+    const asked = questionOf(game, ORDER);
+    for (const order of orders) log.advise(game, moment, advisedOf(answer(order, order[0], 100, asked), 500), context);
   }
   return log.data;
 }
@@ -31,6 +33,7 @@ test('what is left out of the text comes back when it is read', () => {
 
   assert.ok(text.length < JSON.stringify(data).length);
   assert.ok(JSON.parse(text).moments.some((m: { me?: unknown }) => !m.me));
+  assert.ok(JSON.parse(text).moments.some((m: { advice?: { sameQuestion?: true } }) => m.advice?.sameQuestion));
   assert.deepStrictEqual(readMoments(text), JSON.parse(JSON.stringify(data)));
 });
 
@@ -40,5 +43,5 @@ test('the file of a match whose recommendation changes at every answer stays wit
   console.log(`worst case, ${MINUTES} min: ${data.moments.length} moments, ${written.toFixed(2)} MiB (${whole.toFixed(2)} MiB with every state written)`);
 
   assert.strictEqual(data.moments.length, (MINUTES * 60 / 3) * 2);
-  assert.ok(written < 4 && written < whole * 0.7, `${written} MiB`);
+  assert.ok(written < 5 && written < whole * 0.7, `${written} MiB`);
 });

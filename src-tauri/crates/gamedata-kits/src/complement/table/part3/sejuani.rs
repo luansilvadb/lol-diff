@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     // The first attack on whom she has stunned.
@@ -49,4 +49,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddControl("R", Stun, Of("R", "EmpoweredStunDuration"))),
     // The storm slows the others, not the one it hit.
     Piece::Fix(Fix::Conditional("R", Slow)),
+    // The records give it no time.
+    Piece::Fix(Fix::CastTime("E", Hundredths(25))),
 ];

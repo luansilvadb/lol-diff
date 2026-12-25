@@ -36,6 +36,15 @@ fn sane(value: f64) -> f64 {
     }
 }
 
+/// Gold that would be at hand by each visit if nothing were bought.
+fn money(player: &Player, visits: &[f64]) -> Vec<f64> {
+    let by = |&at: &f64| {
+        let total = projected_gold(player.lane, player.minute, player.earned, at);
+        player.gold + total - player.earned
+    };
+    visits.iter().map(by).collect()
+}
+
 impl<'a> Context<'a> {
     pub fn new(catalog: &'a Catalog, request: &Request, config: &Config) -> Self {
         let mut player = request.player.clone();
@@ -47,13 +56,7 @@ impl<'a> Context<'a> {
         let first_visit = player.minute + wait;
         let horizon = clock.points.last().map_or(first_visit, |p| p.minute);
         let visits = visit_times(first_visit, horizon);
-        let money = visits
-            .iter()
-            .map(|&at| {
-                let total = projected_gold(player.lane, player.minute, player.earned, at);
-                player.gold + total - player.earned
-            })
-            .collect();
+        let money = money(&player, &visits);
         Context {
             catalog,
             player,
@@ -62,6 +65,23 @@ impl<'a> Context<'a> {
             first_visit,
             visits,
             money,
+        }
+    }
+
+    /// The same match with my gold `factor` times what it is, and what I hold as it is.
+    pub fn with_gold(&self, factor: f64) -> Context<'a> {
+        let mut player = self.player.clone();
+        let more = player.earned * (factor - 1.0);
+        player.earned += more;
+        player.gold = (player.gold + more).max(0.0);
+        Context {
+            money: money(&player, &self.visits),
+            player,
+            catalog: self.catalog,
+            clock: self.clock.clone(),
+            config: self.config,
+            first_visit: self.first_visit,
+            visits: self.visits.clone(),
         }
     }
 

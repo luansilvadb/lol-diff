@@ -22,4 +22,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("Q", "TotalHealing", IfCondition)),
     // Only over walls, which a fight in the open has none of.
     Piece::Fix(Fix::DropDash("E")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E", "R"])),
 ];

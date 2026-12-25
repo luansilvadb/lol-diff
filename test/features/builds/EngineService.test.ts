@@ -2,7 +2,7 @@
 // and with the client's rune pages when the engine wants them.
 import { test, vi } from 'vitest';
 import assert from 'node:assert';
-import { PATIENCE, type ChampionInput, type MatchInput } from '../../../src/features/builds/EngineService.ts';
+import { PATIENCE, type ChampionInput, type DraftInput, type MatchInput } from '../../../src/features/builds/EngineService.ts';
 import { StaleBase } from '../../../src/features/builds/StaleBase.ts';
 import { fixture } from '../../helpers.ts';
 import { deferred } from '../../renderHook.ts';
@@ -10,6 +10,7 @@ import { answered, CLIENT_PAGE, fakeEngine } from './fakeEngine.ts';
 
 const request = { team: {} };
 const champion: ChampionInput = { championId: 'Ahri', enemyId: null, enemyIds: [], role: 'MIDDLE' };
+const draft: DraftInput = { live: false, allies: [], enemies: [], bans: [], myRole: null, marked: null };
 const nothing = () => {};
 
 test('the same question goes to Rust once, also while the first is on the way', async () => {
@@ -51,22 +52,33 @@ test('other saved matches are uploaded again and make another question', async (
   const { engine, source, record } = fakeEngine();
   record('1');
   const before = engine.depends();
-  await engine.champion(champion, nothing);
-  await engine.champion(champion, nothing);
+  await engine.draftBoard(draft);
+  await engine.draftBoard(draft);
   record('2');
   assert.notStrictEqual(engine.depends(), before);
-  await engine.champion(champion, nothing);
+  await engine.draftBoard(draft);
 
   assert.strictEqual(source.history.mock.calls.length, 2);
-  assert.deepStrictEqual(source.champion.mock.calls.map(([r]) => (r as { history: number }).history), [1, 2]);
+  assert.deepStrictEqual(source.draft.mock.calls.map(([r]) => (r as { history: number }).history), [1, 2]);
 });
 
 test('matches recorded while a question is on the way drop it', async () => {
   const { engine, source, record } = fakeEngine();
   record('1');
-  source.champion.mockImplementationOnce(async () => { record('2'); throw new Error('history out of date'); });
+  source.draft.mockImplementationOnce(async () => { record('2'); throw new Error('history out of date'); });
 
-  await assert.rejects(engine.champion(champion, nothing), StaleBase);
+  await assert.rejects(engine.draftBoard(draft), StaleBase);
+});
+
+test('what to buy has nothing to do with the saved matches: they are not sent, and change nothing', async () => {
+  const { engine, source, record } = fakeEngine();
+  record('1');
+  await engine.champion(champion, nothing);
+  record('2');
+  await engine.champion(champion, nothing);
+
+  assert.deepStrictEqual([source.history.mock.calls.length, source.champion.mock.calls.length], [0, 1]);
+  assert.ok(!('history' in (source.champion.mock.calls[0][0] as object)));
 });
 
 test('pages the engine wants are read and the question asked again; a quick client shows no first answer', async () => {
@@ -123,7 +135,7 @@ test('whoever records the match is told what was asked and answered, with the pa
   engine.onMatch = (input, answer, pages) => told.push([input, answer.wantedPages, pages?.MIDDLE?.length]);
   const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
 
-  await engine.match(input);
+  await engine.match(input, nothing, false);
 
   assert.deepStrictEqual(told, [[input, null, 1]]);
   assert.strictEqual(source.match.mock.calls.length, 2);

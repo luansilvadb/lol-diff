@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::{Pull, Root, Slow};
 use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -45,4 +46,10 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("R", "control Slow")),
     Piece::Fix(Fix::Lasts("R", Slow, Of("R", "Duration"))),
     Piece::Fix(Fix::NoCast(&["W"])),
+    // The face goes along a line to the first it meets, as wide as the bolt of the Q; what was read is
+    // the radius of another of the three.
+    Piece::Goes(Goes::Width("E", Num::Width("Q"))),
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // What stuck to the target goes off at the end.
+    Piece::Later { slot: R, seconds: Of("R", "Duration"), within: None, hits: &[Take("R", "Damage")], controls: &[] },
 ];

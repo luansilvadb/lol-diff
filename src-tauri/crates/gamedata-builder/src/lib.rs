@@ -10,6 +10,7 @@
 //! - `text`: reading and analysing their texts
 //! - `assemble`: the database records
 //! - `sheets`: the combat sheets, by `gamedata-kits` and `gamedata-gear`
+//! - `typical`: the table of usual builds, by `coach`
 //! - `output`: writing the files and downloading the icons
 
 pub mod assemble;
@@ -23,5 +24,6 @@ mod sheets;
 pub mod source;
 pub mod text;
 pub mod time;
+pub mod typical;
 
 pub use error::{Error, Result};

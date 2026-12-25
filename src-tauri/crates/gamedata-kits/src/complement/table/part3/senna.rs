@@ -1,8 +1,9 @@
 use gamedata::kit::BoostStat::{AttackRange, CritChance, MoveSpeed};
+use gamedata::kit::ControlKind::Root;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::Invisible;
 use gamedata::kit::Trigger::{Attack, Hit};
-use gamedata::kit::Whom;
+use gamedata::kit::{Target, Whom};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
@@ -45,4 +46,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::StateFor("E", Invisible, Of("E", "BuffDuration"))),
     Piece::Goes(Goes::State("E", Invisible, Whom::Team)),
     Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::Team)),
+    // The mist grabs a while after it hit.
+    Piece::Later { slot: W, seconds: Of("W", "DelayTime"), within: None, hits: &[], controls: &[("W", Root)] },
+    // It is aimed at one, and reaches whoever is on the way.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Line)),
 ];

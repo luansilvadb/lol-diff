@@ -2,7 +2,7 @@
 // champion in focus, then everything about that champion. The answer carries the draft it was
 // worked out for, so the screen is never half of one draft and half of another.
 import type { CounterPick, DraftFocus } from '../../core/recommendation/generatedTypes.ts';
-import { StaleBase, type EngineService, type Question, type Unread } from '../builds/index.ts';
+import { StaleBase, steady, type EngineService, type Question, type Unread } from '../builds/index.ts';
 import type { GameData } from '../database/index.ts';
 import { draftInput, previewOf } from './draftModel.ts';
 import { focusOf } from './focus.ts';
@@ -44,10 +44,10 @@ export function draftQuestion(engine: EngineService, data: GameData, asked: Aske
       const focus = championId ?? focusOf(mine, preview, board.all);
       const screen = (answer: DraftFocus): DraftScreen => ({ ...answer, source, model, opponent: board.opponent, all: board.all, mine, focus });
       const kept = last?.focus === focus ? last.kit : null;
-      // A partial answer comes from a client slow with its rune pages: its kit, with its own runes,
-      // is shown until they arrive. Without one, the kit of the same champion stays.
-      const answer = await engine.draftFocus(input, focus, mine,
-        (partial) => publish(screen({ ...partial, kit: partial.kit ?? kept })));
+      // A partial answer has the items the champion usually buys, or the runes of its own from a
+      // client slow with its pages. Without a kit, the one of the same champion stays.
+      const answer = await engine.draftFocus(input, focus, mine, championId ? 'details' : 'draft',
+        (partial) => publish(screen(steady({ ...partial, kit: partial.kit ?? kept }, kept))));
       // The board and the focus must have been worked out over the same data.
       if (engine.depends() !== depends) throw new StaleBase();
       if (answer.kitError) console.error('[engine]', answer.kitError);

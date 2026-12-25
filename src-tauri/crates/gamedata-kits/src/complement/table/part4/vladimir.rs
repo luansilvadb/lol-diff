@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::{AbilityPower, Damage, Health, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::Q;
+use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::Stat;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
@@ -42,6 +42,9 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "Duration")),
     )),
     Piece::Fix(Fix::When("R", "SecondaryHealingTooltip", IfCondition)),
-    // The plague does its damage when it is over.
-    Piece::Fix(Fix::LandsAfter("R", Of("R", "Duration"))),
+    // The plague does its damage when it is over; what it adds to all of his is there at once.
+    Piece::Later { slot: R, seconds: Of("R", "Duration"), within: None, hits: &[Take("R", "Damage")], controls: &[] },
+    // The pool hurts and heals for as long as he is in it.
+    Piece::Fix(Fix::Over("W", "TotalDamage", Said(2))),
+    Piece::Fix(Fix::Over("W", "TotalHeal", Said(2))),
 ];

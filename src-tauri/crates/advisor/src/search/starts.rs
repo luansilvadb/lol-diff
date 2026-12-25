@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use super::beam::{first_item, FIRST_KEPT};
 use super::context::Context;
+use super::prune::Pool;
 use super::shape::Shape;
 
-/// Best paths polished, of different items.
-const STARTS: usize = 3;
 /// Places near the front where the basic pair is tried.
 const EARLY: usize = 2;
 
@@ -26,7 +26,25 @@ pub(super) fn eased(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>
         .collect()
 }
 
-/// The best paths of different items, and the best one with its boots in time if none is.
+/// `order` with each of the other items going first, and all the rest as it was. The beam judges a
+/// first item by half a path, and drops some that would lead to one as good as the best.
+pub(super) fn fronts(ctx: &Context, shape: &Shape, pool: &Pool, order: &[u32]) -> Vec<Vec<u32>> {
+    let first = first_item(ctx.catalog, order);
+    let place = order.iter().position(|&id| Some(id) == first).unwrap_or(0);
+    let led_by = |&id: &u32| {
+        let mut led: Vec<u32> = order.iter().copied().filter(|&other| other != id).collect();
+        led.insert(place, id);
+        led.truncate(order.len());
+        led
+    };
+    let others = pool.items.iter().filter(|&&id| Some(id) != first);
+    let all = others.map(led_by);
+    all.filter(|order| shape.valid(ctx.catalog, order))
+        .collect()
+}
+
+/// The best path of each of the best first items, and the best one with its boots in time if none
+/// is.
 pub(super) fn starts(
     ctx: &Context,
     shape: &Shape,
@@ -34,16 +52,15 @@ pub(super) fn starts(
 ) -> Vec<(Vec<u32>, f64)> {
     let mut ranked: Vec<(&Vec<u32>, &f64)> = seen.iter().collect();
     ranked.sort_by(|a, b| b.1.total_cmp(a.1).then_with(|| a.0.cmp(b.0)));
-    let mut sets: Vec<Vec<u32>> = Vec::new();
+    let mut begun: Vec<Option<u32>> = Vec::new();
     let mut out = Vec::new();
     for &(order, &value) in &ranked {
-        let mut set = order.clone();
-        set.sort_unstable();
-        if !sets.contains(&set) {
-            sets.push(set);
+        let first = first_item(ctx.catalog, order);
+        if !begun.contains(&first) {
+            begun.push(first);
             out.push((order.clone(), value));
         }
-        if out.len() == STARTS {
+        if out.len() == FIRST_KEPT {
             break;
         }
     }

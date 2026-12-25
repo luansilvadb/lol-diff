@@ -6,7 +6,10 @@ use std::process::ExitCode;
 
 use gamedata_builder::database::{build_database, Options};
 use gamedata_builder::source::{DirSource, HttpSource, Recording, Source};
-use gamedata_builder::{js, output, Result};
+use gamedata_builder::{js, output, typical, Result};
+
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn run() -> Result<()> {
     let Some(args) = cli::parse(std::env::args_os().skip(1))? else {
@@ -20,8 +23,10 @@ fn run() -> Result<()> {
     if let Some(folder) = &args.record {
         source = Box::new(Recording::new(source, folder));
     }
-    let options = Options { out: &args.out, icons: args.icons };
-    let report = build_database(source.as_ref(), &options, &|step| println!("{step}"))?;
+    let progress = |step: &str| println!("{step}");
+    let make = |files: &typical::Sources| typical::make(files, typical::threads(), &progress);
+    let options = Options { out: &args.out, icons: args.icons, typical: &make };
+    let report = build_database(source.as_ref(), &options, &progress)?;
     if let Some(file) = &args.icon_list {
         output::write_file(file, js::stringify(&report.icon_files)?.as_bytes())?;
     }

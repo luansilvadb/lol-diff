@@ -47,6 +47,14 @@ macro_rules! strikes {
                 reload: Option<Num>,
                 last: &'static [Take],
             },
+            /// What the reading gave at once and only comes `seconds` later, to whoever is still `within`.
+            Later {
+                slot: Slot,
+                seconds: Num,
+                within: Option<Num>,
+                hits: &'static [Take],
+                controls: &'static [(At, ControlKind)],
+            },
             AttackIs {
                 hits: &'static [Take],
             },

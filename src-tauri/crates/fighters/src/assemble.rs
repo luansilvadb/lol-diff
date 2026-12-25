@@ -1,11 +1,11 @@
 //! The champion, the runes and the items put together, thousands of times for each recommendation.
 
-use combat::{Ability, Effect, Fighter, Rule as Fight};
+use combat::{Ability, Effect, Fighter, Rule as Fight, MAX_CASTS};
 
 use crate::context::{Ctx, Final};
 use crate::gear::{self, Group};
 use crate::left_out::LeftOut;
-use crate::limits::{fit_abilities, fit_triggered, MOST};
+use crate::limits::{fit_abilities, fit_triggered};
 use crate::prepared::Prepared;
 
 /// Where each ability and effect of a fighter comes from, in the simulator's order.
@@ -58,7 +58,7 @@ impl<'a> Prepared<'a> {
         mut origins: Option<&mut Origins>,
     ) -> Fighter {
         let ctx = Ctx::with(&self.who, known);
-        let mut abilities: Vec<Ability> = Vec::with_capacity(MOST);
+        let mut abilities: Vec<Ability> = Vec::with_capacity(MAX_CASTS);
         let mut effects: Vec<Effect> = Vec::with_capacity(32);
         // Everything added since the last call came from `name`.
         let mut from = |name: &str, abilities: usize, effects: usize| {
@@ -91,7 +91,7 @@ impl<'a> Prepared<'a> {
             from(group.name, abilities.len(), effects.len());
         }
         let all = abilities.len();
-        abilities.truncate(MOST);
+        abilities.truncate(MAX_CASTS);
         self.haste(known, first_active, abilities.len(), &mut effects);
         from("haste", abilities.len(), effects.len());
         fit_abilities(all, origins.as_deref_mut());

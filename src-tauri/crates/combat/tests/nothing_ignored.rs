@@ -102,6 +102,7 @@ fn every_field_of_an_ability_matters() {
         case.0[0].abilities[0].dash = 400.0;
         // Losing, or there would be nothing to get away from.
         case.0[0].current_health = Some(700.0);
+        case.1[0].stats.health *= 2.0;
         case
     };
     let on_hitter = {
@@ -118,6 +119,11 @@ fn every_field_of_an_ability_matters() {
     let cases = fields!(Ability:
         cooldown => ability("cooldown", &base, |a| a.cooldown = 2.0),
         charges => ability("charges", &base, |a| a.charges = 3),
+        charge_wait => {
+            let mut held = base.clone();
+            held.0[0].abilities[0].charges = 3;
+            ability("charge wait", &held, |a| a.charge_wait = 5.0)
+        },
         mana_cost => ability("mana cost", &base, |a| a.mana_cost = 0.0),
         cast_time => ability("cast time", &base, |a| a.cast_time = 2.0),
         range => ability("range", &far, |a| a.range = 900.0),

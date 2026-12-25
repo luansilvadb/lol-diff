@@ -19,13 +19,14 @@ pub(crate) fn dodge<L: Ledger>(
         return;
     };
     let (aim, dt) = (&step.aim[i], step.dt);
+    let dodging = step.roster.tuning.dodging;
     let memory = &mut step.board.memory[i].casts[c];
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
         let them = &step.view[aim.first + k];
         // One use comes out over several steps. What its first part holds must not help the rest
         // of the same shot to land.
         let speed = (them.speed + them.pace * covered(memory.hold[k], dt)).min(them.pace);
-        let walked = speed * (shot.delay + aim.distance[k] * shot.per_unit) / shot.room;
+        let walked = dodging * speed * (shot.delay + aim.distance[k] * shot.per_unit) / shot.room;
         *hit /= 1.0 + walked * walked;
         memory.holding[k] += *hit * uses * shot.holds;
     }

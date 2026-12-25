@@ -1,82 +1,108 @@
 //! Makes the table: what every champion buys against others with no items at all, then rounds in
 //! which each one buys against what the round before says the others do, until it stops moving.
+//!
+//! Whoever is unknown in a match is played by one of the cast of the lane, so only what those few
+//! do changes what the others are up against: they settle among themselves first, and everyone
+//! else after them.
+
+use std::collections::BTreeSet;
 
 use fighters::Sheets;
 use gamedata::gear::Gear;
 
 use super::measured::{entries, measured, Entry};
+use super::plan::{bare, differ, plan, unknown, NOISE};
 use super::ties::ties;
-use super::{lane_name, perks, simple, Build, Typical};
-use crate::advise::{question, Question};
+use super::{lane_name, Build, Typical};
 use crate::book::Book;
 use crate::facts::deadly;
-use crate::known::{Match, Seat};
 use crate::parallel;
+use crate::perks::Trees;
 
-/// Five are enough to settle; the cap is for a patch where they are not.
+/// Rounds the cast gets at most.
 pub const ROUNDS: usize = 6;
-/// With fewer builds than this share starting differently from the round before, it is done.
+/// With fewer builds than this share changing from the round before, it is done.
 const SETTLED: f64 = 0.08;
-/// What starting differently means: any of this many first purchases.
-const START: usize = 3;
-
-/// Line-ups each build is weighed against: two hundred builds, several times over, and none of
-/// them has to be exact.
-const FEWER: usize = 3;
-
-/// What a champion bought in the round before stands until something is better by more than this
-/// share of what it brings. Many builds are worth the same within a few parts in a hundred, and
-/// which of them comes first turns with every small thing the others change: without this, nine in
-/// ten builds go on changing for ever. Neither of two equals is favoured, only the one there was.
-const NOISE: f64 = 0.04;
+/// Rounds the others get at most: only those who changed go on to the next one, as the rest would
+/// be asked the very same thing again.
+const OTHERS: usize = 4;
 
 /// How the work is going.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Progress {
     /// 0 is the one against bare champions.
     pub round: usize,
-    /// Builds that start differently from the round before.
+    /// Builds that start differently from the round before, or go with other runes, spells or
+    /// abilities.
     pub changed: usize,
+    /// Builds they are counted among: those of the cast, and at the end all of them.
     pub total: usize,
 }
 
-/// The round runes and spells are chosen in: by then everyone has items to fight with, and what
-/// changes in the items later on hardly touches them.
-const PERKS: usize = 1;
-
-/// The question of what a champion buys in a match nobody knows anything of.
-fn unknown<'a>(book: &'a Book<'a>, entry: &Entry) -> Option<Question<'a>> {
-    let known = Match {
-        me: Seat::at(&entry.champion, entry.lane),
-        ..Match::default()
-    };
-    question(book, &known, combat::simulate, FEWER)
+struct Rounds<'a> {
+    sheets: &'a Sheets,
+    trees: Trees,
+    threads: usize,
+    table: Typical,
+    round: usize,
 }
 
-/// One champion's build, given what everyone bought in the round before.
-fn plan(book: &Book, gear: &Gear, entry: &Entry, round: usize) -> Build {
-    let Some(asked) = unknown(book, entry) else {
-        return Build::default();
-    };
-    let mut build = Build {
-        start: asked.start.into_iter().collect(),
-        order: simple::simple(&asked.judge, &asked.cut.kept),
-        ..Build::default()
-    };
-    let before = book.typical.build(&entry.champion, entry.lane);
-    if let Some(before) = before.filter(|_| round > 1) {
-        if simple::better(&asked.judge, &build.order, &before.order) <= NOISE {
-            build.order.clone_from(&before.order);
+impl Rounds<'_> {
+    /// One more round for `who`. Gives back those whose build changed.
+    fn go<'e>(&mut self, who: &[&'e Entry], first: bool) -> Vec<&'e Entry> {
+        let book = Book::new(self.sheets, &self.table);
+        let trees = &self.trees;
+        let builds = parallel::map(self.threads, who, |entry| match first {
+            true => bare(&book, entry),
+            false => plan(&book, trees, entry),
+        });
+        let mut next = self.table.clone();
+        let mut changed = Vec::new();
+        for (entry, build) in who.iter().zip(builds) {
+            let before = self.table.build(&entry.champion, entry.lane);
+            if before.is_none_or(|before| differ(before, &build)) {
+                changed.push(*entry);
+            }
+            let lanes = next.builds.entry(entry.champion.clone()).or_default();
+            lanes.insert(lane_name(entry.lane).to_string(), build);
         }
+        self.table = next;
+        changed
     }
-    if round == PERKS {
-        perks::choose(&asked.judge, gear, &mut build);
-    } else if let Some(before) = before {
-        build.runes.clone_from(&before.runes);
-        build.shards.clone_from(&before.shards);
-        build.spells.clone_from(&before.spells);
+
+    /// Fights are as deadly as what people hold by now makes them.
+    fn measure(&mut self) {
+        self.table.deadly = deadly(self.sheets, &self.table, self.threads);
     }
-    build
+
+    fn tell(&mut self, changed: usize, total: usize, report: &mut dyn FnMut(Progress)) {
+        report(Progress {
+            round: self.round,
+            changed,
+            total,
+        });
+        self.round += 1;
+    }
+
+    /// Fills in the builds that are as good as those of the table.
+    fn tie(&mut self, entries: &[Entry]) {
+        let book = Book::new(self.sheets, &self.table);
+        let found = parallel::map(self.threads, entries, |entry| {
+            let build = book.typical.build(&entry.champion, entry.lane)?;
+            let asked = unknown(&book, entry)?;
+            Some(ties(&asked.judge, &asked.cut.kept, build, NOISE))
+        });
+        let mut tied = self.table.clone();
+        for (entry, ties) in entries.iter().zip(found) {
+            let lanes = tied.builds.get_mut(&entry.champion);
+            let build: Option<&mut Build> =
+                lanes.and_then(|lanes| lanes.get_mut(lane_name(entry.lane)));
+            if let Some(build) = build {
+                build.ties = ties.unwrap_or_default();
+            }
+        }
+        self.table = tied;
+    }
 }
 
 /// The table of a patch. `gear` is what `sheets` was made from. The same data gives the same
@@ -88,44 +114,47 @@ pub fn generate(
     rounds: usize,
     report: &mut dyn FnMut(Progress),
 ) -> Typical {
-    let entries = entries(sheets);
-    let mut table = measured(sheets, gear, threads);
-    for round in 0..=rounds {
-        let book = Book::new(sheets, &table);
-        let builds = parallel::map(threads, &entries, |entry| plan(&book, gear, entry, round));
-        let mut next = table.clone();
-        let mut changed = 0;
-        for (entry, build) in entries.iter().zip(builds) {
-            let before = table.build(&entry.champion, entry.lane);
-            let start = |build: &Build| build.order.iter().take(START).copied().collect::<Vec<_>>();
-            changed += usize::from(before.map(start) != Some(start(&build)));
-            let lanes = next.builds.entry(entry.champion.clone()).or_default();
-            lanes.insert(lane_name(entry.lane).to_string(), build);
+    let all = entries(sheets);
+    let mut work = Rounds {
+        sheets,
+        trees: Trees::new(sheets),
+        threads,
+        table: measured(sheets, gear, threads),
+        round: 0,
+    };
+    let everyone: Vec<&Entry> = all.iter().collect();
+    let changed = work.go(&everyone, true).len();
+    work.measure();
+    work.tell(changed, all.len(), report);
+
+    let mut names: BTreeSet<(&str, String)> = BTreeSet::new();
+    for (lane, extras) in &work.table.cast.clone() {
+        for entry in &all {
+            let here = lane_name(entry.lane) == lane.as_str();
+            if here && extras.iter().any(|extra| extra.champion == entry.champion) {
+                names.insert((lane_name(entry.lane), entry.champion.clone()));
+            }
         }
-        table = next;
-        table.deadly = deadly(sheets, &table, threads);
-        report(Progress {
-            round,
-            changed,
-            total: entries.len(),
-        });
-        if round > 0 && (changed as f64) < SETTLED * entries.len() as f64 {
+    }
+    let (cast, mut others): (Vec<&Entry>, Vec<&Entry>) = everyone
+        .into_iter()
+        .partition(|entry| names.contains(&(lane_name(entry.lane), entry.champion.clone())));
+    for _ in 0..rounds {
+        let changed = work.go(&cast, false).len();
+        work.measure();
+        work.tell(changed, cast.len(), report);
+        if (changed as f64) < SETTLED * cast.len() as f64 {
             break;
         }
     }
-    table.deadly = deadly(sheets, &table, threads);
-    let book = Book::new(sheets, &table);
-    let ties = parallel::map(threads, &entries, |entry| {
-        let build = book.typical.build(&entry.champion, entry.lane)?;
-        let asked = unknown(&book, entry)?;
-        Some(ties(&asked.judge, &asked.cut.kept, build, NOISE))
-    });
-    let mut tied = table.clone();
-    for (entry, ties) in entries.iter().zip(ties) {
-        let lanes = tied.builds.get_mut(&entry.champion);
-        if let Some(build) = lanes.and_then(|lanes| lanes.get_mut(lane_name(entry.lane))) {
-            build.ties = ties.unwrap_or_default();
+    for _ in 0..rounds.min(OTHERS) {
+        others = work.go(&others, false);
+        work.tell(others.len(), all.len(), report);
+        if others.is_empty() {
+            break;
         }
     }
-    tied
+    work.measure();
+    work.tie(&all);
+    work.table
 }

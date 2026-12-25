@@ -8,6 +8,8 @@ pub struct Ability {
     pub cooldown: f64,
     /// Uses that can be stored; 0 counts as 1.
     pub charges: u8,
+    /// Seconds from one use to the next while several are stored, whatever the haste; 0 for none.
+    pub charge_wait: f64,
     pub mana_cost: f64,
     pub cast_time: f64,
     pub range: f64,

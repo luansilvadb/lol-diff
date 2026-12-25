@@ -15,6 +15,10 @@ pub struct Build {
     pub runes: Vec<u32>,
     pub shards: Vec<u32>,
     pub spells: Vec<u32>,
+    /// The key each ability point goes to, from the first level to the last. Empty in a table older
+    /// than this.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub skills: String,
     /// Other orders worth as much, within what can be told.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ties: Vec<Tied>,

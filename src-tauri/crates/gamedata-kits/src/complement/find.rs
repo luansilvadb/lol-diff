@@ -6,6 +6,7 @@ use serde_json::Value as Json;
 use super::piece::{At, Num, Take};
 use crate::formula::{self, algebra, Context};
 use crate::game::{same, Records, Spell};
+use crate::sheet::Aim;
 
 pub struct Sheet<'a, 'r> {
     pub records: Records<'r>,
@@ -126,6 +127,13 @@ impl<'r> Sheet<'_, 'r> {
                     Err(_) => self.records.named(at).and_then(crate::sheet::range),
                 };
                 found.ok_or_else(|| format!("no range in {at}"))
+            }
+            Num::Width(at) => {
+                let found = match self.index(at) {
+                    Ok(i) => self.abilities.get(i).and_then(|a| a.width),
+                    Err(_) => self.records.named(at).and_then(|spell| Aim::of(&self.records, spell).width),
+                };
+                found.ok_or_else(|| format!("no width in {at}"))
             }
             Num::Flight(spell) => {
                 let found = self.records.named(spell).and_then(|s| {

@@ -13,6 +13,7 @@ use crate::formula::{lower, number, scaled, share_of};
 use crate::guess;
 use crate::kit;
 use crate::left_out::{LeftOut, Why};
+use crate::shield;
 
 pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
     let give = |out: &mut Ability, pick, effect, amount| give(ctx, how, out, pick, (effect, amount));
@@ -27,10 +28,10 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             let kind = if ctx.known().physical { HitKind::Physical } else { HitKind::Magic };
             hit_on(ctx, hit, kind, how, out);
         }
-        Does::Shield { hit, of, seconds, .. } => {
+        Does::Shield { hit, of, seconds, decays } => {
             let share = if *of == DamageFilter::Physical { guess::PHYSICAL_SHIELD } else { 1.0 };
             let magic_only = hit.magic_only || *of == DamageFilter::Magic;
-            let seconds = seconds.unwrap_or(guess::SHIELD_SECONDS);
+            let seconds = shield::seconds(seconds.unwrap_or(guess::SHIELD_SECONDS), *decays);
             if hit.when == When::Always {
                 let amount = scaled(lower(ctx, &hit.formula, 1), share * hit.count);
                 give(out, AllyPick::StrongestInDanger, PacketEffect::Shield { seconds, magic_only }, amount);
@@ -80,7 +81,7 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             if less.flat {
                 // Points off the next few hits are a shield of that size.
                 let hits = f64::from(less.hits.unwrap_or(1));
-                let shield = PacketEffect::Shield { seconds, magic_only: false };
+                let shield = shield::whole(seconds, false);
                 give(out, AllyPick::StrongestInDanger, shield, scaled(amount, hits));
             } else {
                 let share = amplify::part_taken(less.of);

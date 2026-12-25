@@ -1,8 +1,9 @@
+use gamedata::kit::ControlKind::Sleep;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::Of;
 
@@ -17,5 +18,13 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("Q", "PranceDuration"),
         boosts_of: Some("Q"),
         gains: &[],
+    },
+    // Sleep comes after the drowsiness, wherever the target goes; what wakes it hurts more.
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "DrowsyDuration"),
+        within: None,
+        hits: &[Take("R", "TotalDamage")],
+        controls: &[("R", Sleep)],
     },
 ];

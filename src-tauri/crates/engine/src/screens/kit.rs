@@ -3,8 +3,11 @@
 use serde::Serialize;
 
 use super::client_pages::{take_client_page, ReadPages, WantedPages};
+use super::progress::{Progress, Worked};
 use crate::runes::{GuideEnemy, RuneGuide, RuneGuideQuery};
-use crate::{recommend_build, rune_guide, Build, BuildRequest, Db, EngineError, Field};
+use crate::builds::Setup;
+use crate::plan::{put, Plan};
+use crate::{rune_guide, Build, BuildRequest, Db, EngineError, Field};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -22,6 +25,14 @@ pub struct KitAnswer {
     #[cfg_attr(test, ts(type = "string | null"))]
     pub kit_error: Option<EngineError>,
     pub wanted_pages: Option<WantedPages>,
+    pub items: Worked,
+}
+
+impl KitAnswer {
+    /// Nothing was asked for, so nothing is on the way either.
+    pub fn nothing() -> Self {
+        KitAnswer { items: Worked { progress: Progress::Whole, question: None }, ..KitAnswer::default() }
+    }
 }
 
 /// The id of the build's keystone, if it has runes.
@@ -35,19 +46,23 @@ pub fn guide_for(db: &Db, keystones: Vec<Option<f64>>, enemies: Vec<Option<Guide
 }
 
 /// The build asked for, against one lane opponent: the guide covers its keystone and theirs as a
-/// champion of their class typically plays it.
-pub fn lane_kit(db: &Db, request: &BuildRequest, pages: &ReadPages) -> KitAnswer {
+/// champion of their class typically plays it. `plan`: what to buy, as far as it is worked out.
+pub fn lane_kit(db: &Db, request: &BuildRequest, pages: &ReadPages, plan: Option<&Plan>) -> KitAnswer {
     let answer = || -> Result<KitAnswer, EngineError> {
-        let mut build = recommend_build(db, request)?;
+        let mut build = Setup::of(db, request)?.build(db, request)?;
+        if let Some(plan) = plan {
+            put(db, &mut build, plan, None)?;
+        }
         let wanted_pages = take_client_page(db, &mut build, pages);
         let keystones = keystone_of(&build).map(Some).into_iter().collect();
         let opponent = request.enemy_id.value().filter(|id| !id.is_empty());
         let enemies = opponent.map(|id| {
-            let enemy = GuideEnemy { champion_id: Field::Value(id.clone()), role: request.role.clone(), keystone: Field::Absent };
-            Some(enemy)
+            let champion_id = Field::Value(id.clone());
+            Some(GuideEnemy { champion_id, role: request.role.clone(), keystone: Field::Absent })
         });
         let guide = guide_for(db, keystones, enemies.into_iter().collect())?;
-        Ok(KitAnswer { kit: Some(Kit { build, guide }), kit_error: None, wanted_pages })
+        let items = Worked { progress: Progress::of(plan), question: None };
+        Ok(KitAnswer { kit: Some(Kit { build, guide }), kit_error: None, wanted_pages, items })
     };
-    answer().unwrap_or_else(|error| KitAnswer { kit_error: Some(error), ..KitAnswer::default() })
+    answer().unwrap_or_else(|error| KitAnswer { kit_error: Some(error), ..KitAnswer::nothing() })
 }

@@ -12,12 +12,18 @@ pub const MAX_TRIGGERED: usize = 24;
 /// back faster either.
 pub(crate) const WINDOW: f64 = 1.0;
 
+/// Seconds that someone fights before being out of it for a while, in a fight large enough for that.
+/// What comes back sooner than that comes back during them and gains little from the time in between.
+/// Read off who hurt whom in real fights of three or more, where 3 to 20 are nearly as good.
+pub(crate) const STINT: f64 = 8.0;
+
 /// Distance over which an attack goes from in range to out of range.
 pub(crate) const REACH_BAND: f64 = 100.0;
 
 /// Part of the attention on enemies out of reach that goes to the ones within it. The rest is
-/// time lost looking for an opening.
-pub(crate) const REGROUP: f64 = 0.5;
+/// time lost looking for an opening. Little of it, or whoever backs off from the ones after it only
+/// hands them its team: real fights say legs are worth more than that, not less.
+pub(crate) const REGROUP: f64 = 0.25;
 /// Range advantage from which a fighter kites in full; below it, only partly.
 pub(crate) const OUTRANGE_BAND: f64 = 200.0;
 /// Farthest a fighter can back off: walls, towers and the objective.

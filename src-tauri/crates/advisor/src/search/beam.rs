@@ -8,17 +8,45 @@ use super::pick::order_key;
 use super::prune::Pool;
 use super::screen::screen;
 use super::shape::Shape;
+use crate::catalog::Catalog;
 use crate::value::memo::Evaluator;
 use crate::value::profile::{values, Profile};
 
 /// Paths kept after each target; the first one keeps every start.
-const WIDTHS: [usize; 7] = [32, 14, 12, 8, 8, 6, 6];
+const WIDTHS: [usize; 7] = [32, 4, 4, 4, 4, 4, 4];
+/// Targets planned one by one; the ones after them come so late that the best of what is left does.
+const DEPTH: usize = 3;
 /// Paths with boots kept even when others look better, so boots stay in the running.
 const BOOTS_KEPT: usize = 2;
+/// First items whose best path is kept to the end: the look of a path half built is off by more
+/// than what separates them, and left alone all the paths soon begin with the same one.
+pub(super) const FIRST_KEPT: usize = 4;
 
 pub(crate) struct Node {
     pub order: Vec<u32>,
     pub value: f64,
+}
+
+/// The first target that is not a pair of boots.
+pub(super) fn first_item(catalog: &Catalog, order: &[u32]) -> Option<u32> {
+    order.iter().copied().find(|&id| !catalog.is_boots(id))
+}
+
+/// The best path of each of the first items, and then whatever else is best, `count` in all.
+/// `nodes` come best first.
+pub(super) fn leaders(catalog: &Catalog, nodes: Vec<Node>, count: usize) -> Vec<Node> {
+    let mut begun: Vec<Option<u32>> = Vec::new();
+    let (mut first, rest): (Vec<Node>, Vec<Node>) = nodes.into_iter().partition(|node| {
+        let item = first_item(catalog, &node.order);
+        let leads = begun.len() < FIRST_KEPT && !begun.contains(&item);
+        if leads {
+            begun.push(item);
+        }
+        leads
+    });
+    let left = count.saturating_sub(first.len());
+    first.extend(rest.into_iter().take(left));
+    first
 }
 
 fn width(level: usize, calls: usize, budget: usize) -> usize {
@@ -38,7 +66,7 @@ pub(crate) fn beam(ctx: &Context, eval: &mut Evaluator, shape: &Shape, pool: &Po
         order: Vec::new(),
         value: 0.0,
     }];
-    for level in 0..shape.length() {
+    for level in 0..shape.length().min(DEPTH) {
         let mut orders = Vec::new();
         for node in &frontier {
             for &id in &moves {
@@ -82,9 +110,15 @@ pub(crate) fn beam(ctx: &Context, eval: &mut Evaluator, shape: &Shape, pool: &Po
         let keep = width(level, eval.calls(), ctx.config.budget);
         let mut boots = 0;
         let mut place = 0;
+        let mut begun: Vec<Option<u32>> = Vec::new();
         nodes.retain(|node| {
             let has = shape.needs_boots && shape.shod(catalog, &node.order);
-            let stays = place < keep || (has && boots < BOOTS_KEPT);
+            let first = first_item(catalog, &node.order);
+            let leads = begun.len() < FIRST_KEPT && !begun.contains(&first);
+            if leads {
+                begun.push(first);
+            }
+            let stays = place < keep || leads || (has && boots < BOOTS_KEPT);
             boots += usize::from(stays && has);
             place += 1;
             stays

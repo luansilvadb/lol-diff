@@ -12,7 +12,7 @@ use crate::lane::Lane;
 use curves::{deaths, met};
 use deadly::{chance, DEADLY};
 
-pub use curves::{people, Met};
+pub use curves::{people, Met, LANES_LAST};
 pub use deadly::{Deadly, DEADLY_AT};
 
 /// What the match looks like now.

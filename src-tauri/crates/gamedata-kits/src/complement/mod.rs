@@ -20,14 +20,14 @@ mod parts;
 mod piece;
 mod primed;
 mod refine;
-mod stacks;
 mod rhythm;
 mod shape;
+mod stacks;
 mod table;
-mod tune;
-mod unlocks;
 #[cfg(test)]
 mod tests;
+mod tune;
+mod unlocks;
 mod values;
 mod whose;
 

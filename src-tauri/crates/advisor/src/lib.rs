@@ -27,10 +27,15 @@ mod value;
 pub use advise::advise;
 pub use catalog::{Catalog, Item, Kind};
 pub use config::Config;
-pub use explain::{appraise, explain, Explanation, Row};
+pub use explain::{appraise, explain, follow, Explanation, Row};
 pub use judge::{Held, HeldItem, Judge, Scene};
 pub use lane::Lane;
 pub use next::Shop;
 pub use request::{Advice, Previous, Request};
-pub use stage::{encounters, people, pressure, scene_weights, Deadly, Met, Situation, DEADLY_AT};
+pub use stage::{
+    encounters, people, pressure, scene_weights, Deadly, Met, Situation, DEADLY_AT, LANES_LAST,
+};
 pub use timeline::{visit_gap, Opening, Owned, Player, Slots, Timeline};
+pub use value::outlook::{outlook, Span};
+pub use value::profile::SECONDS_PER_SPEED;
+pub use value::scale::worth_of;

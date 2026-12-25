@@ -92,6 +92,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         | Fix::AsLongAs(..)
         | Fix::BoostLasts(..)
         | Fix::ShredLasts(..)
+        | Fix::ShieldLasts(..)
         | Fix::OfOwn(..)
         | Fix::OfTarget(..)
         | Fix::AgainByAttack(..)

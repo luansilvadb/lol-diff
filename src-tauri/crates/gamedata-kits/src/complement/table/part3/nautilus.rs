@@ -1,6 +1,7 @@
 use gamedata::kit::ControlKind::{KnockUp, Root, Stun};
 use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::W;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
 
@@ -36,7 +37,10 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
+    // Three rings, one farther than the other: nobody stands in more than two.
     Piece::Fix(Fix::Count("E", "DamageCalc", Said(1))),
-    Piece::Fix(Fix::AddWeaker { at: "E", kind: Magic, value: "DamageCalc", share: "MultiHitReduction", count: 2 }),
+    Piece::Fix(Fix::AddWeaker { at: "E", kind: Magic, value: "DamageCalc", share: "MultiHitReduction", count: 1 }),
     Piece::Fix(Fix::Lasts("R", KnockUp, Said(1))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

@@ -6,7 +6,7 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The passive makes the next basic ability the Mortal Will version listed on each key.
@@ -31,4 +31,12 @@ pub const PIECES: &[Piece] = &[
     // From the front only, which is where a duel comes from.
     Piece::Fix(Fix::State("E", Invulnerable, Some(Of("E", "ShieldDuration")))),
     Piece::Fix(Fix::When("R", "DamageCalc", Always)),
+    // A thrust; thrown, it takes longer and hurts as much.
+    Piece::Fix(Fix::CastTime("Q", Hundredths(20))),
+    // He holds the shield up and thrusts meanwhile.
+    Piece::Fix(Fix::CastTime("E", Num::Channel("E"))),
+    // He gathers himself, leaps and falls: the tooltip writes both times in words.
+    Piece::Fix(Fix::CastTime("R", Said(4))),
+    // The thrusts go on for as long as the shield is up.
+    Piece::Fix(Fix::Over("E", "DamageCalc", Num::Channel("E"))),
 ];

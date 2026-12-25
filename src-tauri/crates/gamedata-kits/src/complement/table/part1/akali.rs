@@ -1,12 +1,12 @@
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{E, Q, R};
-use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::StateKind::{Invisible, Untargetable};
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::{LeapTo, Target};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::{Reach, Rest, Said};
+use Num::{Of, Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // The ring opens on a champion an ability hurts; leaving it readies the attack.
@@ -29,4 +29,10 @@ pub const PIECES: &[Piece] = &[
     // She flips away and, if the shuriken lands, comes back on whoever it marked: in a fight, on them.
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
+    // It is aimed at one, and reaches whoever is on the way.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Line)),
+    // Five knives, fanned out.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Cone)),
+    // Each attack or ability shows her for about a second: hidden for half of the shroud.
+    Piece::Fix(Fix::StateFor("W", Invisible, Of("W", "BaseDuration*0.5"))),
 ];

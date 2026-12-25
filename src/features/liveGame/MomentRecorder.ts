@@ -1,11 +1,10 @@
 // Records the moments of the running match: every poll and every answer the screens got go
 // through here. The file is written as the match goes, so that closing the app loses seconds of
 // it, but not at every poll.
-import { advisedOf, learnedOf } from '../../core/history/moments/advised.ts';
+import { advisedOf } from '../../core/history/moments/advised.ts';
 import type { MomentFiles } from '../../core/history/moments/MomentFiles.ts';
 import { MomentLog } from '../../core/history/moments/MomentLog.ts';
 import type { Moment } from '../../core/history/moments/types.ts';
-import type { LearningEntry } from '../../core/history/types.ts';
 import type { GameMode } from '../../core/lcu/types.ts';
 import type { PlayingGame } from '../../core/live/types.ts';
 import type { MatchAnswer, MatchRequest } from '../../core/recommendation/generatedTypes.ts';
@@ -19,7 +18,6 @@ const RECENT = 4;
 
 export interface AskedWith {
   pages: MatchRequest['pages'];
-  history: LearningEntry[];
   release: number | null;
   revision: number | null;
 }
@@ -55,7 +53,7 @@ export class MomentRecorder {
   }
 
   // Only an answer to a question made from one of the latest polls belongs to this match.
-  advised(input: MatchInput, answer: MatchAnswer, { pages, history, release, revision }: AskedWith) {
+  advised(input: MatchInput, answer: MatchAnswer, context: AskedWith) {
     const asked = JSON.stringify(input);
     const entry = [...this.recent].reverse().find((r) => JSON.stringify(matchInput(r.game, input.buildGold)) === asked);
     if (!entry || !this.log) return;
@@ -63,7 +61,6 @@ export class MomentRecorder {
     // last answered came too late to be shown.
     if (this.answered && this.recent.indexOf(entry) < this.recent.indexOf(this.answered)) return;
     this.answered = entry;
-    const context = { release, revision, pages, learned: learnedOf(history, input.me.championId) };
     const moment = this.log.advise(entry.game, entry.moment, advisedOf(answer, input.buildGold), context);
     if (!moment) return;
     entry.moment = moment;

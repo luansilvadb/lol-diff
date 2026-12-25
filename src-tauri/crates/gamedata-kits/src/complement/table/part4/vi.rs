@@ -27,4 +27,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Lasts("R", KnockUp, Of("R", "RStunDuration"))),
     // Those pushed out of the way.
     Piece::Fix(Fix::Conditional("R", Stun)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
 ];

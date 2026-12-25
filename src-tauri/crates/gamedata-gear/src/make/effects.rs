@@ -73,6 +73,14 @@ pub fn boost(stat: BoostStat, amount: Formula, seconds: Option<f64>) -> Effect {
     Effect::Boost(Boost { stat, amount, duration: seconds.map(constant), ally: false, conditional: false })
 }
 
+/// One that goes evenly from all of it to nothing: what it averages over its time.
+pub fn wearing_off(effect: Effect) -> Effect {
+    match effect {
+        Effect::Boost(given) => Effect::Boost(Boost { amount: scale(given.amount, 0.5), ..given }),
+        other => other,
+    }
+}
+
 pub fn ally_boost(stat: BoostStat, amount: Formula, seconds: Option<f64>) -> Effect {
     Effect::Boost(Boost { stat, amount, duration: seconds.map(constant), ally: true, conditional: false })
 }
@@ -128,4 +136,19 @@ pub fn grievous(amount: f64, seconds: f64) -> Effect {
 
 pub fn stacking(max: f64, seconds: Option<f64>, per_stack: Vec<Effect>, at_max: Vec<Effect>) -> Effect {
     Effect::Stacking(Stacking { max: max.round() as u16, seconds, per_trigger: 1, per_stack, at_max })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_wears_off_is_worth_half_and_the_rest_all_of_it() {
+        let Effect::Boost(half) = wearing_off(ally_boost(BoostStat::MoveSpeed, constant(0.35), Some(3.0))) else {
+            panic!("still a bonus")
+        };
+        assert_eq!((half.amount, half.duration, half.ally), (constant(0.175), Some(constant(3.0)), true));
+        let charge = Effect::Charge { energy: 6.0 };
+        assert_eq!(wearing_off(charge.clone()), charge);
+    }
 }

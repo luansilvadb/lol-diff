@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::FlatReduction;
-use gamedata::kit::ControlKind::KnockBack;
-use gamedata::kit::Slot::W;
+use gamedata::kit::ControlKind::{KnockBack, KnockUp};
+use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Trigger::Attack;
+use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -38,5 +39,12 @@ pub const PIECES: &[Piece] = &[
     // On top of the trident he does not attack; the tooltip writes the time in words.
     Piece::Fix(Fix::CastTime("E", Hundredths(75))),
     // The shark comes up under whoever the fish holds on to.
-    Piece::Fix(Fix::LandsAfter("R", Of("R", "DetonationTime"))),
+    Piece::Fix(Fix::When("R", "BigSharkDamage", IfCondition)),
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "DetonationTime"),
+        within: None,
+        hits: &[Take("R", "SmallSharkDamage")],
+        controls: &[("R", KnockUp)],
+    },
 ];

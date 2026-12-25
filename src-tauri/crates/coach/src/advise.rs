@@ -40,33 +40,44 @@ fn my_seat(book: &Book, known: &Match) -> Match {
     known
 }
 
-pub(crate) fn question<'a>(
+/// Everyone in the match, and me among them. `None` when no sheet describes my champion.
+pub(crate) fn field<'a>(
+    book: &'a Book<'a>,
+    known: &Match,
+    simulator: Simulator,
+    lineups: usize,
+) -> Option<MatchJudge<'a>> {
+    let filled = fill(book, &my_seat(book, known));
+    let seat = &filled.mine[0];
+    let me = Actor::new(book, seat, seat.seat.champion.as_deref()?, filled.minute);
+    let party = Party::new(book, &filled, lineups);
+    let other = Party::otherwise(book, &filled, lineups);
+    Some(MatchJudge::new(book, me, party, simulator).or(other))
+}
+
+/// The question before anyone looks at which items are worth weighing: with every item there is.
+pub(crate) fn opening<'a>(
     book: &'a Book<'a>,
     known: &Match,
     simulator: Simulator,
     lineups: usize,
 ) -> Option<Question<'a>> {
-    let known = my_seat(book, known);
-    let filled = fill(book, &known);
-    let (minute, seat) = (filled.minute, &filled.mine[0]);
-    let me = Actor::new(book, seat, seat.seat.champion.as_deref()?, minute);
-    let party = Party::new(book, &filled, lineups);
+    let judge = field(book, known, simulator, lineups)?;
+    let minute = judge.me.player.minute;
     let mut player = Player {
-        gold: known.gold.unwrap_or(me.player.gold),
-        ..me.player.clone()
+        gold: known.gold.unwrap_or(judge.me.player.gold),
+        ..judge.me.player.clone()
     };
-    let judge = MatchJudge::new(book, me, party, simulator);
     let start = starter(&judge, minute, player.gold);
     if let Some(id) = start {
         player.gold -= book.catalog.price(id);
         player.owned.push(advisor::Owned { id, since: minute });
     }
-    let situation = situation(&judge, &known, minute);
-    let cut = candidates(&judge, minute, &situation);
+    let situation = situation(&judge, known, minute);
     let request = Request {
         player,
         situation,
-        candidates: Some(cut.kept.clone()),
+        candidates: None,
         previous: known.previous.clone(),
         last_purchase: known.last_purchase,
         // Before the first minion everyone is in base.
@@ -75,9 +86,22 @@ pub(crate) fn question<'a>(
     Some(Question {
         judge,
         request,
-        cut,
+        cut: Cut::default(),
         start,
     })
+}
+
+pub(crate) fn question<'a>(
+    book: &'a Book<'a>,
+    known: &Match,
+    simulator: Simulator,
+    lineups: usize,
+) -> Option<Question<'a>> {
+    let mut asked = opening(book, known, simulator, lineups)?;
+    let request = &mut asked.request;
+    asked.cut = candidates(&asked.judge, request.player.minute, &request.situation);
+    request.candidates = Some(asked.cut.kept.clone());
+    Some(asked)
 }
 
 fn boots(catalog: &Catalog, order: &[u32], ready: &[(u32, f64)]) -> Option<(u32, Option<f64>)> {

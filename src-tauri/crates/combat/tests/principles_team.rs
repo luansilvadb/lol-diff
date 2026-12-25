@@ -54,7 +54,7 @@ fn an_allys_slow_lets_the_melee_control_land_more() {
     let mut slowing = peel.clone();
     slowing.abilities[0].slows = vec![Slow {
         share: 0.5,
-        seconds: 2.0,
+        seconds: 4.0,
     }];
     let theirs = [
         ranged(1500.0, 90.0, 1.0, 600.0),

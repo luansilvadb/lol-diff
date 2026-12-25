@@ -4,7 +4,7 @@ use gamedata::kit::Trigger::{AbilityHit, Takedown};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::Of;
+use Num::{Hundredths, Of};
 
 const STACKS: &str = "PhenomenalEvil";
 
@@ -28,4 +28,6 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::LandsAfter("W", Of("W", "ImpactDelay"))),
     Piece::Fix(Fix::LandsAfter("E", Of("E", "CageDelay"))),
+    // The tooltip writes in words where it stops growing: at a third of the target's health.
+    Piece::Fix(Fix::GrowsTo { at: "R", low: "MinDamage", high: "MaxDamage", target: true, full: Hundredths(67) }),
 ];

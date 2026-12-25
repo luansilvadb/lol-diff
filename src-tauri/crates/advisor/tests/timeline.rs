@@ -5,7 +5,7 @@ mod common;
 use advisor::economy::income::projected_gold;
 use advisor::{Catalog, Lane, Opening, Owned, Player, Slots, Timeline};
 use common::*;
-use gamedata::gear::{Category, Growth, GrowthEvent, ItemSheet, Source};
+use gamedata::gear::{Category, Effect, Growth, GrowthEvent, ItemSheet, Source};
 
 const SWORD: u32 = 10;
 const TEAR: u32 = 11;
@@ -19,6 +19,7 @@ fn growth(becomes: Option<u32>) -> Vec<Growth> {
             event: GrowthEvent::AbilityHit,
             units: 3.0,
         }],
+        at_max: vec![Effect::LevelUp { levels: 1 }],
         becomes,
         ..Growth::default()
     }]

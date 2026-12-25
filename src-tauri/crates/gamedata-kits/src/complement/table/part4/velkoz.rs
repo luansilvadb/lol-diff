@@ -1,12 +1,13 @@
 use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::HitKind::True;
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of, Width};
 
 pub const PIECES: &[Piece] = &[
     // The rift strikes twice, and the ray leaves a stack every 0.7 seconds.
@@ -21,4 +22,18 @@ pub const PIECES: &[Piece] = &[
     // On a target three stacks have gone off on.
     Piece::Fix(Fix::AsKind { at: "R", value: "TotalDamage", kind: True, when: AtBest }),
     Piece::Fix(Fix::LandsAfter("E", Of("E", "MaxDetonationTime"))),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // He stands still for the whole ray.
+    Piece::Fix(Fix::CastTime("R", Num::Channel("R"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // The rift closes a while after it opened, on whoever is still over it.
+    Piece::Later {
+        slot: W,
+        seconds: Hundredths(75),
+        within: Some(Width("W")),
+        hits: &[Take("W", "SecondaryDamage")],
+        controls: &[],
+    },
 ];

@@ -4,8 +4,8 @@ use super::aim::Aim;
 use super::constants::MAX_SIDE;
 
 /// One hit split over the enemies in `range` by attention, plus, for an area, hits on the others
-/// standing by.
-pub(crate) fn spread(aim: &Aim, range: f64, area: f64) -> [f64; MAX_SIDE] {
+/// standing by, `crowd` of each it could get.
+pub(crate) fn spread(aim: &Aim, range: f64, area: f64, crowd: f64) -> [f64; MAX_SIDE] {
     let mut hits = aim.spread(range);
     let total: f64 = hits.iter().sum();
     if total <= 0.0 {
@@ -22,7 +22,7 @@ pub(crate) fn spread(aim: &Aim, range: f64, area: f64) -> [f64; MAX_SIDE] {
             available += *other;
         }
         if available > 0.0 {
-            let extra = (area - 1.0).min(available) / available;
+            let extra = crowd * (area - 1.0).min(available) / available;
             for (hit, other) in hits.iter_mut().zip(others) {
                 *hit += other * extra;
             }

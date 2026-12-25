@@ -1,0 +1,35 @@
+# advisor
+
+The purchase path: in which order to buy, when, and when to change one's mind. It knows items (from
+`gamedata::gear`), gold, the clock and the trips to base. What a set of items is worth it asks a
+`Judge`, and knows nothing else about it: no champion, no simulation. `coach` is the judge.
+
+- `advise(&Catalog, &impl Judge, &Request, &Config) -> Advice`: the call. The same question gets the
+  same answer, whatever the number of threads.
+- `Timeline`, `follow`: what somebody will hold at each minute, buying a given order.
+- `scene_weights`, `outlook`: how many fights of each kind there are, by minute and by stretch.
+- `explain`, `appraise`: where the value of an order comes from.
+
+## The search (`search`)
+
+1. **Prune**: every item alone, at one moment, and next to the best of them at another. The best 14 and
+   3 pairs of boots go on.
+2. **Beam**: orders of up to three items, 32 and then 4 at a time. The best order of each of the four best
+   first items is always kept, or one good first item would push the others out.
+3. **Refine**: the best orders by different first items, every item tried in front of the best one, and
+   the basic boots earlier. Each is polished by small changes, valued in full over the whole match.
+4. **Steady**: first items that tie are compared in the usual match, with less and more gold, and
+   where `Judge::elsewhere` says the enemies may be. The last recommendation wins a tie.
+
+It aims at 4,500 questions (`Config::budget`). Against a much larger search, over 36 matches, it loses
+0.8% on average and 6.1% at worst, and starts with the same item in 31.
+
+## What no fight shows (`value/scale.rs`)
+
+A gold is worth 0.0016 s of fighting a minute, `worth_of(gold)`. A point of move speed outside fights
+is worth what it costs in the shop, 12 gold.
+
+## Development
+
+`cargo test -p advisor` needs no sheets but for `growing` and `real_catalog`, which read
+`target/gear/gear.json`.

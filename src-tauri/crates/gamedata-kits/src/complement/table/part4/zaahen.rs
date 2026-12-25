@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::{AttackDamage, DamageReduction};
-use gamedata::kit::ControlKind::{Pull, Stun};
+use gamedata::kit::ControlKind::{KnockUp, Pull, Stun};
 use gamedata::kit::Slot::{Q, W};
-use gamedata::kit::Stat;
 use gamedata::kit::StateKind::Stasis;
 use gamedata::kit::Trigger::{self, AbilityHit, Attack, Hit};
+use gamedata::kit::{Stat, Target};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Ratio, Said};
 
@@ -40,7 +40,7 @@ pub const PIECES: &[Piece] = &[
         health: ("P", "RevivePercentCalc"),
         seconds: Some(Of("P", "ReviveDuration")),
     },
-    // Both slashes together, the second one also on hit.
+    // Both slashes are on hit.
     Piece::Fix(Fix::Count("Q", "InitialDamage", Said(1))),
     Piece::Fix(Fix::OnHit("Q", "InitialDamage")),
     Piece::Fix(Fix::Lasts("W", Pull, Ratio("W", "MaximumPullDistance", "PullSpeed"))),
@@ -49,4 +49,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::BoostLasts("R", DamageReduction, Hundredths(110))),
     Piece::Fix(Fix::CertainBoost("R", DamageReduction)),
     Piece::Goes(Goes::Width("E", Of("E", "MaximumRadius"))),
+    // The second slash is another attack, made with the key again.
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "TimeBetweenAttacks"),
+        within: None,
+        hits: &[Take("Q", "SecondHitDamage")],
+        controls: &[("Q", KnockUp)],
+    },
+    // The time in the air, which no record says.
+    Piece::Fix(Fix::LandsAfter("R", Hundredths(60))),
+    // He swings the glaive all around him.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
 ];

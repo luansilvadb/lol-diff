@@ -80,6 +80,8 @@ macro_rules! bonuses {
             BoostWhileCast(At, BoostStat),
             /// How long what the target loses is gone.
             ShredLasts(At, Num),
+            /// How long the shields of a key stand.
+            ShieldLasts(At, Num),
             /// The bonus is that share of the champion's own stat.
             OfOwn(At, BoostStat, Stat),
         }

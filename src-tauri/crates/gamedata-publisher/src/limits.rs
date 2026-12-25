@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use gamedata::Champion;
+
 /// Share of the published items that may disappear. A patch removes a handful; more than one in
 /// twenty points to a source that lost data or a change in the shop filter.
 pub const MAX_ITEMS_REMOVED: f64 = 0.05;
@@ -20,9 +22,13 @@ pub const MAX_CHAMPIONS_WITH_EMPTIED_TEXTS: f64 = 0.10;
 /// reworks a few; more than one in ten means a source arrived with less than it holds.
 pub const MAX_COVERAGE_LOST: f64 = 0.10;
 
-/// Share of the main builds that may change. A large patch moves some; a quarter of them points to
-/// data that is wrong (prices, effects) rather than rebalanced.
+/// Share of the usual builds that may be left behind. A large patch moves some; a quarter of them
+/// points to data that is wrong (prices, effects) rather than rebalanced.
 pub const MAX_BUILDS_CHANGED: f64 = 0.25;
+/// A published build is left behind when it is worth less than this share of the new one. Many are
+/// nearly tied: worked out again from rates a few percent apart, two in three name another item
+/// among the first three, but only one in fourteen is worth less than this.
+pub const MIN_WORTH_KEPT: f64 = 0.85;
 
 /// Share of the champions that may have one base stat at zero. The champions without mana have no
 /// mana stats, and they are fewer than one in five; nine in ten means the number is read wrong.
@@ -38,6 +44,14 @@ pub const MAX_SHEETS_MISSING: f64 = 0.05;
 /// from the game's formulas, where a rework can double a number; several times as much is more
 /// likely read wrong.
 pub const MAX_SHEET_RATIO: f64 = 3.0;
+
+/// Share of a champion's games, in %, from which a lane is one it is played in: it must have a usual
+/// build there. Below that the app goes by another lane's.
+const PLAYED: f64 = 1.0;
+
+pub(crate) fn played(champion: &Champion, lane: &str) -> bool {
+    champion.position_rates.as_ref().and_then(|rates| rates.get(lane)).is_some_and(|&rate| rate >= PLAYED)
+}
 
 /// Q, W, E and R; the passive is apart.
 pub const SPELLS: usize = 4;

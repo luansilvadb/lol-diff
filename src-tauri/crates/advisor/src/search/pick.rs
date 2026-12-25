@@ -1,6 +1,7 @@
 //! The one path chosen among those valued: ties are settled the same way every time, and boots
 //! are only left out, or put off to where they are not reached, when that is clearly better.
 
+use super::beam::first_item;
 use super::shape::Shape;
 use crate::catalog::Catalog;
 use crate::value::scale::worth_of;
@@ -24,7 +25,7 @@ pub(crate) fn order_key(catalog: &Catalog, order: &[u32]) -> Vec<(u32, u32)> {
         .collect()
 }
 
-type Valued = (Vec<u32>, f64);
+pub(crate) type Valued = (Vec<u32>, f64);
 
 fn choose<'a>(
     catalog: &Catalog,
@@ -40,18 +41,23 @@ fn choose<'a>(
         .or_else(|| close().min_by_key(|v| order_key(catalog, &v.0)))
 }
 
-/// The chosen path with its value, and the best one that starts differently.
-pub(crate) fn pick(
+/// The chosen path with its value, among those whose first item is `first`, and the best one of
+/// all that starts differently.
+pub(crate) fn pick<'v>(
     catalog: &Catalog,
     shape: &Shape,
-    valued: &[Valued],
+    (valued, first): (&'v [Valued], Option<u32>),
     idle: f64,
     preferred: Option<&[u32]>,
 ) -> (Option<Valued>, Option<Valued>) {
     let (with, without): (Vec<&Valued>, Vec<&Valued>) =
         valued.iter().partition(|v| shape.shod(catalog, &v.0));
-    let shod = choose(catalog, &with, idle, preferred);
-    let bare = choose(catalog, &without, idle, preferred);
+    let begun = |list: &[&'v Valued]| -> Vec<&'v Valued> {
+        let all = list.iter().copied();
+        all.filter(|v| first_item(catalog, &v.0) == first).collect()
+    };
+    let shod = choose(catalog, &begun(&with), idle, preferred);
+    let bare = choose(catalog, &begun(&without), idle, preferred);
     let chosen = match (shod, bare) {
         (Some(shod), Some(bare)) => {
             let needed = BOOTS_SKIP_SECONDS.max((shod.1 - idle) * BOOTS_SKIP_SHARE);

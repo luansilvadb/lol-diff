@@ -2,23 +2,23 @@
 
 use std::collections::BTreeMap;
 
-use super::beam::Node;
+use super::beam::{leaders, Node};
 use super::complete::complete;
 use super::context::Context;
 use super::moves::neighbours;
 use super::prune::Pool;
 use super::screen::screen;
 use super::shape::Shape;
-use super::starts::{eased, starts};
+use super::starts::{eased, fronts, starts};
 use crate::value::memo::Evaluator;
 use crate::value::profile::{values, Profile};
 
-/// Rounds of small changes from each starting path, while they help and the budget lasts.
+/// Every start gets a round of small changes, which is enough to see which ones lead; those get
+/// this many more, while they help and the budget lasts.
+const LEAD: usize = 2;
 const ROUNDS: usize = 3;
 /// Finalists also tried without their boots.
-const BARE: usize = 4;
-/// Finalists also tried with the basic pair bought early.
-const EASED: usize = 4;
+const BARE: usize = 2;
 
 /// Every path valued in full, with its value.
 pub(crate) fn refine(
@@ -30,7 +30,7 @@ pub(crate) fn refine(
     preferred: Option<&[u32]>,
 ) -> Vec<(Vec<u32>, f64)> {
     let mut orders: Vec<Vec<u32>> = Vec::new();
-    for node in nodes.into_iter().take(ctx.config.finalists) {
+    for node in leaders(ctx.catalog, nodes, ctx.config.finalists) {
         let mut order = node.order;
         complete(ctx, shape, pool, &mut order);
         orders.push(order);
@@ -42,10 +42,6 @@ pub(crate) fn refine(
         .filter_map(|order| shape.brought_forward(ctx.catalog, order))
         .collect();
     orders.extend(sooner);
-    // The beam knows nothing of the basic pair, which is often worth having long before the rest.
-    let shod = orders.iter().take(EASED);
-    let eased: Vec<Vec<u32>> = shod.flat_map(|order| eased(ctx, shape, order)).collect();
-    orders.extend(eased);
     // The same paths without boots, to see by how much boots lose if they do.
     let bare: Vec<Vec<u32>> = orders
         .iter()
@@ -71,11 +67,30 @@ pub(crate) fn refine(
     orders.dedup();
     let found = ctx.exact(eval, &orders);
     let mut seen: BTreeMap<Vec<u32>, f64> = orders.into_iter().zip(found).collect();
+    if let Some((best, _)) = starts(ctx, shape, &seen).first() {
+        let mut led = fronts(ctx, shape, pool, best);
+        led.retain(|order| !seen.contains_key(order));
+        let found = ctx.exact(eval, &led);
+        seen.extend(led.into_iter().zip(found));
+        // The beam knows nothing of the basic pair, which is often worth having long before the
+        // rest: whoever leads is also tried with it.
+        let leading = starts(ctx, shape, &seen);
+        let mut early: Vec<Vec<u32>> = leading
+            .iter()
+            .flat_map(|(order, _)| eased(ctx, shape, order))
+            .collect();
+        early.retain(|order| !seen.contains_key(order));
+        let found = ctx.exact(eval, &early);
+        seen.extend(early.into_iter().zip(found));
+    }
     // However dear it was to get here, the best path is polished once.
     let mut budget = ctx.config.budget.max(eval.calls() + 1);
-    for (order, value) in starts(ctx, shape, &seen) {
-        polish(ctx, eval, shape, pool, &mut seen, (order, value), budget);
+    for from in starts(ctx, shape, &seen) {
+        polish(ctx, eval, shape, pool, &mut seen, from, (1, budget));
         budget = ctx.config.budget;
+    }
+    for from in starts(ctx, shape, &seen).into_iter().take(LEAD) {
+        polish(ctx, eval, shape, pool, &mut seen, from, (ROUNDS, budget));
     }
     seen.into_iter().collect()
 }
@@ -102,7 +117,8 @@ fn promising(
     orders
 }
 
-/// Takes the best small change again and again, until `budget` questions were asked.
+/// Takes the best small change again and again, at most `rounds` times and until `budget` questions
+/// were asked.
 fn polish(
     ctx: &Context,
     eval: &mut Evaluator,
@@ -110,9 +126,9 @@ fn polish(
     pool: &Pool,
     seen: &mut BTreeMap<Vec<u32>, f64>,
     (mut order, mut value): (Vec<u32>, f64),
-    budget: usize,
+    (rounds, budget): (usize, usize),
 ) {
-    for _ in 0..ROUNDS {
+    for _ in 0..rounds {
         if eval.calls() >= budget {
             break;
         }

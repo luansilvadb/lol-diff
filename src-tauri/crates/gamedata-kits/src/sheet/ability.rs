@@ -1,9 +1,9 @@
 //! One ability of the sheet, from its spell record, the records that serve it and its tooltip.
 
-use gamedata::kit::{Ability, Boost, HitKind, Slot, Unresolved};
+use gamedata::kit::{Ability, Boost, HitKind, Slot, Target, Unresolved};
 
 use super::aim::{self, Aim};
-use super::{leap, numbers};
+use super::{fades, leap, numbers, stops};
 use crate::formula::{self, algebra, Context};
 use crate::game::{Records, Spell};
 use crate::strings::Strings;
@@ -95,9 +95,13 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     unresolved.dedup();
     let mut boosts = effects.boosts;
     mark_alternatives(&mut boosts);
+    let mut controls = effects.controls;
+    fades::average(&plain, &mut controls, &mut boosts);
     let dash = leap::leap(&ctx, spell, slot, &plain);
-    let target = aim::target(spell, &plain, hurts || !effects.controls.is_empty());
+    let target = aim::target(spell, &plain, hurts || !controls.is_empty());
     let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);
+    // Still dodged as the line it is, but it reaches nobody else.
+    let target = if aimed && stops::at_the_first(&plain) { Target::Single } else { target };
     let words = text::tokenize(&text);
     let helps = text::helps(spell, slot, target, &words, &hits, &effects.states);
     let lands_after = text::lands_after(&ctx, &words, &helps, &effects.states);
@@ -122,7 +126,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         hits,
         helps,
         either: false,
-        controls: effects.controls,
+        controls,
         boosts,
         states: effects.states,
         charges_by_rank: by_rank,

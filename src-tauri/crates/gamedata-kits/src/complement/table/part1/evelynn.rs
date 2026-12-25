@@ -1,8 +1,11 @@
 use gamedata::kit::ControlKind::Charm;
 use gamedata::kit::StateKind::Invisible;
+use gamedata::kit::Target;
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece};
+
+use Num::Hundredths;
 
 pub const PIECES: &[Piece] = &[
     // The shade heals and hides only out of a fight.
@@ -18,4 +21,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("W", "damage")),
     // Only out of the shade.
     Piece::Fix(Fix::DropDash("E")),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // The mark holds nobody until this long after it is put, in no file.
+    Piece::Fix(Fix::LandsAfter("W", Hundredths(250))),
 ];

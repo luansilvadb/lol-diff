@@ -1,11 +1,12 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::Slot::Q;
 use gamedata::kit::StateKind::AttackReset;
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Reach, Said};
+use Num::{Of, Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // Each cast arms one attack: it comes faster and is magic as a whole.
@@ -22,9 +23,26 @@ pub const PIECES: &[Piece] = &[
     Piece::AfterCast { seconds: Some(Of("P", "PassiveDuration")), hits: &[Take("P", "PassiveDamage")] },
     // It heals on every champion hit, twice as much when he is low.
     Piece::Fix(Fix::When("W", "MinHealing", Always)),
+    Piece::Fix(Fix::GrowsTo {
+        at: "W",
+        low: "MinHealing",
+        high: "MaxHealing",
+        target: false,
+        full: Rest("W", "MaxExecuteThreshold"),
+    }),
     Piece::Fix(Fix::DropState("W", AttackReset)),
     Piece::Fix(Fix::DropState("R", AttackReset)),
     Piece::Fix(Fix::AddControl("E", Stun, Of("E", "KnockUpDuration"))),
     // No record holds how far the lunge goes.
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("SylasE2")), blink: false }),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // The chains go off where they crossed, a while after they landed.
+    Piece::Later {
+        slot: Q,
+        seconds: Of("Q", "DetonationDelay"),
+        within: Some(Of("Q", "Q2AoE")),
+        hits: &[Take("Q", "ExplosionDamage")],
+        controls: &[],
+    },
 ];

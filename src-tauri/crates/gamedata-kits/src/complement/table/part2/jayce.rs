@@ -5,13 +5,15 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "JayceShockBlast")),
     Piece::Fix(Fix::Form(W, "JayceHyperCharge")),
     Piece::Fix(Fix::Form(E, "JayceAccelerationGate")),
-    // The orb goes through the gate; without it, the plain figure.
+    // The orb goes through the gate, which takes twice as long as it to come back: half of the time it
+    // has the 40% more.
+    Piece::Fix(Fix::Scale("JayceShockBlast", "EmpoweredDamage", Hundredths(86))),
     Piece::Fix(Fix::When("JayceShockBlast", "EmpoweredDamage", Always)),
     Piece::Fix(Fix::When("JayceShockBlast", "Damage", IfCondition)),
     // The speed goes with the three attacks: about a second at the fastest there is.
@@ -37,6 +39,8 @@ pub const PIECES: &[Piece] = &[
     // Back to the hammer, the next attack hurts more and he stands harder.
     Piece::Fix(Fix::Add("R", Magic, "Damage", Always)),
     Piece::Fix(Fix::NextAttack("R", "Damage")),
+    // Every other use of the key.
+    Piece::Fix(Fix::Scale("R", "Damage", Hundredths(50))),
     Piece::InForm {
         form: None,
         hits: &[],

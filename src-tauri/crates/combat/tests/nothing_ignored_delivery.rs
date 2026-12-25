@@ -94,7 +94,7 @@ fn settings() -> Vec<(String, Setting)> {
         Reduction => set(cut, 0.4, Aim::Enemy, team()),
         State => set(state, 0.0, me, team()),
         Cleanse => set(cleanse, 0.0, me, team()),
-        Wound => set(PacketEffect::Wound { seconds: 4.0 }, 0.0, Aim::Enemy, team()),
+        Wound => set(PacketEffect::Wound { seconds: 8.0 }, 0.0, Aim::Enemy, team()),
         Strip => set(strip, 40.0, Aim::Enemy, team()),
         ShieldBreak => set(PacketEffect::ShieldBreak { seconds: 6.0 }, 0.6, Aim::Enemy, shielding),
         Mana => set(PacketEffect::Mana, 100.0, me, duel()),

@@ -1,8 +1,9 @@
-//! The build adapted to a running match: the player's role, the lane opponent and the finished
-//! boots that take the place of the recommended pair.
+//! The build adapted to a running match: the player's role, the lane opponent and what is held.
 
 use super::match_request::{MatchEnemy, MatchRequest};
-use crate::{is_finished_boots, recommend_build, Build, BuildRequest, Db, EngineError, Field, ItemIds, JsMap, LearningEntry};
+use crate::builds::Setup;
+use crate::plan::{put, Inventory, Plan};
+use crate::{Build, BuildRequest, Db, EngineError, Field, ItemIds, JsMap};
 
 pub struct MatchBuild {
     pub role: Option<String>,
@@ -11,20 +12,8 @@ pub struct MatchBuild {
     // The items of a build the player holds, finished boots included.
     pub owned: Vec<u32>,
     pub build: Build,
-    // The buy order with the boots the player already finished in place of the recommended pair.
+    // The whole buy order, what is held first.
     pub full_ids: Vec<u32>,
-}
-
-/// The position the client assigned, else the champion's most played one.
-fn my_role(db: &Db, request: &MatchRequest) -> Option<String> {
-    let me = &request.me;
-    if let Some(position) = me.position.as_ref().filter(|position| !position.is_empty()) {
-        return Some(position.clone());
-    }
-    match me.champion_id.as_deref().and_then(|id| db.champion(id)) {
-        Some(champion) => champion.positions.first().cloned(),
-        None => Some("MIDDLE".to_string()),
-    }
 }
 
 /// The enemy in the player's position, else one that plays it.
@@ -44,22 +33,11 @@ fn bought(db: &Db, items: &ItemIds) -> Vec<u32> {
     kept.filter(|item| !matches!(item.category.as_str(), "consumable" | "trinket")).map(|item| item.id).collect()
 }
 
-// Finished boots the game does not list: their id when known, else the recommended pair.
-fn hidden_finished(db: &Db, request: &MatchRequest, build: &Build) -> Option<u32> {
-    let hidden = request.me.hidden_boots.as_ref().filter(|hidden| hidden.finished == Field::Value(true))?;
-    match hidden.id.value() {
-        Some(&id) if is_finished_boots(db, id) => Some(id as u32),
-        _ => build.boots.as_ref().map(|boots| boots.id),
-    }
-}
-
 fn by_champion<'a, T>(entries: impl Iterator<Item = (&'a Option<String>, T)>) -> JsMap<Option<T>> {
     entries.map(|(id, value)| (id.clone().unwrap_or_default(), Some(value))).collect()
 }
 
-fn build_request(
-    db: &Db, request: &MatchRequest, history: &[Option<LearningEntry>], role: Option<&str>, opponent: Option<&MatchEnemy>,
-) -> BuildRequest {
+fn build_request(db: &Db, request: &MatchRequest, role: Option<&str>, opponent: Option<&MatchEnemy>) -> BuildRequest {
     let me = &request.me;
     let enemies = &request.enemies;
     let items = |list: &ItemIds| bought(db, list).into_iter().map(|id| Some(f64::from(id))).collect::<ItemIds>();
@@ -76,27 +54,23 @@ fn build_request(
         owned_items: Field::Value(me.items.clone()),
         hidden_boots: Field::from(me.hidden_boots.clone()),
         gold: Field::Value(request.build_gold),
-        history: Field::Value(history.to_vec()),
+        ..BuildRequest::default()
     }
 }
 
-pub fn match_build(db: &Db, request: &MatchRequest, history: &[Option<LearningEntry>]) -> Result<MatchBuild, EngineError> {
-    let role = my_role(db, request);
+/// `plan`: what to buy, as far as it is worked out.
+pub fn match_build(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchBuild, EngineError> {
+    let role = request.my_role(db);
     let opponent = role.as_deref().and_then(|role| lane_opponent(db, &request.enemies, role));
-    let asked = build_request(db, request, history, role.as_deref(), opponent.and_then(|at| request.enemies.get(at)));
-    let build = recommend_build(db, &asked)?;
-    let mut owned = bought(db, &request.me.items);
-    let finished = owned.iter().copied().find(|&id| is_finished_boots(db, f64::from(id)));
-    let boots = finished.or_else(|| hidden_finished(db, request, &build));
-    let recommended = build.boots.as_ref().map(|boots| boots.id);
-    let swap = |&id: &u32| match boots {
-        Some(owned) if recommended == Some(id) => owned,
-        _ => id,
-    };
-    let full_ids = build.order.iter().map(swap).collect();
+    let asked = build_request(db, request, role.as_deref(), opponent.and_then(|at| request.enemies.get(at)));
+    let mut build = Setup::of(db, &asked)?.build(db, &asked)?;
+    let me = &request.me;
+    let held = Inventory { items: &me.items, gold: request.build_gold, hidden: me.hidden_boots.as_ref() };
+    put(db, &mut build, plan, Some(&held))?;
+    let mut owned = bought(db, &me.items);
     // Boots in the slot the game does not report count as owned too (shown ticked).
-    if let Some(boots) = boots.filter(|boots| !owned.contains(boots)) {
-        owned.push(boots);
-    }
-    Ok(MatchBuild { role, opponent, owned, build, full_ids })
+    let ticked = build.order.iter().filter(|id| !plan.order.contains(id));
+    let hidden: Vec<u32> = ticked.copied().filter(|id| !owned.contains(id)).collect();
+    owned.extend(hidden);
+    Ok(MatchBuild { role, opponent, owned, full_ids: build.order.clone(), build })
 }

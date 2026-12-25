@@ -17,26 +17,40 @@ fn worth(scene: Scene, mine: &[Fighter], theirs: &[Fighter], bought: Purchase) -
     gain(scene, mine, theirs, bought.1)
 }
 
+/// The five, a third easier to bring down: as they come nobody falls in nine fights out of ten, and
+/// where nobody is in danger health is worth nothing to whoever stands in front.
+fn frail() -> Vec<Fighter> {
+    let mut team = five();
+    team.iter_mut().for_each(|one| one.stats.health *= 0.7);
+    team
+}
+
 /// The five with this role first, which is the one that buys.
 fn led_by(role: usize) -> Vec<Fighter> {
-    let mut team = five();
+    let mut team = frail();
     team.swap(0, role);
     team
 }
 
 #[test]
 fn behind_the_line_damage_pays_and_in_front_of_it_health_does() {
-    let in_team = |role, bought| worth(Scene::TeamFight, &led_by(role), &five(), bought);
-    let done = all_of(&five(), &five()).mine;
+    let in_team = |role, bought| worth(Scene::TeamFight, &led_by(role), &frail(), bought);
+    let done = all_of(&frail(), &frail()).mine;
     let all: f64 = done.iter().map(|c| c.damage_dealt).sum();
-    for (role, own) in [(0, DAMAGE), (1, POWER)] {
+    for role in [0, 1] {
         let part = done[role].damage_dealt / all;
         assert!(part > 0.2, "role {role} does {part:.2} of the damage");
-        let (hurt, last) = (in_team(role, own), in_team(role, HEALTH));
-        assert!(
-            hurt > 1.4 * last,
-            "role {role}: damage {hurt:.2}, health {last:.2}"
-        );
+    }
+    let (hurt, last) = (in_team(0, DAMAGE), in_team(0, HEALTH));
+    assert!(hurt > 1.4 * last, "damage {hurt:.2}, health {last:.2}");
+    // The mage has nothing to get away with, and an assassin after it. Over 44 000 real fights gold
+    // spent on not dying does more for a mage than gold spent on power (0.26 ± 0.10 against
+    // 0.06 ± 0.03 in the odds, for each thousand), so here power only has to be worth buying.
+    let (hurt, last) = (in_team(1, POWER), in_team(1, HEALTH));
+    assert!(hurt > 0.5 * last, "power {hurt:.2}, health {last:.2}");
+    for other in [DAMAGE, TEMPO] {
+        let less = in_team(1, other);
+        assert!(hurt > 1.4 * less, "power {hurt:.2}, {} {less:.2}", other.0);
     }
     // The protector, first in the line and last in damage, whichever damage it buys.
     let last = in_team(3, HEALTH);
@@ -109,7 +123,7 @@ fn speed_pays_most_against_skill_shots_and_whoever_has_to_reach() {
             let dodging = worth(scene, &me, std::slice::from_ref(&aimed), SPEED);
             let standing = worth(scene, &me, std::slice::from_ref(&sure), SPEED);
             assert!(
-                dodging > 0.08 && dodging > 1.5 * standing,
+                dodging > 0.12 && dodging > 1.5 * standing,
                 "{scene:?}: skill shots {dodging:.2}, targeted {standing:.2}"
             );
         }
@@ -119,7 +133,7 @@ fn speed_pays_most_against_skill_shots_and_whoever_has_to_reach() {
             let walker = worth(scene, mine, &[melee(2000.0, 110.0, 1.0)], SPEED);
             let reacher = worth(scene, mine, mine, SPEED);
             assert!(
-                walker > 2.0 * reacher.max(0.0) && walker > 0.08,
+                walker > 2.0 * reacher.max(0.0) && walker > 0.11,
                 "{scene:?}: from a melee {walker:.2}, from a shooter {reacher:.2}"
             );
         }
@@ -150,7 +164,10 @@ fn holding_someone_helps_the_skill_shots_of_an_ally() {
         kind: combat::ControlKind::Root,
         seconds: 1.5,
     }];
-    let theirs = [body(1.0e6)];
+    // Someone quick, who walks out of a fourth of them.
+    let mut quick = body(1.0e6);
+    quick.stats.move_speed = 480.0;
+    let theirs = [quick];
     let hits = |shooter: &Fighter, ally: &Fighter| {
         all_of(&[shooter.clone(), ally.clone()], &theirs).mine[0].damage_dealt
     };

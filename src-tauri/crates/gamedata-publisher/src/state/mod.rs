@@ -3,6 +3,7 @@
 mod held;
 mod icons;
 mod recover;
+mod table;
 mod warning;
 
 use std::collections::BTreeMap;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 pub use held::{Episode, HeldBuild, Hold};
 pub use icons::{stored_icon, IconCache};
+pub use table::TableMemory;
 
 use crate::fingerprint::Fingerprint;
 use crate::site::Site;
@@ -43,6 +45,8 @@ pub struct State {
     pub pinned: bool,
     /// Contents the owner went back from.
     pub rolled_back: Vec<String>,
+    /// The table of usual builds last worked out.
+    pub table: Option<TableMemory>,
     /// When a run last failed for each problem, while that still matters.
     pub warned_at: BTreeMap<String, u64>,
 }

@@ -5,7 +5,7 @@ mod common;
 
 use combat::{Aim, BoostStat, DamageType, Delivery, Fighter, Packet, PacketEffect, Resist};
 use common::dummy::{
-    all_of, caster, dealt, dummy, gunner, instant_bolt, near, packet, turret, versus,
+    all_of, caster, crowd, dealt, dummy, gunner, instant_bolt, near, packet, turret, versus,
 };
 
 fn against(mine: &Fighter, theirs: &Fighter) -> f64 {
@@ -83,20 +83,22 @@ fn around_and_splash_reach_the_others() {
     };
     let alone = total(&turret());
     // In a fight of four people cooldowns come back 1.6 times as fast by the seconds each spends
-    // fighting: five casts, on all three, only on the two beside, or only on one of them.
+    // fighting: five casts, on the one they go for and those of the two beside who are there, only on
+    // those beside, or only on one of them.
+    let beside = 500.0 * crowd(4.0);
     near(
         total(&hit(Aim::Around { radius: 9000.0 })) - alone,
-        1500.0,
+        500.0 + 2.0 * beside,
         5.0,
     );
     near(
         total(&hit(Aim::Splash { targets: 2.0 })) - alone,
-        1000.0,
+        2.0 * beside,
         5.0,
     );
     near(
         total(&hit(Aim::Splash { targets: 1.0 })) - alone,
-        500.0,
+        beside,
         5.0,
     );
     near(total(&hit(Aim::Around { radius: 0.0 })) - alone, 0.0, 1.0);

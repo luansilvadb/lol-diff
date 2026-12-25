@@ -2,11 +2,12 @@
 
 use advisor::{Catalog, Held, Situation};
 use combat::Fighter;
-use fighters::{prepare, Person, Prepared, Sheets};
+use fighters::{prepare, Origins, Person, Prepared, Sheets};
 use gamedata::gear::ItemSheet;
 use gamedata::Champion;
 
-use crate::future::Actor;
+use crate::future::{Actor, Skills};
+use crate::skills::{Ranks, Rules};
 use crate::typical::Typical;
 
 pub(crate) struct Book<'a> {
@@ -72,6 +73,21 @@ impl<'a> Book<'a> {
         self.champion(id).is_some_and(|c| c.attack_type == "RANGED")
     }
 
+    /// The ranks of `actor` at `minute`, when it is of this level.
+    pub fn ranks(&self, actor: &Actor, minute: f64, level: u8) -> Option<Ranks> {
+        let (seen, order) = match &actor.perks.skills {
+            Skills::Fixed(ranks) => return Some(*ranks),
+            Skills::Going { seen, order } => (*seen, order),
+        };
+        if order.is_empty() {
+            // A table from before orders were kept: what is seen now says nothing of later levels.
+            let now = seen.filter(|_| minute - actor.player.minute < 1.0);
+            return now.or_else(|| self.typical.ranks(&actor.champion, level));
+        }
+        let rules = Rules::of(self.champion(&actor.champion)?);
+        Some(rules.follow(seen.unwrap_or_default(), order, level))
+    }
+
     /// `actor` at `minute`, ready to be given items. `alone` is without a team around.
     pub fn body(&self, actor: &Actor, minute: f64, alone: bool) -> Option<Body<'a>> {
         let (perks, level) = (&actor.perks, actor.level_at(minute));
@@ -82,11 +98,7 @@ impl<'a> Book<'a> {
             runes: perks.runes.clone(),
             shards: perks.shards.clone(),
             spells: perks.spells.clone(),
-            // Ranks seen now say nothing of a later level.
-            ranks: perks
-                .ranks
-                .filter(|_| minute - actor.player.minute < 1.0)
-                .or_else(|| self.typical.ranks(&actor.champion, level)),
+            ranks: self.ranks(actor, minute, level),
             counters: actor.counters_at(minute),
             alone,
         };
@@ -101,5 +113,11 @@ impl Body<'_> {
     pub fn with(&self, held: &Held) -> Fighter {
         let items: Vec<(u32, f64)> = held.items().iter().map(|i| (i.id, i.units)).collect();
         self.0.with(&items)
+    }
+
+    /// `with`, and where each ability and effect of the fighter comes from.
+    pub fn explained(&self, held: &Held) -> (Fighter, Origins) {
+        let items: Vec<(u32, f64)> = held.items().iter().map(|i| (i.id, i.units)).collect();
+        self.0.explained(&items)
     }
 }

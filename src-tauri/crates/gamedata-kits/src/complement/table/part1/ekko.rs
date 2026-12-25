@@ -1,8 +1,8 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::{LeapTo, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -40,4 +40,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: true }),
     Piece::Goes(Goes::Leap("R", LeapTo::Away)),
     Piece::Fix(Fix::LandsAfter("W", Of("W", "DelayBeforeDetonation"))),
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // How long it stands, which no record says.
+    Piece::Fix(Fix::ShieldLasts("W", Said(2))),
 ];

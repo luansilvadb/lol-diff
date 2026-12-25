@@ -25,7 +25,12 @@ pub(crate) fn release<L: Ledger>(
 ) {
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
-    let mut on = spread(&step.aim[i], cast.range + step.view[i].range, cast.area);
+    let mut on = spread(
+        &step.aim[i],
+        cast.range + step.view[i].range,
+        cast.area,
+        roster.crowd,
+    );
     dodge(step, i, c, uses, &mut on);
     if cast.payload.blockable() {
         block(step, i, uses, &mut on);

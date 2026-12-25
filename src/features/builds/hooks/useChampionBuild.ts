@@ -11,6 +11,7 @@ import { SettingsService } from '../../settings/index.ts';
 import { BuildService, type BuildTarget } from '../BuildService.ts';
 import { EngineService } from '../EngineService.ts';
 import { buildQuery, pageTarget } from '../pageTarget.ts';
+import { steady } from '../steady.ts';
 import { useEngine } from './useEngine.ts';
 
 export function useChampionBuild(championId: string, positions: Role[]) {
@@ -27,12 +28,12 @@ export function useChampionBuild(championId: string, positions: Role[]) {
   const { value, error } = useEngine<ChampionAnswer>({
     key: `champion ${engine.depends()} ${JSON.stringify(query)}`,
     ask: async (publish, last) => {
-      // A partial answer comes from a client slow with its rune pages: its build is shown as it is.
-      const answer = await engine.champion(query, publish);
+      const kept = last?.kit?.build.championId === championId ? last.kit : null;
+      const answer = await engine.champion(query, (partial) => publish(steady(partial, kept)));
       if (!answer.kitError) return answer;
       console.error('[engine]', answer.kitError);
       // A build that cannot be worked out leaves the one of the same champion on screen.
-      return { ...answer, kit: last?.kit?.build.championId === championId ? last.kit : null };
+      return { ...answer, kit: kept };
     },
   });
   const connected = client.lcu.connected;

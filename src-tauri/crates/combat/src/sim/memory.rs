@@ -6,12 +6,13 @@ use super::refill::Refill;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
 use super::shared::Recent;
-use crate::model::cast::Cast;
 use crate::model::unit::Unit;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CastMemory {
     pub refill: Refill,
+    /// The wait from one stored use to the next, where there is one. Kept apart, because few need it.
+    pub turn: Option<Box<Refill>>,
     /// Uses a second it comes out at, while there are any.
     pub pace: f64,
     /// What is still to be delivered over time on each enemy, and on the caster's side.
@@ -111,15 +112,17 @@ impl Memory {
             casts: unit
                 .casts
                 .iter()
-                .map(|cast| CastMemory {
+                .map(|cast| (cast, roster.regained(cast.recharge, cast.stored)))
+                .map(|(cast, regained)| CastMemory {
                     refill: Refill::new(
                         rhythm.ready(cast.recharge, cast.stored),
                         cast.stored,
-                        cast.wind_up * cast.recharge * roster.stretch,
+                        cast.wind_up * regained,
                     ),
+                    turn: (cast.wait > 0.0).then(|| Box::new(Refill::new(1.0, 1.0, 0.0))),
                     // One ready in half of the fights is used there as in any other, so on average
                     // it comes out at half the pace, not in half the time.
-                    pace: rhythm.ready(cast.recharge, 1.0) / window(cast, roster.stretch),
+                    pace: rhythm.ready(cast.recharge, 1.0) / window(regained, roster.stretch),
                     ..CastMemory::default()
                 })
                 .collect(),
@@ -148,7 +151,6 @@ impl Memory {
 
 /// Seconds over which one use comes out. People come into a large fight one after the other, so
 /// there what everyone has comes out over longer, short of holding up the next use.
-fn window(cast: &Cast, stretch: f64) -> f64 {
-    let next = 1.0 / (cast.recharge * stretch);
-    (WINDOW * stretch).min(next).max(WINDOW)
+fn window(regained: f64, stretch: f64) -> f64 {
+    (WINDOW * stretch).min(1.0 / regained).max(WINDOW)
 }

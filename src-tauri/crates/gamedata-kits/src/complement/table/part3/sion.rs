@@ -1,7 +1,7 @@
-use gamedata::kit::BoostStat;
 use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow};
 use gamedata::kit::StateKind::CcImmune;
 use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::{BoostStat, Target};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
@@ -30,4 +30,8 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[Gain { at: "W", stat: BoostStat::Health, value: "HPPerKill", less: None }],
     },
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

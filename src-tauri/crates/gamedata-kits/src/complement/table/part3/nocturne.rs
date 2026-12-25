@@ -1,8 +1,9 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Fear;
+use gamedata::kit::Slot::E;
 use gamedata::kit::StateKind::{CcImmune, SpellShield};
 use gamedata::kit::Trigger::Attack;
-use gamedata::kit::{LeapTo, Refunded};
+use gamedata::kit::{LeapTo, Refunded, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -38,4 +39,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Reach("R")), blink: false }),
     Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E", "R"])),
+    // Only who stays on the leash to its end is afraid.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "LeashDuration"),
+        within: Some(Of("E", "LeashBreakRange")),
+        hits: &[],
+        controls: &[("E", Fear)],
+    },
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

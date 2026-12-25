@@ -8,6 +8,7 @@ use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, sum};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
+use crate::shield;
 use crate::words;
 
 /// How the hits of one ability reach their target when they do not say it themselves.
@@ -32,11 +33,12 @@ pub(crate) fn counting<'a>(ctx: &Ctx, from: &str, hits: &'a [Hit], rank: u8) -> 
         let ordinary = |other: &Hit| other.when == When::Always && same_side(other.kind, hit.kind);
         match hit.when {
             When::Always => out.push((hit, 1.0)),
+            When::WithAlly if !ctx.who.alone => out.push((hit, 1.0)),
             When::AtBest if !hits.iter().any(ordinary) => {
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::BestCase, size(ctx, hit, rank)));
                 out.push((hit, guess::AT_BEST));
             }
-            When::IfCondition => {
+            When::IfCondition | When::WithAlly => {
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::Conditional, size(ctx, hit, rank)));
             }
             When::AtBest | When::Total => {}
@@ -120,8 +122,10 @@ pub(crate) fn packet(ctx: &Ctx, hit: &Hit, way: &Way, share: f64) -> Packet {
         }
     };
     let (effect, aim) = lands(hit, false);
-    let effect = match (effect, way.seconds) {
-        (PacketEffect::Shield { magic_only, .. }, Some(seconds)) => PacketEffect::Shield { seconds, magic_only },
+    // Its own time, or else that of what the key leaves.
+    let stands = hit.seconds.as_ref().map(|given| number(ctx, given, rank::of_hit(ctx.who, hit, way.rank)));
+    let effect = match (effect, stands.or(way.seconds)) {
+        (PacketEffect::Shield { magic_only, .. }, Some(seconds)) => shield::whole(seconds, magic_only),
         (effect, _) => effect,
     };
     Packet { effect, amount: scaled(amount, times * share), delivery, aim, crit: crits(hit) }
@@ -138,7 +142,7 @@ pub(crate) fn lands(hit: &Hit, ally: bool) -> (PacketEffect, Aim) {
     match words::damage(hit.kind) {
         Some(kind) => (PacketEffect::Damage(kind), Aim::Enemy),
         None if hit.kind == HitKind::Heal => (PacketEffect::Heal, friend),
-        None => (PacketEffect::Shield { seconds: guess::SHIELD_SECONDS, magic_only: hit.magic_only }, friend),
+        None => (shield::whole(guess::SHIELD_SECONDS, hit.magic_only), friend),
     }
 }
 
@@ -152,12 +156,12 @@ fn repeats(ctx: &Ctx, hit: &Hit, rank: u8) -> f64 {
 
 /// The damaging ones of `hits`, as an effect deals them.
 pub(crate) fn strikes(ctx: &Ctx, hits: &[Hit], rank: u8, share: f64) -> Vec<Strike> {
-    let ordinary = |hit: &&Hit| !matches!(hit.when, When::Total);
+    let ordinary = |hit: &&Hit| hit.when != When::Total && (hit.when != When::WithAlly || !ctx.who.alone);
     hits.iter()
         .filter(ordinary)
         .filter_map(|hit| {
             let kind = words::damage(hit.kind)?;
-            let least = if hit.when == When::Always { 1.0 } else { guess::AT_BEST };
+            let least = if matches!(hit.when, When::Always | When::WithAlly) { 1.0 } else { guess::AT_BEST };
             let damage = scaled(amount(ctx, hit, rank), repeats(ctx, hit, rank) * share * least);
             Some(Strike { kind, damage, crit: crits(hit) })
         })

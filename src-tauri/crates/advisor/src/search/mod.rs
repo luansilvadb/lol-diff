@@ -11,6 +11,7 @@ mod refine;
 mod screen;
 mod shape;
 mod starts;
+mod steady;
 mod timing;
 
 pub(crate) use context::Context;
@@ -55,7 +56,8 @@ pub(crate) fn search(
     let pool = prune::prune(ctx, eval, shape, situation);
     let nodes = beam::beam(ctx, eval, shape, &pool);
     let valued = refine::refine(ctx, eval, shape, &pool, nodes, preferred);
-    match pick::pick(ctx.catalog, shape, &valued, idle, preferred) {
+    let first = steady::steadiest(ctx, eval, shape, (&valued, idle), preferred);
+    match pick::pick(ctx.catalog, shape, (&valued, first), idle, preferred) {
         (Some((order, value)), runner_up) => Found {
             order,
             value,

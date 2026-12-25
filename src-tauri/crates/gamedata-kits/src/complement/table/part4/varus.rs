@@ -1,6 +1,7 @@
 use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
@@ -39,4 +40,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Lasts("E", Slow, Of("E", "GroundDuration"))),
     // The arrows go up and come down, however far.
     Piece::Fix(Fix::Flight("E", "VarusEMissile")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W"])),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

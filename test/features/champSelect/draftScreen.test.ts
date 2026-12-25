@@ -12,14 +12,14 @@ import type { GameData } from '../../../src/features/database/index.ts';
 import { ServiceRegistry } from '../../../src/shared/hooks/services.tsx';
 import { fixture } from '../../helpers.ts';
 import { deferred, renderHook } from '../../renderHook.ts';
-import { answered, CLIENT_PAGE, fakeEngine, WANTED } from '../builds/fakeEngine.ts';
+import { answered, CLIENT_PAGE, fakeEngine, WANTED, WHOLE } from '../builds/fakeEngine.ts';
 
 const data = fixture<GameData>({ champ: (id: string | null) => (id ? { key: 103, id } : null) });
 const model = fixture<DraftModel>({
   live: false, allies: [{ cellId: 2, championId: 'Ahri', role: 'MIDDLE', isMe: true }], enemies: [], bans: [], myRole: 'MIDDLE',
 });
 const asked: Asked = { source: 'manual', model, marked: null, preview: null };
-const kit = (name: string) => ({ build: { championId: 'Ahri', name } });
+const kit = (name: string) => ({ build: { championId: 'Ahri', order: [], name } });
 const last = (focus: string) => fixture<DraftScreen>({ focus, kit: kit('on screen') });
 
 function asking(focus: (partial: (answer: unknown) => void) => unknown) {
@@ -27,13 +27,13 @@ function asking(focus: (partial: (answer: unknown) => void) => unknown) {
   const engine = fixture<EngineService>({
     depends: () => depends,
     draftBoard: async () => ({ opponent: 'Zed', all: [] }),
-    draftFocus: async (_input: unknown, _focus: unknown, _mine: unknown, partial: (answer: unknown) => void) => focus(partial),
+    draftFocus: async (_input: unknown, _focus: unknown, _mine: unknown, _by: unknown, partial: (answer: unknown) => void) => focus(partial),
   });
   return { engine, question: draftQuestion(engine, data, asked), change: () => { depends = 'after'; } };
 }
 
 test('while the client\'s pages are read the kit of the same champion stays, and another\'s does not', async () => {
-  const { question } = asking((partial) => { partial({ kit: null }); return { kit: kit('new') }; });
+  const { question } = asking((partial) => { partial({ kit: null, items: { progress: 'quick' } }); return { kit: kit('new'), items: WHOLE }; });
   const published: DraftScreen[] = [];
   const screen = await question.ask((part) => published.push(part), last('Ahri'));
   await question.ask((part) => published.push(part), last('Lux'));
@@ -88,7 +88,7 @@ test('a slow client does not hold the details window back: it opens with the bui
   client.lcu.get.mockReturnValue(pages.promise);
   source.focus.mockImplementation(async (request) => {
     const read = !!(request as { pages: { MIDDLE?: unknown } }).pages?.MIDDLE;
-    return answered({ kit: read ? kit('client page') : kit('own'), wantedPages: read ? null : WANTED, notes: 'here' });
+    return answered({ kit: read ? kit('client page') : kit('own'), items: WHOLE, wantedPages: read ? null : WANTED, notes: 'here' });
   });
   const question = () => draftQuestion(engine, data, { ...asked, championId: 'Ahri' });
   // Resolves with the client still silent, well within the safety net.

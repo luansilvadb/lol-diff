@@ -50,7 +50,7 @@ fn duels(sees: f64) -> Vec<Bout> {
             gold: [5000.0 * (1.0 + 0.2 * gold), 5000.0 * (1.0 - 0.2 * gold)],
             levels: [9.0, 9.0],
             margin: 10.0 * (sees * (skill + 0.8 * lead(OVERRATED)) + 0.3 * unit(&mut draw)),
-            falls: [0.0; 2],
+            falls: [0.5; 2],
             fell: if real > 0.0 { [0.0, 1.0] } else { [1.0, 0.0] },
             people,
         }

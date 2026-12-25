@@ -1,11 +1,14 @@
 //! The check with the app's recommendation engine (the `engine` crate): every build and counter
 //! list of the candidate database, compared with those of the published one.
 
+mod across;
 mod build_check;
+mod compare;
 mod counter_check;
 mod guard;
 mod rust_engine;
 mod sweep;
+mod table_check;
 
 use std::path::Path;
 
@@ -28,11 +31,11 @@ pub struct EngineReport {
     /// Builds and counter lists computed.
     pub total: u32,
     pub failures: Vec<EngineFailure>,
-    /// Main builds that could be compared with the published database.
+    /// Usual builds of the published database, compared with those of this one.
     pub compared: u32,
-    /// Share of them that stayed the same, in %; None when nothing was compared.
+    /// Share of them still as good as the new ones, or about, in %; None when nothing was compared.
     pub same_percent: Option<f64>,
-    /// Champions with a main build that changed.
+    /// Champions with a build that is not.
     pub changed: Vec<String>,
 }
 

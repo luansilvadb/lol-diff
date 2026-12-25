@@ -29,4 +29,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Boost("W", AttackRange, Whom::Team)),
     Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::AllyOrSelf)),
     Piece::Goes(Goes::Boost("R", Tenacity, Whom::Team)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["R"])),
 ];

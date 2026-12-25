@@ -46,7 +46,7 @@ pub const PIECES: &[Piece] = &[
     // Champions are not disarmed.
     Piece::Fix(Fix::DropControl("Q", Disarm)),
     Piece::Fix(Fix::Lasts("E", KnockBack, Hundredths(50))),
-    Piece::Fix(Fix::NoCast(&["E"])),
+    Piece::Fix(Fix::NoCast(&["E", "W"])),
     // Two seconds of channel, and the speed is gone with the first attack.
     Piece::Fix(Fix::CastTime("R", Said(2))),
     Piece::Fix(Fix::ConditionalBoost("R", MoveSpeed)),

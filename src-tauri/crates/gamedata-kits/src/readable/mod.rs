@@ -21,6 +21,12 @@ fn headline(of: &Ability) -> String {
         add("cost", format!("{} {:?}", ranks(&of.cost), of.resource));
     }
     add("cast", number(of.cast_time));
+    if let Some(quicker) = &of.quicker_cast {
+        add("quicker", formula(quicker));
+    }
+    if let Some(after) = of.lands_after {
+        add("lands after", number(after));
+    }
     if let Some(range) = of.range {
         add("range", number(range));
     }
@@ -28,7 +34,9 @@ fn headline(of: &Ability) -> String {
         add("aimed", of.width.map_or("width unknown".to_string(), |w| format!("width {}", number(w))));
     }
     if let Some(charges) = &of.charges {
-        add("charges", format!("{} recharging in {}", charges.max, ranks(&charges.recharge)));
+        let by_rank: Vec<f64> = of.charges_by_rank.iter().map(|held| f64::from(*held)).collect();
+        let held = if by_rank.is_empty() { charges.max.to_string() } else { ranks(&by_rank) };
+        add("charges", format!("{held} recharging in {}", ranks(&charges.recharge)));
     }
     text
 }

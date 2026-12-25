@@ -100,7 +100,8 @@ pub(crate) fn seen(
         owner: 1.0 - views[i].missing,
         target: 1.0 - views[j].missing,
         distance,
-        time,
+        // By the clock, as whoever wrote the condition counts it.
+        time: time * roster.stretch,
         impaired: held.min(1.0),
         full: views[i].full,
         bonus_health: theirs.stats.health - theirs.stats.base_health,

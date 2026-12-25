@@ -57,6 +57,16 @@ pub fn endless() -> Tuning {
     }
 }
 
+/// Seconds that go by for each one spent fighting, with so many people there.
+pub fn stretch(people: f64) -> f64 {
+    (people / 2.0).powf(0.7)
+}
+
+/// Of the enemies past the first that an area could get, the share there to be hit.
+pub fn crowd(people: f64) -> f64 {
+    Tuning::default().bunched / stretch(people)
+}
+
 pub fn versus(mine: &Fighter, theirs: &Fighter) -> Outcome {
     all_of(std::slice::from_ref(mine), std::slice::from_ref(theirs))
 }

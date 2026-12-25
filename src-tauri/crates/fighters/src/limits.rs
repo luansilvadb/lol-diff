@@ -2,13 +2,10 @@
 //! off is put together first; of what is still past that, the slightest goes, then the last ones, and
 //! is told to whoever asks where things came from.
 
-use combat::{Ability, BoostStat, Counted, Effect, Event, Packet, PacketEffect};
+use combat::{Ability, BoostStat, Counted, Effect, Event, Packet, PacketEffect, MAX_CASTS, MAX_TRIGGERED};
 
 use crate::assemble::Origins;
 use crate::left_out::{LeftOut, Why};
-
-/// Most abilities and most triggered effects the simulator takes.
-pub(crate) const MOST: usize = 12;
 
 fn dropped(from: &str, what: &str) -> LeftOut {
     LeftOut::new(from, what, Why::NoRoom, 0.0)
@@ -16,8 +13,8 @@ fn dropped(from: &str, what: &str) -> LeftOut {
 
 /// Of `all` abilities, the first ones stayed.
 pub(crate) fn fit_abilities(all: usize, origins: Option<&mut Origins>) {
-    let Some(origins) = origins.filter(|_| all > MOST) else { return };
-    let gone = origins.abilities.split_off(MOST.min(origins.abilities.len()));
+    let Some(origins) = origins.filter(|_| all > MAX_CASTS) else { return };
+    let gone = origins.abilities.split_off(MAX_CASTS.min(origins.abilities.len()));
     origins.dropped.extend(gone.iter().map(|from| dropped(from, "ability")));
 }
 
@@ -108,7 +105,8 @@ fn slight(effect: &Effect) -> bool {
 
 pub(crate) fn fit_triggered(effects: &mut Vec<Effect>, mut origins: Option<&mut Origins>) {
     let triggered = |effect: &Effect| matches!(effect, Effect::Triggered { .. });
-    let past = |effects: &[Effect]| effects.iter().filter(|effect| triggered(effect)).count().saturating_sub(MOST);
+    let past =
+        |effects: &[Effect]| effects.iter().filter(|effect| triggered(effect)).count().saturating_sub(MAX_TRIGGERED);
     if past(effects) == 0 {
         return;
     }
@@ -150,9 +148,9 @@ mod tests {
 
     #[test]
     fn what_one_moment_sets_off_takes_one_place_and_none_is_lost() {
-        // Fifteen on each attack, four more on two keys: the same gift of either key is one.
+        // Thirty on each attack, four more on two keys: the same gift of either key is one.
         let mut effects: Vec<Effect> =
-            (0..15).map(|n| gives(Event::Counted(Counted::ATTACKS), 0.0, PacketEffect::Heal, f64::from(n))).collect();
+            (0..30).map(|n| gives(Event::Counted(Counted::ATTACKS), 0.0, PacketEffect::Heal, f64::from(n))).collect();
         effects.extend([1, 2, 4, 8].map(|key| gives(Event::Cast(key), 0.0, PacketEffect::Heal, 7.0)));
         let whole = healed(&effects) - 3.0 * 7.0;
         let mut origins = named(&effects);
@@ -167,11 +165,11 @@ mod tests {
         let speed = PacketEffect::Boost { stat: BoostStat::MoveSpeed, seconds: 2.0 };
         let mut effects = vec![gives(Event::Start, 1.0, speed, 0.2)];
         // Different cooldowns cannot share a place.
-        effects.extend((0..13).map(|n| gives(Event::Every, f64::from(n) + 1.0, PacketEffect::Heal, 1.0)));
+        effects.extend((0..=MAX_TRIGGERED).map(|n| gives(Event::Every, n as f64 + 1.0, PacketEffect::Heal, 1.0)));
         let mut origins = named(&effects);
         fit_triggered(&mut effects, Some(&mut origins));
-        assert_eq!((effects.len(), healed(&effects)), (MOST, 12.0));
-        let gone: Vec<&str> = origins.dropped.iter().map(|left| left.from.as_str()).collect();
-        assert_eq!(gone, ["0", "13"]);
+        assert_eq!((effects.len(), healed(&effects)), (MAX_TRIGGERED, MAX_TRIGGERED as f64));
+        let gone: Vec<String> = origins.dropped.iter().map(|left| left.from.clone()).collect();
+        assert_eq!(gone, ["0".to_string(), (MAX_TRIGGERED + 1).to_string()]);
     }
 }

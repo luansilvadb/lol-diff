@@ -21,6 +21,7 @@ mod prepared;
 mod profile;
 mod ranks;
 mod sheets;
+mod shield;
 mod stats;
 mod who;
 mod words;

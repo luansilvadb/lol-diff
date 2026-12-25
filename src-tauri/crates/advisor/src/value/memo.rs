@@ -23,6 +23,8 @@ pub(crate) struct Evaluator<'j> {
     ids: HashMap<Vec<(u32, u64)>, u32>,
     helds: Vec<Held>,
     memo: HashMap<Key, f64>,
+    /// Questions asked by others on behalf of this one.
+    others: usize,
 }
 
 impl<'j> Evaluator<'j> {
@@ -34,6 +36,7 @@ impl<'j> Evaluator<'j> {
             ids: HashMap::new(),
             helds: Vec::new(),
             memo: HashMap::new(),
+            others: 0,
         }
     }
 
@@ -53,7 +56,17 @@ impl<'j> Evaluator<'j> {
     }
 
     pub fn calls(&self) -> usize {
-        self.memo.len()
+        self.memo.len() + self.others
+    }
+
+    pub fn count(&mut self, calls: usize) {
+        self.others += calls;
+    }
+
+    /// One that asks about the match as the judge says it might also be.
+    pub fn elsewhere(&self) -> Option<Evaluator<'j>> {
+        let judge = self.judge.elsewhere()?;
+        Some(Evaluator::new(judge, self.threads, self.anchors))
     }
 
     pub fn get(&self, key: Key) -> f64 {

@@ -68,13 +68,14 @@ pub fn hit(of: &Hit) -> String {
         }
         other => format!("{other:?}"),
     };
+    let stands = of.seconds.as_ref().map_or(String::new(), |s| format!(" standing {}s", formula(s)));
     let marks = [(of.on_hit, "on-hit"), (of.crit, "crit"), (of.magic_only, "magic only")];
     let mut marks: Vec<&str> = marks.into_iter().filter_map(|(set, name)| set.then_some(name)).collect();
     if of.replaces_attack {
         marks.push("replaces the attack");
     }
     let line = format!(
-        "hit {:?} {:?} {timing} x{} = {}  [{}] {}",
+        "hit {:?} {:?} {timing} x{} = {}{stands}  [{}] {}",
         of.kind,
         of.when,
         number(of.count),

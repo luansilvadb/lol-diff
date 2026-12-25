@@ -1,7 +1,8 @@
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::Of;
 
@@ -19,4 +20,6 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("W", "DetonationTimeout")),
         hits: &[Take("W", "Damage")],
     },
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

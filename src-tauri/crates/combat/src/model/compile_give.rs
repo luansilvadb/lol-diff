@@ -10,13 +10,16 @@ use crate::input::{PacketEffect, Resist};
 pub(crate) struct Giving<'a> {
     pub mods: &'a mut Vec<Mod>,
     pub times: f64,
+    /// Seconds that go by for each one spent fighting: what is given runs out by the clock.
+    pub stretch: f64,
 }
 
 impl Giving<'_> {
     /// `sign` is -1 on an enemy: a boost aimed at one takes the stat away.
     pub fn give(&mut self, parcel: &mut Parcel, effect: PacketEffect, amount: Amount, sign: f64) {
         let times = self.times;
-        let lasting = |seconds: f64| number(seconds, 0.05, 60.0);
+        let stretch = self.stretch;
+        let lasting = |seconds: f64| number(seconds, 0.05, 60.0) / stretch;
         match effect {
             PacketEffect::Damage(kind) => parcel.costs.push(Hit {
                 kind: kind as usize,
@@ -27,7 +30,7 @@ impl Giving<'_> {
                 seconds,
                 magic_only,
             } => {
-                let seconds = number(seconds, 0.25, 60.0);
+                let seconds = number(seconds, 0.25, 60.0) / stretch;
                 parcel
                     .shields
                     .push((amount.scaled(times), seconds, magic_only));
@@ -83,7 +86,7 @@ impl Giving<'_> {
         self.mods.push(Mod {
             stat,
             value,
-            seconds: number(seconds, 0.05, 120.0),
+            seconds: number(seconds, 0.05, 120.0) / self.stretch,
             sign,
             shared: None,
             pooled: false,

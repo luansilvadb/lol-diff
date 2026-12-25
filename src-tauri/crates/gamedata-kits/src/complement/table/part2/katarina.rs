@@ -1,17 +1,33 @@
 use gamedata::kit::BoostStat::HealingReceived;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::AttackReset;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, Total};
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Q and W each leave a dagger, and picking it up slashes around her.
     Piece::Fix(Fix::OnHit("P", "TotalDamage")),
-    every_nth(&[Cast(Q), Cast(W)], Said(1), &[Take("P", "TotalDamage")]),
+    // It has to land first: thrown, it falls behind the target a second later, and as late as the speed
+    // of the W is over when it goes straight up.
+    Piece::Later {
+        slot: Q,
+        seconds: Said(1),
+        within: Some(Of("P", "DaggerRadius")),
+        hits: &[Take("P", "TotalDamage")],
+        controls: &[],
+    },
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "MovespeedDuration"),
+        within: Some(Of("P", "DaggerRadius")),
+        hits: &[Take("P", "TotalDamage")],
+        controls: &[],
+    },
     // The same pick-up brings the blink back almost whole.
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Cast(Q), share: "TooltipDaggerReduction" }),
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Cast(W), share: "TooltipDaggerReduction" }),
@@ -38,4 +54,6 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("R", "GrievousDuration"),
         takes: &[Gain { at: "R", stat: HealingReceived, value: "GrievousAmount*100", less: None }],
     },
+    // On one enemy, whatever the record is pointed at.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

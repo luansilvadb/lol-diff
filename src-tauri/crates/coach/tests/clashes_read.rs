@@ -4,7 +4,7 @@ mod common;
 
 use std::path::PathBuf;
 
-use coach::clashes::{bouts, deal, Bout, Fields, Reading, There, Told};
+use coach::clashes::{bouts, deal, parted, Bout, Fields, Reading, Said, There, Told};
 use combat::{Tuning, KNOBS};
 use common::{played, world, Draw, World, LANES};
 use serde_json::{json, Value};
@@ -85,6 +85,31 @@ fn a_fight_is_read_with_who_was_there() {
     assert!(bouts
         .iter()
         .all(|b| b.won() && b.fell == [0.0, 1.0] && b.margin.is_finite()));
+}
+
+#[test]
+fn a_fight_is_taken_apart_into_what_it_comes_to_without_each_channel() {
+    let Some(world) = world() else { return };
+    let mut draw = Draw::new(6);
+    let all: Vec<Value> = (0..MATCHES).map(|n| fight(world, &mut draw, n)).collect();
+    let folder = Folder::new("parted", &all);
+    let (whole, _) = read(world, &folder, There::Fought);
+    let reading = Reading {
+        folder: &folder.0,
+        there: There::Fought,
+        takes: &|_| true,
+        threads: 2,
+    };
+    let data = (&world.sheets, &world.typical);
+    let (apart, _) = parted(data, &reading, &Tuning::default()).expect("the folder reads");
+    assert_eq!(apart.len(), whole.len());
+    for (one, bout) in apart.iter().zip(&whole) {
+        let (margin, falls) = (bout.margin, bout.falls);
+        // Two against two: two pairs.
+        assert_eq!(one.whole, Said { margin, falls }.deaths() / 2.0);
+        assert!(one.parts.iter().any(|part| *part != 0.0));
+        assert_ne!(one.core, one.whole);
+    }
 }
 
 #[test]

@@ -6,6 +6,6 @@ mod past;
 mod seen;
 mod shopping;
 
-pub(crate) use actor::{Actor, Perks};
+pub(crate) use actor::{Actor, Perks, Skills};
 pub(crate) use past::Ended;
 pub(crate) use seen::Seen;

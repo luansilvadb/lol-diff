@@ -101,7 +101,8 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let again: Vec<_> = found.hits.iter().filter(|h| h.when == When::Always).cloned().collect();
             found.hits.extend(again.into_iter().map(|h| Hit { when: When::IfCondition, ..h }));
         }
-        _ => {}
+        // Said out loud: a correction nobody applies looks like one that was made.
+        other => return Err(format!("{other:?} is applied nowhere")),
     }
     Ok(())
 }

@@ -1,6 +1,8 @@
 # The data robot: every hour it builds the database of champions and items, with their combat
-# sheets, checks it and publishes it to GitHub Pages (src-tauri/crates/gamedata-publisher). The
-# published tree, with the robot's memory, is the orphan branch `gamedata`, created on the first run.
+# sheets and the table of what every champion usually buys, checks it and publishes it to GitHub
+# Pages (src-tauri/crates/gamedata-publisher). The table is used again until the sheets, the items,
+# the numbers or the planner change. The published tree, with the robot's memory, is the orphan
+# branch `gamedata`, created on the first run.
 # The home page of the site (pages/, from the branch the run started on) is published beside it.
 #
 # Sources: the game's files and the client's, as CommunityDragon extracts them, and the Timmsy1998
@@ -40,7 +42,9 @@ permissions: {}
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Most runs find nothing new and end in a minute or two. One that has to compile, work the usual
+    # builds out (some twenty minutes on these four cores) and fight with all of them takes 30 to 40.
+    timeout-minutes: 75
     permissions:
       contents: write
     outputs:
@@ -93,11 +97,14 @@ jobs:
           # The builder's code decides what is built; the engine and the publisher's rules decide
           # what is publishable, and a held build is looked at again when they change.
           builder_id=$(git rev-parse HEAD:src-tauri/crates)
-          checker_id=$(git rev-parse HEAD:src-tauri/crates/engine HEAD:src-tauri/crates/gamedata-publisher |
+          # The usual builds are worked out by the planner, which the checks ask as well.
+          planner=(HEAD:src-tauri/crates/{combat,fighters,advisor,coach})
+          table_id=$(git rev-parse "${planner[@]}" | git hash-object --stdin)
+          checker_id=$(git rev-parse HEAD:src-tauri/crates/engine HEAD:src-tauri/crates/gamedata-publisher "${planner[@]}" |
             git hash-object --stdin)
           work=(--work "$RUNNER_TEMP/gamedata")
           case "$COMMAND" in
-            check) args=(check "${work[@]}" --builder-id "$builder_id" --checker-id "$checker_id") ;;
+            check) args=(check "${work[@]}" --builder-id "$builder_id" --checker-id "$checker_id" --table-id "$table_id") ;;
             approve) args=(approve "${work[@]}") ;;
             rollback)
               args=(rollback)

@@ -28,6 +28,11 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let found = sheet.records.named(spell).ok_or_else(|| format!("no spell {spell}"))?;
             Aim::of(&sheet.records, found).put(ability(sheet, at)?);
         }
+        Fix::LandsOn(keys, target) => {
+            for at in keys {
+                ability(sheet, at)?.target = target;
+            }
+        }
         Fix::AddShareOf { at, kind, value, of, target } => {
             let share = algebra::scale(sheet.formula(at, value)?, 0.01);
             let whole = algebra::stat(StatRef { stat: of, scope: Scope::Total, target }, vec![1.0]);

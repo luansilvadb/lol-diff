@@ -46,4 +46,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
     // He charges the elemental, not an enemy.
     Piece::Fix(Fix::DropDash("R")),
+    // He walks on breathing fire, and does nothing else.
+    Piece::Fix(Fix::CastTime("W", Of("W", "BreathDuration"))),
 ];

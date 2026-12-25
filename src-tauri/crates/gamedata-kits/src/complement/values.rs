@@ -45,6 +45,8 @@ pub enum Num {
     Hundredths(u8),
     /// How far the key, or a spell of the champion's, reaches, as its record says.
     Reach(At),
+    /// How wide the key, or a spell of the champion's, is: the radius of ground, the width of a line.
+    Width(At),
 }
 
 /// A hit the automatic reading put on an ability, by the name of its value.

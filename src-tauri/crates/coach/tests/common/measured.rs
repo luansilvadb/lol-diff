@@ -19,9 +19,12 @@ pub fn table() -> Typical {
     serde_json::from_str(&text).expect("a table")
 }
 
-/// Matches at different minutes: everybody known, as in a game.
+/// Matches at different minutes: everybody known, as in a game. `LOLDIFF_SEED` draws others, to
+/// see that what holds for these holds for any.
 pub fn matches(world: &World) -> Vec<Match> {
-    let mut draw = Draw::new(2026);
+    let seed = std::env::var("LOLDIFF_SEED").ok();
+    let seed = seed.and_then(|text| text.parse().ok());
+    let mut draw = Draw::new(seed.unwrap_or(2026));
     let minutes = [0.0, 6.0, 14.0, 22.0];
     let drawn = (0..MATCHES).map(|n| {
         let mut mine = team(world, &mut draw, |_| true);
@@ -36,6 +39,16 @@ pub fn matches(world: &World) -> Vec<Match> {
         }
     });
     drawn.collect()
+}
+
+/// The usual effort, on as many threads as `LOLDIFF_THREADS` says when the machine is shared.
+pub fn effort() -> Effort {
+    let mut effort = Effort::default();
+    let named = std::env::var("LOLDIFF_THREADS").ok();
+    if let Some(threads) = named.and_then(|text| text.parse().ok()) {
+        effort.planner.threads = threads;
+    }
+    effort
 }
 
 pub fn ask(sheets: &Sheets, table: &Typical, known: &Match, effort: &Effort) -> (Answer, f64) {
@@ -56,7 +69,7 @@ pub fn compare(name: &str, sheets: &Sheets, table: &Typical, all: &[(Match, Answ
         target += usize::from(right.order.first() == other.order.first());
         buy += usize::from(right.buy_now.buy.first() == other.buy_now.buy.first());
         let orders = [right.order.clone(), other.order.clone()];
-        let worth = appraise_match(sheets, table, known, &Effort::default(), &orders);
+        let worth = appraise_match(sheets, table, known, &effort(), &orders);
         lost.extend(worth.map(|w| (w[0] - w[1]) / w[0].max(0.1) * 100.0));
     }
     let worst = lost.iter().copied().fold(f64::NEG_INFINITY, f64::max);

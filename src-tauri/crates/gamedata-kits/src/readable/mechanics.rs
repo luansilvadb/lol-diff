@@ -24,7 +24,10 @@ fn held(of: &Mechanic) -> Held<'_> {
             held.hits = vec![("while held ", while_held), ("first ", first), ("each ", each)];
             held.boosts = at_max;
         }
-        M::AfterCast { hits, controls, .. } | M::Mark { hits, controls, .. } | M::OnCooldown { hits, controls, .. } => {
+        M::AfterCast { hits, controls, .. }
+        | M::Mark { hits, controls, .. }
+        | M::OnCooldown { hits, controls, .. }
+        | M::Later { hits, controls, .. } => {
             (held.hits, held.controls) = (vec![("", hits.as_slice())], controls);
         }
         M::Recast { hits, .. } | M::Proxy { hits, .. } | M::Echo { hits, .. } => held.hits = vec![("", hits)],
@@ -58,12 +61,28 @@ fn headline(of: &Mechanic) -> String {
     let Some((name, fields)) = written.as_object().and_then(|o| o.iter().next()) else {
         return format!("{of:?}");
     };
-    let effects = ["hits", "per_stack", "controls", "while_held", "first", "each", "at_max", "last", "boosts", "states", "least", "most", "refunds"];
+    let effects = [
+        "hits",
+        "per_stack",
+        "controls",
+        "while_held",
+        "first",
+        "each",
+        "at_max",
+        "last",
+        "boosts",
+        "states",
+        "least",
+        "most",
+        "refunds",
+    ];
     let fields: Vec<String> = fields
         .as_object()
         .into_iter()
         .flatten()
-        .filter(|(key, value)| !effects.contains(&key.as_str()) && !matches!(key.as_str(), "cooldown" | "total") && !value.is_object())
+        .filter(|(key, value)| {
+            !effects.contains(&key.as_str()) && !matches!(key.as_str(), "cooldown" | "total") && !value.is_object()
+        })
         .map(|(key, value)| format!("{key}={}", value.to_string().replace('"', "")))
         .collect();
     let mut text = format!("{name} {}", fields.join(" "));
@@ -81,11 +100,15 @@ fn headline(of: &Mechanic) -> String {
             text += &format!(" share={}", parts::formula(share));
         }
         Mechanic::DealtAgain { share, .. } => text += &format!(" share={}", parts::formula(share)),
-        Mechanic::EnemyStasis { seconds, .. } | Mechanic::BlocksFirst { seconds, .. } => text += &format!(" seconds={}", parts::formula(seconds)),
+        Mechanic::EnemyStasis { seconds, .. } | Mechanic::BlocksFirst { seconds, .. } => {
+            text += &format!(" seconds={}", parts::formula(seconds))
+        }
         Mechanic::Extends { seconds, .. } => text += &format!(" seconds={}", parts::formula(seconds)),
         Mechanic::ExecuteUnder { health, .. } => text += &format!(" health={}", parts::formula(health)),
         Mechanic::Banks { dealt, taken, least, most, healed, .. } => {
-            for (name, value) in [("dealt", dealt), ("taken", taken), ("least", least), ("most", most), ("healed", healed)] {
+            for (name, value) in
+                [("dealt", dealt), ("taken", taken), ("least", least), ("most", most), ("healed", healed)]
+            {
                 text += &format!(" {name}={}", parts::formula(value));
             }
         }

@@ -10,6 +10,7 @@ use crate::formula::{lower, number};
 use crate::guess;
 use crate::kit::{boost, control, cooldown, hits, rank, whom};
 use crate::left_out::{LeftOut, Why};
+use crate::shield;
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -116,12 +117,13 @@ pub(crate) fn lifeline(ctx: &Ctx, below: f64, cooldown: f64, given: &[Hit], rank
             .reduce(crate::formula::sum)
             .unwrap_or_default()
     };
+    let given_for = given.iter().filter_map(|hit| Some(number(ctx, hit.seconds.as_ref()?, rank))).reduce(f64::max);
     Effect::Lifeline {
         cooldown,
         below,
         shield: whole(HitKind::Shield),
         heal: whole(HitKind::Heal),
-        seconds: guess::SHIELD_SECONDS,
+        seconds: shield::standing(given_for.unwrap_or(guess::SHIELD_SECONDS)),
         magic_only: given.iter().any(|hit| hit.magic_only),
     }
 }

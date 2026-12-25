@@ -5,7 +5,9 @@ use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Piece};
+use super::super::super::piece::{Fix, Num, Piece};
+
+use Num::Of;
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::BoostByMissingHealth("P", AttackSpeed)),
@@ -24,4 +26,7 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Cleanse { slot: R, only_slows: false },
     Piece::Extends { slot: R, on: &[Attack, Hit(E)], seconds: ("R", "DurationExtension") },
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["W", "R"])),
+    Piece::Fix(Fix::ShieldLasts("W", Of("W", "ShieldDuration"))),
 ];

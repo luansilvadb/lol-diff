@@ -1,6 +1,6 @@
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Hit;
-use gamedata::kit::Whom;
+use gamedata::kit::{Target, Whom};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
 
@@ -48,4 +48,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::To("E", "TotalHealing", Whom::AllyOrSelf)),
     Piece::Goes(Goes::To("E", "MaxHealing", Whom::AllyOrSelf)),
     Piece::Fix(Fix::Dash { at: "Pounce", distance: Some(Reach("Pounce")), blink: false }),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

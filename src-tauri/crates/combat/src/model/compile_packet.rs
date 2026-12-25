@@ -36,7 +36,7 @@ impl<'a> Adding<'a> {
             1.0
         };
         let amount = self.ctx.amount(&packet.amount).scaled(critical);
-        let bundle = bundle(payload, packet.delivery);
+        let bundle = bundle(payload, packet.delivery, self.ctx);
         let times = self.times;
         if let PacketEffect::Crit { true_bonus } = packet.effect {
             // Who the attacks hit takes it, whatever the packet is aimed at.
@@ -55,6 +55,7 @@ impl<'a> Adding<'a> {
         let mut giving = Giving {
             mods: self.mods,
             times,
+            stretch: self.ctx.stretch,
         };
         if let Some(reach) = reach {
             let wide = bundle.at(reach);
@@ -95,7 +96,7 @@ fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
 }
 
 /// Where a packet with this delivery waits.
-fn bundle(payload: &mut Payload, delivery: Delivery) -> &mut Bundle {
+fn bundle<'a>(payload: &'a mut Payload, delivery: Delivery, ctx: &Against) -> &'a mut Bundle {
     match delivery {
         Delivery::Instant => &mut payload.now,
         Delivery::OverTime { seconds } => {
@@ -107,7 +108,8 @@ fn bundle(payload: &mut Payload, delivery: Delivery) -> &mut Bundle {
             &mut payload.next
         }
         Delivery::OnAttacks { seconds } => {
-            payload.lasting_seconds = payload.lasting_seconds.max(number(seconds, 0.25, 60.0));
+            let seconds = ctx.felt(number(seconds, 0.25, 60.0));
+            payload.lasting_seconds = payload.lasting_seconds.max(seconds);
             &mut payload.lasting
         }
     }

@@ -8,7 +8,7 @@ import { matchInput } from '../../../src/features/liveGame/gameModel.ts';
 import { momentRequest } from '../../../src/features/liveGame/momentRequest.ts';
 import { SAVE_EVERY_MS } from '../../../src/features/liveGame/MomentRecorder.ts';
 import { fixture } from '../../helpers.ts';
-import { answer, held, item, ranked } from '../../core/history/moments/games.ts';
+import { answer, held, item, questionOf, ranked } from '../../core/history/moments/games.ts';
 import { app, data, START } from './recorderApp.ts';
 
 const [phage, boots] = [item('Phage'), item("Sorcerer's Shoes")];
@@ -53,19 +53,21 @@ test('an answer is kept only when it was asked about this match, and can be aske
   const { recorder, play, saved } = app();
   const game = play(600, [phage]);
   const input = matchInput(game, 450);
-  const told = { pages: { MIDDLE: [{ selectedPerkIds: [8112] }] }, history: [], release: 3, revision: 2 };
+  const told = { pages: { MIDDLE: [{ selectedPerkIds: [8112] }] }, release: 3, revision: 2 };
+  const asked = questionOf(game, [boots]);
 
   // A question about another game (the sample of the settings) is not of this match.
   recorder.advised(matchInput(held(600, [boots]), 450), answer([boots], boots), told);
-  recorder.advised(input, answer([boots], boots), told);
+  recorder.advised(input, answer([boots], boots, 100, asked), told);
   recorder.pause();
 
   const [{ file }] = await saved();
   assert.deepStrictEqual(file.moments.map((m) => [m.why, m.advice?.order]), [[['start', 'advice'], [boots]]]);
-  assert.deepStrictEqual(file.contexts, [{ release: 3, revision: 2, pages: told.pages, learned: [] }]);
+  assert.deepStrictEqual(file.contexts, [{ release: 3, revision: 2, pages: told.pages }]);
   const replay = momentRequest(file, 0);
   assert.deepStrictEqual([replay.input.buildGold, replay.input.me.gold, replay.input.me.items, replay.pages],
     [450, game.me.gold, [phage], told.pages]);
+  assert.deepStrictEqual(replay.question, asked);
 });
 
 for (const [name, gameMode, seconds, short] of [

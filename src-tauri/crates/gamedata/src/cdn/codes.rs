@@ -13,6 +13,8 @@ pub const BROKEN_REFERENCE: &str = "broken-reference";
 pub const MISSING_ICON: &str = "icon-missing";
 pub const FEWER_CHAMPIONS: &str = "fewer-champions";
 pub const ENGINE_FAILED: &str = "engine-failed";
+/// The table of usual builds lacks somebody, or names what the database does not have.
+pub const BROKEN_TABLE: &str = "table-broken";
 
 // Suspicious changes: published once the owner approves them.
 pub const ITEMS_REMOVED: &str = "items-removed";

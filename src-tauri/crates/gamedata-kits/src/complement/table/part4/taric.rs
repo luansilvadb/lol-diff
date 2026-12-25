@@ -21,4 +21,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::To("W", "ShieldHPRatio", Whom::Both)),
     Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
     Piece::Fix(Fix::LandsAfter("E", Of("E", "ChargeDuration"))),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
 ];

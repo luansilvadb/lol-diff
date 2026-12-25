@@ -1,12 +1,13 @@
 use gamedata::kit::BoostStat::AttackRange;
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Reach};
+use Num::{Hundredths, Of, Reach};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: AttackRange, value: "BonusPassiveRange", less: None })),
@@ -29,4 +30,8 @@ pub const PIECES: &[Piece] = &[
     // A bomb with all of its stacks brings the jump back.
     Piece::Reset { applied: &[Cast(E)], reset: W, seconds: Of("E", "ActiveDuration") },
     Piece::Fix(Fix::Dash { at: "W", distance: Some(Reach("W")), blink: false }),
+    // As long as she takes to shoot.
+    Piece::Fix(Fix::CastTime("E", Hundredths(23))),
+    // It is aimed at one, and reaches those around as well.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
 ];

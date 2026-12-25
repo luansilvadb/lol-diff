@@ -22,7 +22,7 @@ pub use item::{GoldValue, Item, ItemEffectText, ItemFeatures};
 pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};
-pub use sheets::{kit_key, Kits, GEAR_FILE, KITS_FILE};
+pub use sheets::{kit_key, Kits, GEAR_FILE, KITS_FILE, TYPICAL_FILE};
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
 /// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.

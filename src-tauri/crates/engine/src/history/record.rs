@@ -2,7 +2,6 @@
 
 use serde::Serialize;
 
-use super::learning::entries;
 use crate::js::round;
 use crate::{EngineError, Field, LearningEntry};
 
@@ -24,6 +23,10 @@ pub struct Record {
 pub struct Nudge {
     pub delta: f64,
     pub record: Record,
+}
+
+pub(crate) fn entries(history: Option<&[Option<LearningEntry>]>) -> impl Iterator<Item = Result<&LearningEntry, EngineError>> {
+    history.unwrap_or_default().iter().map(|g| g.as_ref().ok_or(EngineError::MissingValue("a history entry")))
 }
 
 fn count(games: &[&LearningEntry]) -> WinRecord {

@@ -1,14 +1,27 @@
 use gamedata::kit::BoostStat::{Armor, FlatReduction, MagicResist};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::LeapTo;
+use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Trigger::Hit;
+use gamedata::kit::When::WithAlly;
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Hundredths, Multiple, Of, Reach};
+use Num::{Hundredths, Multiple, Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
-    // Only the damage of an ally sets it off.
+    // The damage of an ally sets it off, and one who fights beside her always gets to.
     Piece::Fix(Fix::Explained("P", "trigger")),
+    Piece::Fix(Fix::When("P", "TotalDamage", WithAlly)),
+    every_nth(&[Hit(Q), Hit(W), Hit(E), Hit(R)], Said(1), &[Take("P", "TotalDamage")]),
+    // The shield bursts when its first three seconds are over, not as it goes up.
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "ArmorMRDuration"),
+        within: Some(Reach("W")),
+        hits: &[Take("W", "TotalDamageTooltip")],
+        controls: &[],
+    },
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
     // Points off each hit, never more than half of it.
     Piece::Fix(Fix::Boost(

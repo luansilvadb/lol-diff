@@ -115,11 +115,9 @@ fn penetration_is_worth_more_against_resistance() {
     holds("penetration", &drawn);
 }
 
-// Not true yet, and not for this crate to mend: `combat` sends heals to whoever is hurt most, no
-// matter how strong, and `fighters` turns the heals of abilities that can also harm (Nami's W,
-// Senna's Q) into heals on oneself. Run it again once either changes.
+// The two who shoot are armed together. With mine alone, my team would also be three items ahead,
+// and whoever is winning already gets less out of any help: that says nothing of whom it goes to.
 #[test]
-#[ignore = "waits for `combat` and `fighters`: see the comment above"]
 fn helping_an_ally_is_worth_more_when_the_ally_is_strong() {
     let Some(world) = world() else { return };
     // What helps the whole team at once cares less for how strong one of them is.
@@ -148,13 +146,15 @@ fn helping_an_ally_is_worth_more_when_the_ally_is_strong() {
             let mine = allies(world, &mut draw, &me);
             let enemies = team(world, &mut draw, |_| true);
             let with = |held: &[u32]| {
-                let mut mine = mine.clone();
-                let bottom = |seat: &&mut Seat| seat.lane == Some(coach::Lane::Bottom);
-                mine.iter_mut()
-                    .filter(bottom)
-                    .for_each(|ally| ally.items = holding(held));
-                let known = midgame(me.clone(), mine, enemies.clone());
-                next_to_the_rest(world, &other, &known, &ids)
+                let armed = |seats: &[Seat]| -> Vec<Seat> {
+                    let mut seats = seats.to_vec();
+                    let bottom = |seat: &&mut Seat| seat.lane == Some(coach::Lane::Bottom);
+                    let shooters = seats.iter_mut().filter(bottom);
+                    shooters.for_each(|seat| seat.items = holding(held));
+                    seats
+                };
+                let known = midgame(me.clone(), armed(&mine), armed(&enemies));
+                alone(world, &other, &known, &ids)
             };
             (
                 me.champion.clone().unwrap_or_default(),

@@ -9,7 +9,7 @@ use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     // The trail is a toggle: its records hold an animation.
-    Piece::Fix(Fix::NoCast(&["Q"])),
+    Piece::Fix(Fix::NoCast(&["Q", "R"])),
     Piece::Fix(Fix::AddControl("E", KnockBack, Hundredths(67))),
     // One figure for every stat, and as much health for each five seconds.
     Piece::Fix(Fix::Boost(Gain { at: "R", stat: Armor, value: "StatAmount", less: None }, Some(Of("R", "Duration")))),

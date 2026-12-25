@@ -28,4 +28,6 @@ pub const PIECES: &[Piece] = &[
     // Everyone but the one he challenged; the game does not time it.
     Piece::Fix(Fix::Lasts("R", KnockBack, Hundredths(75))),
     Piece::Fix(Fix::Conditional("R", KnockBack)),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["Q"])),
 ];

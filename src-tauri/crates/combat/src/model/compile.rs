@@ -11,8 +11,9 @@ use crate::input::{Effect, Fighter, Stats};
 use crate::outcome::Source;
 use crate::sim::rhythm::Rhythm;
 
-/// `teams` are already in the order the simulation uses, mine first.
-pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm) -> Built {
+/// `teams` are already in the order the simulation uses, mine first. `stretch` is how many seconds go
+/// by for each one that somebody spends fighting.
+pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm, stretch: f64) -> Built {
     let count = teams[0].len() + teams[1].len();
     let mut stats: Vec<Stats> = Vec::with_capacity(count);
     let mut shares = Vec::with_capacity(count);
@@ -37,6 +38,7 @@ pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm) -> Built {
                 user: i,
                 level: fighter.level.max(1),
                 stats: &stats,
+                stretch,
             };
             let (team, victim) = if i < split {
                 (split, split)
@@ -106,6 +108,9 @@ fn unit(
             }
         }
     }
+    let threat = threat::by_type(&stats, &offense, &casts, victim, rhythm);
+    let hurts = threat.iter().sum();
+    casts.iter_mut().for_each(|cast| cast.weigh(hurts));
     let start = |given: Option<f64>, usual: f64, full: f64| {
         given.map_or(usual, |given| sanitize::number(given, 0.0, full))
     };
@@ -127,7 +132,7 @@ fn unit(
         start_mana: start(fighter.current_mana, stats.mana, stats.mana),
         stance,
         front: geometry::front(&stats),
-        threat: threat::by_type(&stats, &offense, &casts, victim, rhythm),
+        threat,
         damage_share,
         stats,
         casts,

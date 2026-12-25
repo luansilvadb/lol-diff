@@ -1,6 +1,7 @@
 use gamedata::kit::ControlKind::{Stun, Suppress};
 use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::StateKind::SlowImmune;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
 
@@ -32,4 +33,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("E", "PinDamage", IfCondition)),
     Piece::Fix(Fix::Conditional("E", Stun)),
     Piece::Fix(Fix::StateFor("E", SlowImmune, Of("E", "ChargeDuration"))),
+    // It goes no farther than the first it meets.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

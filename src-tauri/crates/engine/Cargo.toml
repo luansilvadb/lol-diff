@@ -8,6 +8,9 @@ rust-version = "1.90"
 publish = false
 
 [dependencies]
+advisor = { path = "../advisor" }
+coach = { path = "../coach", default-features = false }
+fighters = { path = "../fighters", default-features = false }
 gamedata = { path = "../gamedata" }
 # The order of the request's objects is the order sums are made and lines are listed in.
 indexmap = { version = "2", features = ["serde"] }
@@ -17,6 +20,8 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 
 [dev-dependencies]
+# The examples ask hundreds of questions, and most of a question is asking for memory.
+mimalloc = { version = "0.1", default-features = false }
 # The comparison keeps each recorded answer as the text it was written with.
 serde_json = { version = "1", features = ["raw_value"] }
 # The TypeScript types of the screens are written from these structs (src/screens/typescript.rs).

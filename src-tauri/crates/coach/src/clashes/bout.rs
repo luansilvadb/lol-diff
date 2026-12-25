@@ -60,6 +60,12 @@ impl Bout {
     pub fn won(&self) -> bool {
         self.fell[0] < self.fell[1]
     }
+
+    /// Pairs of people who can meet.
+    pub(super) fn pairs(&self) -> f64 {
+        let [one, two] = self.people.each_ref().map(Vec::len);
+        one.min(two).max(1) as f64
+    }
 }
 
 fn finished(kind: Kind) -> bool {

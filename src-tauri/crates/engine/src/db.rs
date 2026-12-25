@@ -1,22 +1,15 @@
 //! The loaded database with lookup tables, as src/core/data/store.ts builds it.
 
 use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
-use gamedata::gear::Gear;
-use gamedata::kit::Kit;
-use gamedata::{kit_key, Champion, DbMeta, Item, Kits, RawDatabase, RuneData, SummonerSpell, GEAR_FILE, KITS_FILE};
+use gamedata::{Champion, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, GEAR_FILE, KITS_FILE, TYPICAL_FILE};
 use serde::de::DeserializeOwned;
 
-// The sheets are large and only a fight needs them: their text is parsed at the first question.
-type Sheets<T> = LazyLock<Option<T>, Box<dyn FnOnce() -> Option<T> + Send>>;
+use crate::plan::{Book, BookFiles};
 
 fn parse<T: DeserializeOwned>(text: Option<String>) -> Option<T> {
     serde_json::from_str(&text?).ok()
-}
-
-fn sheets<T: DeserializeOwned + 'static>(text: Option<String>) -> Sheets<T> {
-    LazyLock::new(Box::new(move || parse(text)))
 }
 
 pub struct Db {
@@ -24,8 +17,9 @@ pub struct Db {
     by_id: HashMap<String, usize>,
     by_key: HashMap<u32, usize>,
     item_by_id: HashMap<u32, usize>,
-    kits: Sheets<Kits>,
-    gear: Sheets<Gear>,
+    // Large, and only what to buy needs it: read at the first question about that.
+    book: OnceLock<Option<Book>>,
+    book_files: Mutex<BookFiles>,
 }
 
 // The position of each record under its key; a repeated key means the last record.
@@ -38,7 +32,7 @@ impl Db {
         let by_id = index(&raw.champions, |c| c.id.clone());
         let by_key = index(&raw.champions, |c| c.key);
         let item_by_id = index(&raw.items, |i| i.id);
-        Db { raw, by_id, by_key, item_by_id, kits: sheets(None), gear: sheets(None) }
+        Db { raw, by_id, by_key, item_by_id, book: OnceLock::new(), book_files: Mutex::default() }
     }
 
     /// Reads a database folder: `file` gives the text of one of its files. A file missing or
@@ -51,17 +45,17 @@ impl Db {
             runes: parse(file("runes.json")).unwrap_or_default(),
             summoners: parse(file("summoners.json")).unwrap_or_default(),
         });
-        Db { kits: sheets(file(KITS_FILE)), gear: sheets(file(GEAR_FILE)), ..db }
+        let files = BookFiles { kits: file(KITS_FILE), gear: file(GEAR_FILE), typical: file(TYPICAL_FILE) };
+        Db { book_files: Mutex::new(files), ..db }
     }
 
-    /// The champion's combat sheet; None for a database without one.
-    pub fn kit(&self, champion_id: &str) -> Option<&Kit> {
-        self.kits.as_ref()?.get(&kit_key(champion_id))
-    }
-
-    /// The sheets of items, runes, shards and summoner spells.
-    pub fn gear(&self) -> Option<&Gear> {
-        self.gear.as_ref()
+    /// What recommendations of items are worked out from; None for a database without it.
+    pub fn book(&self) -> Option<&Book> {
+        let read = || {
+            let files = std::mem::take(&mut *self.book_files.lock().unwrap_or_else(PoisonError::into_inner));
+            Book::read(files, self.champions())
+        };
+        self.book.get_or_init(read).as_ref()
     }
 
     pub fn meta(&self) -> Option<&DbMeta> {

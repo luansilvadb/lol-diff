@@ -46,6 +46,7 @@ pub(crate) fn reach<L: Ledger>(
 ) -> [f64; MAX_SIDE] {
     let aim = &step.aim[i];
     let uses: f64 = on.iter().sum();
+    let crowd = step.roster.crowd;
     let mut there = [0.0; MAX_SIDE];
     if uses <= 0.0 {
         return there;
@@ -55,7 +56,10 @@ pub(crate) fn reach<L: Ledger>(
     match reach {
         Reach::Around(radius) => {
             for (k, slot) in there.iter_mut().enumerate().take(aim.count) {
-                *slot = uses * aim.reach(k, radius) * present(k);
+                // Whoever took the use itself is there; the others may not be.
+                let own = (on[k] / uses).min(1.0);
+                let there = own + (1.0 - own) * crowd;
+                *slot = uses * aim.reach(k, radius) * present(k) * there;
             }
         }
         Reach::Splash(targets) => {
@@ -65,7 +69,7 @@ pub(crate) fn reach<L: Ledger>(
                 total += *slot;
             }
             if total > 0.0 {
-                let each = uses * targets.min(total) / total;
+                let each = uses * crowd * targets.min(total) / total;
                 there.iter_mut().for_each(|slot| *slot *= each);
             }
         }
@@ -93,7 +97,7 @@ pub(crate) fn gifts<L: Ledger>(
         return;
     }
     if !bundle.own.is_empty() {
-        put(step, i, i, &bundle.own, by, (dose.uses, dose.dealt));
+        put(step, i, i, &bundle.own, by, (dose.uses, dose.dealt, 1.0));
     }
     if let Some(pick) = pick {
         if !bundle.ally.is_empty() {
@@ -112,7 +116,7 @@ fn foes<L: Ledger>(
     let aim = &step.aim[i];
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         if times > 0.0 {
-            put(step, i, aim.first + k, parcel, by, (times, 0.0));
+            put(step, i, aim.first + k, parcel, by, (times, 0.0, 1.0));
         }
     }
 }

@@ -77,4 +77,8 @@ pub const PIECES: &[Piece] = &[
         cooldown_less: None,
     },
     Piece::Fix(Fix::DropDash("E")),
+    // The records time the animation: none of them makes the champion stop.
+    Piece::Fix(Fix::NoCast(&["E"])),
+    // The records of the key itself give it no time.
+    Piece::Fix(Fix::CastTime("W", Of("W", "Cast_Time_Base"))),
 ];

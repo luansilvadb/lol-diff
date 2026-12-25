@@ -2,11 +2,15 @@
 // Each test binary uses its own part of these.
 #![allow(dead_code)]
 
+pub mod made_up;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use engine::{recommend_build, Build, Db, Threats};
+use engine::builds::Setup;
+use engine::old_items::recommend_build;
+use engine::{Build, BuildRequest, Db, Threats};
 use gamedata::{Champion, Item};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -59,6 +63,13 @@ pub fn text<T: Serialize>(value: T) -> String {
     serde_json::to_value(value).ok().and_then(|v| v.as_str().map(String::from)).expect("a string")
 }
 
+/// A build with everything but the items.
+pub fn setup(db: &Db, request: Value) -> Build {
+    let request: BuildRequest = parse(request);
+    Setup::of(db, &request).and_then(|setup| setup.build(db, &request)).expect("a setup")
+}
+
+/// A build with the items of the old engine: goes away with it.
 pub fn build(db: &Db, request: Value) -> Build {
     recommend_build(db, &parse(request)).expect("a build")
 }

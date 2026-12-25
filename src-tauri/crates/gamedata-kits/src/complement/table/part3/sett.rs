@@ -35,4 +35,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("W", "shield")),
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
     Piece::Fix(Fix::NoCast(&["R"])),
+    // He carries the target, and strikes when both land.
+    Piece::Fix(Fix::CastTime("R", Of("R", "GrabDuration"))),
+    Piece::Fix(Fix::Over("R", "DamageCalc", Of("R", "GrabDuration"))),
 ];

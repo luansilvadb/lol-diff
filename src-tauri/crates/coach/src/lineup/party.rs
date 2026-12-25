@@ -4,6 +4,7 @@ use super::scenarios::{draws, turn};
 use crate::book::Book;
 use crate::future::Actor;
 use crate::known::{Filled, Placed};
+use crate::typical::Build;
 
 /// One set of people on the field, by their place in `Party::people`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,6 +57,36 @@ impl Party {
             });
         }
         party
+    }
+
+    /// The same party with each known enemy buying in another order that is as good for them.
+    /// `None` when the table tells of none.
+    pub fn otherwise(book: &Book, filled: &Filled, count: usize) -> Option<Party> {
+        let mut party = Party::new(book, filled, count);
+        let mut changed = false;
+        for placed in &filled.theirs {
+            let champion = placed.seat.champion.as_deref();
+            let build = champion.and_then(|id| book.typical.build(id, placed.lane));
+            let Some((champion, build)) = champion.zip(build) else {
+                continue;
+            };
+            let Some(tied) = build.ties.first() else {
+                continue;
+            };
+            let build = Build {
+                order: tied.order.clone(),
+                ..build.clone()
+            };
+            let same = |at: &&usize| {
+                let person = &party.people[**at];
+                person.champion == champion && person.lane == placed.lane
+            };
+            if let Some(&at) = party.named.iter().find(same) {
+                party.people[at] = Actor::buying(book, placed, champion, build, filled.minute);
+                changed = true;
+            }
+        }
+        changed.then_some(party)
     }
 
     /// Who takes each seat in each line-up. `first` numbers the seats over both teams.
