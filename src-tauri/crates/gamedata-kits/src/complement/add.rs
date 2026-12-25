@@ -20,6 +20,7 @@ pub fn hit(kind: HitKind, formula: gamedata::kit::Formula, name: Name, when: Whe
         crit: false,
         magic_only: false,
         replaces_attack: false,
+        on_attack: false,
         source,
     }
 }

@@ -4,27 +4,30 @@ use super::blow::Blow;
 use super::deliver::{gifts, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
+use super::harm::{hold, sent};
 use super::ledger::Ledger;
-use super::release::dealt_by;
+use super::memory::Burning;
+use super::on_hit;
+use super::release::drained;
 use super::smooth::covered;
 use super::spread::spread;
 use super::status::mark;
 use super::step::Step;
-use crate::outcome::Source;
 
 /// Damage over time sticks to whom it landed on, wherever they go, and keeps going even while the
 /// caster is stunned or dying.
 pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
-        let (dt, aim) = (step.dt, step.aim[i]);
+        let (dt, aim) = (step.dt, &step.aim[i]);
         let memory = &mut step.board.memory[i].casts[c];
         if cast.shot.is_some() {
             for (left, landed) in memory.hold.iter_mut().zip(&mut memory.holding) {
                 *left = (*left - dt).max(0.0) + std::mem::take(landed);
             }
         }
-        if cast.payload.over_seconds <= 0.0 {
+        let burning = |left: &Burning| left.uses > 0.0;
+        if !burning(&memory.own) && !memory.foes.iter().any(burning) {
             continue;
         }
         let mut dose = Dose {
@@ -39,9 +42,13 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
             }
         }
         let by = cast.by;
-        let before = dealt_by(step, i);
+        let held = cast.shared.map(|shared| (shared, sent(step, i)));
+        let before = drained(step, i, cast);
         strikes(step, i, &cast.payload.over, &dose.on, Blow::STAYS, by);
-        dose.dealt = dealt_by(step, i) - before;
+        dose.dealt = drained(step, i, cast) - before;
+        if let Some((shared, before)) = &held {
+            hold(step, i, *shared, before, &dose.on);
+        }
         gifts(step, i, &cast.payload.over, cast.pick, by, dose);
     }
 }
@@ -69,9 +76,13 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         dodge(step, i, c, shots, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
         let (by, blow) = (cast.by, Blow::of(cast));
-        let before = dealt_by(step, i);
+        let held = cast.shared.map(|shared| (shared, sent(step, i)));
+        let before = drained(step, i, cast);
         strikes(step, i, &cast.payload.now, &on, blow, by);
-        let dealt = dealt_by(step, i) - before;
+        let dealt = drained(step, i, cast) - before;
+        if let Some((shared, before)) = &held {
+            hold(step, i, *shared, before, &on);
+        }
         let dose = Dose {
             uses: shots,
             on,
@@ -79,14 +90,11 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         };
         gifts(step, i, &cast.payload.now, cast.pick, by, dose);
         if channel.on_hit > 0.0 {
-            let shared = on.map(|hit| hit * channel.on_hit);
-            for (source, hit) in &unit.offense.on_hit {
-                let by = Source::Effect(usize::from(*source));
-                step.volley(i, std::slice::from_ref(hit), &shared, blow, by);
+            let hits = on_hit::apply(step, i, &on, channel.on_hit, blow);
+            for (landed, hit) in events.casts[c].iter_mut().zip(on) {
+                *landed += hit * channel.on_hit;
             }
-            for (events, hit) in events.casts[c].iter_mut().zip(shared) {
-                *events += hit;
-            }
+            on_hit::note(step, (i, c), Some(&mut *events), hits);
         }
         mark(step, i, &on);
         if channel.replaces_attacks {

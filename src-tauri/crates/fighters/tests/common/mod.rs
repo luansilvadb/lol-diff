@@ -21,6 +21,15 @@ pub fn sheets() -> &'static Sheets {
     })
 }
 
+/// The champions and their sheets, for what takes one apart.
+pub fn read_kits() -> (Vec<gamedata::Champion>, gamedata::Kits) {
+    (read("../resources/data/champions.json"), read("target/kits/kits.json"))
+}
+
+pub fn read_gear() -> gamedata::gear::Gear {
+    read("target/gear/gear.json")
+}
+
 /// Runs `check` on all of them over a few threads: the simulator is slow without optimizations.
 pub fn each<T: Sync>(all: &[T], check: impl Fn(&T) + Sync) {
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get().div_ceil(4));

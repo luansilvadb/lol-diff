@@ -14,7 +14,7 @@ pub(crate) fn reflect<L: Ledger>(step: &mut Step<L>, i: usize, k: usize, attacks
         return;
     }
     let attacker = &roster.units[i];
-    let view = step.view[i];
+    let view = &step.view[i];
     let armor = multiplier(effective(
         attacker.stats.armor + view.bonus.armor,
         0.0,

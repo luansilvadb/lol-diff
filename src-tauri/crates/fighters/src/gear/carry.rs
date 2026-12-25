@@ -33,7 +33,7 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             let seconds = seconds.unwrap_or(guess::SHIELD_SECONDS);
             if hit.when == When::Always {
                 let amount = scaled(lower(ctx, &hit.formula, 1), share * hit.count);
-                give(out, AllyPick::Neediest, PacketEffect::Shield { seconds, magic_only }, amount);
+                give(out, AllyPick::StrongestInDanger, PacketEffect::Shield { seconds, magic_only }, amount);
             }
         }
         Does::Control(control) => {
@@ -81,12 +81,12 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
                 // Points off the next few hits are a shield of that size.
                 let hits = f64::from(less.hits.unwrap_or(1));
                 let shield = PacketEffect::Shield { seconds, magic_only: false };
-                give(out, AllyPick::Neediest, shield, scaled(amount, hits));
+                give(out, AllyPick::StrongestInDanger, shield, scaled(amount, hits));
             } else {
                 let share = amplify::part_taken(less.of);
                 give(
                     out,
-                    AllyPick::Neediest,
+                    AllyPick::StrongestInDanger,
                     PacketEffect::Boost { stat: BoostStat::DamageReduction, seconds },
                     scaled(amount, share),
                 );
@@ -139,11 +139,8 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             effects.iter().for_each(|effect| carry(ctx, effect, &lent, out));
         }
         Does::Delayed { seconds, effects } => {
-            let first = out.packets.len();
             effects.iter().for_each(|effect| carry(ctx, effect, how, out));
-            for packet in &mut out.packets[first..] {
-                packet.delivery = Delivery::OverTime { seconds: *seconds };
-            }
+            out.lands_after = out.lands_after.max(*seconds);
         }
         Does::ForEachHit { seconds, effects } => {
             let first = out.packets.len();

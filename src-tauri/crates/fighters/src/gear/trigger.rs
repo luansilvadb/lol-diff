@@ -1,13 +1,14 @@
 //! When a piece goes off, and everything it then does put into one triggered effect.
 
 use combat::{Ability, Condition, Delivery, Effect, Event, PacketEffect};
-use gamedata::gear::{Piece, Trigger};
+use gamedata::gear::{Effect as Does, Piece, Trigger};
 
 use super::aims::How;
 use super::carry::carry;
 use super::event::{event, never};
-use super::wait::wait;
+use super::wait::{hasted, wait};
 use super::{keep, lent_hits, shared, single, size, stacking};
+use crate::around;
 use crate::context::Ctx;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
@@ -34,16 +35,21 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         if never(on) {
             continue;
         }
-        let mut does = Ability {
-            cooldown: wait(ctx, piece, pieces),
-            range: piece.range.unwrap_or(guess::FAR),
-            ..Default::default()
-        };
         // Those the same thing sets off act at once, and share the wait.
         let together = |other: &Piece| {
-            other.trigger == piece.trigger && other.conditions == piece.conditions && other.cooldown == piece.cooldown
+            other.trigger == piece.trigger
+                && other.conditions == piece.conditions
+                && other.cooldown == piece.cooldown
+                && other.shared == piece.shared
         };
-        does.shared = shared::rule(pieces.iter().copied().skip(n).filter(|other| together(other)));
+        let mut does = Ability {
+            cooldown: hasted(ctx, piece, pieces),
+            range: piece.range.unwrap_or(guess::FAR),
+            shared: shared::rule(ctx, pieces.iter().copied().skip(n).filter(|other| together(other))),
+            ..Default::default()
+        };
+        // What lands later waits by itself: the rest does not.
+        let mut later = does.clone();
         for (m, other) in pieces.iter().enumerate().skip(n) {
             if done[m] || !together(other) {
                 continue;
@@ -53,12 +59,14 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
             for effect in keep::chosen(ctx, other) {
                 match single::effect(ctx, other, &effect, does.cooldown) {
                     Some(special) => out.extend(special),
-                    None => carry(ctx, &effect, &How::of(ctx, other), &mut does),
+                    None => {
+                        let (how, late) = (How::of(ctx, other), matches!(*effect, Does::Delayed { .. }));
+                        let out = if late { &mut later } else { &mut does };
+                        carry(ctx, &effect, &how, out);
+                        how.spread(out);
+                    }
                 }
             }
-        }
-        if nothing(&does) {
-            continue;
         }
         let mut when = keep::live(&piece.conditions);
         // It has no count of its own there: the first one waits as long as the hits take.
@@ -70,8 +78,11 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         if hits > 1 {
             when.push(Condition::AfterSeconds(apart * (f64::from(hits) - 1.0)));
         }
-        out.extend(ready_from_the_start(on, &does));
-        out.push(Effect::Triggered { on, when, does: Box::new(does) });
+        for mut does in [does, later].into_iter().filter(|does| !nothing(does)) {
+            around::set_off(&mut does, piece.range.is_some());
+            out.extend(ready_from_the_start(on, &does));
+            out.push(Effect::Triggered { on, when: when.clone(), does: Box::new(does) });
+        }
     }
     out
 }
@@ -112,15 +123,17 @@ pub(super) fn nothing(does: &Ability) -> bool {
 
 /// Everything one press does.
 pub(super) fn pressed(ctx: &Ctx, pieces: &[&Piece]) -> Ability {
-    let mut out = Ability { shared: shared::rule(pieces.iter().copied()), ..Default::default() };
+    let mut out = Ability { shared: shared::rule(ctx, pieces.iter().copied()), ..Default::default() };
     for piece in pieces.iter().filter(|piece| keep::holds(ctx, piece)) {
+        let how = How::of(ctx, piece);
         out.cooldown = out.cooldown.max(wait(ctx, piece, pieces));
-        out.range = out.range.max(piece.range.or(piece.radius).unwrap_or(0.0));
-        for effect in &piece.effects {
-            if !single::is_pressed(effect) {
-                carry(ctx, effect, &How::of(ctx, piece), &mut out);
-            }
+        // Help that opens around the owner is put nowhere: its radius says who it reaches.
+        let around = piece.radius.filter(|_| how.helped_within.is_none());
+        out.range = out.range.max(piece.range.or(around).unwrap_or(0.0));
+        for effect in piece.effects.iter().filter(|effect| !single::is_pressed(effect)) {
+            carry(ctx, effect, &how, &mut out);
         }
+        how.spread(&mut out);
     }
     if out.cooldown <= 0.0 {
         out.cooldown = guess::WHOLE_FIGHT;

@@ -3,7 +3,7 @@
 //! times as slowly: to know what the others will be holding, this is enough.
 
 use advisor::economy::growth::units_after;
-use advisor::{scene_weights, Held, HeldItem, Judge, Kind, Scene, Situation};
+use advisor::{scene_weights, Held, HeldItem, Kind, Situation};
 
 use crate::judge::MatchJudge;
 
@@ -22,6 +22,13 @@ struct Trial<'a, 'b> {
     situation: Situation,
 }
 
+impl<'a, 'b> Trial<'a, 'b> {
+    fn new(judge: &'a MatchJudge<'b>) -> Self {
+        let situation = Situation::default();
+        Trial { judge, situation }
+    }
+}
+
 /// An item as it is a few minutes after it was bought.
 pub(crate) fn holding(judge: &MatchJudge, id: u32) -> HeldItem {
     let (book, me) = (judge.book, &judge.me.player);
@@ -38,10 +45,7 @@ impl Trial<'_, '_> {
     fn value(&self, ids: &[u32], minute: f64) -> f64 {
         let held = Held::new(ids.iter().map(|&id| holding(self.judge, id)).collect());
         let weights = scene_weights(self.judge.me.lane, 0.0, &self.situation, minute);
-        let scenes = Scene::ALL.iter();
-        scenes
-            .map(|&scene| weights[scene.index()] * self.judge.margin(&held, scene, minute))
-            .sum()
+        self.judge.worth(&held, weights, minute)
     }
 
     /// Seconds for its price that each of `list` gives on top of `held`, best first.
@@ -63,10 +67,7 @@ impl Trial<'_, '_> {
 /// `candidates` are the items that are of any use to it.
 pub(super) fn simple(judge: &MatchJudge, candidates: &[u32]) -> Vec<u32> {
     let catalog = &judge.book.catalog;
-    let trial = Trial {
-        judge,
-        situation: Situation::default(),
-    };
+    let trial = Trial::new(judge);
     let of = |kind: Kind| -> Vec<u32> {
         let usable = catalog
             .iter()
@@ -95,4 +96,33 @@ pub(super) fn simple(judge: &MatchJudge, candidates: &[u32]) -> Vec<u32> {
         items.retain(|id| !held.contains(id));
     }
     held
+}
+
+/// How much better `new` is than `old` in the same fights, as a share of what `old` brings over
+/// holding nothing: each as it stands when an average player has each of its items.
+pub(super) fn better(judge: &MatchJudge, new: &[u32], old: &[u32]) -> f64 {
+    let trial = Trial::new(judge);
+    let boots = |id: u32| {
+        judge
+            .book
+            .catalog
+            .get(id)
+            .is_some_and(|i| i.kind == Kind::Boots)
+    };
+    let value = |order: &[u32]| -> f64 {
+        let held = |place: usize| {
+            let mut items = 0;
+            let ready = order.iter().take_while(|&&id| {
+                items += usize::from(!boots(id));
+                items <= place + 1
+            });
+            ready.copied().collect::<Vec<u32>>()
+        };
+        let places = READY.into_iter().enumerate();
+        places
+            .map(|(place, minute)| trial.value(&held(place), minute))
+            .sum()
+    };
+    let (nothing, before) = (value(&[]), value(old));
+    (value(new) - before) / (before - nothing).max(f64::MIN_POSITIVE)
 }

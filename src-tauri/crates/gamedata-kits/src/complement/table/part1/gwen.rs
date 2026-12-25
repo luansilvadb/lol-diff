@@ -6,7 +6,7 @@ use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 const CUTS: Take = Take("P", "PercentHealth1000Cuts");
 
@@ -45,6 +45,8 @@ pub const PIECES: &[Piece] = &[
     healed("R", 9),
     // All three casts, one, three and five needles.
     Piece::Fix(Fix::Explained("R", "mechanic")),
+    // The first takes a quarter of a second, the other two half of one each.
+    Piece::Fix(Fix::CastTime("R", Hundredths(125))),
     // Only for those outside the mist.
     Piece::Fix(Fix::DropState("W", Untargetable)),
     Piece::During {

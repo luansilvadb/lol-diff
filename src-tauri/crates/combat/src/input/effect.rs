@@ -1,12 +1,9 @@
-use super::{
-    Ability, Against, Bonus, Condition, Counted, Crowd, DamageType, Event, Formula, Rule, Strike,
-};
+use super::*;
 
-/// A lasting rule of a fighter. Champion passives, items and runes all speak this vocabulary.
-/// Abilities are named by their position in `Fighter::abilities`.
+/// A lasting rule of a fighter. Abilities are named by position in `Fighter::abilities`. What works
+/// once a fight has a `cooldown` (seconds, haste in it) for how often it is there; 0 is always.
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Effect {
-    /// Extra damage on every basic attack.
     OnHit {
         kind: DamageType,
         damage: Formula,
@@ -23,8 +20,8 @@ pub enum Effect {
         cooldown: f64,
         hits: Vec<Strike>,
     },
-    /// Every `every`th counted event also deals `hits` and `crowd`; the k-th event of a cycle
-    /// before it deals `per_stack` k-1 times. `per_target` keeps one count per enemy.
+    /// Every `every`th counted event also deals `hits` and `crowd`, the k-th before it `per_stack`
+    /// k-1 times. `per_target` keeps one count per enemy.
     EveryNth {
         counted: Counted,
         every: u8,
@@ -35,6 +32,7 @@ pub enum Effect {
     },
     /// Counted events leave up to `max` stacks on the target, each dealing `while_held` per
     /// second. Casting `release` spends them all: `first` once, `each` for every stack after it.
+    /// `at_max` is the holder's while full.
     Stored {
         counted: Counted,
         max: u16,
@@ -42,7 +40,6 @@ pub enum Effect {
         while_held: Vec<Strike>,
         first: Vec<Strike>,
         each: Vec<Strike>,
-        /// The holder's while `max` stacks are reached.
         at_max: Bonus,
     },
     /// `applied` mark the target; `spent` on a marked one also deals `hits` and `crowd`.
@@ -72,7 +69,6 @@ pub enum Effect {
         ability: u8,
         hits: Vec<Strike>,
     },
-    /// Each cast of `by` gives back one use of `reset`.
     Reset {
         by: u8,
         reset: u8,
@@ -83,12 +79,11 @@ pub enum Effect {
         reload_seconds: f64,
         last: Vec<Strike>,
     },
-    /// Attacks deal these in place of the attack damage.
+    /// In place of the attack damage.
     AttackIs {
         hits: Vec<Strike>,
     },
-    /// Casting `ability` arms up to `held` weapons; each one empowers an attack with `hits` and
-    /// comes back after `flight_seconds`.
+    /// Casting `ability` arms up to `held` weapons, each good for one attack per `flight_seconds`.
     Armed {
         ability: u8,
         held: u8,
@@ -119,8 +114,7 @@ pub enum Effect {
         share: f64,
         when: Condition,
     },
-    /// Finishes off a target hit while below this share of its health: with all damage, or with
-    /// that of one ability.
+    /// Finishes off a target hit below this share of its health, with all damage or one ability's.
     Execute {
         below: f64,
         ability: Option<u8>,
@@ -130,8 +124,9 @@ pub enum Effect {
         armor: f64,
         magic_resist: f64,
         max_stacks: f64,
+        /// Owners who name the same group fill the same stacks.
+        group: Option<u32>,
     },
-    /// Takes `share` less damage.
     Reduce {
         share: f64,
         against: Against,
@@ -143,6 +138,7 @@ pub enum Effect {
         heal: Formula,
         seconds: f64,
         magic_only: bool,
+        cooldown: f64,
     },
     /// A shield already up when the fight starts (it recharges out of combat).
     Barrier {
@@ -150,17 +146,20 @@ pub enum Effect {
         magic_only: bool,
     },
     /// Cancels the first enemy ability that lands.
-    SpellShield,
+    SpellShield {
+        cooldown: f64,
+    },
     /// Leaves the fight, untouchable, the first time health reaches `below`.
     Stasis {
         below: f64,
         seconds: f64,
+        cooldown: f64,
     },
     /// Cannot die for `seconds` once health runs out.
     Undying {
         seconds: f64,
+        cooldown: f64,
     },
-    /// Damaged targets heal less for `seconds`.
     AntiHeal {
         seconds: f64,
     },
@@ -177,6 +176,7 @@ pub enum Effect {
     Revive {
         health_share: f64,
         delay: f64,
+        cooldown: f64,
     },
     /// Hurts whoever lands a basic attack; `anti_heal_seconds` also cuts their healing.
     Reflect {
@@ -184,9 +184,10 @@ pub enum Effect {
         damage: Formula,
         anti_heal_seconds: f64,
     },
-    /// Granted to every ally, not to the holder.
+    /// Granted to the allies within `radius` of the holder (0 for every one), not to the holder.
     Aura {
         each: Bonus,
+        radius: f64,
     },
     /// Something no key casts: `does` goes off `on` an event, while all of `when` hold. Item and
     /// rune procs; `does.cooldown` is their internal cooldown, which haste does not shorten.
@@ -195,6 +196,5 @@ pub enum Effect {
         when: Vec<Condition>,
         does: Box<Ability>,
     },
-    /// A rule that changes how the fighter's own numbers work.
     Rule(Rule),
 }

@@ -74,7 +74,7 @@ fn rewrite(effect: &mut Effect, wanted: DamageType) {
         | Effect::Reduce { .. }
         | Effect::Lifeline { .. }
         | Effect::Barrier { .. }
-        | Effect::SpellShield
+        | Effect::SpellShield { .. }
         | Effect::Stasis { .. }
         | Effect::Undying { .. }
         | Effect::AntiHeal { .. }

@@ -21,6 +21,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         adaptive_physical: body.adaptive_physical,
         ranks: [1; 5],
         counts: person.counters.clone(),
+        item_haste: 0.0,
         casts: Casts::default(),
     };
     brought(sheets, person, kit, &mut who);
@@ -73,7 +74,8 @@ fn measure(made: &[Ability], casts: &mut Casts) {
     let stats = ordinary();
     let attack = stats.base_attack_damage + stats.bonus_attack_damage;
     let mut by_kind = [0.0; 2];
-    let mut mana = 0.0;
+    // Abilities used in a second, and the mana they cost.
+    let (mut pace, mut mana) = (0.0, 0.0);
     for (n, ability) in made.iter().enumerate() {
         let itself = 1u16 << n;
         let mut lands = false;
@@ -98,10 +100,13 @@ fn measure(made: &[Ability], casts: &mut Casts) {
         if ability.controls.iter().any(|control| holds(control.kind)) {
             casts.immobilizing |= itself;
         }
-        mana += ability.mana_cost;
+        let uses = guess::USED_AGAIN / ability.cooldown.max(0.5);
+        (pace, mana) = (pace + uses, mana + uses * ability.mana_cost);
     }
     casts.hits_per_second = casts.hits_per_second.clamp(0.1, guess::MOST_HITS_PER_SECOND);
-    casts.mana_cost = mana / made.len().max(1) as f64;
+    casts.mana_cost = mana / pace.max(0.01);
+    // Nobody casts faster than that, whatever the cooldowns say.
+    casts.mana_per_second = mana * (guess::MOST_HITS_PER_SECOND / pace.max(0.01)).min(1.0);
     let attacks = attack * stats.attack_speed;
     let all = attacks + by_kind[0] + by_kind[1];
     casts.attack_share = attacks / all.max(1.0);

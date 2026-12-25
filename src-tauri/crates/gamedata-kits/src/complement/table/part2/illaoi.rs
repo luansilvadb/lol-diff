@@ -30,6 +30,8 @@ pub const PIECES: &[Piece] = &[
         cooldown_less: None,
     },
     Piece::CooldownDuring { slot: R, seconds: ("R", "Duration"), key: W, becomes: ("W", "CooldownDuringR") },
+    // She does nothing else until the spirit is out: the cast, and the pull the files give no name.
+    Piece::Fix(Fix::CastTime("E", Said(1))),
     // What hits the spirit beside its owner counts again, in part.
     Piece::Fix(Fix::Boost(
         Gain { at: "E", stat: Damage, value: "EchoPercent*0.01", less: None },

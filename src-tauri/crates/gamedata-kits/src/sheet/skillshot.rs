@@ -23,6 +23,8 @@ const POINTED: [&str; 9] = [
 /// the unit it was sent to.
 const ALONG_A_LINE: u64 = 3;
 const AT_A_UNIT: u64 = 1;
+/// The same of a wave that opens all around whoever casts it, wherever its record points.
+const ALL_AROUND: u64 = 7;
 
 /// The radius the game writes where nobody chose one.
 const UNSET_RADII: [f64; 2] = [100.0, 210.0];
@@ -83,9 +85,14 @@ fn homing(family: &[Spell]) -> bool {
     })
 }
 
+/// Whether it goes off around its caster instead of flying anywhere.
+pub fn opens_around(spell: Spell) -> bool {
+    cast_type(&spell) == ALL_AROUND
+}
+
 /// Whether it is sent to a place or along a direction.
 pub fn pointed(spell: Spell) -> bool {
-    spell.targeting().is_some_and(|by| POINTED.contains(&by))
+    !opens_around(spell) && spell.targeting().is_some_and(|by| POINTED.contains(&by))
 }
 
 /// A dash is pointed somewhere too, but what it throws may find its own way.
@@ -115,6 +122,27 @@ fn radius(family: &[Spell]) -> Option<f64> {
     let shown = shown.filter(|radius| RADII.contains(radius) && !UNSET_RADII.contains(radius));
     let said = |word| named(family, word, &OTHER_RADII).filter(|radius| RADII.contains(radius));
     said("radius").or_else(|| said("aoesize")).or(shown)
+}
+
+/// The one radius a spell names, with nothing said of what it is for: it is the spell's own.
+fn own_radius(spell: &Spell) -> Option<f64> {
+    let name = spell.data_names().find(|name| ["radius", "aoeradius"].contains(&name.to_ascii_lowercase().as_str()))?;
+    let value = spell.data(name)?;
+    value.get(1).or(value.first()).copied().filter(|radius| RADII.contains(radius))
+}
+
+/// How far around the champion, or the place it is put on, a spell helps allies; how wide it is
+/// where it goes along a line. Nothing for what reaches the whole map.
+pub fn helped_within(family: &[Spell], target: Target) -> Option<f64> {
+    let spell = family.first()?;
+    let around = matches!(spell.targeting(), None | Some("Self" | "SelfAoe"));
+    let reach = || super::numbers::range(*spell).filter(|range| around && *range >= *RADII.start());
+    let found = match target {
+        Target::Line => line(family),
+        Target::Cone => None,
+        _ => own_radius(spell).or_else(|| named(family, "aurarange", &[])).or_else(reach).or_else(|| radius(family)),
+    };
+    found.map(round)
 }
 
 /// A spell pointed at a place that has no radius there sends something along the line to it, or

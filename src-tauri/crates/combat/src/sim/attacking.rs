@@ -2,17 +2,15 @@
 
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
-use super::deliver::{gifts, strikes, Dose};
+use super::empowered::empowered;
 use super::events::Events;
 use super::extras;
 use super::ledger::Ledger;
+use super::on_hit;
 use super::reflect::reflect;
-use super::release::dealt_by;
 use super::smooth::covered;
 use super::status::{mark, slow};
 use super::step::Step;
-use crate::input::AllyPick;
-use crate::model::payload::Bundle;
 use crate::outcome::Source;
 use crate::rules::pace;
 
@@ -24,7 +22,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     if stats.attack_speed <= 0.0 {
         return;
     }
-    let (view, aim) = (step.view[i], step.aim[i]);
+    let (view, aim) = (&step.view[i], &step.aim[i]);
     let mut rate = pace::attack_speed(
         stats.attack_speed,
         stats.attack_speed_ratio,
@@ -68,9 +66,10 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
             step.volley(i, std::slice::from_ref(hit), &landing, Blow::ATTACK, by);
         }
     }
-    for (source, hit) in &unit.offense.on_hit {
-        let by = Source::Effect(usize::from(*source));
-        step.volley(i, std::slice::from_ref(hit), &counts, Blow::ATTACK, by);
+    let again = unit.offense.again;
+    on_hit::apply(step, i, &counts, 1.0 + again, Blow::ATTACK);
+    for (more, count) in events.again.iter_mut().zip(counts) {
+        *more += count * again;
     }
     // One attack in every magazine is its last one; spread evenly, it never arrives in a lump.
     if let Some(magazine) = &unit.offense.magazine {
@@ -105,7 +104,7 @@ fn sheet<L: Ledger>(step: &Step<L>, i: usize) -> (f64, f64, f64) {
 
 /// Share of a plain attack on enemy `k` that a flat block takes off.
 fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     if k >= aim.count {
         return 0.0;
     }
@@ -127,7 +126,7 @@ fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
 /// the critical ones. <https://wiki.leagueoflegends.com/en-us/Critical_strike>
 fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
     let (damage, chance, critical) = sheet(step, i);
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     for (k, &count) in counts.iter().enumerate().take(aim.count) {
         if count <= 0.0 {
             continue;
@@ -145,51 +144,4 @@ fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
         );
         step.inbox[j].blocked += damage * chance * critical * (1.0 - cut) * count;
     }
-}
-
-/// Attacks an earlier cast left loaded, and those it keeps enhancing for a while.
-fn empowered<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
-    let roster = step.roster;
-    for (c, cast) in roster.units[i].casts.iter().enumerate() {
-        let payload = &cast.payload;
-        let by = cast.by;
-        if !payload.next.is_empty() {
-            let waiting = &mut step.board.memory[i].casts[c].empowered;
-            let used = waiting.min(events.swings);
-            if used > 0.0 {
-                *waiting -= used;
-                carry(step, i, (&payload.next, cast.pick, by), events, used);
-            }
-        }
-        if !payload.lasting.is_empty() {
-            let dt = step.dt;
-            let left = &mut step.board.memory[i].casts[c].lasting;
-            let standing = covered(*left, dt);
-            *left = (*left - dt).max(0.0);
-            let used = events.swings * standing;
-            if used > 0.0 {
-                carry(step, i, (&payload.lasting, cast.pick, by), events, used);
-            }
-        }
-    }
-}
-
-/// `used` of the step's attacks carry `bundle`.
-fn carry<L: Ledger>(
-    step: &mut Step<L>,
-    i: usize,
-    (bundle, pick, by): (&Bundle, Option<AllyPick>, Source),
-    events: &Events,
-    used: f64,
-) {
-    let on = events.attacks.map(|count| count * used / events.swings);
-    let before = dealt_by(step, i);
-    strikes(step, i, bundle, &on, Blow::ATTACK, by);
-    let dealt = dealt_by(step, i) - before;
-    let dose = Dose {
-        uses: used,
-        on,
-        dealt,
-    };
-    gifts(step, i, bundle, pick, by, dose);
 }

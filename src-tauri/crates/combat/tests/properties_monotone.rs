@@ -2,9 +2,9 @@
 //! abilities, effects and teams it holds on average and in nearly every fight; the shares below are
 //! what the model does today, so that a change that makes it worse shows up. Most of what is left
 //! goes away with much finer steps. What stays comes from the fight itself: whoever reaches farther
-//! stands farther, where its own skill shots are easier to walk out of and its allies are the ones
-//! at hand; haste spends mana sooner and casting takes time from attacks; more health means more
-//! damage from shares of maximum health.
+//! fights a duel from farther, where its own skill shots are easier to walk out of; haste spends
+//! mana sooner and casting takes time from attacks; more health means more damage from shares of
+//! maximum health.
 
 mod common;
 
@@ -37,8 +37,8 @@ fn in_duels_of_attacks_alone_no_purchase_ever_hurts() {
 /// Share of fights allowed to lose over 0.1 s: positions weigh most in big fights.
 fn allowed(name: &str, size: usize) -> f64 {
     match (name, size) {
-        ("range", 5) => 0.19,
-        ("range", 2) => 0.085,
+        ("range", 5) => 0.08,
+        ("range", 2) => 0.035,
         ("range", _) => 0.055,
         ("move speed", 5) => 0.03,
         _ => 0.0201,

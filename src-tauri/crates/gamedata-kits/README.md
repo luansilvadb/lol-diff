@@ -48,7 +48,9 @@ Grepping the champion's `target/kits/raw/characters/<alias>.bin.json` for `DataV
 
 ## Pieces
 
-`Piece` (`src/complement/piece.rs`) says when something happens; each builds a `Mechanic`:
+`Piece` (`src/complement/piece/`, a file for each subject: what counts, what strikes, what the keys
+do, what grows over the match, what keeps alive) says when something happens; each builds a
+`Mechanic`, which `gamedata::kit::mechanic` divides the same way:
 
 | Piece | For |
 | --- | --- |
@@ -71,7 +73,7 @@ reading got that wrong:
 | `Either` | a key that helps a friend or hurts an enemy, never both at once |
 | `Leap` | how far a dash goes and what it is for: free, onto an enemy, to an ally, away |
 
-`Piece::Fix` (`src/complement/fix.rs`) corrects what was read: when a hit counts (`When`), how
+`Piece::Fix` (`src/complement/fix/`, by subject as well) corrects what was read: when a hit counts (`When`), how
 often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
 shreds, refunds, conversions of one stat into another, and forms of a key (`Form`).
 
@@ -83,11 +85,19 @@ anything that needs something first `IfCondition`.
 Read without a complement wherever the files allow it:
 
 - **`aimed`**: a line, a cone or an area put on the ground, that harms somebody and does not home.
-  What is clicked on, cast on oneself or around oneself is not (`src/sheet/skillshot.rs`, `aim.rs`).
-- **`width`**: the whole width of a line, the diameter of an area. A value the champion names comes
-  before the missile's, and that one before the cursor's. Absent when no file names it.
+  What is clicked on, cast on oneself or around oneself is not (`src/sheet/skillshot.rs`, `aim.rs`):
+  a record whose `mCastType` is 7 opens around its caster even if it carries a direction.
+- **`width`**: the whole width of a line, the radius of an area. A value the champion names comes
+  before the missile's, and that one before the cursor's. Absent when no file names it. On what
+  harms nobody and helps several allies it is how far that help reaches: the spell's own `Radius`
+  or `AoERadius`, then its aura's, then the range of what opens around its caster.
+- **`lands_after`**: seconds between the cast and what it gives, when the tooltip opens with "After
+  @X@ seconds" and that holds for all of it. Help that comes in parts, or that something may hurry,
+  has none.
 - **`helps`**: whom each heal, shield, state or bonus is for, from the words of the tooltip
   (`src/text/whom.rs`). What is not listed is the champion's own.
+- **`on_attack`** (of a hit): it goes off as the attack is made ("when Lulu attacks, Pix fires"),
+  not as it lands, so what repeats on-hit effects does not repeat it.
 - **`dash`**: distance and purpose (`src/sheet/leap.rs`). The distance is absent when it depends on
   something the files do not say.
 

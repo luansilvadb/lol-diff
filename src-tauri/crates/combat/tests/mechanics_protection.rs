@@ -57,11 +57,17 @@ fn states_postpone_death_by_their_time() {
         let later = survives(&turret(), &using(state, 0.0)) - plain;
         assert!((2.4..=3.6).contains(&later), "{kind:?} bought {later}");
     }
-    // One that falls at 8 s, while steps are still half a second: the end of a floor is told to
-    // within a step, and past 10 s, where few fights get, a step is a whole second.
-    let undying = with(body(800.0), Effect::Undying { seconds: 2.0 });
+    // One that falls at 5 s, while steps are still half a second: the end of a floor is told to
+    // within a step, and past 8 s a step is a whole second.
+    let undying = with(
+        body(500.0),
+        Effect::Undying {
+            seconds: 2.0,
+            cooldown: 0.0,
+        },
+    );
     near(
-        survives(&turret(), &undying) - survives(&turret(), &body(800.0)),
+        survives(&turret(), &undying) - survives(&turret(), &body(500.0)),
         2.0,
         0.6,
     );
@@ -69,7 +75,10 @@ fn states_postpone_death_by_their_time() {
 
 #[test]
 fn a_spell_shield_cancels_one_ability() {
-    let shielded = with(common::dummy::dummy(), Effect::SpellShield);
+    let shielded = with(
+        common::dummy::dummy(),
+        Effect::SpellShield { cooldown: 0.0 },
+    );
     let lost = versus(&gunner(5.0), &common::dummy::dummy()).mine[0].damage_dealt
         - versus(&gunner(5.0), &shielded).mine[0].damage_dealt;
     near(lost, 100.0, 10.0);
@@ -99,6 +108,7 @@ fn control_immunity_stops_holds() {
 fn a_lifeline_shield_for_magic_ignores_physical_damage() {
     let lifeline = |magic_only| {
         let effect = Effect::Lifeline {
+            cooldown: 0.0,
             below: 0.3,
             shield: Formula::flat(500.0),
             heal: Formula::default(),

@@ -9,9 +9,10 @@ use super::unit::{Built, Unit};
 use super::{aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, threat};
 use crate::input::{Effect, Fighter, Stats};
 use crate::outcome::Source;
+use crate::sim::rhythm::Rhythm;
 
 /// `teams` are already in the order the simulation uses, mine first.
-pub(crate) fn roster(teams: [&[&Fighter]; 2]) -> Built {
+pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm) -> Built {
     let count = teams[0].len() + teams[1].len();
     let mut stats: Vec<Stats> = Vec::with_capacity(count);
     let mut shares = Vec::with_capacity(count);
@@ -37,13 +38,17 @@ pub(crate) fn roster(teams: [&[&Fighter]; 2]) -> Built {
                 level: fighter.level.max(1),
                 stats: &stats,
             };
-            let victim = if i < split { split } else { 0 };
-            let mut built = unit(fighter, &ctx, shares[i], &mut mods, victim);
+            let (team, victim) = if i < split {
+                (split, split)
+            } else {
+                (count - split, 0)
+            };
+            let mut built = unit(fighter, &ctx, shares[i], &mut mods, (team, victim, rhythm));
             built.defense.take_all *= 1.0 - reductions[i];
             built
         })
         .collect();
-    Built { units, mods }
+    Built::new(units, mods)
 }
 
 fn unit(
@@ -51,10 +56,10 @@ fn unit(
     ctx: &Against,
     damage_share: f64,
     mods: &mut Vec<Mod>,
-    victim: usize,
+    (team, victim, rhythm): (usize, usize, &Rhythm),
 ) -> Unit {
     let mut stats = *ctx.own();
-    let stance = geometry::stance(&stats);
+    let stance = geometry::stance(&stats, team);
     let haste = stats.ability_haste;
     let mut casts: Vec<_> = fighter
         .abilities
@@ -117,7 +122,7 @@ fn unit(
         start_mana: start(fighter.current_mana, stats.mana),
         stance,
         front: geometry::front(&stats),
-        threat: threat::by_type(&stats, &offense, &casts, victim),
+        threat: threat::by_type(&stats, &offense, &casts, victim, rhythm),
         damage_share,
         stats,
         casts,

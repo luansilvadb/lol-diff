@@ -52,6 +52,7 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, reading: &mut Reading) {
                 crit: false,
                 magic_only: false,
                 replaces_attack: false,
+                on_attack: false,
                 source: marker.name.to_string(),
             });
         }

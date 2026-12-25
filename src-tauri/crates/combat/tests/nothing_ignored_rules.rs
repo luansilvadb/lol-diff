@@ -51,7 +51,7 @@ fn every_rule_matters() {
         OnHitAgain => (Rule::OnHitAgain { share: 0.5 }, on_hitting),
         Block => (Rule::Block { flat: Formula::flat(40.0), at_most: 0.5 }, duel()),
         Defer => (Rule::Defer { share: 0.5, seconds: 5.0 }, duel()),
-        Redirect => (Rule::Redirect { share: 0.6 }, pairs()),
+        Redirect => (Rule::Redirect { share: 0.6, of: combat::AllyPick::All }, pairs()),
         Overheal => (Rule::Overheal { cap: Formula::flat(600.0) }, sated()),
     );
     let proofs: Vec<Proof> = cases

@@ -7,7 +7,6 @@ use crate::gear::{self, Group};
 use crate::left_out::LeftOut;
 use crate::limits::{fit_abilities, fit_triggered, MOST};
 use crate::prepared::Prepared;
-use crate::stats::{finish, Sources};
 
 /// Where each ability and effect of a fighter comes from, in the simulator's order.
 #[derive(Clone, Debug, Default)]
@@ -46,9 +45,7 @@ impl<'a> Prepared<'a> {
             rules.extend(group.ready(*units));
         }
         let body = if levels > 0 { &self.next } else { &self.body };
-        let (who, crit, champion) = (&self.who, &self.champion.crit, self.champion.rules.as_slice());
-        let pace = self.champion.pace;
-        let mut known = finish(&Sources { who, body, crit, pace, bag, rules: &rules, champion });
+        let mut known = self.stats(body, bag, &rules);
         known.energy = energy;
         self.assemble(&known, &groups, self.who.level + levels.min(1), origins)
     }

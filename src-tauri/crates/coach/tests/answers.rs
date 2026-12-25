@@ -77,7 +77,12 @@ fn no_order_breaks_a_limit_of_the_shop() {
         let order = ask(world, &known).order;
         let sheet = |id: &u32| world.gear.items.iter().find(|item| item.id == *id);
         let mut held: Vec<(&str, u8)> = Vec::new();
-        for item in order.iter().filter_map(sheet) {
+        // The basic pair is on the way to the pair it becomes: never both are held.
+        let used = |item: &&gamedata::gear::ItemSheet| {
+            let mut later = order.iter().filter_map(sheet);
+            !later.any(|other| other.from.contains(&item.id))
+        };
+        for item in order.iter().filter_map(sheet).filter(used) {
             held.extend(item.limits.iter().map(|l| (l.group.as_str(), l.max)));
         }
         for (group, most) in &held {

@@ -16,9 +16,10 @@ pub(crate) fn is_a_blow(hit: &Hit) -> bool {
         && hit.formula.terms.iter().any(|term| attack(&term.factors))
 }
 
-/// On-hit effects applied `share` more times for each attack.
+/// On-hit effects applied `share` more times for each attack: at most once more, as the simulator
+/// takes it.
 pub(crate) fn effect(share: f64) -> Option<Effect> {
-    (share > 0.0).then(|| Effect::Rule(Rule::OnHitAgain { share: share.min(2.0) }))
+    (share > 0.0).then(|| Effect::Rule(Rule::OnHitAgain { share: share.min(1.0) }))
 }
 
 /// The same for blows that every `every`th of `counted` deals: the simulator counts them by attack.

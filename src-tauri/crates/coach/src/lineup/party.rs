@@ -22,6 +22,12 @@ pub(crate) struct Party {
 }
 
 impl Party {
+    /// Gold each of the named has over what is usual.
+    pub fn leads(&self) -> Vec<f64> {
+        let named = self.named.iter();
+        named.map(|&at| self.people[at].lead()).collect()
+    }
+
     /// `count` line-ups, or one where everybody is known.
     pub fn new(book: &Book, filled: &Filled, count: usize) -> Party {
         let named = |placed: &Placed| placed.seat.champion.is_some();

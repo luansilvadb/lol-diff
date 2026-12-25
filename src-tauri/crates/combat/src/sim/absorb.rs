@@ -1,20 +1,34 @@
 //! Damage on its way to health: moved to a protector, taken by barriers and shields, put off.
 
+use super::aid::likings;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
 use super::step::Step;
 use super::tally::Tally;
+use crate::input::AllyPick;
 
 /// A protector takes its share of what was aimed at the others.
 pub(crate) fn redirect<L: Ledger>(step: &mut Step<L>, side: usize) {
     let roster = step.roster;
     let team = roster.team(side);
     for protector in team.clone() {
-        let taken = roster.units[protector].defense.redirect;
-        if taken <= 0.0 || step.board.state[protector].health <= 0.0 {
+        let Some((share, pick)) = roster.units[protector].defense.redirect else {
+            continue;
+        };
+        if step.board.state[protector].health <= 0.0 {
             continue;
         }
-        for j in team.clone().filter(|&j| j != protector) {
+        let everyone = matches!(pick, AllyPick::All | AllyPick::Others);
+        let bound = if everyone {
+            [1.0; MAX_SIDE]
+        } else {
+            likings(roster, &step.board.state, step.view, protector, pick).0
+        };
+        for (j, bound) in team.clone().zip(bound) {
+            let taken = share * bound;
+            if j == protector || taken <= 0.0 {
+                continue;
+            }
             let from = step.inbox[j];
             let total: f64 = from.damage.iter().sum();
             if total <= 0.0 {

@@ -4,7 +4,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Scene {
     Lane,
-    /// The strong enemy who can find me.
+    /// One or two a side, away from the rest: whoever finds the other starts it.
     Encounter,
     Teamfight,
 }

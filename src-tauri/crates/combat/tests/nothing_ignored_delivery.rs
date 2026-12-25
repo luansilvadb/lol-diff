@@ -112,7 +112,9 @@ fn every_effect_matters_where_it_means_something() {
 
 #[test]
 fn the_common_effects_matter_on_every_aim() {
-    let base = hurt_team();
+    let mut base = hurt_team();
+    // An ally with something to lose to a cut.
+    (base.0[1].stats.armor, base.0[1].stats.magic_resist) = (60.0, 40.0);
     let aims = [
         ("enemy", Aim::Enemy),
         ("caster", Aim::Caster),
@@ -120,6 +122,9 @@ fn the_common_effects_matter_on_every_aim() {
         ("weakest ally", Aim::Ally(AllyPick::Weakest)),
         ("neediest ally", Aim::Ally(AllyPick::Neediest)),
         ("every ally", Aim::Ally(AllyPick::All)),
+        ("ally in danger", Aim::Ally(AllyPick::StrongestInDanger)),
+        ("neediest of all", Aim::Ally(AllyPick::NeediestOrCaster)),
+        ("the others", Aim::Ally(AllyPick::Others)),
         ("around", Aim::Around { radius: 800.0 }),
         ("splash", Aim::Splash { targets: 2.0 }),
     ];

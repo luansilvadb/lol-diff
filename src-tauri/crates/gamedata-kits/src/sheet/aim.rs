@@ -1,6 +1,6 @@
 //! What an ability is aimed at.
 
-use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Target, Timing};
+use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Target, Timing, Whom};
 use lazy_regex::regex;
 
 use super::{given, numbers, skillshot};
@@ -10,6 +10,9 @@ pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
     let text = text.to_lowercase();
     if !hits_enemies && regex!(r"\b(?:ally|allied)\b").is_match(&text) {
         return Target::Ally;
+    }
+    if skillshot::opens_around(spell) {
+        return Target::Area;
     }
     let line = spell.number("mLineWidth").is_some_and(|w| w > 0.0);
     match spell.targeting() {
@@ -80,16 +83,21 @@ fn harms(ability: &Ability, mechanics: &[Mechanic]) -> bool {
         || mechanics.iter().any(released)
 }
 
-/// Once the whole sheet is known: whom its bonuses are for, and that what harms nobody is not dodged
-/// and has no width to dodge.
+/// Once the whole sheet is known: whom its bonuses are for, what goes off with each attack, and that
+/// what harms nobody is not dodged. The width left is then how far around it helps allies.
 pub fn settle(records: &Records, abilities: &mut [Ability], mechanics: &[Mechanic]) {
     for ability in abilities {
         given::settle(ability);
+        for hit in &mut ability.hits {
+            hit.on_attack &= hit.timing == Timing::PerAttack;
+        }
         let homing = || records.named(&ability.spell).is_some_and(|s| skillshot::throws_homing(&records.family(s)));
         let finds_its_way = ability.dash.is_some() && homing();
         ability.aimed &= harms(ability, mechanics) && !finds_its_way;
         if !ability.aimed {
-            ability.width = None;
+            let several = ability.helps.iter().any(|help| matches!(help.whom, Whom::Team | Whom::OtherAllies));
+            let spell = records.named(&ability.spell).filter(|_| several);
+            ability.width = spell.and_then(|spell| skillshot::helped_within(&records.family(spell), ability.target));
         }
     }
 }

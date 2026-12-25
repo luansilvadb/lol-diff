@@ -1,18 +1,18 @@
 //! Pieces that hold all the time: most are stats, the rest lasting effects.
 
-use combat::{Against, Effect, Event, Rule as Fight};
+use combat::{Against, AllyPick, Effect, Event, Rule as Fight};
 use gamedata::gear::{Condition, DamageFilter, Effect as Does, GearStat, On, Piece};
 use gamedata::kit::StateKind;
 
 use super::aims::How;
 use super::carry::carry;
 use super::plan::Group;
-use super::{amplify, keep, trigger};
+use super::wait::hasted;
+use super::{amplify, keep, shared, trigger};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
 use crate::late::Late;
-use crate::left_out::{LeftOut, Why};
 use crate::stats::{How as Way, Rule};
 use crate::words;
 
@@ -72,13 +72,15 @@ fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
         Does::Mitigate(less) if less.seconds.is_none() => {
             one(Effect::Reduce { share: number(ctx, &less.amount, 1), against: against(less.of) })
         }
-        Does::State(state) if state.kind == StateKind::SpellShield => one(Effect::SpellShield),
+        Does::State(state) if state.kind == StateKind::SpellShield => {
+            one(Effect::SpellShield { cooldown: hasted(ctx, piece, &[piece]) })
+        }
         Does::Overheal { cap } => one(Effect::Rule(Fight::Overheal { cap: lower(ctx, cap, 1) })),
         Does::Redirect { .. } if ctx.who.alone => Vec::new(),
         Does::Redirect { share } => {
-            let share = number(ctx, share, 1);
-            ctx.note(|| LeftOut::new(&piece.name, "it protects every ally there, not one", Why::BestCase, share));
-            one(Effect::Rule(Fight::Redirect { share }))
+            // Whoever is chosen before the fight is whoever matters most in it.
+            let of = if piece.on == On::Allies { AllyPick::Others } else { AllyPick::Strongest };
+            one(Effect::Rule(Fight::Redirect { share: number(ctx, share, 1), of }))
         }
         Does::Grant(grant) if grant.stat == GearStat::AbilityHaste && live.is_empty() => {
             let haste = number(ctx, &grant.amount, 1);
@@ -108,7 +110,9 @@ fn kept_up(
 ) -> Vec<Effect> {
     let how = How { seconds: Some(AGAIN * 1.25), ..How::of(ctx, piece) };
     let range = piece.radius.or(piece.range).unwrap_or(guess::FAR);
-    let mut does = combat::Ability { cooldown: AGAIN, range, ..Default::default() };
+    let shared = shared::rule(ctx, std::iter::once(piece));
+    let mut does = combat::Ability { cooldown: AGAIN, range, shared, ..Default::default() };
+    how.spread(&mut does);
     fill(ctx, &how, &mut does);
     if trigger::nothing(&does) {
         return Vec::new();

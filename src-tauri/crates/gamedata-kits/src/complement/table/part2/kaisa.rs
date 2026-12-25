@@ -37,9 +37,10 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::Explained("Q", "damage ExtraHitReduction")),
     Piece::Fix(Fix::NoCast(&["Q", "R"])),
-    // She cannot attack while she charges, and only runs then.
-    Piece::Fix(Fix::CastTime("E", Of("E", "Effect3Amount"))),
-    Piece::Fix(Fix::BoostLasts("E", MoveSpeed, Of("E", "Effect3Amount"))),
+    // She cannot attack while she charges, and only runs then. Bonus attack speed shortens it from
+    // `Effect3Amount` to half of that, which her boots and two items already reach.
+    Piece::Fix(Fix::CastTime("E", Of("E", "Effect8Amount"))),
+    Piece::Fix(Fix::BoostLasts("E", MoveSpeed, Of("E", "Effect8Amount"))),
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Reach("R")), blink: false }),
     // Twelve missiles on one target, by the name the record gives their sum.
     Piece::Fix(Fix::Add("Q", Physical, "{b2bd0d2f}", AtBest)),

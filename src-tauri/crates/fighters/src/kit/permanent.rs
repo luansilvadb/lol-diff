@@ -7,7 +7,6 @@ use gamedata::kit::{Ability, HitKind, Kit, Mechanic, Timing, Trigger, When};
 use super::mechanics::of_what_was_dealt;
 use super::rank;
 use crate::context::Ctx;
-use crate::formula::number;
 use crate::left_out::{LeftOut, Why};
 use crate::stats::{Bag, CritRule, How, Pace, Rule};
 use crate::words;
@@ -59,6 +58,13 @@ pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability]) -> Vec
     for mechanic in &kit.mechanics {
         let rank = rank::of(ctx.who, kit, mechanic);
         let (boosts, times) = match mechanic {
+            // The share may itself follow a stat, as critical chance.
+            Mechanic::Drain { slot: None, on, share, .. } => {
+                let from_attacks = matches!(on.as_slice(), [Trigger::Attack]);
+                let to = if from_attacks { GearStat::LifeSteal } else { GearStat::Omnivamp };
+                out.push(Rule { to, how: How::Add { amount: share, rank: rank.max(1), times: 1.0, cap: None } });
+                continue;
+            }
             Mechanic::Counter { name, boosts, .. } => (boosts, ctx.who.count(name).unwrap_or(0.0)),
             Mechanic::InForm { form: None, boosts, .. } => (boosts, 1.0),
             _ => continue,
@@ -74,20 +80,12 @@ pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability]) -> Vec
 }
 
 /// Healing that is a share of the damage dealt.
-pub(super) fn drains(ctx: &Ctx, kit: &Kit, passive: &[&Ability]) -> Bag {
+pub(super) fn drains(passive: &[&Ability]) -> Bag {
     let mut bag = Bag::default();
     for hit in passive.iter().flat_map(|sheet| &sheet.hits) {
         if hit.kind == HitKind::Heal && hit.when == When::Always && of_what_was_dealt(&hit.formula) {
             let share: f64 = hit.formula.terms.iter().filter_map(|term| term.coef.first()).sum();
             bag.add(GearStat::Omnivamp, share);
-        }
-    }
-    for mechanic in &kit.mechanics {
-        if let Mechanic::Drain { slot: None, on, share, .. } = mechanic {
-            let rank = rank::of(ctx.who, kit, mechanic).max(1);
-            let from_attacks = matches!(on.as_slice(), [Trigger::Attack]);
-            let to = if from_attacks { GearStat::LifeSteal } else { GearStat::Omnivamp };
-            bag.add(to, number(ctx, share, rank));
         }
     }
     bag

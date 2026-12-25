@@ -16,6 +16,8 @@ pub(crate) struct Who {
     pub ranks: [u8; 5],
     /// Stacks brought into the fight, by the name formulas give them.
     pub counts: Vec<(String, f64)>,
+    /// Haste of what items do, which only runes give.
+    pub item_haste: f64,
     pub casts: Casts,
 }
 
@@ -40,8 +42,9 @@ pub(crate) struct Casts {
     /// Shares of its damage that are magic or true, and that come from attacks.
     pub magic_share: f64,
     pub attack_share: f64,
-    /// Mean mana one ability costs.
+    /// Mean mana of a cast, and the mana spent in a second of fighting, each key at its own pace.
     pub mana_cost: f64,
+    pub mana_per_second: f64,
 }
 
 impl Who {

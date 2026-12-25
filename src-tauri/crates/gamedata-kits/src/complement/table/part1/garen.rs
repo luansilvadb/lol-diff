@@ -28,6 +28,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CritWeight("E", "TotalDamage", Of("E", "CritMod"))),
     Piece::Fix(Fix::Over("E", "TotalDamage", Of("E", "Duration"))),
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    // He cannot attack while he spins.
+    Piece::Fix(Fix::CastTime("E", Of("E", "Duration"))),
     // Only out of combat.
     Piece::Fix(Fix::When("P", "RegenCalc", IfCondition)),
 ];

@@ -85,6 +85,8 @@ impl Giving<'_> {
             value,
             seconds: number(seconds, 0.05, 120.0),
             sign,
+            shared: None,
+            pooled: false,
         });
     }
 }

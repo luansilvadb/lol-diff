@@ -3,7 +3,9 @@
 mod candidates;
 mod situation;
 mod starter;
+mod stats;
 
 pub(crate) use candidates::{candidates, Cut};
 pub(crate) use situation::{situation, usual_towers};
 pub(crate) use starter::starter;
+pub(crate) use stats::{stats, total};

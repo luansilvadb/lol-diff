@@ -44,9 +44,28 @@ pub(crate) struct State {
     /// Seconds of the next step already spent, and swings owed to it.
     pub busy: f64,
     pub extra_swings: f64,
+    /// In how many of the fights it still stands, once something that would have kept it up was not
+    /// ready in the others. `health` is the mean over all of them.
+    pub up: f64,
+    /// Of the deaths of the moment it could no longer die, the share that nothing put off.
+    pub unspared: f64,
+    /// In how many of the fights the stasis it is in was not ready, and it is still there.
+    pub stayed: f64,
+    /// The part of `health` that is in stasis in the other fights, which what lands on the ones
+    /// who stayed must not touch.
+    pub shelter: f64,
     /// Seconds it acted for after leaving the fight part of the way through a step, given back by
     /// staying idle once it returns.
     pub owed: f64,
+}
+
+impl State {
+    /// Over the fights in which it is there to be seen: its health in each of them, out of the
+    /// whole bar of `max`.
+    pub fn standing_share(&self, max: f64) -> f64 {
+        let among = if self.shelter > 0.0 { self.stayed } else { 1.0 };
+        (self.health - self.shelter) / (max * self.up * among).max(1.0e-9)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]

@@ -4,7 +4,8 @@
 use combat::{Against, Aim, AllyPick, Effect, Event, Filter, PacketEffect, Rule};
 use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, When};
 
-use super::mechanics::{again, burn, is_a_blow, of_what_was_dealt, on_hit};
+use super::blows::on_attacks;
+use super::mechanics::{burn, of_what_was_dealt};
 use super::{boost, control, hits};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
@@ -16,13 +17,15 @@ use crate::words;
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
     let rank = ctx.who.rank(sheet.slot);
     let from = format!("{:?}", sheet.slot);
-    let mut out = Vec::new();
-    for (hit, share) in hits::counting(ctx, &from, &sheet.hits, rank) {
+    let counted = hits::counting(ctx, &from, &sheet.hits, rank);
+    let carried = |hit: &Hit| hit.timing == Timing::PerAttack && words::damage(hit.kind).is_some();
+    let on_each: Vec<&Hit> = counted.iter().map(|(hit, _)| *hit).filter(|hit| carried(hit)).collect();
+    let mut out = on_attacks(ctx, kit, sheet.slot, &on_each, rank);
+    for (hit, share) in counted.into_iter().filter(|(hit, _)| !carried(hit)) {
         let guessed =
             |what: &str| ctx.note(|| LeftOut::new(&from, format!("{}: {what}", hit.source), Why::Guessed, 0.0));
         match (&hit.timing, words::damage(hit.kind).is_some()) {
-            (Timing::PerAttack, true) => out.extend(on_attacks(ctx, hit, rank)),
-            (Timing::PerAttack, false) => {
+            (Timing::PerAttack, _) => {
                 let each = Event::Counted(combat::Counted::ATTACKS);
                 let instant = Hit { timing: Timing::Instant, ..hit.clone() };
                 out.extend(hits::whenever(
@@ -62,15 +65,6 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
     for state in &sheet.states {
         ctx.note(|| LeftOut::new(&from, format!("{:?}", state.kind), Why::Conditional, 0.0));
     }
-    out
-}
-
-/// What a hit adds to every attack; one that is a blow of its own applies on-hit effects again.
-fn on_attacks(ctx: &Ctx, hit: &Hit, rank: u8) -> Vec<Effect> {
-    let blows = if is_a_blow(hit) { hit.count } else { 0.0 };
-    // It is an on-hit effect there, which those of the second blow would raise with the rest.
-    let mut out = on_hit(ctx, hits::strikes(ctx, std::slice::from_ref(hit), rank, 1.0 / (1.0 + blows)));
-    out.extend(again(blows));
     out
 }
 
@@ -125,7 +119,7 @@ fn timed(ctx: &Ctx, from: &str, sheet: &Ability, rank: u8) -> Vec<Effect> {
             let mut each = combat::Bonus::default();
             let amount = number(ctx, &raised.amount, rank);
             if words::boost(raised.stat).is_some_and(|stat| words::stack(&mut each, stat, amount)) {
-                out.push(Effect::Aura { each });
+                out.push(Effect::Aura { each, radius: sheet.width.unwrap_or(0.0) });
             }
         } else if raised.ally {
             ctx.note(|| LeftOut::new(from, named, Why::NoAlly, 0.0));
@@ -159,10 +153,10 @@ fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> {
 
 /// Damage a pressed ability adds to every attack for good: its passive half.
 pub(super) fn half(ctx: &Ctx, kit: &Kit, key: &super::Key, way: &hits::Way) -> Vec<Effect> {
-    let stays = key.sheet.hits.iter().filter(|hit| super::cast::stays(hit, way) && hit.when == When::Always);
-    let mut out = Vec::new();
+    let stays = |hit: &&Hit| super::cast::stays(hit, way) && hit.when == When::Always;
+    let stays: Vec<&Hit> = key.sheet.hits.iter().filter(stays).collect();
+    let mut out = on_attacks(ctx, kit, key.slot, &stays, key.rank);
     for hit in stays {
-        out.extend(on_attacks(ctx, hit, key.rank));
         let instant = Hit { timing: Timing::Instant, ..hit.clone() };
         let aid = hits::aid(ctx, kit, Some(key.slot), std::slice::from_ref(&instant), key.rank);
         let heals = aid.into_iter().filter(|packet| !matches!(packet.effect, PacketEffect::Damage(_))).collect();

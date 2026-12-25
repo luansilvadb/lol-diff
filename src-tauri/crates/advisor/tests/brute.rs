@@ -56,7 +56,7 @@ fn allowed_best(orders: &[Vec<u32>], gains: &[f64]) -> f64 {
         let side = if ahead <= 2 { &mut shod } else { &mut late };
         *side = side.max(gain);
     }
-    if late > shod + (shod * 0.12).max(0.5) {
+    if late > shod + (shod * 0.12).max(0.51) {
         late
     } else {
         shod

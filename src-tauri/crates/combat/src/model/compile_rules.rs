@@ -56,9 +56,7 @@ pub(crate) fn lower(
             }
         }
         Rule::OnHitAgain { share: again } => {
-            for (_, hit) in &mut offense.on_hit {
-                hit.amount = hit.amount.scaled(1.0 + share(*again));
-            }
+            offense.again += number(*again, 0.0, 10.0);
         }
         Rule::Block { flat, at_most } => {
             defense.block = Some((ctx.amount(flat), share(*at_most)));
@@ -67,7 +65,7 @@ pub(crate) fn lower(
             share: later,
             seconds,
         } => defense.defer = Some((share(*later), number(*seconds, 0.25, 60.0))),
-        Rule::Redirect { share: taken } => defense.redirect = share(*taken),
+        Rule::Redirect { share: taken, of } => defense.redirect = Some((share(*taken), *of)),
         Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
     }
 }

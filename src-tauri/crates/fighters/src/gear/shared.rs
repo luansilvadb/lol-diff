@@ -1,21 +1,48 @@
 //! What a second owner of the same thing on one team adds less of, or nothing.
 
 use combat::Shared;
-use gamedata::gear::{Effect as Does, Piece, Shared as Sheet};
-use gamedata::kit::HitKind;
+use gamedata::gear::{Effect as Does, Piece, Shared as Sheet, Trigger};
+use gamedata::kit::{Hit, Timing};
 
 use super::size;
 use crate::context::Ctx;
+use crate::formula::number;
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
 
-/// The simulator's rule for the heals and shields of these pieces, where they have one.
-pub(super) fn rule<'p>(mut pieces: impl Iterator<Item = &'p Piece>) -> Option<Shared> {
+/// The simulator's rule for what these pieces do, where they have one.
+pub(super) fn rule<'p>(ctx: &Ctx, mut pieces: impl Iterator<Item = &'p Piece>) -> Option<Shared> {
     pieces.find_map(|piece| {
         let Sheet { seconds, share } = piece.shared?;
-        let seconds = seconds.unwrap_or(guess::WHOLE_FIGHT);
-        piece.effects.iter().any(helps).then(|| Shared { group: group(&piece.name), seconds, share })
+        // Without a time of its own, for as long as the first one's holds.
+        let holds = || piece.effects.iter().filter_map(|does| holds(ctx, does)).reduce(f64::max);
+        let seconds = seconds.or_else(holds).unwrap_or(guess::WHOLE_FIGHT);
+        Some(Shared { group: group(&piece.name), seconds, share })
     })
+}
+
+/// The group two owners fill the same stacks in, where they do.
+pub(super) fn stacks(piece: &Piece) -> Option<u32> {
+    piece.shared.map(|_| group(&piece.name))
+}
+
+/// How long what it does stays on whoever it lands on.
+fn holds(ctx: &Ctx, does: &Does) -> Option<f64> {
+    match does {
+        Does::Boost(raised) => raised.duration.as_ref().map(|given| number(ctx, given, 1)),
+        Does::Grant(given) => given.seconds,
+        Does::Expose(more) | Does::Amplify(more) => more.seconds,
+        Does::Weaken { seconds, .. } => *seconds,
+        Does::ShieldBreak { seconds, .. } | Does::Grievous { seconds, .. } | Does::Lasting { seconds, .. } => {
+            Some(*seconds)
+        }
+        Does::Shred(shred) => Some(shred.seconds),
+        Does::Hit(hit) => match &hit.timing {
+            Timing::Over(seconds) | Timing::Every { seconds: Some(seconds), .. } => Some(number(ctx, seconds, 1)),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The same number for the same name, in whoever's hands: 32-bit FNV-1a.
@@ -23,19 +50,10 @@ fn group(name: &str) -> u32 {
     name.bytes().fold(0x811c_9dc5, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193))
 }
 
-fn helps(does: &Does) -> bool {
-    match does {
-        Does::Shield { .. } => true,
-        Does::Hit(hit) => matches!(hit.kind, HitKind::Heal | HitKind::Shield),
-        Does::Delayed { effects, .. } | Does::Lasting { effects, .. } => effects.iter().any(helps),
-        _ => false,
-    }
-}
-
-/// Everything else a second owner adds in full there, with how much too much it is.
+/// What a second owner adds in full there, with how much too much it is.
 pub(super) fn told(ctx: &Ctx, piece: &Piece) {
     let Some(Sheet { share, .. }) = piece.shared.filter(|_| !ctx.who.alone) else { return };
-    for does in piece.effects.iter().filter(|does| adds_up(does)) {
+    for does in piece.effects.iter().filter(|does| lasts_all_fight(piece, does)) {
         let much = size::quietly(ctx, || size::of(ctx, does)) * (1.0 - share);
         if much > 0.0 {
             let what = "a second owner's adds up with the first's";
@@ -44,12 +62,13 @@ pub(super) fn told(ctx: &Ctx, piece: &Piece) {
     }
 }
 
-/// Whether the simulator sums it over owners. Of cuts to shields and healing, and of flat ones to
-/// resistances, it keeps the strongest by itself.
-fn adds_up(does: &Does) -> bool {
+/// Whether it becomes a lasting effect of the fighter, which has no word for who else gives the
+/// same: the rule is for what is used or set off.
+fn lasts_all_fight(piece: &Piece, does: &Does) -> bool {
+    let burns = |hit: &Hit| matches!(hit.timing, Timing::Over(_) | Timing::Every { .. });
     match does {
-        Does::ShieldBreak { .. } | Does::Grievous { .. } => false,
-        Does::Shred(shred) => shred.percent,
-        _ => !helps(does),
+        Does::Redirect { .. } => true,
+        Does::Hit(hit) => matches!(piece.trigger, Trigger::AbilityHit | Trigger::UltimateHit) && burns(hit),
+        _ => false,
     }
 }

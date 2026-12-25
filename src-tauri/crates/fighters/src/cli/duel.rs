@@ -29,11 +29,13 @@ pub fn duel(words: &[&str]) -> Done {
     Ok(())
 }
 
+/// The times above are as if nobody left; what each thing did is not, so one does not divide the
+/// other.
 fn report<'p>(name: &str, origins: &Origins, parts: impl Iterator<Item = &'p Part>) {
     let mut parts: Vec<&Part> = parts.collect();
     parts.sort_by(|a, b| (b.damage + b.aid + b.mitigated).total_cmp(&(a.damage + a.aid + a.mitigated)));
     let total: f64 = parts.iter().map(|part| part.damage).sum();
-    println!("  {name}: {total:.0} damage");
+    println!("  {name}: {total:.0} damage, each part weighed by the chance of the fight getting that far");
     let named = |list: &[String], n: usize| list.get(n).cloned().unwrap_or_default();
     for part in parts {
         let source = match part.source {

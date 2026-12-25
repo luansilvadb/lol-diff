@@ -7,7 +7,7 @@ use super::PASSIVE;
 use crate::context::{ordinary, Ctx};
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{control, hits};
+use crate::kit::{control, cooldown, hits};
 use crate::left_out::{LeftOut, Why};
 use crate::words;
 
@@ -41,13 +41,17 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             let part = number(ctx, share, rank).clamp(0.0, 1.0) / f64::from((*every).max(1));
             vec![Effect::AttackIs { hits: split(part, *kind) }]
         }
-        Mechanic::Revive { health, seconds, .. } => {
+        Mechanic::Revive { cooldown, health, seconds } => {
             // A key cast on allies: the simulator brings back only whoever has the effect.
             if !ctx.who.alone && kit.abilities.iter().any(|a| a.slot == Slot::R && a.target == Target::Ally) {
                 ctx.note(|| LeftOut::new("R", "bringing an ally back", Why::NoWord, 0.0));
             }
             let share = number(ctx, health, rank) / ctx.stats().health.max(1.0);
-            vec![Effect::Revive { health_share: share.clamp(0.01, 1.0), delay: seconds.unwrap_or(guess::MARK_SECONDS) }]
+            vec![Effect::Revive {
+                health_share: share.clamp(0.01, 1.0),
+                delay: seconds.unwrap_or(guess::MARK_SECONDS),
+                cooldown: cooldown.as_ref().map_or(0.0, |given| back_in(ctx, kit, number(ctx, given, rank), rank)),
+            }]
         }
         Mechanic::DealtAgain { of, share, .. } => {
             let of = if *of == HitKind::Physical { Filter::Physical } else { Filter::Magic };
@@ -69,6 +73,18 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             Vec::new()
         }
     }
+}
+
+/// The seconds a second life takes to be ready again. A passive's never change; one that comes from
+/// a key waits as that key does, haste and all.
+fn back_in(ctx: &Ctx, kit: &Kit, cooldown: f64, rank: u8) -> f64 {
+    let its = |sheet: &&gamedata::kit::Ability| {
+        sheet.slot != Slot::P && cooldown::at(&sheet.cooldown, rank).is_some_and(|own| own == cooldown)
+    };
+    let Some(key) = kit.abilities.iter().find(its) else { return cooldown };
+    let known = ctx.known();
+    let own = if key.slot == Slot::R { known.ultimate_haste } else { known.basic_haste };
+    combat::pace::cooldown(cooldown, known.stats.ability_haste + own)
 }
 
 /// An attack of which `part` is another kind of damage: of some attacks, on average.

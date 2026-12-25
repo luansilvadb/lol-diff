@@ -4,6 +4,7 @@ use super::blow::Blow;
 use super::constants::{MAX_CASTS, MAX_SIDE};
 use super::events::Events;
 use super::ledger::Ledger;
+use super::on_hit;
 use super::smooth::{covered, ramp, refreshed};
 use super::status::mark;
 use super::step::Step;
@@ -47,23 +48,23 @@ pub(crate) fn while_ready<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64
         let charge = step.board.memory[i]
             .casts
             .get(usize::from(*ability))
-            .map_or(0.0, |cast| cast.charge);
-        let on = counts.map(|count| count * ramp(charge, 0.9, 0.1));
+            .map_or((0.0, 0.0), |cast| (cast.charge, cast.ready));
+        // In the fights it was not ready in, the next one is as far as ever.
+        let ready = charge.1.max(1.0e-9);
+        let on = counts.map(|count| count * ready * ramp(charge.0, 0.9 * ready, 0.1 * ready));
         let by = Source::Effect(usize::from(*source));
         step.volley(i, hits, &on, Blow::ATTACK, by);
     }
 }
 
-pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
+pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
     let roster = step.roster;
     let unit = &roster.units[i];
-    let used = |ability: u8| {
-        events
-            .used
-            .get(usize::from(ability))
-            .copied()
-            .unwrap_or(0.0)
-    };
+    if unit.offense.extras.is_empty() {
+        return;
+    }
+    let casts_used = events.used;
+    let used = |ability: u8| casts_used.get(usize::from(ability)).copied().unwrap_or(0.0);
     for (e, extra) in unit.offense.extras.iter().enumerate() {
         let held = step.board.memory[i].extras[e];
         match extra {
@@ -92,7 +93,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
                 seconds,
                 hits,
                 per_second,
-                on_hit,
+                on_hit: share,
                 ..
             } => {
                 let cast = ability.and_then(|a| unit.casts.get(usize::from(a)));
@@ -105,7 +106,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
                     }
                     None => *max,
                 };
-                let view = step.view[i];
+                let view = &step.view[i];
                 let stats = &unit.stats;
                 let rate = per_second.unwrap_or_else(|| {
                     pace::attack_speed(
@@ -119,12 +120,9 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
                 let on = step.aim[i].spread(range).map(|share| share * swings);
                 let by = Source::Effect(usize::from(*source));
                 step.volley(i, hits, &on, Blow::AIMED, by);
-                if *on_hit > 0.0 {
-                    let shared = on.map(|blows| blows * on_hit);
-                    for (source, hit) in &unit.offense.on_hit {
-                        let by = Source::Effect(usize::from(*source));
-                        step.volley(i, std::slice::from_ref(hit), &shared, Blow::AIMED, by);
-                    }
+                let hits = on_hit::apply(step, i, &on, *share, Blow::AIMED);
+                for (again, hits) in events.again.iter_mut().zip(hits) {
+                    *again += hits;
                 }
                 mark(step, i, &on);
             }

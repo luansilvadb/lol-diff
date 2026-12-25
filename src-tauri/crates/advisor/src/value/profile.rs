@@ -3,11 +3,15 @@
 
 use super::clock::Point;
 use super::memo::{Evaluator, Key};
+use super::scale::worth_of;
 use crate::catalog::Catalog;
 use crate::judge::{Held, Scene};
 
-/// Seconds of fighting a point of move speed outside fights is worth, the same for everyone.
-pub(crate) const SECONDS_PER_SPEED: f64 = 0.012;
+/// What a point of move speed is worth outside of fights, a minute, the same for everyone: the
+/// 12 gold a point costs in the basic pair, which has nothing else. It is also what being there
+/// more often comes to: half of the time is spent walking, so a point in 380 is 0.13% more of the
+/// 0.8 fights a minute, and one more fighter in a fight is worth close to two health bars.
+pub(crate) const SECONDS_PER_SPEED: f64 = worth_of(12.0);
 
 /// An inventory the evaluator has been told about, with its move speed.
 #[derive(Clone, Copy, Debug)]

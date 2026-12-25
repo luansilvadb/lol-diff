@@ -81,18 +81,13 @@ pub fn explain_match(
             .map(|fight| Matchup {
                 allies: names(&fight.sides.allies),
                 enemies: names(&fight.sides.enemies),
+                finds: fight.sides.finds,
                 share: fight.share,
             })
             .collect();
         all.sort_by(|a, b| b.share.total_cmp(&a.share));
         all
     };
-    let mut reach: Vec<(String, f64)> = stage
-        .reach
-        .iter()
-        .map(|(&at, &chance)| (people[at].champion.clone(), chance))
-        .collect();
-    reach.sort_by(|a, b| b.1.total_cmp(&a.1));
     let gains = asked.cut.stats.iter();
     let mut stats: Vec<(String, f64)> = gains.map(|(s, g)| (format!("{s:?}"), *g)).collect();
     stats.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -100,7 +95,7 @@ pub fn explain_match(
         path,
         lane: matchups(Scene::Lane),
         encounter: matchups(Scene::Encounter),
-        reach,
+        team: matchups(Scene::Teamfight),
         stats,
         dropped: asked.cut.dropped.clone(),
         first: first(&book, &asked),

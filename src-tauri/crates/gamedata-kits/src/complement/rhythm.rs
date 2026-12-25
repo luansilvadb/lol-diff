@@ -79,12 +79,12 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         },
         Piece::OnHitShare { slot, take, share, times } => {
             // The hit stays where it is; the piece only says how much of on-hit effects it carries.
-            sheet.hits(take)?;
+            let hit = sheet.hits(take)?.into_iter().next().ok_or("no hit")?.source;
             let mut whole = algebra::constant(sheet.number(share)?);
             if let Some((at, name)) = times {
                 whole = algebra::mul(whole, sheet.formula(at, name)?);
             }
-            Mechanic::OnHitShare { slot, hit: take.1.to_string(), share: whole }
+            Mechanic::OnHitShare { slot, hit, share: whole }
         }
         Piece::Waits { counted, cooldown, hits, controls: wanted } => Mechanic::OnCooldown {
             counted: counted.to_vec(),

@@ -1,19 +1,18 @@
 //! A real match put on the field again: the same ten, with what they had, at a few minutes.
 
-use advisor::Lane;
 use combat::Tuning;
 use fighters::Sheets;
 
 use super::deeds::{by_kind, tuned, Deeds, Ring};
-use super::lanes::settle;
 use super::moment::Moment;
+use super::people::{actor, seated};
 use super::shares::{errors, even, real, simulated, Shares};
 use super::{Played, Player};
 use crate::book::Book;
-use crate::future::{Actor, Ended};
+use crate::future::Actor;
 use crate::known::LANES;
 use crate::parallel;
-use crate::typical::{Typical, SMITE};
+use crate::typical::Typical;
 
 /// The minutes looked at, as parts of the match: the middle of each third of it.
 const MOMENTS: [f64; 3] = [1.0 / 6.0, 3.0 / 6.0, 5.0 / 6.0];
@@ -21,6 +20,10 @@ const MOMENTS: [f64; 3] = [1.0 / 6.0, 3.0 / 6.0, 5.0 / 6.0];
 const SHORTEST: f64 = 12.0;
 /// Range up to which someone fights in front.
 const FRONT: f64 = 325.0;
+
+/// By side and place in the team, what each did a minute; and by kind of fight, what was done in
+/// how many of them.
+type Fought = ([[Deeds; 5]; 2], [(Deeds, f64); 3]);
 
 /// A match ready to be fought as often as needed: only the knobs of the model change.
 pub struct Replay {
@@ -33,27 +36,12 @@ pub struct Replay {
     /// Deaths of each team, and the share of the damage it took that no champion dealt.
     pub(super) deaths: [f64; 2],
     pub(super) elsewhere: [f64; 2],
+    /// Deaths and damage to champions of each player, a minute.
+    pub(super) each_minute: [[f64; 2]; 10],
 }
 
 fn sum(team: &[&Player], figure: fn(&Player) -> f64) -> f64 {
     team.iter().map(|player| figure(player)).sum()
-}
-
-/// The five of a team in the order of `LANES`, or what is wrong with them.
-fn seated<'p>(book: &Book, played: &'p Played, team: u32) -> Result<[&'p Player; 5], String> {
-    let five: Vec<&Player> = played.players.iter().filter(|p| p.team == team).collect();
-    let five: [&Player; 5] = five.try_into().map_err(|_| "not five against five")?;
-    // Other modes have neither lanes nor a jungle, and their fights are not the ones simulated.
-    if five.iter().filter(|p| p.spells.contains(&SMITE)).count() != 1 {
-        return Err("a team without one jungler".to_string());
-    }
-    let lanes = settle(book, &five);
-    let mut seats = five;
-    for (player, lane) in five.into_iter().zip(lanes) {
-        let place = LANES.iter().position(|&l| l == lane);
-        seats[place.unwrap_or_default()] = player;
-    }
-    Ok(seats)
 }
 
 fn shared(kinds: [f64; 3]) -> [f64; 3] {
@@ -73,24 +61,13 @@ impl Replay {
             return Err("not two teams".to_string());
         };
         let sides = [seated(book, played, one)?, seated(book, played, two)?];
-        let actor = |player: &Player, lane: Lane, minute: f64| {
-            let ended = Ended {
-                champion: &player.champion,
-                lane,
-                minutes: played.minutes,
-                level: player.level,
-                gold: player.gold,
-                items: &player.items,
-                keystone: player.keystone,
-                spells: &player.spells,
-            };
-            Actor::past(book, &ended, minute)
-        };
         let moments = MOMENTS.iter().map(|part| {
             let minute = part * played.minutes;
             let team = |side: &[&Player; 5]| -> Vec<Actor> {
                 let seats = side.iter().zip(LANES);
-                seats.map(|(p, lane)| actor(p, lane, minute)).collect()
+                seats
+                    .map(|(p, lane)| actor(book, played, p, lane, minute))
+                    .collect()
             };
             Moment::new(book, &[team(&sides[0]), team(&sides[1])], minute)
         });
@@ -109,6 +86,7 @@ impl Replay {
                 range.is_some_and(|range| *range <= FRONT)
             }),
             real: real(&players),
+            each_minute: players.map(|p| [p.d, p.damage_to_champions].map(|v| v / played.minutes)),
             kinds: kinds
                 .try_into()
                 .ok()
@@ -125,23 +103,30 @@ impl Replay {
         }
     }
 
-    /// What everyone did over the whole match, each moment counting the same.
-    fn fight(&self, ring: &Ring) -> Option<[[Deeds; 5]; 2]> {
+    /// What everyone did each minute, each moment counting the same, and what was done in lane
+    /// trades, encounters and team fights with how many of them there were.
+    pub(super) fn fight(&self, ring: &Ring) -> Option<Fought> {
         let mut deeds = [[Deeds::default(); 5]; 2];
+        let mut scenes = [(Deeds::default(), 0.0); 3];
         for moment in &self.moments {
-            moment.fight(ring, &mut deeds).ok()?;
+            moment.fight(ring, &mut deeds, &mut scenes).ok()?;
         }
-        Some(deeds)
+        let mut mean = [[Deeds::default(); 5]; 2];
+        for (mean, sum) in mean.iter_mut().flatten().zip(deeds.iter().flatten()) {
+            mean.add(sum, 1.0 / MOMENTS.len() as f64);
+        }
+        Some((mean, scenes))
     }
 
     /// Everyone's shares with these knobs.
     pub fn shares(&self, tuning: &Tuning) -> Option<Shares> {
-        self.fight(&tuned(tuning)).map(|deeds| simulated(&deeds))
+        self.fight(&tuned(tuning))
+            .map(|(deeds, _)| simulated(&deeds))
     }
 
     /// Damage by kind with the model as it is, as shares of each player's own.
     pub(super) fn simulated_kinds(&self) -> Option<[[f64; 3]; 10]> {
-        let deeds = self.fight(&by_kind)?;
+        let (deeds, _) = self.fight(&by_kind)?;
         Some(std::array::from_fn(|seat| {
             shared(deeds[seat / 5][seat % 5].kinds)
         }))

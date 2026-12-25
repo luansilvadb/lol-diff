@@ -48,8 +48,9 @@ fn matchups(title: &str, all: &[Matchup]) {
             format!("me, {}", one.allies.join(", "))
         };
         println!(
-            "  {:3.0}%  {mine} x {}",
+            "  {:3.0}%  {mine} {} {}",
             one.share * 100.0,
+            if one.finds { "find" } else { "x" },
             one.enemies.join(", ")
         );
     }
@@ -59,12 +60,7 @@ pub fn show_reasons(names: &Names, why: &Reasons) {
     println!();
     matchups("lane against", &why.lane);
     matchups("encounter with", &why.encounter);
-    let reach: Vec<String> = why
-        .reach
-        .iter()
-        .map(|(who, chance)| format!("{who} {chance:.2}"))
-        .collect();
-    println!("reach   {}", reach.join(", "));
+    matchups("team fight with", &why.team);
     println!("seconds for 1000 gold of each stat");
     for (stat, gain) in &why.stats {
         println!("  {gain:6.2}  {stat}");

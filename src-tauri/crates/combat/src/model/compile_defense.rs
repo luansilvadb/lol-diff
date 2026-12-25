@@ -1,10 +1,20 @@
 //! One arm per `Effect` that protects.
 
-use super::defense::{Defense, Lifeline};
+use super::defense::{Defense, Lifeline, Revive, Stasis};
 use super::lower::Against as Ctx;
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use crate::input::{Against, Effect};
+
+/// How much of something comes back each second; what has no cooldown is always there.
+fn recharge(cooldown: f64) -> f64 {
+    let cooldown = positive(cooldown);
+    if cooldown > 0.0 {
+        1.0 / cooldown
+    } else {
+        f64::INFINITY
+    }
+}
 
 pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defense) {
     match effect {
@@ -33,36 +43,60 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
             heal,
             seconds,
             magic_only,
-        } => defense.lifelines.push(Lifeline {
-            source,
-            below: share(*below),
-            shield: ctx.amount(shield),
-            heal: ctx.amount(heal),
-            seconds: number(*seconds, 0.25, 60.0),
-            magic_only: *magic_only,
-        }),
+            cooldown,
+        } => {
+            defense.lifelines.push(Lifeline {
+                source,
+                below: share(*below),
+                shield: ctx.amount(shield),
+                heal: ctx.amount(heal),
+                seconds: number(*seconds, 0.25, 60.0),
+                magic_only: *magic_only,
+                recharge: recharge(*cooldown),
+            });
+            // Health gets to the highest line first, and what that does may keep it off the next.
+            defense
+                .lifelines
+                .sort_by(|a, b| b.below.total_cmp(&a.below));
+        }
         Effect::Barrier { amount, magic_only } => {
             defense
                 .barriers
                 .push((source, ctx.amount(amount), *magic_only));
         }
-        Effect::SpellShield => {
-            defense.spell_shields = 1.0;
-            defense.spell_shield_source = source;
+        Effect::SpellShield { cooldown } => {
+            defense.spell_shield = defense.spell_shield.max(recharge(*cooldown));
         }
-        Effect::Stasis { below, seconds } => {
-            defense
-                .stasis
-                .push((source, share(*below), number(*seconds, 0.0, 30.0)));
+        Effect::Stasis {
+            below,
+            seconds,
+            cooldown,
+        } => {
+            defense.stasis.push(Stasis {
+                source,
+                below: share(*below),
+                seconds: number(*seconds, 0.0, 30.0),
+                recharge: recharge(*cooldown),
+            });
+            defense.stasis.sort_by(|a, b| b.below.total_cmp(&a.below));
         }
-        Effect::Undying { seconds } => {
-            defense.undying = defense.undying.max(number(*seconds, 0.0, 30.0));
-            defense.undying_source = source;
+        Effect::Undying { seconds, cooldown } => {
+            let new = (number(*seconds, 0.0, 30.0), recharge(*cooldown));
+            // Only one of them holds: the one that does for longer, in fights a minute apart.
+            let holds = |(seconds, recharge): (f64, f64)| seconds * (60.0 * recharge).min(1.0);
+            if holds(new) > holds(defense.undying) {
+                defense.undying = new;
+            }
         }
         Effect::Revive {
             health_share,
             delay,
-        } => defense.revive = Some((source, share(*health_share), positive(*delay))),
+            cooldown,
+        } => defense.revives.push(Revive {
+            share: share(*health_share),
+            delay: positive(*delay),
+            recharge: recharge(*cooldown),
+        }),
         Effect::Reflect {
             kind,
             damage,

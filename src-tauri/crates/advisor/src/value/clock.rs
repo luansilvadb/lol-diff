@@ -13,7 +13,7 @@ const HORIZON: usize = 30;
 const DISCOUNT: f64 = 25.0;
 /// Minutes counting for less than this share of the first are not worth a question.
 const CUTOFF: f64 = 0.05;
-/// A scene with less weight than this is not asked about.
+/// A scene with less than this share of the minute is not asked about.
 const SCENE_CUTOFF: f64 = 0.03;
 
 #[derive(Clone, Copy, Debug)]
@@ -21,6 +21,7 @@ pub(crate) struct Point {
     pub minute: f64,
     /// Share of the whole value; all points add up to 1.
     pub weight: f64,
+    /// Fights of each kind in this minute.
     pub scenes: [f64; 3],
     /// The anchor at or before the minute, and how far the minute is towards the next one.
     pub anchor: usize,
@@ -34,15 +35,12 @@ pub(crate) struct Clock {
     pub anchors: [f64; ANCHORS],
 }
 
-/// The scene weights with the negligible ones dropped and the rest adding up to 1.
-pub(crate) fn trimmed(mut scenes: [f64; 3], cutoff: f64) -> [f64; 3] {
-    for scene in &mut scenes {
-        if *scene < cutoff {
-            *scene = 0.0;
-        }
-    }
-    let sum: f64 = scenes.iter().sum();
-    scenes.map(|scene| scene / sum)
+/// The scene weights without those under `cutoff` of them all, whose share goes to the others.
+pub(crate) fn trimmed(scenes: [f64; 3], cutoff: f64) -> [f64; 3] {
+    let all: f64 = scenes.iter().sum();
+    let kept = scenes.map(|scene| if scene < cutoff * all { 0.0 } else { scene });
+    let left: f64 = kept.iter().sum();
+    kept.map(|scene| scene * all / left.max(f64::MIN_POSITIVE))
 }
 
 impl Clock {

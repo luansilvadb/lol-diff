@@ -34,4 +34,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddShareOfDealt("R", Physical, "RDamageAmp")),
     // The wait and the dash.
     Piece::Fix(Fix::State("R", Untargetable, Some(Hundredths(95)))),
+    Piece::Fix(Fix::CastTime("R", Hundredths(95))),
+    Piece::Fix(Fix::NoCast(&["W", "E"])),
 ];

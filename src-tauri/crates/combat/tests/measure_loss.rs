@@ -112,7 +112,7 @@ fn damage_done_at_once_is_worth_more_than_the_same_spread_out() {
     let foe = [melee(6000.0, 100.0, 1.0)];
     let mut sudden = body(3000.0);
     sudden.stats.attack_range = 900.0;
-    sudden.abilities = vec![blow(DamageType::True, 900.0, (0.0, 0.0), 1.0e5, 900.0)];
+    sudden.abilities = vec![blow(DamageType::True, 900.0, (0.0, 0.0), 60.0, 900.0)];
     let mut steady = sudden.clone();
     steady.abilities[0].packets[0].delivery = Delivery::OverTime { seconds: 12.0 };
     let at = |mine: Fighter| margin(Scene::TeamFight, &[mine], &foe);

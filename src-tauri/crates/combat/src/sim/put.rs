@@ -4,7 +4,7 @@
 use super::constants::MAX_SIDE;
 use super::inbox::Grant;
 use super::ledger::Ledger;
-use super::shared::{give, Gift, Waiting};
+use super::shared::{give, Gift, Waiting, What};
 use super::status::wound;
 use super::step::Step;
 use crate::model::parcel::Parcel;
@@ -61,7 +61,9 @@ pub(crate) fn put<L: Ledger>(
         }
         match parcel.shared {
             Some((shared, per_use)) => step.waiting.push(Waiting {
-                gift,
+                what: What::Gift(gift),
+                from: i,
+                to,
                 shared,
                 uses: times / per_use,
             }),

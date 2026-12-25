@@ -11,6 +11,7 @@ use Num::{Of, Said};
 pub const PIECES: &[Piece] = &[
     // What died, not Trundle, sets how much he heals.
     Piece::Fix(Fix::OfTarget("P", "RegenPercent")),
+    Piece::Fix(Fix::NoCast(&["Q", "W"])),
     Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "SlowDuration"))),
     Piece::Weaken {
         slot: Q,

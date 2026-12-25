@@ -1,5 +1,6 @@
 //! Auras change the allies' attributes before the fight, so no step has to look them up.
 
+use super::geometry;
 use super::modifier::apply;
 use super::sanitize::number;
 use crate::input::{Bonus, BoostStat, Effect, Fighter, Stats};
@@ -7,10 +8,18 @@ use crate::input::{Bonus, BoostStat, Effect, Fighter, Stats};
 /// Everything the other members of `team` grant to the one at `index`.
 pub(crate) fn received(team: &[&Fighter], index: usize) -> Bonus {
     let mut total = Bonus::default();
+    let stands = |fighter: &Fighter| geometry::stance(&fighter.stats, team.len());
     for (_, ally) in team.iter().enumerate().filter(|(i, _)| *i != index) {
         for effect in &ally.effects {
-            if let Effect::Aura { each } = effect {
-                add(&mut total, each, 1.0);
+            if let Effect::Aura { each, radius } = effect {
+                let radius = number(*radius, 0.0, 1.0e5);
+                let apart = (stands(ally) - stands(team[index])).abs();
+                let near = if radius > 0.0 {
+                    geometry::beside(radius, number(apart, 0.0, 1.0e5))
+                } else {
+                    1.0
+                };
+                add(&mut total, each, near);
             }
         }
     }

@@ -6,10 +6,12 @@ use std::sync::Mutex;
 use combat::{Fighter, Outcome, Scene, SimError};
 
 /// Who is in a fight, by their place in `Party::people`. I am in all of them.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Sides {
     pub allies: Vec<usize>,
     pub enemies: Vec<usize>,
+    /// My side is the one that finds the other, not the one found.
+    pub finds: bool,
 }
 
 pub(crate) struct Fight {
@@ -73,8 +75,13 @@ impl Fight {
     /// How much more the fight costs the other side than mine, in the seconds of `combat`. A fight
     /// the simulator refuses counts for nothing and is told.
     pub fn margin(&self, me: &Fighter, run: Simulator, refused: &AtomicUsize) -> f64 {
-        match self.with(me, |mine, theirs| run(self.scene, mine, theirs)) {
-            Ok(outcome) if outcome.margin.is_finite() => outcome.margin,
+        // For `combat` the second side is always the one that finds the first.
+        let fought = self.with(me, |mine, theirs| match self.sides.finds {
+            true => run(self.scene, theirs, mine).map(|outcome| -outcome.margin),
+            false => run(self.scene, mine, theirs).map(|outcome| outcome.margin),
+        });
+        match fought {
+            Ok(margin) if margin.is_finite() => margin,
             _ => {
                 refused.fetch_add(1, Ordering::Relaxed);
                 0.0

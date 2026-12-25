@@ -2,7 +2,7 @@
 
 mod common;
 
-use advisor::{advise, Held, HeldItem, Scene};
+use advisor::{advise, Held, HeldItem, Owned, Scene};
 use common::*;
 use gamedata::gear::{Growth, GrowthEvent, ItemSheet, Source};
 
@@ -80,6 +80,28 @@ fn a_stacking_item_bought_too_late_does_not_pay_off() {
     let late = advise(&shelf, &grown_judge(), &request(34.0, 0.0, 1.0), &config());
     assert_eq!(early.order[0], 1, "{:?}", early.order);
     assert_eq!(late.order[0], 2, "{:?}", late.order);
+}
+
+/// Each minute it has other stacks: asking about every one of them left nothing for the rest.
+#[test]
+fn a_stacking_item_in_the_bag_does_not_eat_the_search() {
+    let shelf = |owned: ItemSheet| {
+        let others = (2..=9).map(|id| item(id, 2600 + 100 * id));
+        catalog(others.chain([owned]).collect())
+    };
+    let mut asked = request(6.0, 0.0, 1.0);
+    asked.player.owned = vec![Owned { id: 1, since: 0.0 }];
+    let mut endless = stacking();
+    endless.growth[0].max = None;
+    let grows = advise(&shelf(endless), &grown_judge(), &asked, &config());
+    let still = advise(&shelf(item(1, 3000)), &grown_judge(), &asked, &config());
+    println!("{} questions against {}", grows.calls, still.calls);
+    assert!(
+        2 * grows.calls < 5 * still.calls,
+        "{} questions against {}",
+        grows.calls,
+        still.calls
+    );
 }
 
 #[test]

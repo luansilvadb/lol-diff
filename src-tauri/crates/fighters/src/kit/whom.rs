@@ -1,8 +1,9 @@
 //! Whom what an ability gives goes to: the champion, an ally, or everyone near.
 
-use combat::{Aim, AllyPick, Packet, PacketEffect};
+use combat::{Aim, AllyPick, BoostStat, Effect, Packet, PacketEffect};
 use gamedata::kit::{Ability, Kit, Slot, Whom};
 
+use crate::around;
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -26,41 +27,67 @@ fn of(kit: &Kit, slot: Option<Slot>, source: &str) -> Whom {
     kit.abilities.iter().filter(its).map(whom).find(|whom| *whom != Whom::Caster).unwrap_or_default()
 }
 
-/// The gifts of one use, each on its way. The simulator picks one ally for a whole use, so the
-/// one missing health comes first and what only protects or strengthens goes to the strongest.
+/// The one ally a use goes to. What heals goes to whoever misses the most health, the champion too
+/// where it can be; what protects, to whoever has the most to lose; the rest, to the strongest.
+fn one(gifts: &[Gift]) -> AllyPick {
+    let single = || gifts.iter().filter(|(whom, _)| matches!(whom, Whom::OtherAlly | Whom::AllyOrSelf | Whom::Both));
+    let protects = |effect| {
+        matches!(
+            effect,
+            PacketEffect::Shield { .. }
+                | PacketEffect::State { .. }
+                | PacketEffect::Boost { stat: BoostStat::DamageReduction, .. }
+        )
+    };
+    if single().any(|(_, packet)| packet.effect == PacketEffect::Heal) {
+        let only_others = single().any(|(whom, _)| *whom != Whom::AllyOrSelf);
+        if only_others {
+            AllyPick::Neediest
+        } else {
+            AllyPick::NeediestOrCaster
+        }
+    } else if single().any(|(_, packet)| protects(packet.effect)) {
+        AllyPick::StrongestInDanger
+    } else {
+        AllyPick::Strongest
+    }
+}
+
+/// The gifts of one use, each on its way. The simulator picks one ally for a whole use.
 pub(super) fn settle(ctx: &Ctx, from: &str, gifts: Vec<Gift>) -> Vec<Packet> {
     let mut out = Vec::with_capacity(gifts.len());
-    if ctx.who.alone {
-        for (whom, packet) in gifts {
-            if matches!(whom, Whom::OtherAlly | Whom::OtherAllies) {
-                ctx.note(|| LeftOut::new(from, name(&packet), Why::NoAlly, 0.0));
-            } else {
-                out.push(packet);
-            }
-        }
-        return out;
-    }
-    let shared = || gifts.iter().filter(|(whom, _)| *whom != Whom::Caster);
-    let everyone = shared().all(|(whom, _)| *whom == Whom::Team);
-    let heals = shared().any(|(_, packet)| packet.effect == PacketEffect::Heal);
-    let one = if heals { AllyPick::Neediest } else { AllyPick::Strongest };
+    let one = one(&gifts);
     for (whom, packet) in gifts {
         let to = |pick| Packet { aim: Aim::Ally(pick), ..packet.clone() };
-        let several = matches!(whom, Whom::Team | Whom::OtherAllies);
-        if several && !everyone {
-            ctx.note(|| LeftOut::new(from, format!("{} of the other allies", name(&packet)), Why::Guessed, 0.0));
-        }
         match whom {
+            Whom::OtherAlly | Whom::OtherAllies if ctx.who.alone => {
+                ctx.note(|| LeftOut::new(from, name(&packet), Why::NoAlly, 0.0));
+            }
+            _ if ctx.who.alone => out.push(packet),
             Whom::Caster => out.push(packet),
-            Whom::Team if everyone => out.push(to(AllyPick::All)),
-            Whom::OtherAlly | Whom::OtherAllies | Whom::AllyOrSelf => out.push(to(one)),
-            Whom::Both | Whom::Team => {
+            Whom::Team => out.push(to(AllyPick::All)),
+            Whom::OtherAllies => out.push(to(AllyPick::Others)),
+            Whom::OtherAlly | Whom::AllyOrSelf => out.push(to(one)),
+            Whom::Both => {
                 out.push(to(one));
                 out.push(packet);
             }
         }
     }
     out
+}
+
+/// What an effect of the passive gives to everyone near reaches as far as the passive does.
+pub(super) fn within(kit: &Kit, mut effect: Effect) -> Effect {
+    let several = |packet: &Packet| matches!(packet.aim, Aim::Ally(AllyPick::All | AllyPick::Others));
+    if let Effect::Triggered { does, .. } = &mut effect {
+        if does.width <= 0.0 && does.packets.iter().any(several) {
+            let passive = kit.abilities.iter().find(|sheet| sheet.slot == Slot::P);
+            does.width = passive.and_then(|sheet| sheet.width).unwrap_or(0.0);
+            around::set_off(does, false);
+        }
+    }
+    effect
 }
 
 /// Packets of a mechanic's hits, each with the name it was read under, on their way.

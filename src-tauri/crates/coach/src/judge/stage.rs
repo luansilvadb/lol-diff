@@ -1,6 +1,5 @@
 //! Everyone on the field at one minute of the match, and the fights of each scene.
 
-use std::collections::BTreeMap;
 use std::sync::atomic::AtomicUsize;
 
 use advisor::{Held, Scene};
@@ -8,25 +7,36 @@ use combat::Fighter;
 
 use super::field::Field;
 use super::fight::{Fight, Simulator};
-use super::hunt::hunt;
 use super::MatchJudge;
 use crate::book::{Body, Book};
 use crate::future::Actor;
 
 pub(crate) struct Stage<'s> {
     minute: f64,
+    /// Without a team around: what only helps company does nothing then.
     alone: Option<Body<'s>>,
     joined: Option<Body<'s>>,
     /// By `Scene::index`.
     pub fights: [Vec<Fight>; 3],
-    /// How likely each person is to get to me, by their place in the party.
-    pub reach: BTreeMap<usize, f64>,
 }
 
-fn sum(fights: &[Fight], me: &Fighter, simulator: Simulator, refused: &AtomicUsize) -> f64 {
-    let margins = fights
-        .iter()
-        .map(|f| f.share * f.margin(me, simulator, refused));
+/// The mean margin of `fights`, for me alone and me in company.
+fn sum(
+    fights: &[Fight],
+    alone: Option<&Body>,
+    joined: Option<&Body>,
+    held: &Held,
+    (simulator, refused): (Simulator, &AtomicUsize),
+) -> f64 {
+    let ready = |body: Option<&Body>, wanted: bool| -> Option<Fighter> {
+        let any = fights.iter().any(|fight| fight.alone() == wanted);
+        body.filter(|_| any).map(|body| body.with(held))
+    };
+    let (alone, joined) = (ready(alone, true), ready(joined, false));
+    let margins = fights.iter().filter_map(|fight| {
+        let me = if fight.alone() { &alone } else { &joined };
+        Some(fight.share * fight.margin(me.as_ref()?, simulator, refused))
+    });
     margins.sum()
 }
 
@@ -35,31 +45,16 @@ impl<'s> Stage<'s> {
         let field = Field { judge, minute };
         let (book, me) = (judge.book, &judge.me);
         let alone = book.body(me, minute, true);
-        let mut fights = [
-            field.fights(combat::Scene::Lane, field.lane()),
-            Vec::new(),
-            field.fights(combat::Scene::TeamFight, field.teams()),
-        ];
-        let mut reach = BTreeMap::new();
-        if let Some(alone) = &alone {
-            let usual = alone.with(&me.held_at(book, minute));
-            let hunt = hunt(&field, &usual, simulator);
-            fights[Scene::Encounter.index()] = field.fights(combat::Scene::Encounter, hunt.sides);
-            reach = hunt.reach;
-        }
+        let usual = alone
+            .as_ref()
+            .map(|body| body.with(&me.held_at(book, minute)));
+        let encounters = usual.map(|usual| field.encounters(&usual, simulator));
         Stage {
             minute,
             alone,
             joined: book.body(me, minute, false),
-            fights,
-            reach,
+            fights: [field.lane(), encounters.unwrap_or_default(), field.teams()],
         }
-    }
-
-    /// All the fights of a scene are of one kind: alone, or in company.
-    fn is_alone(&self, scene: Scene) -> bool {
-        let first = self.fights[scene.index()].first();
-        first.is_some_and(Fight::alone)
     }
 
     pub(super) fn margin(
@@ -69,18 +64,12 @@ impl<'s> Stage<'s> {
         simulator: Simulator,
         refused: &AtomicUsize,
     ) -> f64 {
-        let body = if self.is_alone(scene) {
-            &self.alone
-        } else {
-            &self.joined
-        };
-        let me = body.as_ref().map(|body| body.with(held));
-        me.map_or(0.0, |me| {
-            sum(&self.fights[scene.index()], &me, simulator, refused)
-        })
+        let (alone, joined) = (self.alone.as_ref(), self.joined.as_ref());
+        let fights = &self.fights[scene.index()];
+        sum(fights, alone, joined, held, (simulator, refused))
     }
 
-    /// The margin for me with other runes or other spells. The enemies of the encounter stay the
+    /// The margin for me with other runes or other spells. Whoever is in the fights stays the
     /// same.
     pub fn margin_as(
         &self,
@@ -90,11 +79,16 @@ impl<'s> Stage<'s> {
         scene: Scene,
         simulator: Simulator,
     ) -> f64 {
-        let me = book.body(me, self.minute, self.is_alone(scene));
-        let me = me.map(|body| body.with(held));
+        let fights = &self.fights[scene.index()];
+        let body = |alone: bool| book.body(me, self.minute, alone);
         let ignored = AtomicUsize::new(0);
-        me.map_or(0.0, |me| {
-            sum(&self.fights[scene.index()], &me, simulator, &ignored)
-        })
+        let (alone, joined) = (body(true), body(false));
+        sum(
+            fights,
+            alone.as_ref(),
+            joined.as_ref(),
+            held,
+            (simulator, &ignored),
+        )
     }
 }

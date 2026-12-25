@@ -1,5 +1,5 @@
-use super::payload::Payload;
-use crate::input::{AllyPick, Channel, Condition, Event};
+use super::payload::{Payload, Reach};
+use crate::input::{AllyPick, Channel, Condition, Event, Shared};
 use crate::outcome::Source;
 
 /// An ability ready to run.
@@ -17,6 +17,8 @@ pub(crate) struct Cast {
     /// Farthest a target can be, dash included.
     pub range: f64,
     pub dash: f64,
+    /// Whether the dash can only go to an enemy.
+    pub to_foe: bool,
     /// Distance it moves the caster away.
     pub retreat: f64,
     /// Enemies hit at once.
@@ -30,8 +32,14 @@ pub(crate) struct Cast {
     pub aid: f64,
     /// Whether any heal of it is a share of the damage it did.
     pub drains: bool,
-    pub pick: Option<AllyPick>,
+    pub pick: Option<Allies>,
+    /// Share of on-hit effects it applies, and where when not on whom it is aimed at.
     pub on_hit: f64,
+    pub on_hit_at: Option<Reach>,
+    /// Seconds between the use and what it does.
+    pub lands_after: f64,
+    /// The group its harm is shared with.
+    pub shared: Option<Shared>,
     pub resets_attack: bool,
     pub channel: Option<Channel>,
     pub waits: Waits,
@@ -39,6 +47,23 @@ pub(crate) struct Cast {
     pub trigger: Option<Trigger>,
     /// Share of the cooldown that bonus attack speed takes, per 100% of it, and the most.
     pub tempo: Option<(f64, f64)>,
+}
+
+/// Which allies the friendly part goes to.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Allies {
+    pub pick: AllyPick,
+    /// Set when only those close enough get it.
+    pub zone: Option<Zone>,
+}
+
+/// An area that helps the allies in it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Zone {
+    pub radius: f64,
+    /// How far from the caster it can be put down; `None` for one around the caster.
+    pub range: Option<f64>,
+    pub delay: f64,
 }
 
 /// What decides how much of a skill shot lands.

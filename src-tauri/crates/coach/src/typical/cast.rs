@@ -2,7 +2,7 @@
 //! of the lane as close as possible to one of them, each champion counting for how often it is
 //! played. The lane is what is measured (`traits`); nobody picks a name.
 
-use super::traits::{spread, Traits, TRAITS};
+use super::traits::{deviation, Traits, TRAITS};
 use super::Extra;
 use crate::lineup::LINEUPS;
 
@@ -18,11 +18,11 @@ pub(super) struct Player<'a> {
 /// Distances with every trait on one scale.
 fn distances(players: &[Player]) -> Vec<Vec<f64>> {
     let scales: [f64; TRAITS] = std::array::from_fn(|t| {
-        let all: Vec<f64> = players.iter().map(|p| p.traits.figures[t]).collect();
-        spread(&all).deviation.max(1e-9)
+        let all: Vec<f64> = players.iter().map(|p| p.traits[t]).collect();
+        deviation(&all).max(1e-9)
     });
     let between = |a: &Player, b: &Player| -> f64 {
-        let steps = (0..TRAITS).map(|t| (a.traits.figures[t] - b.traits.figures[t]) / scales[t]);
+        let steps = (0..TRAITS).map(|t| (a.traits[t] - b.traits[t]) / scales[t]);
         steps.map(|step| step * step).sum::<f64>().sqrt()
     };
     let row = |a: &Player| players.iter().map(|b| between(a, b)).collect();

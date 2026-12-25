@@ -40,7 +40,7 @@ fn in_state(kind: StateKind) -> Fighter {
         kind,
         seconds: 30.0,
     };
-    let mut fighter = caster(1000.0, vec![packet(state, 0.0, Aim::Caster)]);
+    let mut fighter = caster(60.0, vec![packet(state, 0.0, Aim::Caster)]);
     fighter.stats.health = 1.0e6;
     fighter.stats.base_attack_damage = 0.0;
     fighter

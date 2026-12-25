@@ -1,7 +1,7 @@
 //! Temporary changes of attributes that a use puts on allies or enemies.
 
 use super::amount::Amount;
-use crate::input::{Bonus, BoostStat};
+use crate::input::{Bonus, BoostStat, Shared};
 
 /// What a modifier changes on whom it sits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +22,10 @@ pub(crate) struct Mod {
     pub seconds: f64,
     /// -1 when an enemy's stat is taken away instead of given.
     pub sign: f64,
+    /// The group that shares it, and who puts it.
+    pub shared: Option<(Shared, usize)>,
+    /// Added up with the others of its group instead of by itself.
+    pub pooled: bool,
 }
 
 /// Adds `size` of `stat` to `bonus`. Attack range is not part of it: see the view.

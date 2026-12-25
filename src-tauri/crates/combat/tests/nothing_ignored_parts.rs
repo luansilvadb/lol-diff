@@ -74,6 +74,7 @@ fn every_part_of_an_effect_matters() {
         anti_heal_seconds,
     };
     let lifeline = |heal: f64, magic_only| Effect::Lifeline {
+        cooldown: 0.0,
         below: 0.9,
         shield: Formula::flat(200.0),
         heal: Formula::flat(heal),

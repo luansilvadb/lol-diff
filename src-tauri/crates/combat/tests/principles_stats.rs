@@ -88,6 +88,7 @@ fn anti_heal_is_worth_nothing_against_who_does_not_heal() {
 fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
     let stasis = |f: &mut Fighter| {
         f.effects.push(Effect::Stasis {
+            cooldown: 0.0,
             below: 0.35,
             seconds: 2.5,
         })

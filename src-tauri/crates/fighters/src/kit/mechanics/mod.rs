@@ -15,7 +15,7 @@ pub(super) use waiting::{event, of_what_was_dealt};
 use combat::Effect;
 use gamedata::kit::{Kit, Mechanic};
 
-use super::{milestone, rank};
+use super::{blows, milestone, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -32,13 +32,26 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         M::EveryNth { .. } | M::Empower { .. } => counting::every(ctx, kit, mechanic, rank),
         M::Stacking { .. } | M::AtMaxStacks { .. } | M::Building { .. } => counting::stacks(ctx, mechanic, rank),
         M::Stored { .. } | M::Mark { .. } | M::Primed { .. } => marks::effects(ctx, kit, mechanic, rank),
-        M::OnCooldown { .. } | M::EachOnCooldown { .. } | M::AfterCast { .. } | M::Lifeline { .. } => {
-            waiting::effects(ctx, kit, mechanic, rank)
-        }
+        M::OnCooldown { .. }
+        | M::EachOnCooldown { .. }
+        | M::AfterCast { .. }
+        | M::Lifeline { .. }
+        | M::Shrugs { .. } => waiting::effects(ctx, kit, mechanic, rank),
         M::Boomerang { .. } | M::Proxy { .. } | M::Echo { .. } | M::During { .. } | M::Reset { .. } => {
             forms::effects(ctx, kit, mechanic, rank)
         }
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
+        // On a key it goes into the ability itself.
+        M::OnHitShare { slot, hit, .. } => {
+            blows::heard(ctx, kit, *slot, hit);
+            Vec::new()
+        }
+        M::Counter { name, .. } => {
+            if ctx.who.count(name).is_none() {
+                ctx.note(|| LeftOut::new(PASSIVE, format!("how many {name} by now"), Why::UnknownCount, 0.0));
+            }
+            Vec::new()
+        }
         // These are the keys' own, or change the stats.
         M::Recast { .. }
         | M::RapidFire { .. }
@@ -48,14 +61,13 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Banks { .. }
         | M::QuickerBy { .. }
         | M::SpeedCap { .. }
-        | M::OnHitShare { .. }
         | M::Cleanse { .. }
+        | M::Evolves { .. }
         | M::EnemyStasis { .. }
         | M::BlocksFirst { .. }
         | M::SpendsCharges { .. }
         | M::Gate { .. }
         | M::Charged { .. }
-        | M::Counter { .. }
         | M::CritRule { .. }
         | M::Transform { slot: Some(_), .. } => Vec::new(),
         M::Transform { slot: None, .. } => {

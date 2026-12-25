@@ -1,7 +1,7 @@
 //! Income, length of the match and scene weights: rising, falling and smooth.
 
 use advisor::economy::{duration, income};
-use advisor::{scene_weights, Lane, Situation, Threat};
+use advisor::{encounters, people, pressure, scene_weights, Lane, Situation};
 
 const LANES: [Lane; 5] = [
     Lane::Top,
@@ -50,33 +50,66 @@ fn the_match_is_ever_less_likely_to_still_be_going() {
 }
 
 #[test]
-fn scene_weights_move_without_steps() {
+fn fights_come_up_as_often_as_in_real_matches_and_without_steps() {
     let calm = Situation::default();
-    let hunted = Situation {
-        threats: vec![Threat {
-            lead: 2500.0,
-            reach: 0.9,
-        }],
-        ..Situation::default()
-    };
     for lane in LANES {
         let mut last = scene_weights(lane, 5.0, &calm, 5.0);
         for step in 1..200 {
             let minute = 5.0 + f64::from(step) * 0.2;
             let here = scene_weights(lane, 5.0, &calm, minute);
-            assert!((here.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+            // Somebody dies 0.28 times a minute, in one fight out of two to five.
+            let all: f64 = here.iter().sum();
+            assert!((0.2..1.4).contains(&all), "{lane:?} at {minute}: {here:?}");
             for (a, b) in here.iter().zip(last) {
                 assert!((a - b).abs() < 0.05, "{lane:?} steps at {minute}");
             }
             last = here;
         }
     }
-    let at = |minute| scene_weights(Lane::Top, 3.0, &calm, minute);
-    assert!(at(3.0)[0] > 0.7, "{:?}", at(3.0));
-    assert!(at(30.0)[2] > 0.6, "{:?}", at(30.0));
-    let safe = scene_weights(Lane::Middle, 12.0, &calm, 13.0);
-    let chased = scene_weights(Lane::Middle, 12.0, &hunted, 13.0);
-    assert!(chased[1] > safe[1] + 0.1);
+}
+
+#[test]
+fn lanes_come_first_and_teams_last() {
+    let calm = Situation::default();
+    for lane in LANES {
+        let at = |minute| scene_weights(lane, 3.0, &calm, minute);
+        let (early, late) = (at(4.0), at(30.0));
+        if lane == Lane::Jungle {
+            assert_eq!(early[0], 0.0, "nobody shares the jungle");
+        } else {
+            assert!(early[0] > early[1] + early[2], "{lane:?}: {early:?}");
+        }
+        assert!(late[2] > late[1] && late[1] > late[0], "{lane:?}: {late:?}");
+        assert!(late[0] < 0.01, "{lane:?}: {late:?}");
+    }
+    assert!(people(5.0) < 3.2 && people(30.0) > 3.4);
+}
+
+#[test]
+fn whoever_is_ahead_comes_looking_for_me() {
+    let of = |leads: &[f64]| Situation {
+        leads: leads.to_vec(),
+        ..Situation::default()
+    };
+    let at = |leads: &[f64], minute| scene_weights(Lane::Middle, 12.0, &of(leads), minute);
+    let (safe, chased) = (at(&[], 13.0), at(&[2500.0], 13.0));
+    assert!(chased[1] > 1.2 * safe[1]);
+    assert_eq!((chased[0], chased[2]), (safe[0], safe[2]));
+    // It wears off, and those behind leave me alone.
+    assert!(at(&[2500.0], 40.0)[1] < 1.05 * at(&[], 40.0)[1]);
+    assert!(at(&[-2500.0], 13.0)[1] < safe[1]);
+    assert!((pressure(&[0.0; 5], 12.0) - 1.0).abs() < 1e-12);
+    assert!(pressure(&[f64::NAN, f64::INFINITY], 12.0).is_finite());
+    let usual = encounters(Lane::Middle, 12.0, &[], 13.0);
+    let now = encounters(Lane::Middle, 12.0, &[2500.0], 13.0);
+    assert!((usual.all() - 1.0).abs() < 1e-9);
+    // They find me more often; I find nobody more often for it.
+    assert!(now
+        .found
+        .iter()
+        .zip(usual.found)
+        .all(|(now, usual)| *now > usual));
+    assert_eq!(now.finds, usual.finds);
 }
 
 #[test]

@@ -38,6 +38,7 @@ pub const PIECES: &[Piece] = &[
         gains: &[Gain { at: "W", stat: AttackSpeed, value: "PassiveASBonus", less: None }],
         lasts: Some(Of("W", "PassiveASDuration")),
     },
+    Piece::Fix(Fix::NoCast(&["E"])),
     Piece::Fix(Fix::HealsDealt("R", 100)),
     // Three attacks, each with everything that comes on hit.
     Piece::OnHitShare { slot: R, take: Take("R", "DamageCumulative"), share: Said(3), times: None },

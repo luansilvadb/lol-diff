@@ -79,7 +79,9 @@ pub(crate) fn screen(
     let stages = stages(ctx, order);
     let mut profile = Profile::default();
     let player = &ctx.player;
-    let mut read: Vec<Option<Stock>> = vec![None; stages.bags.len()];
+    // What grows is read once for each anchor: minute by minute, every path with a growing item
+    // would ask several times as much, and leave nothing for polishing.
+    let mut read: Vec<[Option<Stock>; ANCHORS]> = vec![[None; ANCHORS]; stages.bags.len()];
     for point in &ctx.clock.points {
         // Three of the anchors are enough here: fewer different questions.
         let nearest = point.anchor + usize::from(point.blend >= 0.5);
@@ -114,15 +116,13 @@ pub(crate) fn screen(
             let Some(bag) = stages.bags.get(step).filter(|_| share > 0.0) else {
                 continue;
             };
-            let held = match read[step] {
+            let grows = bag.grows(ctx.catalog, player.ranged);
+            let known = &mut read[step][if grows { coarse.anchor } else { 0 }];
+            let held = match *known {
                 Some(held) => held,
                 None => {
                     let held = bag.held(ctx.catalog, player.lane, player.ranged, point.minute);
-                    let held = stock(ctx.catalog, eval, held);
-                    if !bag.grows(ctx.catalog, player.ranged) {
-                        read[step] = Some(held);
-                    }
-                    held
+                    *known.insert(stock(ctx.catalog, eval, held))
                 }
             };
             profile.add(held, &coarse, point.weight * share);

@@ -30,9 +30,9 @@ fn remaining(lasting: f64, dt: f64, before: f64, after: f64, line: f64) -> f64 {
 pub(crate) struct Crossed {
     /// Damage aimed past a line that took the fighter out of reach, which goes to the others.
     pub passed: f64,
-    /// Whether the fighter left the fight's reach, and so takes no one's overkill from now on. It
-    /// must not depend on passed being above zero: dying exactly at zero is dying too.
-    pub away: bool,
+    /// In how many of the fights it left everyone's reach, and so takes no one's overkill from now
+    /// on. It must not depend on passed being above zero: dying exactly at zero is dying too.
+    pub away: f64,
 }
 
 /// Adjusts the health fighter `j` `reached` this step, having started it at `before`.
@@ -45,22 +45,34 @@ pub(crate) fn cross<L: Ledger>(
     let mut out = Crossed::default();
     let roster = step.roster;
     let unit = &roster.units[j];
-    let (max, dt) = (unit.stats.health + step.board.state[j].extra, step.dt);
+    let (sheet, dt) = (unit.stats.health + step.board.state[j].extra, step.dt);
+    // The bar over all the fights, of which there is less once it fell in some.
+    let max = sheet * step.board.state[j].up;
     let local = roster.local(j);
     let live = step.view[j].live();
-    let power = 1.0 + unit.stats.heal_shield_power;
+    let power = (1.0 + unit.stats.heal_shield_power) * step.board.state[j].up;
     let hit = step.inbox[j];
     // What it already did not do this step, for being about to leave.
     let unacted = (1.0 - step.view[j].lasts) * dt;
     let memory = &mut step.board.memory[j];
     let state: &mut State = &mut step.board.state[j];
 
+    if state.shelter > 0.0 && *reached <= state.shelter {
+        // Whoever had no stasis ready is gone now, and only the ones in it are left.
+        out.passed += state.shelter - *reached;
+        out.away = 1.0;
+        *reached = state.shelter;
+        state.up *= 1.0 - state.stayed;
+        (state.stayed, state.shelter) = (0.0, 0.0);
+        return out;
+    }
     for (unused, line) in memory.lifelines.iter_mut().zip(&unit.defense.lifelines) {
         let at = line.below * max;
         if *unused <= 0.0 || *reached >= at {
             continue;
         }
-        *unused = 0.0;
+        // Being there in some of the fights is worth that much of it in all of them.
+        let power = power * std::mem::take(unused);
         let left = remaining(line.seconds, dt, before, *reached, at);
         let value = |amount: &crate::model::amount::Amount| {
             amount.on(amount.user(&live), j, 1.0 - line.below) * power
@@ -90,34 +102,61 @@ pub(crate) fn cross<L: Ledger>(
             step.ledger.add(j, by, Deed::Aid, heal + used);
         }
     }
-    for (unused, &(source, below, seconds)) in memory.stasis.iter_mut().zip(&unit.defense.stasis) {
-        let at = (below * max).min(before);
+    // Someone with a second life left does not fall for want of what comes before it.
+    let again = memory.revives.iter().any(|unused| *unused > 0.0);
+    for (unused, line) in memory.stasis.iter_mut().zip(&unit.defense.stasis) {
+        let at = (line.below * max).min(before);
         if *unused <= 0.0 || *reached >= at {
             continue;
         }
-        *unused = 0.0;
+        let ready = std::mem::take(unused);
         let kind = StateKind::Stasis as usize;
-        state.kinds[kind] = state.kinds[kind].max(remaining(seconds, dt, before, *reached, at));
-        state.owed += (since(dt, before, *reached, at) - unacted).clamp(0.0, seconds);
+        let left = remaining(line.seconds, dt, before, *reached, at);
+        state.kinds[kind] = state.kinds[kind].max(left);
+        state.owed += (since(dt, before, *reached, at) - unacted).clamp(0.0, line.seconds);
+        state.stayed = 1.0 - ready;
+        // Nothing past the line lands on someone already untouchable. Where it was not ready the
+        // blow goes through, and what is past death goes to the others.
+        let spared = ready * (at - *reached);
         if L::ACTIVE {
-            let by = Source::Effect(usize::from(source));
-            step.ledger.add(j, by, Deed::Mitigated, at - *reached);
+            let by = Source::Effect(usize::from(line.source));
+            step.ledger.add(j, by, Deed::Mitigated, spared);
         }
-        // Nothing past the line lands on someone already untouchable.
-        out.away = true;
-        out.passed += at - *reached;
-        *reached = at;
+        out.away = out.away.max(ready);
+        let falls = *reached <= 0.0;
+        if falls && !again {
+            state.up *= ready;
+        }
+        out.passed += spared + (1.0 - ready) * (-*reached).max(0.0);
+        let stays = (1.0 - ready) * reached.max(0.0);
+        if falls {
+            state.stayed = 0.0;
+        } else if ready < 1.0 {
+            state.shelter = ready * at;
+        }
+        *reached = ready * at + stays;
     }
-    let floor = HELD * max;
+    let mut floor = HELD * max;
     let kind = StateKind::Undying as usize;
     // By the part of the step it covers: a sliver of time left protects a sliver.
-    let mut held = step.view[j].undying;
+    let mut held = step.undying[j];
     if memory.undying > 0.0 && *reached <= floor {
-        held = 1.0;
+        let ready = std::mem::take(&mut memory.undying);
+        // With that second life, being there in some of the fights is that much of it in all.
+        let part = if again { ready } else { 1.0 };
+        let seconds = unit.defense.undying.0 * part;
+        let under = since(dt, before, *reached, floor);
+        // Where it was not ready this is the end. What is left above nothing, at most a sliver,
+        // tells how far through the line it went.
+        let falls = (part - ready) * (1.0 - *reached / floor.max(1.0e-9)).clamp(0.0, 1.0);
+        out.passed += falls * (-*reached).max(0.0);
+        out.away = out.away.max(falls);
+        state.up *= 1.0 - falls;
+        state.unspared = falls;
+        floor *= 1.0 - falls;
+        held = (seconds / under.max(1.0e-9)).min(1.0);
         // Damage spilled from others may still bring it back here within the step.
-        step.view[j].undying = 1.0;
-        memory.undying = 0.0;
-        let seconds = unit.defense.undying;
+        step.undying[j] = held;
         state.kinds[kind] = state.kinds[kind].max(remaining(seconds, dt, before, *reached, floor));
     }
     // A lower floor the less of the step is covered, not a blend: it must hold however many
@@ -125,17 +164,27 @@ pub(crate) fn cross<L: Ledger>(
     if held > 0.0 && before > 0.0 {
         *reached = reached.max(floor.min(before) - (1.0 - held) * OUT_OF_REACH * max);
     }
-    if let Some((_, share, delay)) = unit.defense.revive {
-        if memory.revive > 0.0 && *reached <= 0.0 {
-            memory.revive = 0.0;
-            let stasis = StateKind::Stasis as usize;
-            let gone = remaining(delay, dt, before, *reached, 0.0);
-            state.kinds[stasis] = state.kinds[stasis].max(gone);
-            state.owed += (since(dt, before, *reached, 0.0) - unacted).clamp(0.0, delay);
-            out.away = true;
-            out.passed -= *reached;
-            *reached = share * max;
+    if *reached <= 0.0 && again {
+        let (mut dead, mut back) = (1.0, 0.0);
+        let after = since(dt, before, *reached, 0.0);
+        for (unused, life) in memory.revives.iter_mut().zip(&unit.defense.revives) {
+            // Where the lives before it were not ready, this one is asked for.
+            let used = dead * *unused;
+            if used <= 0.0 {
+                continue;
+            }
+            *unused -= used;
+            dead -= used;
+            back += used * life.share * max;
+            let stasis = &mut state.kinds[StateKind::Stasis as usize];
+            *stasis = stasis.max((life.delay - after).max(0.0));
+            state.owed += (after - unacted).clamp(0.0, life.delay);
         }
+        (state.stayed, state.shelter) = (0.0, 0.0);
+        state.up *= 1.0 - dead;
+        out.away = 1.0;
+        out.passed -= *reached;
+        *reached = back;
     }
     out
 }

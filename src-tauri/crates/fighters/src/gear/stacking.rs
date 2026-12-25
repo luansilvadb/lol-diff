@@ -3,7 +3,7 @@
 use combat::{Bonus, Effect};
 use gamedata::gear::{DamageFilter, Effect as Does, Piece, Stacking, Trigger};
 
-use super::amplify;
+use super::{amplify, shared};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::guess;
@@ -17,7 +17,7 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
     let (mut per_attack, mut per_cast, mut per_second) = (0.0, 0.0, 0.0);
     for piece in pieces {
         for stacking in piece.effects.iter().filter_map(stacking) {
-            if let Some(shred) = shred(ctx, stacking) {
+            if let Some(shred) = shred(ctx, piece, stacking) {
                 out.push(shred);
                 continue;
             }
@@ -61,13 +61,14 @@ pub(super) fn stacking(does: &Does) -> Option<&Stacking> {
 }
 
 /// Resistances cut a little more by each hit.
-fn shred(ctx: &Ctx, stacking: &Stacking) -> Option<Effect> {
+fn shred(ctx: &Ctx, piece: &Piece, stacking: &Stacking) -> Option<Effect> {
     let shred = stacking.per_stack.iter().find_map(|does| match does {
         Does::Shred(shred) if shred.percent => Some(shred),
         _ => None,
     })?;
     let share = |amount: &Option<gamedata::kit::Formula>| amount.as_ref().map_or(0.0, |amount| number(ctx, amount, 1));
     Some(Effect::Shred {
+        group: shared::stacks(piece),
         armor: share(&shred.armor),
         magic_resist: share(&shred.magic_resist),
         max_stacks: f64::from(stacking.max),

@@ -107,7 +107,9 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     let dash = leap::leap(&ctx, spell, slot, &plain);
     let target = aim::target(spell, &plain, hurts || !effects.controls.is_empty());
     let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);
-    let helps = text::helps(spell, slot, target, &text::tokenize(&text), &hits, &effects.states);
+    let words = text::tokenize(&text);
+    let helps = text::helps(spell, slot, target, &words, &hits, &effects.states);
+    let lands_after = text::lands_after(&ctx, &words, &helps, &effects.states);
     Ability {
         slot,
         spell: spell.name.to_string(),
@@ -122,6 +124,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         target,
         aimed: aimed && !passive,
         width,
+        lands_after,
         charges,
         dash,
         hits,

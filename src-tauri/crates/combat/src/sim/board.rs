@@ -2,6 +2,7 @@
 
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::memory::Memory;
+use super::rhythm::Rhythm;
 use super::roster::Roster;
 use super::state::State;
 use crate::model::amount::Live;
@@ -13,6 +14,8 @@ pub(crate) struct Opening {
     pub delay: [f64; 2],
     /// Seconds of contact by which half of the fights like it are over.
     pub half: f64,
+    /// How long since the fight before it.
+    pub rhythm: Rhythm,
 }
 
 pub(crate) struct Board {
@@ -39,15 +42,16 @@ impl Board {
                 }
             }
             state.health = unit.start_health;
+            state.up = 1.0;
             state.mana = unit.start_mana;
-            state.spell_shield = unit.defense.spell_shields;
+            state.spell_shield = opening.rhythm.ready(unit.defense.spell_shield, 1.0);
         }
         Self {
             state,
             memory: roster
                 .units
                 .iter()
-                .map(|unit| Memory::new(roster, unit))
+                .map(|unit| Memory::new(roster, unit, &opening.rhythm))
                 .collect(),
             distance: opening.distance,
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],

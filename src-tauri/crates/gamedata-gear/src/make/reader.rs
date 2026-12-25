@@ -114,6 +114,7 @@ pub fn hit(kind: HitKind, formula: Formula, source: &str) -> Hit {
         crit: false,
         magic_only: false,
         replaces_attack: false,
+        on_attack: false,
         source: source.to_string(),
     }
 }

@@ -89,7 +89,13 @@ fn deferred_damage_arrives_later_and_redirected_damage_on_someone_else() {
         "{plain} then {later}"
     );
     // Half of what was aimed at the first goes to the second.
-    let protector = ruled(body(5000.0), Rule::Redirect { share: 0.5 });
+    let protector = ruled(
+        body(5000.0),
+        Rule::Redirect {
+            share: 0.5,
+            of: combat::AllyPick::All,
+        },
+    );
     let taken = |second: Fighter| {
         let team = [body(5000.0), second];
         let outcome = common::fight(combat::Scene::TeamFight, &[turret()], &team);

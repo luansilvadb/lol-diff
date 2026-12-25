@@ -5,12 +5,12 @@ use gamedata::kit::Kit;
 use gamedata::Champion as Sheet;
 
 use crate::assemble::Origins;
-use crate::context::{Ctx, Who};
+use crate::context::{Ctx, Final, Who};
 use crate::gear::{self, Plan};
 use crate::kit::{self, Champion};
 use crate::late::Late;
 use crate::left_out::LeftOut;
-use crate::stats::{Bag, Body, Rule};
+use crate::stats::{finish, Bag, Body, Rule, Sources};
 use crate::{profile, Person, Sheets};
 
 /// Everything that does not depend on the items, worked out once.
@@ -84,6 +84,14 @@ impl<'a> Prepared<'a> {
                 self.rules.extend(group.ready(units));
             }
         }
+        // No item gives any, so what items wait for is known before them.
+        self.who.item_haste = self.stats(&self.body, self.bag, &self.rules).item_haste;
+    }
+
+    /// The final stats of the champion with these sums and rules.
+    pub(crate) fn stats(&self, body: &Body, bag: Bag, rules: &[Rule<'a>]) -> Final {
+        let (who, crit, champion) = (&self.who, &self.champion.crit, self.champion.rules.as_slice());
+        finish(&Sources { who, body, crit, pace: self.champion.pace, bag, rules, champion })
     }
 
     /// Ranks of Q, W, E and R, given or worked out.

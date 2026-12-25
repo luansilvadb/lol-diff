@@ -3,7 +3,7 @@
 
 use super::defense::Defense;
 use super::lower::Against;
-use super::offense::{Offense, Proc, Stack};
+use super::offense::{Offense, Proc, Shred, Stack};
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use super::{compile_counted, compile_defense, compile_extras};
@@ -80,13 +80,14 @@ pub(crate) fn lower(
             armor,
             magic_resist,
             max_stacks,
-        } => {
-            let shred = &mut offense.shred;
-            shred.0 = 1.0 - (1.0 - shred.0) * (1.0 - share(*armor));
-            shred.1 = 1.0 - (1.0 - shred.1) * (1.0 - share(*magic_resist));
-            shred.2 = shred.2.max(positive(*max_stacks));
-            offense.shred_source = source;
-        }
+            group,
+        } => offense.shreds.push(Shred {
+            source,
+            armor: share(*armor),
+            magic: share(*magic_resist),
+            max: positive(*max_stacks),
+            group: *group,
+        }),
         Effect::AntiHeal { seconds } => {
             offense.anti_heal = offense.anti_heal.max(positive(*seconds));
         }

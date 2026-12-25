@@ -4,6 +4,7 @@ use combat::{Ability, Aim, Condition, Delivery, Effect, Event};
 use gamedata::gear::{Effect as Does, On, Piece};
 use gamedata::kit::{Hit, HitKind, Timing};
 
+use super::shared;
 use crate::context::{ordinary, Ctx};
 use crate::formula::{lower, number, scaled};
 use crate::guess;
@@ -28,7 +29,9 @@ pub(super) fn effects(ctx: &Ctx, piece: &Piece, on: Event, when: &[Condition], w
         ctx.note(|| LeftOut::new(&piece.name, what, Why::Guessed, size));
         let delivery = if seconds > 0.0 { Delivery::OverTime { seconds } } else { Delivery::Instant };
         let packets = vec![combat::Packet { delivery, ..kit::packet(effect, amount, Aim::Enemy) }];
-        let does = Box::new(Ability { cooldown: wait.max(seconds), range: guess::FAR, packets, ..Default::default() });
+        let shared = shared::rule(ctx, std::iter::once(piece));
+        let cooldown = wait.max(seconds);
+        let does = Box::new(Ability { cooldown, range: guess::FAR, packets, shared, ..Default::default() });
         Effect::Triggered { on, when: when.to_vec(), does }
     };
     piece.effects.iter().filter_map(lent).map(dealt).collect()

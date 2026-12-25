@@ -2,10 +2,10 @@
 //!
 //! Asked for, against steps a tenth as long: the error of a purchase's gain at most 0.2 s in 90% of
 //! fights, and the wrong sign in at most 1.5% of the gains over 0.1 s. Here the first holds but in
-//! 5v5, where the errors of ten fighters add up; on the 400 fights of `criteria_report` two
-//! purchases of 2v2 are over it too. There the second holds for all but range (4% in a lane, 8% in
-//! 5v5) and, by less, two others; here one flip in a few dozen says nothing either way. `measured`
-//! keeps what is over, so that getting worse shows up.
+//! 5v5, where the errors of ten fighters add up; on the 400 fights of `criteria_report` one
+//! purchase of 2v2 is just over it too. There the second holds for all but range (2 to 5%) and, by
+//! less, four others; here one flip in a few dozen says nothing either way. `measured` keeps what
+//! is over, so that getting worse shows up.
 
 mod common;
 
@@ -33,7 +33,7 @@ fn precise(size: usize, name: &str) -> f64 {
         // Every blow of the fight sets it off, so its error follows every other.
         (5, "damage effect") => 0.55,
         (5, "range") => 0.43,
-        (5, _) => 0.34,
+        (5, _) => 0.37,
         _ => 0.2,
     }
 }

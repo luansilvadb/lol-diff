@@ -6,6 +6,7 @@ use crate::catalog::Kind;
 use crate::search::Context;
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
+use crate::value::scale::worth_of;
 use trips::{trips, Trip};
 
 /// The trip to the shop. A part that a bigger buy uses up is not listed apart.
@@ -22,10 +23,10 @@ pub struct Shop {
 
 /// Targets whose parts may be bought now.
 const REACH: usize = 3;
-/// A buy may cost the path this many seconds at most: rounding, not a setback.
-const PATH_TOLERANCE: f64 = 0.02;
+/// A buy may cost the path this much at most: rounding, not a setback.
+const PATH_TOLERANCE: f64 = worth_of(12.0);
 /// Pieces of a later target that give less than this now are not bought ahead.
-const WORTHLESS: f64 = 0.01;
+const WORTHLESS: f64 = worth_of(6.0);
 const MOST_BUYS: usize = 6;
 
 /// Targets and parts within reach that the gold covers, each with whether it belongs to the

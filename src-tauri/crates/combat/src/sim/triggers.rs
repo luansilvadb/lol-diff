@@ -25,7 +25,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             continue;
         };
         let (count, landed) = happened(step, i, c, (cast, trigger), events);
-        let mut gate = own_gate(step, i, trigger);
+        // What goes off on its own needs its holder up.
+        let mut gate = own_gate(step, i, trigger) * step.board.state[i].up;
         // What is aimed at enemies with none of them in reach is kept, not thrown away.
         if cast.payload.harms() && landed.is_none() {
             gate *= step.aim[i].open(cast.range + step.view[i].range);
@@ -60,7 +61,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         if cast.resets_attack {
             state.extra_swings += uses;
         }
-        deliver(step, i, c, uses, on);
+        deliver(step, (i, c), uses, on, None);
     }
 }
 
@@ -68,6 +69,9 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
 fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
     let targeted = |when: &&Condition| !of_target(**when);
     let mut gate = 1.0;
+    if trigger.when.is_empty() {
+        return gate;
+    }
     if let Some(j) = step.roster.foes(i).next() {
         let seen = seen_by(step, i, j, 0);
         for when in trigger.when.iter().filter(targeted) {
@@ -85,29 +89,32 @@ fn on_enemies<L: Ledger>(
     landed: Option<[f64; MAX_SIDE]>,
     uses: f64,
 ) -> [f64; MAX_SIDE] {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let cast = &step.roster.units[i].casts[c];
     let when = cast.trigger.iter().flat_map(|trigger| &trigger.when);
+    let when = when.filter(|w| of_target(**w));
     let mut on = match landed {
         Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
             let total: f64 = landed.iter().sum();
             landed.map(|hit| hit / total)
         }
-        _ => spread(&aim, cast.range + step.view[i].range, cast.area),
+        _ => spread(aim, cast.range + step.view[i].range, cast.area),
     };
     dodge(step, i, c, uses, &mut on);
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
-        let seen = seen_by(step, i, aim.first + k, k);
-        for when in when.clone().filter(|w| of_target(**w)) {
-            *hit *= holds(*when, &seen);
-        }
         *hit *= uses;
+        if *hit <= 0.0 {
+            continue;
+        }
+        for when in when.clone() {
+            *hit *= holds(*when, &seen_by(step, i, aim.first + k, k));
+        }
     }
     on
 }
 
 fn seen_by<L: Ledger>(step: &Step<L>, i: usize, j: usize, k: usize) -> super::coef::Seen {
-    let views: &[_; MAX_UNITS] = &step.view;
+    let views: &[_; MAX_UNITS] = step.view;
     let distance = step.aim[i].distance[k];
     seen(
         step.roster,

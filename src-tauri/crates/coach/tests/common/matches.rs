@@ -43,6 +43,7 @@ pub fn drawn_among(
     let one = |_| Played {
         minutes: 28.0,
         players: [side(100), side(200)].concat(),
+        kills: Vec::new(),
     };
     (0..count).map(one).collect()
 }

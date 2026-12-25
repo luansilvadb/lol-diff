@@ -7,7 +7,7 @@ use super::constants::MAX_SIDE;
 use super::ledger::Ledger;
 use super::put::put;
 use super::step::Step;
-use crate::input::AllyPick;
+use crate::model::cast::Allies;
 use crate::model::parcel::Parcel;
 use crate::model::payload::{Bundle, Reach};
 use crate::outcome::Source;
@@ -38,13 +38,13 @@ pub(crate) fn strikes<L: Ledger>(
 }
 
 /// Where something with its own reach lands, for a use that landed `on` whom it was aimed at.
-fn reach<L: Ledger>(
+pub(crate) fn reach<L: Ledger>(
     step: &Step<L>,
     i: usize,
     reach: Reach,
     on: &[f64; MAX_SIDE],
 ) -> [f64; MAX_SIDE] {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let uses: f64 = on.iter().sum();
     let mut there = [0.0; MAX_SIDE];
     if uses <= 0.0 {
@@ -78,7 +78,7 @@ pub(crate) fn gifts<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     bundle: &Bundle,
-    pick: Option<AllyPick>,
+    pick: Option<Allies>,
     by: Source,
     dose: Dose,
 ) {
@@ -109,7 +109,7 @@ fn foes<L: Ledger>(
     by: Source,
     on: &[f64; MAX_SIDE],
 ) {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         if times > 0.0 {
             put(step, i, aim.first + k, parcel, by, (times, 0.0));

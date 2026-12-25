@@ -1,0 +1,63 @@
+//! Whom an ability gets to: the room to walk out of a shot, and the area of an aid for everyone.
+
+use super::cast::{Shot, Zone};
+use super::payload::Payload;
+use super::sanitize::{number, positive};
+use crate::input::{Ability, AllyPick, ControlKind, Shape};
+
+/// Width assumed of a skill shot whose own is not known, and the body it has to touch.
+const USUAL_WIDTH: f64 = 120.0;
+const BODY: f64 = 65.0;
+
+/// Whether there is time and room to walk out of it.
+pub(crate) fn walkable(ability: &Ability) -> bool {
+    let area = matches!(ability.shape, Shape::Area { .. });
+    ability.aimed || (area && positive(ability.lands_after) > 0.0)
+}
+
+/// Whom an aid for everyone gets to: its radius is the width, around where it is put down, or the
+/// range when that is all that is known. A line has a width of its own that says nothing of this.
+pub(crate) fn zone(ability: &Ability, pick: AllyPick) -> Option<Zone> {
+    if !matches!(pick, AllyPick::All | AllyPick::Others) {
+        return None;
+    }
+    let (width, range) = (positive(ability.width), positive(ability.range));
+    let (radius, range) = match (width > 0.0 && !ability.aimed, range > 0.0) {
+        (true, placed) => (width, placed.then_some(range)),
+        (false, true) => (range, None),
+        (false, false) => return None,
+    };
+    Some(Zone {
+        radius,
+        range,
+        delay: positive(ability.lands_after),
+    })
+}
+
+pub(crate) fn shot(ability: &Ability, cast_time: f64) -> Shot {
+    let width = match number(ability.width, 0.0, 5000.0) {
+        unknown if unknown <= 0.0 => USUAL_WIDTH,
+        width => width,
+    };
+    let speed = positive(ability.projectile_speed);
+    Shot {
+        delay: cast_time + number(ability.lands_after, 0.0, 10.0),
+        per_unit: if speed > 0.0 {
+            1.0 / speed.max(1.0)
+        } else {
+            0.0
+        },
+        room: width + BODY,
+        holds: 0.0,
+    }
+}
+
+/// Seconds a hit keeps its target from walking, slows by how much they slow.
+pub(crate) fn holds(payload: &Payload) -> f64 {
+    let still = [ControlKind::Stun, ControlKind::Root, ControlKind::Airborne];
+    let controls = payload.controls.iter();
+    let controls = controls.filter(|(kind, _)| still.contains(kind));
+    let slows = payload.slows.iter();
+    controls.map(|(_, seconds)| seconds).sum::<f64>()
+        + slows.map(|(share, seconds)| share * seconds).sum::<f64>()
+}

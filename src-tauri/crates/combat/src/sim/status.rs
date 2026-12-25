@@ -20,7 +20,7 @@ pub(crate) fn apply<L: Ledger>(
     if controls.is_empty() && slows.is_empty() {
         return;
     }
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let strength = step.view[i].out;
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         let j = aim.first + k;
@@ -68,11 +68,11 @@ pub(crate) fn apply<L: Ledger>(
 /// Grievous Wounds and shred of the attacker's effects, from any kind of hit.
 pub(crate) fn mark<L: Ledger>(step: &mut Step<L>, i: usize, on: &[f64; MAX_SIDE]) {
     let offense = &step.roster.units[i].offense;
-    let (wounds, shreds) = (offense.anti_heal, offense.shred.2);
+    let (wounds, shreds) = (offense.anti_heal, offense.most_shred());
     if wounds <= 0.0 && shreds <= 0.0 {
         return;
     }
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let local = step.roster.local(i);
     for (k, &hits) in on.iter().enumerate().take(aim.count) {
         if hits <= 0.0 {

@@ -5,7 +5,7 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Stacking {
@@ -40,4 +40,7 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "TransformDuration")),
     )),
     Piece::Fix(Fix::Drop("R", "TowerDamageTooltip")),
+    // The leap takes a second wherever it goes; calling the lightning does not stop him.
+    Piece::Fix(Fix::CastTime("R", Said(1))),
+    Piece::Fix(Fix::NoCast(&["E"])),
 ];

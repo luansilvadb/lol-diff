@@ -35,7 +35,7 @@ pub(crate) fn happened<L: Ledger>(
         Event::Start => ((1.0 - step.board.memory[i].casts[c].gauge).max(0.0), None),
         Event::Every => lasting(1.0),
         Event::Counted(counted) => {
-            let landed = events.each(counted);
+            let landed = events.setting_off(counted);
             (landed.iter().sum(), Some(landed))
         }
         Event::Cast(mask) => {
@@ -66,7 +66,7 @@ pub(crate) fn happened<L: Ledger>(
         Event::Shielded => lasting(ramp(state.felt.shield, 0.0, 1.0)),
         Event::Takedown => (step.board.fallen[1 - roster.side(i)], None),
         Event::HealthBelow(line) => {
-            let share = state.health / (unit.stats.health + state.extra);
+            let share = state.standing_share(unit.stats.health + state.extra);
             lasting(ramp(line + 0.025 - share, 0.0, 0.05))
         }
         Event::Energized {

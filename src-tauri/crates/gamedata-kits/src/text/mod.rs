@@ -38,7 +38,7 @@ use gamedata::kit::{
 use lazy_regex::regex;
 
 pub use tokens::{read as tokenize, Tooltip};
-pub use whom::helps;
+pub use whom::{helps, lands_after};
 
 use crate::formula::{self, Context};
 use crate::game::Spell;

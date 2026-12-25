@@ -3,14 +3,14 @@
 use crate::catalog::Kind;
 use crate::economy::income::projected_gold;
 use crate::request::Previous;
-use crate::stage::{danger, Situation};
+use crate::stage::{pressure, Situation};
 use crate::timeline::Player;
 use crate::Catalog;
 
 /// Swing of the gold difference between the teams that counts.
 const LEAD_SWING: f64 = 1500.0;
-/// Change in the chance of being caught that counts.
-const DANGER_SWING: f64 = 0.2;
+/// Change in how many times as many encounters as usual there are that counts.
+const PRESSURE_SWING: f64 = 0.2;
 /// My gold this far off its own projection, both as a share and in gold, counts.
 const INCOME_SHARE: f64 = 0.12;
 const INCOME_GOLD: f64 = 600.0;
@@ -39,6 +39,8 @@ pub(crate) fn something_happened(
         || situation.towers_down != then.towers_down
         || situation.enemy_items > then.enemy_items
         || (situation.gold_lead - then.gold_lead).abs() >= LEAD_SWING
-        || (danger(&situation.threats) - danger(&then.threats)).abs() >= DANGER_SWING
+        || (pressure(&situation.leads, player.minute) - pressure(&then.leads, previous.minute))
+            .abs()
+            >= PRESSURE_SWING
         || !(previous.minute..previous.minute + STALE).contains(&player.minute)
 }

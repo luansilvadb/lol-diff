@@ -77,7 +77,7 @@ impl Measure {
             self.bars[i] += (stood.share - now.share) * own;
             // A death put off is one that many fights never get to.
             let put_off = if now.delay > 0.0 && seen.so_far > 0.0 {
-                seen.clock.after(now.delay) / seen.so_far
+                1.0 - now.delayed * (1.0 - seen.clock.after(now.delay) / seen.so_far)
             } else {
                 1.0
             };

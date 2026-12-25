@@ -2,15 +2,17 @@
 
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
-use super::deliver::{gifts, strikes, Dose};
+use super::deliver::{gifts, reach, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
+use super::harm::{hold, sent};
 use super::inbox::Grant;
 use super::ledger::Ledger;
 use super::smooth::{covered, refreshed};
 use super::spread::spread;
 use super::status::{apply, mark};
 use super::step::Step;
+use super::{late, on_hit};
 use crate::model::cast::Cast;
 
 /// A cast by key: whom it reaches is decided here, and spell shields stand in its way.
@@ -35,27 +37,43 @@ pub(crate) fn release<L: Ledger>(
     for (landed, hit) in events.casts[c].iter_mut().zip(on) {
         *landed += hit * cast.casts;
     }
-    deliver(step, i, c, uses, on);
+    deliver(step, (i, c), uses, on, Some(events));
 }
 
-/// Everything `uses` of slot `c` put on the fight, `on[k]` of them on enemy `k`.
+/// Everything `uses` of slot `c` put on the fight, `on[k]` of them on enemy `k`, now or once it had
+/// the time to land.
 pub(crate) fn deliver<L: Ledger>(
     step: &mut Step<L>,
-    i: usize,
-    c: usize,
+    (i, c): (usize, usize),
     uses: f64,
     on: [f64; MAX_SIDE],
+    events: Option<&mut Events>,
+) {
+    let cast = &step.roster.units[i].casts[c];
+    if cast.dash > 0.0 {
+        close_in(step, i, cast, uses);
+    }
+    if cast.lands_after > 0.0 {
+        late::wait(step, (i, c), cast.lands_after, uses, on);
+    } else {
+        land(step, (i, c), uses, on, events);
+    }
+}
+
+pub(crate) fn land<L: Ledger>(
+    step: &mut Step<L>,
+    (i, c): (usize, usize),
+    uses: f64,
+    on: [f64; MAX_SIDE],
+    events: Option<&mut Events>,
 ) {
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let payload = &cast.payload;
     let (by, blow) = (cast.by, Blow::of(cast));
-    if cast.dash > 0.0 {
-        close_in(step, i, cast, uses);
-    }
+    let held = cast.shared.map(|shared| (shared, sent(step, i)));
 
-    // Only what heals by the damage behind it needs that damage added up.
-    let before = if cast.drains { dealt_by(step, i) } else { 0.0 };
+    let before = drained(step, i, cast);
     // A channel deals its packets shot by shot while it runs.
     if cast.channel.is_none() {
         strikes(step, i, &payload.now, &on, blow, by);
@@ -83,17 +101,14 @@ pub(crate) fn deliver<L: Ledger>(
         strikes(step, i, &payload.over, &ticked.on, Blow::STAYS, by);
     }
     if cast.on_hit > 0.0 {
-        let shared = on.map(|hit| hit * cast.on_hit);
-        for (source, hit) in &roster.units[i].offense.on_hit {
-            let by = crate::outcome::Source::Effect(usize::from(*source));
-            step.volley(i, std::slice::from_ref(hit), &shared, blow, by);
-        }
+        let blows = cast.on_hit_at.map_or(on, |at| reach(step, i, at, &on));
+        let hits = on_hit::apply(step, i, &blows, cast.on_hit, blow);
+        on_hit::note(step, (i, c), events, hits);
     }
-    let dealt = if cast.drains {
-        dealt_by(step, i) - before
-    } else {
-        0.0
-    };
+    let dealt = drained(step, i, cast) - before;
+    if let Some((shared, before)) = &held {
+        hold(step, i, *shared, before, &on);
+    }
 
     apply(step, i, &payload.controls, &payload.slows, &on, by);
     mark(step, i, &on);
@@ -112,6 +127,15 @@ pub(crate) fn deliver<L: Ledger>(
     }
 }
 
+/// `dealt_by` for what heals by the damage behind it; nothing else needs it added up.
+pub(crate) fn drained<L: Ledger>(step: &Step<L>, i: usize, cast: &Cast) -> f64 {
+    if cast.drains {
+        dealt_by(step, i)
+    } else {
+        0.0
+    }
+}
+
 /// Damage sent out by `i` so far this step.
 pub(crate) fn dealt_by<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
     let local = step.roster.local(i);
@@ -123,7 +147,7 @@ pub(crate) fn dealt_by<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
 
 /// A spell shield takes the hit, and everything it carries, off whoever holds one.
 fn block<L: Ledger>(step: &mut Step<L>, i: usize, uses: f64, on: &mut [f64; MAX_SIDE]) {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let dt = step.dt;
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
         let to = aim.first + k;
@@ -139,7 +163,7 @@ fn block<L: Ledger>(step: &mut Step<L>, i: usize, uses: f64, on: &mut [f64; MAX_
 }
 
 fn close_in<L: Ledger>(step: &mut Step<L>, i: usize, cast: &Cast, uses: f64) {
-    let aim = step.aim[i];
+    let aim = &step.aim[i];
     let towards = &mut step.dash[i];
     for (k, length) in towards.iter_mut().enumerate().take(aim.count) {
         *length += cast.dash * uses * aim.share[k];

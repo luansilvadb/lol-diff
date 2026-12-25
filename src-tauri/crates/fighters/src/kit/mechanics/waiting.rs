@@ -8,7 +8,8 @@ use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
-use crate::kit::{control, cooldown, hits, whom};
+use crate::kit::{boost, control, cooldown, hits, whom};
+use crate::left_out::{LeftOut, Why};
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -31,7 +32,20 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             out.extend(hits::whenever(on, pace, hits::aid(ctx, kit, None, dealt, rank)));
             out
         }
-        Mechanic::Lifeline { below, hits: given, .. } => vec![lifeline(ctx, *below, given, rank)],
+        // What gives neither health nor a shield there is something else, as a double left behind.
+        Mechanic::Lifeline { below, hits: given, .. } if given.is_empty() => {
+            ctx.note(|| LeftOut::new(PASSIVE, "Lifeline: what it does when low on health", Why::NoWord, *below));
+            Vec::new()
+        }
+        Mechanic::Lifeline { below, cooldown, hits: given } => {
+            vec![lifeline(ctx, *below, number(ctx, cooldown, rank), given, rank)]
+        }
+        // It frees the champion as soon as it is held.
+        Mechanic::Shrugs { cooldown } => {
+            let free = combat::PacketEffect::Cleanse { airborne: true };
+            let packets = vec![boost::packet(free, combat::Formula::default(), combat::Aim::Caster)];
+            hits::whenever(Event::Controlled, number(ctx, cooldown, rank), packets).into_iter().collect()
+        }
         _ => Vec::new(),
     }
 }
@@ -69,6 +83,10 @@ pub(crate) fn event(ctx: &Ctx, counted: &[Trigger]) -> Event {
     match counted {
         [Trigger::Takedown] => Event::Takedown,
         [Trigger::Attacked] => Event::Hurt(combat::Against::All),
+        // The passive has no key: what it does to an enemy follows the champion's casts.
+        [Trigger::Hit(Slot::P) | Trigger::Cast(Slot::P)] if events == Default::default() => {
+            Event::Cast(ctx.who.casts.own())
+        }
         // A cast counts whether or not it hits anyone.
         [Trigger::AnyCast | Trigger::Cast(_), ..] if !events.attacks => Event::Cast(events.abilities),
         _ => Event::Counted(events),
@@ -87,12 +105,13 @@ fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
     cooldown / faster
 }
 
-pub(crate) fn lifeline(ctx: &Ctx, below: f64, given: &[Hit], rank: u8) -> Effect {
+pub(crate) fn lifeline(ctx: &Ctx, below: f64, cooldown: f64, given: &[Hit], rank: u8) -> Effect {
     let whole = |kind: HitKind| {
         let of_kind = given.iter().filter(|hit| hit.kind == kind);
         of_kind.map(|hit| lower(ctx, &hit.formula, rank)).reduce(crate::formula::sum).unwrap_or_default()
     };
     Effect::Lifeline {
+        cooldown,
         below,
         shield: whole(HitKind::Shield),
         heal: whole(HitKind::Heal),

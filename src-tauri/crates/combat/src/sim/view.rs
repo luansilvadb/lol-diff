@@ -2,6 +2,7 @@
 
 use super::board::Board;
 use super::constants::{FOCUS_FADE, LAST_BREATH, LOST_OUTPUT, MAX_UNITS};
+use super::lasting::{lasting, pooled};
 use super::roster::Roster;
 use super::smooth::{covered, ramp};
 use crate::input::{Bonus, BoostStat, StateKind};
@@ -28,7 +29,9 @@ pub(crate) struct View {
     pub mobility: f64,
     /// Share of the step in which nothing keeps it from moving.
     pub unheld: f64,
-    /// How much attention it can draw, and the share of what is aimed at it that lands.
+    /// How much its allies can still do for it, how much attention of the enemies it can draw, and
+    /// the share of what is aimed at it that lands.
+    pub helped: f64,
     pub weight: f64,
     /// Share of the step in which there is someone to aim at: 0 when dead or out of reach.
     pub there: f64,
@@ -65,31 +68,6 @@ impl View {
     }
 }
 
-/// Share of the step someone about to fall is expected to act in, or falling a hair sooner or
-/// later would give or take a whole step of its damage. Only while the fight would go on without
-/// it: the end of the fight already cuts the step at the moment of the last death.
-fn lasting(roster: &Roster, board: &Board, i: usize, dt: f64) -> f64 {
-    let (state, memory) = (&board.state[i], &board.memory[i]);
-    let unit = &roster.units[i];
-    // Steadies the ratio when what is left and what is being lost are both next to nothing.
-    let slack = LAST_BREATH * unit.stats.health;
-    // Whoever leaves to come back does it at its line, and the fight always goes on without it.
-    let lines = unit.defense.stasis.iter().zip(&memory.stasis);
-    let line = lines
-        .filter(|(_, unused)| **unused > 0.0)
-        .map(|((_, below, _), _)| below * (unit.stats.health + state.extra))
-        .fold(0.0, f64::max);
-    let returns = line > 0.0 || memory.revive > 0.0;
-    let left = (state.health - line).max(0.0);
-    let expected = ((left + slack) / (state.losing * dt + slack)).min(1.0);
-    if returns {
-        return expected;
-    }
-    let team = roster.team(roster.side(i)).filter(|&j| j != i);
-    let allies = ramp(team.map(|j| board.state[j].health).sum(), 0.0, slack);
-    1.0 - allies * (1.0 - expected)
-}
-
 /// `ready` is the share of the step each side has left after its reaction delay.
 pub(crate) fn look(
     roster: &Roster,
@@ -97,17 +75,24 @@ pub(crate) fn look(
     time: f64,
     dt: f64,
     ready: [f64; 2],
-) -> [View; MAX_UNITS] {
-    let mut views = [View::default(); MAX_UNITS];
+    views: &mut [View; MAX_UNITS],
+) {
     for (i, unit) in roster.units.iter().enumerate() {
         let (state, memory) = (&board.state[i], &board.memory[i]);
-        let share = (state.health / (unit.stats.health + state.extra)).clamp(0.0, 1.0);
+        // In the fights in which it still stands: what the others see and what it acts on.
+        let up = state.up;
+        let share = state
+            .standing_share(unit.stats.health + state.extra)
+            .clamp(0.0, 1.0);
         let missing = 1.0 - share;
         let team = roster.team(roster.side(i)).len() as f64;
+        views[i] = View::default();
         let view = &mut views[i];
-        view.health = state.health;
+        view.health = share * (unit.stats.health + state.extra);
         view.missing = missing;
-        view.out = 1.0 - LOST_OUTPUT * (1.0 - 1.0 / team) * missing * missing;
+        // Whoever fell for want of something not ready is as good as one with nothing left.
+        let spent = up * missing * missing + 1.0 - up;
+        view.out = 1.0 - LOST_OUTPUT * (1.0 - 1.0 / team) * spent;
         let mut bonus = Bonus::default();
         let (mut held, mut most) = (0.0, 0.0);
         for (stack, now) in unit.offense.stacks.iter().zip(&memory.stacks) {
@@ -128,7 +113,7 @@ pub(crate) fn look(
             aura::add(&mut bonus, &stored.at_max, full.fold(0.0, f64::max));
         }
         for (&(left, size), modifier) in memory.mods.iter().zip(&roster.mods) {
-            if left <= 0.0 {
+            if left <= 0.0 || modifier.pooled {
                 continue;
             }
             let size = size * covered(left, dt);
@@ -142,15 +127,32 @@ pub(crate) fn look(
                 ModStat::ShieldBreak => view.shield_break = view.shield_break.max(size),
             }
         }
+        for pool in &roster.pools {
+            let size = pooled(pool, roster, memory, dt);
+            match pool.stat {
+                BoostStat::AttackRange => view.range += size,
+                stat => apply(&mut bonus, stat, size),
+            }
+        }
         view.bonus = bonus;
         let is = |kind: StateKind| covered(state.kinds[kind as usize], dt);
-        let stasis = is(StateKind::Stasis);
+        // Who had no stasis ready stayed, and is there to be hit all along.
+        let away = 1.0 - state.stayed;
+        let still = is(StateKind::Stasis);
+        let stasis = still * away;
         let gone = is(StateKind::Untargetable).max(stasis);
         let stunned = covered(state.stun, dt);
-        let lasts = lasting(roster, board, i, dt);
+        // The fights in which it fell go on only while someone else is up.
+        let others = roster.team(roster.side(i)).filter(|&j| j != i);
+        let slack = LAST_BREATH * unit.stats.health;
+        let allies = ramp(others.map(|j| board.state[j].health).sum(), 0.0, slack);
+        let lasts = lasting(roster, board, i, dt, allies);
         view.lasts = lasts;
-        let idle = covered(state.kinds[StateKind::Stasis as usize] + state.owed, dt);
-        view.free = ready[roster.side(i)] * (1.0 - stunned) * (1.0 - idle) * lasts;
+        let idle = covered(state.kinds[StateKind::Stasis as usize] + state.owed, dt) * away;
+        let able = ready[roster.side(i)] * (1.0 - stunned) * lasts;
+        view.free = able * (up * (1.0 - idle) + (1.0 - up) * allies);
+        // What it owes for having acted too long is not paid by standing still.
+        let moves = able * (up * (1.0 - stasis) + (1.0 - up) * allies);
         view.dodge = is(StateKind::Evasive);
         view.undying = is(StateKind::Undying);
         let burst: f64 = unit
@@ -160,7 +162,7 @@ pub(crate) fn look(
             .map(|(share, seconds)| share * ramp(seconds - time + 0.25, 0.0, 0.5))
             .sum();
         let slowed = 1.0 - state.slow_share * covered(state.slow_left, dt);
-        let held = (1.0 - covered(state.root, dt)) * view.free;
+        let held = (1.0 - covered(state.root, dt)) * moves;
         let base = unit.stats.move_speed + view.bonus.flat_move_speed;
         let raw = base * (1.0 + view.bonus.move_speed + burst);
         view.pace = soft_capped(raw);
@@ -168,16 +170,26 @@ pub(crate) fn look(
         view.mobility = slowed * held;
         view.unheld = held;
         // A fighter draws less attention as it runs out of health, but never none while up.
-        view.weight = if state.health > 0.0 {
-            let seen = 1.0 - 0.8 * is(StateKind::Invisible);
-            ramp(share, 0.0, FOCUS_FADE).max(1.0e-6) * (1.0 - gone) * seen
+        view.helped = if state.health > 0.0 {
+            ramp(share, 0.0, FOCUS_FADE).max(1.0e-6) * (1.0 - gone) * up
         } else {
             0.0
         };
+        view.weight = view.helped * (1.0 - 0.8 * is(StateKind::Invisible));
         // Not scaled by health: a hit shrunk to nothing would never get through a shield.
-        view.there = if state.health > 0.0 { 1.0 - gone } else { 0.0 };
-        view.hit = (1.0 - is(StateKind::Invulnerable)) * (1.0 - gone);
+        view.there = if state.health > 0.0 {
+            (1.0 - gone) * up
+        } else {
+            0.0
+        };
+        // Of what is aimed at it. In the fights it stayed in all of that lands, and in the others
+        // what is aimed at someone leaving may come late.
+        let landing = state.stayed + away * (1.0 - still).powi(2);
+        let landing = landing / (1.0 - stasis).max(1.0e-9);
+        view.hit = (1.0 - is(StateKind::Invulnerable)) * landing.min(1.0);
+        if is(StateKind::Untargetable) > stasis {
+            view.hit *= 1.0 - gone;
+        }
         view.controllable = 1.0 - is(StateKind::CcImmune);
     }
-    views
 }

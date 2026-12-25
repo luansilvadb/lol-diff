@@ -1,0 +1,36 @@
+//! The corrections a complement can make to what was read: one enum, whose variants are written by
+//! subject, one file each. The files hold no imports: the names they use are those imported here.
+
+mod added;
+mod amounts;
+mod bonuses;
+mod controls;
+mod keys;
+mod landing;
+mod waits;
+
+use added::added;
+use amounts::amounts;
+use bonuses::bonuses;
+use controls::controls;
+use keys::keys;
+use landing::landing;
+use waits::waits;
+
+use gamedata::kit::{BoostStat, ControlKind, HitKind, Refunded, Resource, Slot, Stat, StateKind, Trigger, When};
+
+use super::values::{At, Gain, Name, Num, Take};
+
+macro_rules! whole {
+    ([] $($variant:tt)*) => {
+        // Some corrections wait for their first champion; the tests of `complement` apply each one.
+        #[cfg_attr(not(test), allow(dead_code))]
+        #[derive(Clone, Copy, Debug)]
+        pub enum Fix {
+            $($variant)*
+        }
+    };
+}
+
+// Each file hands its variants, after those it was given, to the next one named here.
+landing! { [amounts added bonuses controls waits keys whole] }

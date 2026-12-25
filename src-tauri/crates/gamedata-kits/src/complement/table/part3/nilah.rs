@@ -24,6 +24,8 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "W", stat: MagicReduction, value: "MagicDamageReduction*100", less: None },
         Some(Of("W", "BaseDuration")),
     )),
+    // She whirls for a second, which the tooltip writes in words, without attacking.
+    Piece::Fix(Fix::CastTime("R", Said(1))),
     // The burst comes at the end, all at once.
     Piece::Fix(Fix::Instantly("R", "DamageCalc")),
     Piece::Drain {

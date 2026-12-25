@@ -12,6 +12,7 @@ pub const PIECES: &[Piece] = &[
     // speed while he is one, and an ultimate that is ready again.
     Piece::OnCooldown { counted: &[Takedown], cooldown: Said(1), hits: &[Take("P", "PercentHealthHeal")] },
     Piece::Fix(Fix::Renewed("R", Takedown)),
+    Piece::Fix(Fix::DefaultCast(&["R"])),
     Piece::Fix(Fix::ConditionalBoost("P", MoveSpeed)),
     Piece::Mark {
         applied: &[Hit(Q), Hit(W)],

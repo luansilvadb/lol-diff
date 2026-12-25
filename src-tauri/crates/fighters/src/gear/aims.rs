@@ -1,6 +1,6 @@
 //! Whom a piece touches, as the simulator aims.
 
-use combat::{Aim, AllyPick};
+use combat::{Ability, Aim, AllyPick};
 use gamedata::gear::{Condition, On, Piece, Trigger};
 
 use crate::context::Ctx;
@@ -13,6 +13,8 @@ pub(super) struct How<'p> {
     pub name: &'p str,
     pub on: On,
     pub radius: f64,
+    /// How far around it helps allies, where the game says.
+    pub helped_within: Option<f64>,
     pub splashed: f64,
     pub pressed: bool,
     /// Attacks it takes turns with, for what is lent to them.
@@ -30,6 +32,7 @@ impl<'p> How<'p> {
             name: &piece.name,
             on: piece.on,
             radius: piece.radius.or(piece.range).unwrap_or(guess::DASH),
+            helped_within: piece.radius.filter(|_| piece.on == On::Allies),
             splashed: targets.unwrap_or(guess::SPLASHED),
             pressed: piece.trigger == Trigger::Active,
             attacks: opening.then_some(1.0),
@@ -47,6 +50,7 @@ impl<'p> How<'p> {
             // Something pressed for an ally can be used on oneself.
             On::Ally if alone && self.pressed => vec![Aim::Caster],
             On::Ally if alone => Vec::new(),
+            On::Ally if self.pressed && pick == AllyPick::Neediest => vec![Aim::Ally(AllyPick::NeediestOrCaster)],
             On::Ally => vec![Aim::Ally(pick)],
             On::OwnerAndAlly | On::Allies if alone => vec![Aim::Caster],
             On::OwnerAndAlly => vec![Aim::Caster, Aim::Ally(pick)],
@@ -55,6 +59,11 @@ impl<'p> How<'p> {
             On::Around => vec![Aim::Around { radius: self.radius }],
             On::Area => vec![Aim::Enemy, Aim::Splash { targets: self.splashed }],
         }
+    }
+
+    /// The area its help covers, on what it does.
+    pub fn spread(&self, out: &mut Ability) {
+        out.width = out.width.max(self.helped_within.unwrap_or(0.0));
     }
 
     pub fn harms(&self) -> bool {

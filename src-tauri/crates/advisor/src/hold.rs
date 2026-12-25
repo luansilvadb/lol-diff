@@ -6,11 +6,13 @@ use crate::request::{Previous, Request};
 use crate::search::{idle, search, Context, Found, Shape};
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
+use crate::value::scale::worth_of;
 
 /// Right after a purchase the path stays put for this long, in minutes.
 const COOLDOWN: f64 = 20.0 / 60.0;
-/// How much better a new path must be: seconds, or this share of what the path gains.
-const NEEDED_SECONDS: f64 = 0.25;
+/// How much better a new path must be: what selling back a part of 500 gold loses, or this share
+/// of what the path gains.
+const NEEDED_SECONDS: f64 = worth_of(150.0);
 const NEEDED_SHARE: f64 = 0.06;
 /// With all the gold of a target already in parts, this much of the whole gain on top.
 const SUNK_SHARE: f64 = 0.5;

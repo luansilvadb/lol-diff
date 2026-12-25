@@ -3,6 +3,7 @@
 use super::aim::Aim;
 use super::constants::{CONDITION_BAND, MAX_SIDE, MAX_UNITS};
 use super::roster::Roster;
+use super::shred::shredded;
 use super::smooth::ramp;
 use super::state::State;
 use super::view::View;
@@ -27,8 +28,8 @@ pub(crate) fn coefs(
     views: &[View; MAX_UNITS],
     aims: &[Aim; MAX_UNITS],
     time: f64,
-) -> [Coef; MAX_UNITS] {
-    let mut all = [Coef::default(); MAX_UNITS];
+    all: &mut [Coef; MAX_UNITS],
+) {
     let mut left = [(1.0, 1.0); MAX_UNITS];
     for (j, left) in left.iter_mut().enumerate().take(roster.units.len()) {
         *left = shredded(roster, state, j);
@@ -81,7 +82,6 @@ pub(crate) fn coefs(
             coef.raised[k] = raised;
         }
     }
-    all
 }
 
 /// What the conditions of `i`'s effects can tell about enemy `j`.
@@ -159,18 +159,4 @@ pub(crate) fn holds(when: Condition, seen: &Seen) -> f64 {
             least + (1.0 - least) * part
         }
     }
-}
-
-/// Share of the armor and magic resistance left on `j` after the shred stacks on it.
-fn shredded(roster: &Roster, state: &[State; MAX_UNITS], j: usize) -> (f64, f64) {
-    let mut left = (1.0, 1.0);
-    for m in roster.foes(j) {
-        let (armor, magic, max) = roster.units[m].offense.shred;
-        if max > 0.0 {
-            let stacks = state[j].shred[roster.local(m)];
-            left.0 *= 1.0 - (armor * stacks).min(1.0);
-            left.1 *= 1.0 - (magic * stacks).min(1.0);
-        }
-    }
-    left
 }

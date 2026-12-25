@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Stat, StatRef, Timing, Trigger};
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{boost, control, cooldown, kept, milestone, whom};
+use super::{blows, boost, control, cooldown, kept, milestone, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -66,7 +66,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
         M::KeepsDamage { slot, .. } | M::Banks { slot, .. } if *slot == key.slot => {
             kept::put(ctx, &from, key, mechanic, out);
         }
-        M::OnHitShare { slot, share, .. } if *slot == key.slot => out.on_hit = number(ctx, share, rank).max(0.0),
+        M::OnHitShare { slot, .. } if *slot == key.slot => out.on_hit = blows::shares(ctx, kit, key.sheet, rank),
         M::Cleanse { slot, only_slows } if *slot == key.slot => {
             let effect = if *only_slows {
                 PacketEffect::Boost { stat: Fight::SlowResist, seconds: 1.0 }
@@ -99,6 +99,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             out.packets.push(boost::packet(effect, lower(ctx, share, rank), Aim::Caster));
         }
         M::Milestone { slot: Some(slot), .. } if *slot == key.slot => milestone::on_key(ctx, kit, mechanic, way, out),
+        M::Evolves { slot, .. } if *slot == key.slot => milestone::evolved(ctx, mechanic, way, out),
         _ => {}
     }
 }

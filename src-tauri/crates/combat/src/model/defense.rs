@@ -2,6 +2,7 @@
 
 use super::amount::Amount;
 use super::payload::Hit;
+use crate::input::AllyPick;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Defense {
@@ -12,14 +13,12 @@ pub(crate) struct Defense {
     pub cuts: Vec<(u8, f64)>,
     pub lifelines: Vec<Lifeline>,
     pub barriers: Vec<(u8, Amount, bool)>,
-    pub spell_shields: f64,
-    pub spell_shield_source: u8,
-    /// Source, share of health and seconds.
-    pub stasis: Vec<(u8, f64, f64)>,
-    pub undying: f64,
-    pub undying_source: u8,
-    /// Source, share of health brought back and the delay.
-    pub revive: Option<(u8, f64, f64)>,
+    /// How much of the shield against an ability comes back each second; 0 without one.
+    pub spell_shield: f64,
+    pub stasis: Vec<Stasis>,
+    /// Seconds it cannot die for, and how much of that comes back each second.
+    pub undying: (f64, f64),
+    pub revives: Vec<Revive>,
     pub reflect: Vec<(u8, Hit)>,
     pub reflect_anti_heal: f64,
     /// Shares of damage of each type that still get through, and of abilities' damage.
@@ -30,7 +29,8 @@ pub(crate) struct Defense {
     /// Share of damage taken that is dealt later, and over how long.
     pub defer: Option<(f64, f64)>,
     /// Share of the allies' damage this fighter takes for them.
-    pub redirect: f64,
+    /// Share of the damage it takes for others, and for whom.
+    pub redirect: Option<(f64, AllyPick)>,
     /// Most shield that healing past full health keeps.
     pub overheal: Option<Amount>,
 }
@@ -44,6 +44,24 @@ pub(crate) struct Lifeline {
     pub heal: Amount,
     pub seconds: f64,
     pub magic_only: bool,
+    pub recharge: f64,
+}
+
+/// Leaves the fight for a while as health reaches a share.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Stasis {
+    pub source: u8,
+    pub below: f64,
+    pub seconds: f64,
+    pub recharge: f64,
+}
+
+/// A second life, with this share of health.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Revive {
+    pub share: f64,
+    pub delay: f64,
+    pub recharge: f64,
 }
 
 impl Default for Defense {
@@ -55,19 +73,17 @@ impl Default for Defense {
             cuts: Vec::new(),
             lifelines: Vec::new(),
             barriers: Vec::new(),
-            spell_shields: 0.0,
-            spell_shield_source: 0,
+            spell_shield: 0.0,
             stasis: Vec::new(),
-            undying: 0.0,
-            undying_source: 0,
-            revive: None,
+            undying: (0.0, 0.0),
+            revives: Vec::new(),
             reflect: Vec::new(),
             reflect_anti_heal: 0.0,
             take_kind: [1.0; 3],
             take_abilities: 1.0,
             block: None,
             defer: None,
-            redirect: 0.0,
+            redirect: None,
             overheal: None,
         }
     }

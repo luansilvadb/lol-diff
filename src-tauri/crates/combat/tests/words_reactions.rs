@@ -5,12 +5,12 @@ mod common;
 
 use combat::{
     Ability, Aim, Condition, Control, ControlKind, DamageType, Effect, Event, Fighter,
-    PacketEffect, Scene, Slow,
+    PacketEffect, Slow,
 };
+use common::body;
 use common::dummy::{
     added, all_of, caster, dealt, dummy, gunner, instant_bolt, near, packet, procs, turret, with,
 };
-use common::{body, fight};
 
 /// A gunner whose bolt also does `crowd`.
 fn crowding(change: impl Fn(&mut Ability)) -> Fighter {
@@ -106,7 +106,7 @@ fn a_proc_lands_on_every_enemy_its_area_reaches() {
     let total = |mine: &Fighter| {
         let team = [dummy(), dummy(), dummy()];
         let mine = std::slice::from_ref(mine);
-        fight(Scene::TeamFight, mine, &team).mine[0].damage_dealt
+        all_of(mine, &team).mine[0].damage_dealt
     };
     near(
         total(&with(turret(), effect)) - total(&turret()),

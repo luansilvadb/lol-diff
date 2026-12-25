@@ -4,8 +4,7 @@
 use combat::{simulate, Fighter, Scene, Stats};
 use fighters::{prepare, Person, Sheets};
 
-use super::Spread;
-use crate::judge::{approach, escape, farthest};
+use super::range::farthest;
 
 pub(super) const TRAITS: usize = 5;
 
@@ -15,12 +14,7 @@ const MINUTE: f64 = 16.0;
 /// Resistance the two dummies have, one of each kind.
 const RESIST: f64 = 150.0;
 
-#[derive(Clone, Copy, Debug)]
-pub(super) struct Traits {
-    pub figures: [f64; TRAITS],
-    pub approach: f64,
-    pub escape: f64,
-}
+pub(super) type Traits = [f64; TRAITS];
 
 fn dummy(armor: f64, magic_resist: f64) -> Fighter {
     Fighter {
@@ -55,17 +49,13 @@ pub(super) fn traits(sheets: &Sheets, champion: &str) -> Option<Traits> {
     let done = [&armored, &warded].map(|o| o.mine.first().copied().unwrap_or_default());
     // Times go by their logarithm: twice as long is one step, wherever it starts from.
     let log = |seconds: f64| seconds.max(0.1).ln();
-    Some(Traits {
-        figures: [
-            log(armored.time_to_kill) - log(warded.time_to_kill),
-            farthest(&fighter),
-            log(armored.time_to_kill.min(warded.time_to_kill)),
-            log((armored.time_to_die + warded.time_to_die) / 2.0),
-            (done[0].control_seconds + done[1].control_seconds) / 2.0,
-        ],
-        approach: approach(&fighter),
-        escape: escape(&fighter),
-    })
+    Some([
+        log(armored.time_to_kill) - log(warded.time_to_kill),
+        farthest(&fighter),
+        log(armored.time_to_kill.min(warded.time_to_kill)),
+        log((armored.time_to_die + warded.time_to_die) / 2.0),
+        (done[0].control_seconds + done[1].control_seconds) / 2.0,
+    ])
 }
 
 /// Ranks of the abilities at every level.
@@ -83,12 +73,10 @@ pub(super) fn ranks(sheets: &Sheets, champion: &str) -> Vec<[u8; 4]> {
     (1..=18).filter_map(at).collect()
 }
 
-pub(super) fn spread(values: &[f64]) -> Spread {
+/// How far the values are from their mean.
+pub(super) fn deviation(values: &[f64]) -> f64 {
     let count = values.len().max(1) as f64;
     let mean = values.iter().sum::<f64>() / count;
     let variance = values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / count;
-    Spread {
-        mean,
-        deviation: variance.sqrt(),
-    }
+    variance.sqrt()
 }

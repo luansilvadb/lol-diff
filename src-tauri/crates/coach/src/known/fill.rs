@@ -2,7 +2,7 @@
 
 use advisor::Lane;
 
-use super::lanes::{assign, Claim};
+use super::lanes::{assign, Claim, LANES};
 use super::{Match, Seat};
 use crate::book::Book;
 
@@ -17,7 +17,8 @@ pub(crate) struct Placed {
 #[derive(Clone, Debug)]
 pub(crate) struct Filled {
     pub minute: f64,
-    /// Me first.
+    /// Me first, and everyone else of both teams in the order of `LANES`, whatever the order they
+    /// were listed in.
     pub mine: [Placed; 5],
     pub theirs: [Placed; 5],
 }
@@ -33,10 +34,14 @@ pub(crate) fn fill(book: &Book, known: &Match) -> Filled {
     };
     let mine: Vec<&Seat> = std::iter::once(&known.me).chain(&known.allies).collect();
     let theirs: Vec<&Seat> = known.enemies.iter().collect();
+    let (mut mine, mut theirs) = (place(book, &mine), place(book, &theirs));
+    let lane = |placed: &Placed| LANES.iter().position(|&lane| lane == placed.lane);
+    mine[1..].sort_by_key(lane);
+    theirs.sort_by_key(lane);
     Filled {
         minute,
-        mine: place(book, &mine),
-        theirs: place(book, &theirs),
+        mine,
+        theirs,
     }
 }
 
@@ -60,7 +65,7 @@ fn place(book: &Book, given: &[&Seat]) -> [Placed; 5] {
         // Five in, five out: never reached.
         None => Placed {
             seat: Seat::default(),
-            lane: super::lanes::LANES[at],
+            lane: LANES[at],
         },
     })
 }

@@ -1,6 +1,6 @@
 //! Rules that change how a fighter's own numbers work (`Effect::Rule`).
 
-use super::{Filter, Formula};
+use super::{AllyPick, Filter, Formula};
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Rule {
@@ -22,8 +22,8 @@ pub enum Rule {
     Block { flat: Formula, at_most: f64 },
     /// This share of the damage taken is dealt over `seconds` instead.
     Defer { share: f64, seconds: f64 },
-    /// This share of the damage the allies take goes to the holder.
-    Redirect { share: f64 },
+    /// This share of the damage taken by the allies picked goes to the holder.
+    Redirect { share: f64, of: AllyPick },
     /// Healing past full health is kept as a shield, up to `cap`.
     Overheal { cap: Formula },
 }

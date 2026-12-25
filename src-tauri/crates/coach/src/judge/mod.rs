@@ -3,8 +3,7 @@
 
 mod field;
 mod fight;
-mod hunt;
-mod reach;
+mod roster;
 mod stage;
 mod threat;
 
@@ -15,13 +14,16 @@ use std::sync::{Arc, Mutex};
 use advisor::{Held, Judge, Scene};
 
 pub(crate) use fight::Simulator;
-pub(crate) use reach::{approach, escape, farthest, reach};
+pub(crate) use roster::{meetings, met_by, team_fights, Meeting};
 pub(crate) use stage::Stage;
-pub(crate) use threat::{hunters, threats, MOST_THREATS};
+pub(crate) use threat::hunting;
 
 use crate::book::Book;
 use crate::future::Actor;
 use crate::lineup::Party;
+
+/// A scene with less than this share of the minute is not worth its fights.
+const RARE: f64 = 0.03;
 
 pub(crate) struct MatchJudge<'a> {
     pub book: &'a Book<'a>,
@@ -53,6 +55,17 @@ impl<'a> MatchJudge<'a> {
             Ok(mut stages) => stages.entry(minute.to_bits()).or_insert_with(build).clone(),
             Err(_) => build(),
         }
+    }
+
+    /// What `held` is worth a minute at `minute`, each scene coming up as often as `weights` says.
+    pub fn worth(&self, held: &Held, weights: [f64; 3], minute: f64) -> f64 {
+        let least = RARE * weights.iter().sum::<f64>();
+        let counted = Scene::ALL
+            .iter()
+            .filter(|scene| weights[scene.index()] > least);
+        counted
+            .map(|&scene| weights[scene.index()] * self.margin(held, scene, minute))
+            .sum()
     }
 
     /// Fights the simulator would not run; anything but 0 is a fault in a sheet.

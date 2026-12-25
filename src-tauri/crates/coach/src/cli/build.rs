@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use coach::{advise_with, explain_match, Effort};
+use coach::{advise_with, explain_match};
 
 use super::args::parse;
 use super::load::{data, typical};
@@ -12,10 +12,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let names = Names::new(&data.sheets)?;
     let asked = parse(&data.sheets, &names, args)?;
     let table = typical(&data)?;
-    let effort = Effort {
-        steady: asked.steady,
-        ..Effort::default()
-    };
+    let effort = asked.effort;
     let begun = Instant::now();
     let answer = advise_with(&data.sheets, &table, &asked.known, &effort)
         .ok_or("no sheet describes this champion")?;

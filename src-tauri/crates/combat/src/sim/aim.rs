@@ -70,14 +70,15 @@ pub(crate) fn aims(
     board: &Board,
     views: &[View; MAX_UNITS],
     pulls: &[[f64; MAX_SIDE]; MAX_UNITS],
-) -> [Aim; MAX_UNITS] {
-    let mut aims = [Aim::default(); MAX_UNITS];
+    aims: &mut [Aim; MAX_UNITS],
+) {
     let (ranged, melee) = (
         roster.tuning.back_focus_ranged,
         roster.tuning.back_focus_melee,
     );
     for (i, unit) in roster.units.iter().enumerate() {
         let team = roster.foes(i);
+        aims[i] = Aim::default();
         let aim = &mut aims[i];
         aim.first = team.start;
         aim.count = team.len();
@@ -108,5 +109,4 @@ pub(crate) fn aims(
                 .fold(0.0, f64::max);
         }
     }
-    aims
 }

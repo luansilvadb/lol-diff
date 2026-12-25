@@ -4,7 +4,7 @@ use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     // The second cast, held for its time, is the stronger attack.
@@ -25,5 +25,9 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
-    Piece::Fix(Fix::NoCast(&["Q", "W", "E", "R"])),
+    Piece::Fix(Fix::NoCast(&["Q", "E"])),
+    // She cannot attack while she winds the sweep up.
+    Piece::Fix(Fix::CastTime("W", Hundredths(110))),
+    // The leap takes half a second wherever it goes.
+    Piece::Fix(Fix::CastTime("R", Hundredths(50))),
 ];

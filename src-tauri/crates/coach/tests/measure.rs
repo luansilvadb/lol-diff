@@ -1,74 +1,18 @@
-//! Figures for the record, not checks: how long an answer takes and how much it moves with what
-//! nobody knows exactly. In release, over the table of `coach typical`:
+//! Figures for the record, not checks: how long an answer takes, and what is lost by not looking
+//! at everything. In release, over the table of `coach typical`:
 //!
-//! `cargo test --release -p coach --test measure -- --ignored --nocapture --test-threads=1`
+//! `cargo test --release -p coach --test measure --test measure_doubt -- --ignored --nocapture --test-threads=1`
 
 mod common;
 
-use std::time::Instant;
+use coach::Effort;
+use common::measured::{ask, compare, matches, mean, table};
+use common::world;
 
-use coach::{advise_with, appraise_match, Answer, Effort, Match, Seat, Typical};
-use common::{team, world, Draw, World, LANES};
-use fighters::Sheets;
-
-const MATCHES: usize = 12;
-
-fn table() -> Typical {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../target/typical/typical.json"
-    );
-    let text = std::fs::read_to_string(path).expect("run `coach typical` first");
-    serde_json::from_str(&text).expect("a table")
-}
-
-/// Matches at different minutes: everybody known, as in a game.
-fn matches(world: &World) -> Vec<Match> {
-    let mut draw = Draw::new(2026);
-    let minutes = [0.0, 6.0, 14.0, 22.0];
-    let drawn = (0..MATCHES).map(|n| {
-        let mut mine = team(world, &mut draw, |_| true);
-        let me = mine.swap_remove(n % LANES.len());
-        Match {
-            minute: minutes[n % minutes.len()],
-            me,
-            allies: mine,
-            enemies: team(world, &mut draw, |_| true),
-            in_base: true,
-            ..Match::default()
-        }
-    });
-    drawn.collect()
-}
-
-fn ask(sheets: &Sheets, table: &Typical, known: &Match, effort: &Effort) -> (Answer, f64) {
-    let begun = Instant::now();
-    let answer = advise_with(sheets, table, known, effort).expect("a sheet");
-    (answer, begun.elapsed().as_secs_f64() * 1000.0)
-}
-
-fn mean(values: &[f64]) -> f64 {
-    values.iter().sum::<f64>() / values.len().max(1) as f64
-}
-
-/// How the answers to changed questions compare with those to the real ones: the same first
-/// target, the same first purchase, and the seconds lost by following them in the real match.
-fn compare(name: &str, sheets: &Sheets, table: &Typical, all: &[(Match, Answer, Answer)]) {
-    let (mut target, mut buy, mut lost) = (0, 0, Vec::new());
-    for (known, right, other) in all {
-        target += usize::from(right.order.first() == other.order.first());
-        buy += usize::from(right.buy_now.buy.first() == other.buy_now.buy.first());
-        let orders = [right.order.clone(), other.order.clone()];
-        let worth = appraise_match(sheets, table, known, &Effort::default(), &orders);
-        lost.extend(worth.map(|w| (w[0] - w[1]) / w[0].max(0.1) * 100.0));
-    }
-    let worst = lost.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    println!(
-        "{name}: same first target {target}/{0}, same first purchase {buy}/{0}, value lost {1:.1}% on average, {worst:.1}% at worst",
-        all.len(),
-        mean(&lost)
-    );
-}
+/// As in the command, so that the time told is the one it takes.
+#[cfg(feature = "cli")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[test]
 #[ignore = "a measurement: run it in release"]
@@ -101,96 +45,38 @@ fn time_and_questions() {
     }
 }
 
-#[test]
-#[ignore = "a measurement: run it in release"]
-fn twenty_percent_of_gold() {
+/// The usual search against one that hardly leaves anything out.
+fn against_a_full_search(name: &str, unknown: bool) {
     let Some(world) = world() else { return };
     let table = table();
-    let mut all = Vec::new();
-    for known in matches(world)
-        .into_iter()
-        .filter(|known| known.minute > 0.0)
-    {
-        let (right, _) = ask(&world.sheets, &table, &known, &Effort::default());
-        for factor in [0.8, 1.2] {
-            let lane = known.me.lane.expect("drawn with a lane");
-            let gold = coach::usual_gold(lane, known.minute);
-            let me = Seat {
-                earned: Some(gold * factor),
-                ..known.me.clone()
-            };
-            let other = Match {
-                me,
-                ..known.clone()
-            };
-            let (other, _) = ask(&world.sheets, &table, &other, &Effort::default());
-            all.push((known.clone(), right.clone(), other));
-        }
-    }
-    compare("20% less or more gold", &world.sheets, &table, &all);
-}
-
-/// Every champion with every attribute up to 1% off.
-fn shaken(world: &World, draw: &mut Draw) -> Sheets {
-    let mut champions = world.champions.clone();
-    for champion in &mut champions {
-        for (name, value) in &mut champion.stats {
-            if name != "attackrange" {
-                *value *= 0.99 + 0.02 * draw.below(1001) as f64 / 1000.0;
-            }
-        }
-    }
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/kits/kits.json");
-    let kits = std::fs::read_to_string(path).expect("kits.json");
-    let kits = serde_json::from_str(&kits).expect("kits.json");
-    Sheets::new(&champions, kits, world.gear.clone())
-}
-
-#[test]
-#[ignore = "a measurement: run it in release"]
-fn one_percent_of_noise_and_other_ways_of_asking() {
-    let Some(world) = world() else { return };
-    let table = table();
-    let sheets = shaken(world, &mut Draw::new(1));
     let usual = Effort::default();
-    let steady = Effort {
-        steady: true,
-        ..usual
-    };
-    let more = Effort {
-        lineups: 11,
-        ..usual
-    };
-    let (mut noise, mut calm, mut calm_noise, mut wide) = (vec![], vec![], vec![], vec![]);
-    for known in matches(world) {
-        let (right, _) = ask(&world.sheets, &table, &known, &usual);
-        let (other, _) = ask(&sheets, &table, &known, &usual);
-        noise.push((known.clone(), right.clone(), other));
-        let (still, _) = ask(&world.sheets, &table, &known, &steady);
-        let (other, _) = ask(&sheets, &table, &known, &steady);
-        calm.push((known.clone(), right, still.clone()));
-        calm_noise.push((known.clone(), still, other));
-        let alone = Match {
-            allies: Vec::new(),
-            enemies: Vec::new(),
-            ..known
-        };
-        let (few, _) = ask(&world.sheets, &table, &alone, &usual);
-        let (many, _) = ask(&world.sheets, &table, &alone, &more);
-        wide.push((alone, few, many));
+    let mut full = usual;
+    full.planner.budget = 60_000;
+    full.planner.candidates = 24;
+    full.planner.boots_candidates = 6;
+    full.planner.finalists = 24;
+    full.planner.changes = usize::MAX;
+    let mut all = Vec::new();
+    for mut known in matches(world) {
+        if unknown {
+            (known.allies, known.enemies) = (Vec::new(), Vec::new());
+        }
+        let (right, _) = ask(&world.sheets, &table, &known, &full);
+        let (other, _) = ask(&world.sheets, &table, &known, &usual);
+        all.push((known, right, other));
     }
-    compare("1% of noise", &world.sheets, &table, &noise);
-    compare(
-        "1% of noise, steady fights",
-        &world.sheets,
-        &table,
-        &calm_noise,
-    );
-    compare("steady against usual", &world.sheets, &table, &calm);
-    compare(
-        "11 line-ups against the usual",
-        &world.sheets,
-        &table,
-        &wide,
-    );
+    let title = format!("{name}, full search against the usual");
+    compare(&title, &world.sheets, &table, &all);
+}
+
+#[test]
+#[ignore = "a measurement: run it in release"]
+fn a_full_search_with_everybody_known() {
+    against_a_full_search("everybody known", false);
+}
+
+#[test]
+#[ignore = "a measurement: run it in release"]
+fn a_full_search_with_only_me_known() {
+    against_a_full_search("only me known", true);
 }

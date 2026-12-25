@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use coach::facts::{compare, replays, Comparison, Group, Played, Replay};
+use coach::facts::{compare, pace, replays, Comparison, Group, Pace, Played, Replay};
 use coach::tune::model;
 use combat::Tuning;
 use serde::Serialize;
@@ -79,22 +79,40 @@ fn show(found: &Comparison) {
     groups("farthest from the real ones", &found.champions[..most]);
 }
 
+fn show_pace(pace: &Pace) {
+    println!("\n| each minute | deaths, simulated | real | damage dealt, simulated | real |");
+    println!("|---|---|---|---|---|");
+    for lane in &pace.lanes {
+        let ([deaths, died], [damage, dealt]) = (lane.deaths, lane.damage);
+        println!(
+            "| {} | {deaths:.3} | {died:.3} | {damage:.0} | {dealt:.0} |",
+            lane.lane
+        );
+    }
+    let [lane, encounter, team] = pace.deadly;
+    println!("chance of dying in a lane trade {lane:.3}, an encounter {encounter:.3}, a team fight {team:.3}");
+}
+
 /// What is kept for the audit: champions and figures, nothing of who played or when.
 #[derive(Serialize)]
 struct Kept<'a> {
     knobs: Vec<(String, f64)>,
     #[serde(flatten)]
     found: &'a Comparison,
+    pace: Pace,
 }
 
 pub fn run(file: &str) -> Result<(), String> {
     let replays = load(file)?;
     let found = compare(&replays, &Tuning::default(), THREADS);
     show(&found);
+    let pace = pace(&replays, &Tuning::default(), THREADS);
+    show_pace(&pace);
     let knobs = model().into_iter().map(|knob| (knob.name, knob.start));
     let kept = Kept {
         knobs: knobs.collect(),
         found: &found,
+        pace,
     };
     let path = root().join("target/auditoria/fatos.json");
     super::load::write(&path, &kept)?;

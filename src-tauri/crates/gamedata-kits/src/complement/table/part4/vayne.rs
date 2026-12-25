@@ -17,6 +17,7 @@ pub const PIECES: &[Piece] = &[
     // Tumbling hides her, and comes back sooner, only while the ultimate lasts.
     Piece::Fix(Fix::DropState("Q", Invisible)),
     Piece::Fix(Fix::DropState("R", Invisible)),
+    Piece::Fix(Fix::NoCast(&["R"])),
     Piece::Fix(Fix::Drop("R", "TumbleCDReduction")),
     Piece::During {
         slot: R,

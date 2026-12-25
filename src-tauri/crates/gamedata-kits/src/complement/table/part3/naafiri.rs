@@ -6,7 +6,7 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Channel, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The packmates strike about as fast as Naafiri: every attack of hers is one of each. They have 80
@@ -58,6 +58,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "DashDistance")), blink: false }),
     Piece::Fix(Fix::Times("R", "PackmateDamage", "spell.NaafiriP:PackmateCap*0.7")),
     Piece::Extends { slot: W, on: &[Cast(R)], seconds: ("R", "WRefreshOnCast") },
+    // She stands still to single the enemy out, and only then leaps.
+    Piece::Fix(Fix::CastTime("R", Channel("R"))),
     // Only the second cast, which a takedown opens, shields.
     Piece::Fix(Fix::When("R", "ShieldTotal", IfCondition)),
 ];

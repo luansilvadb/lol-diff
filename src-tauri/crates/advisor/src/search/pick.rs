@@ -3,12 +3,15 @@
 
 use super::shape::Shape;
 use crate::catalog::Catalog;
+use crate::value::scale::worth_of;
 
-/// Paths this close to the best are as good as it: a share of the gain, and never less than this.
+/// Paths this close to the best are as good as it: a share of the gain, and never less than what
+/// a quarter of a potion is worth, the cheapest thing there is to buy.
 const TIE_SHARE: f64 = 0.01;
-const TIE_SECONDS: f64 = 0.02;
-/// How much better a path without boots in time has to be: seconds, or this share of the gain.
-const BOOTS_SKIP_SECONDS: f64 = 0.5;
+const TIE_SECONDS: f64 = worth_of(12.0);
+/// How much better a path without boots in time has to be: the price of the basic pair, or this
+/// share of the gain.
+const BOOTS_SKIP_SECONDS: f64 = worth_of(300.0);
 const BOOTS_SKIP_SHARE: f64 = 0.12;
 /// A second path is only worth telling if it starts differently within this many targets.
 const START: usize = 3;

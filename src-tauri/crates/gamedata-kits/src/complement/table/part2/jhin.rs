@@ -23,6 +23,8 @@ pub const PIECES: &[Piece] = &[
         last: &[Take("P", "FourthShotExecutePercent"), Take("P", "FourthShotDamageMult")],
     },
     Piece::Fix(Fix::Lasts("E", Slow, Of("E", "TrapDetonationTime"))),
+    // Four shots, each a wait after the one before, and no attack meanwhile.
+    Piece::Fix(Fix::CastTime("R", Of("R", "MInimumDelayBetweenShots*4"))),
     // The fourth bullet of the curtain lands twice as hard.
     Piece::Fix(Fix::Again("R", "DamageCalc")),
     Piece::Fix(Fix::ByMissingHealth {

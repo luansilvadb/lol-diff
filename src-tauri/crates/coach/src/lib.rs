@@ -24,6 +24,7 @@ mod reasons;
 mod signals;
 pub mod tune;
 mod typical;
+mod worth;
 
 pub use advise::{advise_match, advise_with};
 pub use advisor::economy::income::gold_at as usual_gold;
@@ -32,4 +33,5 @@ pub use answer::{Answer, Matchup, Reasons};
 pub use effort::Effort;
 pub use known::{main_lane, Item, Match, Seat};
 pub use reasons::{appraise_match, explain_match};
-pub use typical::{generate, Build, Extra, Progress, Spread, Typical, ROUNDS};
+pub use typical::{generate, Build, Extra, Progress, Typical, ROUNDS};
+pub use worth::{worth, StatWorth, Worth};

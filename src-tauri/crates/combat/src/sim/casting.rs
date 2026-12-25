@@ -19,7 +19,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     if casts.is_empty() {
         return;
     }
-    let (view, aim, dt) = (step.view[i], step.aim[i], step.dt);
+    let (view, aim, dt) = (&step.view[i], &step.aim[i], step.dt);
     let state = &step.board.state[i];
     let able = view.free * (1.0 - covered(state.silence, dt));
     let grounded = covered(state.ground, dt);
@@ -75,7 +75,10 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
             _ if cast.dash > 0.0 => able * (1.0 - grounded),
             _ => able,
         };
-        *want = memory.charge.min(gate * usable * dt / cast.window);
+        // One ready in half of the fights is used there as in any other, so on average it comes
+        // out at half the pace, not in half the time.
+        let pace = memory.ready / cast.window;
+        *want = memory.charge.min(gate * usable * dt * pace);
         seconds += *want * cast.cast_time;
         mana += *want * cast.mana_cost;
     }

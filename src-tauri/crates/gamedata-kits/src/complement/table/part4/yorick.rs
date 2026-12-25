@@ -23,6 +23,9 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "YorickPassiveGhoulDamage")],
         replaces: false,
     },
+    // The files give the call of the Maiden no time, and the wall one it does not take.
+    Piece::Fix(Fix::DefaultCast(&["R"])),
+    Piece::Fix(Fix::NoCast(&["W"])),
     // How many attacks the wall takes.
     Piece::Fix(Fix::Drop("W", "WallHealthTooltip")),
     Piece::Fix(Fix::Shred {

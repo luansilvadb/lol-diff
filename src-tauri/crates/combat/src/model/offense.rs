@@ -19,9 +19,9 @@ pub(crate) struct Offense {
     pub stacks: Vec<Stack>,
     pub resets: Vec<(u8, u8)>,
     pub magazine: Option<Magazine>,
-    /// Shares of armor and magic resistance removed per stack, and the most stacks.
-    pub shred: (f64, f64, f64),
-    pub shred_source: u8,
+    pub shreds: Vec<Shred>,
+    /// Share of the on-hit effects that each attack applies once more.
+    pub again: f64,
     pub execute: f64,
     pub execute_source: u8,
     pub anti_heal: f64,
@@ -29,6 +29,27 @@ pub(crate) struct Offense {
     /// Share of extra speed and the seconds from the start it lasts.
     pub speed: Vec<(f64, f64)>,
     pub empower: Empower,
+}
+
+/// Stacks on whoever it hits, each taking a share of its resistances.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Shred {
+    pub source: u8,
+    pub armor: f64,
+    pub magic: f64,
+    pub max: f64,
+    /// Owners with the same one put their stacks on one pile.
+    pub group: Option<u32>,
+}
+
+impl Offense {
+    /// The most stacks it keeps on someone.
+    pub fn most_shred(&self) -> f64 {
+        self.shreds
+            .iter()
+            .map(|shred| shred.max)
+            .fold(0.0, f64::max)
+    }
 }
 
 /// Multipliers that only some of the damage gets.

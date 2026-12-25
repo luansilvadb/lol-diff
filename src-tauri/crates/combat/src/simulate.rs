@@ -118,16 +118,18 @@ pub(crate) fn fight<L: Ledger>(
             *slot = &team[index];
         }
     }
-    let Built { units, mods } =
-        model::roster([&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]]);
+    let rhythm = scene::rhythm(scene, &how.tuning);
+    let teams = [&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]];
+    let Built { units, mods, pools } = model::roster(teams, &rhythm);
     let mut roster = Roster {
         units,
         mods,
+        pools,
         split: sides[0].len(),
         tuning: how.tuning,
     };
 
-    let opening = scene::opening(scene, &roster);
+    let opening = scene::opening(scene, &roster, rhythm);
     let scale = how.scale.clamp(0.01, 1.0);
     let measure = run(&roster, &opening, scale, ledger);
     let mut reading = scene::read(&roster, &measure);

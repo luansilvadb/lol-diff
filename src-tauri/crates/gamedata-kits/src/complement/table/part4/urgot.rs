@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Multiple, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("W", "DamagePerShot", Said(1))),
@@ -18,13 +18,15 @@ pub const PIECES: &[Piece] = &[
         replaces: true,
         total: None,
     },
+    // For as long as at the first rank: the 25000 seconds the files give the last one, where he turns
+    // it on and off, would count as one single cast.
     Piece::Fix(Fix::Boost(
         Gain { at: "W", stat: SlowResist, value: "SlowResistance", less: None },
-        Some(Of("W", "Duration")),
+        Some(Multiple("W", "Duration", 1)),
     )),
     Piece::Fix(Fix::Boost(
         Gain { at: "W", stat: FlatMoveSpeed, value: "MoveSpeedMod*-1", less: None },
-        Some(Of("W", "Duration")),
+        Some(Multiple("W", "Duration", 1)),
     )),
     Piece::EachOnCooldown {
         count: Said(6),

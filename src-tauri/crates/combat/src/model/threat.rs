@@ -5,13 +5,20 @@ use super::amount::Live;
 use super::cast::Cast;
 use super::offense::Offense;
 use super::payload::Hit;
-use crate::input::Stats;
+use crate::input::{Event, Stats};
 use crate::rules::pace;
+use crate::sim::rhythm::Rhythm;
 
 /// Seconds over which the damage ready at the start is spread.
 const FIGHT: f64 = 8.0;
 
-pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: usize) -> [f64; 3] {
+pub(crate) fn by_type(
+    stats: &Stats,
+    offense: &Offense,
+    casts: &[Cast],
+    victim: usize,
+    rhythm: &Rhythm,
+) -> [f64; 3] {
     let mut bonus_ad = 0.0;
     let mut bonus_ap = 0.0;
     let mut bonus_speed = 0.0;
@@ -35,17 +42,30 @@ pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: 
     let mut add = |hit: &Hit, times: f64| {
         threat[hit.kind] += hit.amount.typical(&live, victim) * times;
     };
-    for (_, hit) in offense.on_hit.iter().chain(&offense.attack_is) {
+    for (_, hit) in &offense.on_hit {
+        add(hit, speed * (1.0 + offense.again));
+    }
+    for (_, hit) in &offense.attack_is {
         add(hit, speed);
     }
     for cast in casts {
-        // What goes off on its own without a cooldown has no rate to speak of.
-        if cast.trigger.as_ref().is_some_and(|t| t.uncapped) {
-            continue;
-        }
         let payload = &cast.payload;
-        // What is ready at the start counts too, or a burst would look harmless.
-        let rate = cast.recharge + cast.stored / FIGHT;
+        // What is ready at the start counts too, or a burst would look harmless; but only as often
+        // as it is.
+        let ready = rhythm.ready(cast.recharge, cast.stored) / FIGHT;
+        let rate = match &cast.trigger {
+            None => cast.recharge + ready,
+            Some(trigger) => {
+                let events = happens(trigger.event, casts, speed);
+                if trigger.uncapped {
+                    events
+                } else {
+                    // It waits for its event after each cooldown, and cannot outrun either.
+                    let most = cast.recharge + ready;
+                    events * most / (events + most).max(1.0e-9)
+                }
+            }
+        };
         for hit in payload.now.damage.iter().chain(&payload.over.damage) {
             add(hit, rate);
         }
@@ -57,4 +77,44 @@ pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: 
         threat[0] += speed * swing;
     }
     threat
+}
+
+/// About how many times a second an event comes in a fight, for someone who attacks at `speed`.
+fn happens(event: Event, casts: &[Cast], speed: f64) -> f64 {
+    let keyed = || casts.iter().take_while(|cast| cast.trigger.is_none());
+    let used = |mask: u16| -> f64 {
+        let named = keyed()
+            .enumerate()
+            .filter(|(c, _)| *c < 16 && mask & (1 << c) != 0);
+        named.map(|(_, cast)| cast.recharge * cast.casts).sum()
+    };
+    let that = |does: &dyn Fn(&Cast) -> bool| -> f64 {
+        keyed()
+            .filter(|cast| does(cast))
+            .map(|cast| cast.recharge)
+            .sum()
+    };
+    let holds = |cast: &Cast| !cast.payload.controls.is_empty();
+    match event {
+        Event::Every => 1.0,
+        Event::Counted(counted) => {
+            used(counted.abilities) + if counted.attacks { speed } else { 0.0 }
+        }
+        Event::Cast(mask) => used(mask),
+        Event::Impair => that(&|cast| holds(cast) || !cast.payload.slows.is_empty()),
+        Event::Immobilize => that(&holds),
+        Event::Support => that(&|cast| cast.aid > 0.0 && cast.pick.is_some()),
+        Event::Energized {
+            per_attack,
+            per_second,
+        } => (per_attack.max(0.0) * speed + per_second.max(0.0)).min(100.0 * speed) / 100.0,
+        // Being hit is most of a fight; the others come about once in it.
+        Event::Hurt(_) => 0.5,
+        Event::Start
+        | Event::Controlled
+        | Event::Shielded
+        | Event::Takedown
+        | Event::HealthBelow(_)
+        | Event::HealthDealt { .. } => 1.0 / FIGHT,
+    }
 }

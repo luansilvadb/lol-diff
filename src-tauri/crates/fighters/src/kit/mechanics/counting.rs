@@ -3,7 +3,7 @@
 use combat::{Bonus, Condition, Counted, Effect, Event, Strike};
 use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 
-use super::{again, PASSIVE};
+use super::{again, event, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::kit::{boost, control, cooldown, hits};
@@ -43,7 +43,7 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
             // It has no count of its own there: it goes off as often as the count would allow.
             let pace = (f64::from(every) / cooldown::rate(ctx, counted).max(0.1)).max(wait);
             if !packets.is_empty() {
-                out.extend(hits::whenever(Event::Counted(events), pace, packets));
+                out.extend(hits::whenever(event(ctx, counted), pace, packets));
             }
             out
         }

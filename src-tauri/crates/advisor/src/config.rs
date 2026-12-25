@@ -11,6 +11,9 @@ pub struct Config {
     pub boots_candidates: usize,
     /// Paths of the search that are valued again in full and polished.
     pub finalists: usize,
+    /// Small changes to a path valued in full each time it is polished: those a cheaper look
+    /// likes best.
+    pub changes: usize,
 }
 
 impl Default for Config {
@@ -18,10 +21,11 @@ impl Default for Config {
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         Config {
             threads: cores.min(8),
-            budget: 9000,
-            candidates: 16,
+            budget: 6000,
+            candidates: 18,
             boots_candidates: 3,
-            finalists: 12,
+            finalists: 8,
+            changes: 12,
         }
     }
 }

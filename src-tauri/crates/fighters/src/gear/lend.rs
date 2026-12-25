@@ -84,8 +84,7 @@ pub(super) fn grant(ctx: &Ctx, given: &Grant, how: &How, lent: f64, out: &mut Ab
         (GearStat::ManaPerSecond, _) => rate(out, PacketEffect::Mana),
         // What the abilities will cost on top is paid when it is pressed.
         (GearStat::ManaCostPercent, _) => {
-            let casts = &ctx.who.casts;
-            let cost = number(ctx, &given.amount, 1) * casts.mana_cost * casts.hits_per_second * seconds;
+            let cost = number(ctx, &given.amount, 1) * ctx.who.casts.mana_per_second * seconds;
             out.mana_cost += cost;
             ctx.note(|| LeftOut::new(how.name, "the mana its casts cost more, paid at once", Why::Guessed, cost));
         }

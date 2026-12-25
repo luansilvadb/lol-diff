@@ -7,7 +7,7 @@ use gamedata::gear::ItemSheet;
 use gamedata::Champion;
 
 use crate::future::Actor;
-use crate::typical::{Spread, Typical};
+use crate::typical::Typical;
 
 pub(crate) struct Book<'a> {
     pub sheets: &'a Sheets,
@@ -82,11 +82,6 @@ impl<'a> Book<'a> {
             alone,
         };
         prepare(self.sheets, &person).map(Body)
-    }
-
-    /// How far champions usually get towards someone, and away from someone.
-    pub fn usual_approach(&self) -> Option<(Spread, Spread)> {
-        self.typical.approach.zip(self.typical.escape)
     }
 }
 

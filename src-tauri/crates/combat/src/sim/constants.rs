@@ -25,6 +25,15 @@ pub(crate) const HEAL_WAIT: f64 = 8.0;
 /// Share of health in unused heals and shields from which no more are cast on someone.
 pub(crate) const COVERED: f64 = 0.2;
 
+/// Share of its walk to the others that someone with an enemy in reach gives up: what a front line
+/// is worth to whoever stands behind it. Not a knob: in the facts of a match it cannot be told
+/// from how much attention a back liner draws, which is one.
+pub(crate) const HOLD: f64 = 0.7;
+/// How much people turn to whoever hurts: attention goes with this power of the threat. Not a
+/// knob: who hurts most is also who is watched and protected most, and only the sum of the two is
+/// ever seen.
+pub(crate) const FOCUS_THREAT: f64 = 0.25;
+
 /// Health share below which a fighter draws less and less attention.
 pub(crate) const FOCUS_FADE: f64 = 0.2;
 

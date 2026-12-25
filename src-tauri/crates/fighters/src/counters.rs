@@ -17,9 +17,11 @@ const fn rate(name: &'static str, per_minute: f64, from: f64) -> Rate {
     Rate { name, per_minute, from }
 }
 
-const CHAMPIONS: [Rate; 16] = [
+const CHAMPIONS: [Rate; 21] = [
     // Aurelion Sol: 95 and 215.
     rate("Stardust", 8.0, 3.0),
+    // Bard: 25 and 52.
+    rate("Chimes", 1.8, 1.0),
     // Bel'Veth, two from each large monster or champion: 39 and 84.
     rate("Lavender", 3.0, 2.0),
     // Cho'Gath, six at most from minions and one from each champion: 3 and 8.
@@ -35,16 +37,25 @@ const CHAMPIONS: [Rate; 16] = [
     rate("SiphoningStrikeStacks", 15.0, 1.5),
     // Senna: 34 and 70.
     rate("SennaSouls", 2.4, 1.0),
+    // Shyvana, three from each champion or epic monster and one from what is large: 50 and 105.
+    rate("Scalemail", 3.7, 1.5),
     // Smolder: 115 and 240; the 225 that change his Q come at 28 minutes.
     rate("DragonPractice", 8.3, 1.0),
     // Thresh: 27 and 57.
     rate("Souls", 2.0, 1.5),
     // Sion, one from each unit killed: 91 and 189.
     rate("SoulFurnaceKills", 6.5, 1.0),
+    // Sona: 58 and 126, of 120 that count.
+    rate("Accelerando", 4.5, 2.0),
     // Swain: 12 and 27.
     rate("SoulFragment", 1.0, 3.0),
+    // Syndra, half of them from ranking abilities up: 70 and 145, of 120 that count.
+    rate("SplintersOfWrath", 5.0, 1.0),
     // Veigar: 130 and 280.
     rate("PhenomenalEvil", 10.0, 2.0),
+    // Viktor, twenty from each takedown, ten from a siege minion and one from the others: 229 and
+    // 484; his keys change at 100, 200 and 300, which is 8, 14 and 20 minutes.
+    rate("HexFragments", 17.0, 1.5),
     // Runes and items whose formulas name their count.
     rate("Dark Harvest", 0.35, 3.0),
     rate("Eminence", 0.2, 10.0),

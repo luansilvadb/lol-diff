@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use coach::{advise_with, Effort};
+use coach::advise_with;
 
 use super::args::parse;
 use super::load::{data, typical};
@@ -10,7 +10,7 @@ use super::names::Names;
 use super::show::boots;
 
 /// Words of a line, with quotes around those that have spaces inside.
-fn words(line: &str) -> Vec<String> {
+pub fn words(line: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     let mut quoted = false;
     for letter in line.chars() {
@@ -41,12 +41,8 @@ pub fn run(file: &str) -> Result<(), String> {
             .split_once('|')
             .ok_or(format!("{line}: no name before a |"))?;
         let asked = parse(&data.sheets, &names, &words(what))?;
-        let effort = Effort {
-            steady: asked.steady,
-            ..Effort::default()
-        };
         let begun = Instant::now();
-        let answer = advise_with(&data.sheets, &table, &asked.known, &effort)
+        let answer = advise_with(&data.sheets, &table, &asked.known, &asked.effort)
             .ok_or(format!("{name}: no sheet"))?;
         let took = begun.elapsed().as_secs_f64() * 1000.0;
         let (second, behind) = match &answer.runner_up {

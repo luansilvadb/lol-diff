@@ -41,9 +41,6 @@ knobs! {
     back_focus_ranged = 0.5 in 0.1..=1.0;
     /// The same from a melee attacker, who has to get past the front line.
     back_focus_melee = 0.35 in 0.05..=1.0;
-    /// Share of its walk to the others that someone with an enemy in reach gives up: what a front
-    /// line is worth to whoever stands behind it.
-    hold = 0.7 in 0.0..=0.95;
     /// Share of its speed left to whoever backs off while still attacking.
     kite_speed = 0.55 in 0.2..=0.9;
     /// Seconds of contact by which half of the team fights, and of the ambushes, are over.
@@ -56,8 +53,9 @@ knobs! {
     escape = 0.25 in 0.0..=1.0;
     /// How much people turn to whoever falls fast: attention goes with this power of frailty.
     focus_frail = 0.1 in 0.0..=1.0;
-    /// How much people turn to whoever hurts: attention goes with this power of the threat.
-    focus_threat = 0.25 in 0.0..=1.0;
+    /// Seconds between one fight and the next, over which what was spent comes back: what takes
+    /// longer than that is there in only some of the fights.
+    between_fights = 60.0 in 30.0..=180.0;
 }
 
 impl Tuning {

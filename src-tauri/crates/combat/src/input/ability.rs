@@ -3,7 +3,8 @@ use super::{Control, Packet, Slow};
 /// Something a fighter casts: a champion ability or an item active.
 #[derive(Clone, Debug, Default, PartialEq, PartialOrd)]
 pub struct Ability {
-    /// Seconds before ability haste; the first use is ready when the fight starts.
+    /// Seconds before ability haste. Fights follow one another, so a use that takes longer to come
+    /// back than the time between two is ready at the start of only some of them.
     pub cooldown: f64,
     /// Uses that can be stored; 0 counts as 1.
     pub charges: u8,
@@ -18,6 +19,8 @@ pub struct Ability {
     pub slows: Vec<Slow>,
     /// Distance the caster closes on whom it wants to reach.
     pub dash: f64,
+    /// The dash only goes to an enemy: it closes in and never helps to get away.
+    pub dash_needs_enemy: bool,
     /// Share of on-hit effects applied to whom it hits.
     pub on_hit: f64,
     /// The next basic attack comes at once.
@@ -30,12 +33,15 @@ pub struct Ability {
     pub aimed: bool,
     /// Width of the line or radius of the area, in units; 0 when unknown.
     pub width: f64,
-    /// Its heals and shields give less to whoever just got the same from someone else.
+    /// Seconds between the use and what it does, during which whoever it is over may leave (and an
+    /// ally may be somewhere else); 0 lands at once.
+    pub lands_after: f64,
+    /// What it does gives less to whoever just got the same from someone else.
     pub shared: Option<Shared>,
 }
 
-/// Whoever got a heal or a shield of the same `group` in the last `seconds` gets only `share` of
-/// the next: two allies who own the same item.
+/// Whoever got something of the same `group` in the last `seconds` gets only `share` of the next:
+/// two allies who own the same item. It holds for all it does, on friends and on enemies.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub struct Shared {
     pub group: u32,

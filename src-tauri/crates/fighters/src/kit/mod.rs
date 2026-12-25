@@ -1,5 +1,6 @@
 //! A champion's sheet as abilities, lasting effects and rules over its stats.
 
+mod blows;
 mod boost;
 mod cast;
 mod control;
@@ -59,7 +60,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
 
     let mut effects = Vec::new();
     for &sheet in &passive {
-        effects.push(Late::new(ctx, move |ctx| passive::effects(ctx, kit, sheet)));
+        effects.push(Late::new(ctx, move |ctx| within(kit, passive::effects(ctx, kit, sheet))));
     }
     for &key in &keys {
         effects.push(Late::new(ctx, move |ctx| {
@@ -69,7 +70,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
         }));
     }
     for mechanic in &kit.mechanics {
-        effects.push(Late::new(ctx, move |ctx| mechanics::effects(ctx, kit, mechanic)));
+        effects.push(Late::new(ctx, move |ctx| within(kit, mechanics::effects(ctx, kit, mechanic))));
     }
     // Nothing is gained by carrying what turned out to be empty.
     effects.retain(|made| !matches!(made, Late::Ready(made) if made.is_empty()));
@@ -79,8 +80,12 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     }
 
     let rules = permanent::rules(ctx, kit, &passive);
-    let bag = permanent::drains(ctx, kit, &passive);
+    let bag = permanent::drains(&passive);
     Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), pace: permanent::pace(ctx, kit), bag }
+}
+
+fn within(kit: &Kit, effects: Vec<Effect>) -> Vec<Effect> {
+    effects.into_iter().map(|effect| whom::within(kit, effect)).collect()
 }
 
 /// How long what a key leaves lasts, when its sheet tells.

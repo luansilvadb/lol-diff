@@ -1,8 +1,8 @@
 use super::cast::Cast;
 use super::defense::Defense;
-use super::modifier::Mod;
+use super::modifier::{Mod, ModStat};
 use super::offense::Offense;
-use crate::input::Stats;
+use crate::input::{BoostStat, Stats};
 
 /// A fighter as the simulation reads it. Built once, so that no step allocates.
 #[derive(Clone, Debug)]
@@ -31,4 +31,44 @@ pub(crate) struct Unit {
 pub(crate) struct Built {
     pub units: Vec<Unit>,
     pub mods: Vec<Mod>,
+    pub pools: Vec<Pool>,
+}
+
+/// The same change of an attribute, coming from more than one owner of what allies share.
+#[derive(Clone, Debug)]
+pub(crate) struct Pool {
+    pub stat: BoostStat,
+    group: u32,
+    /// How much of what the others put counts beside the one that put the most.
+    pub share: f64,
+    /// Positions in `mods` and who puts them.
+    pub members: Vec<(usize, usize)>,
+}
+
+impl Built {
+    pub fn new(units: Vec<Unit>, mut mods: Vec<Mod>) -> Self {
+        let mut pools: Vec<Pool> = Vec::new();
+        for (id, modifier) in mods.iter().enumerate() {
+            let (Some((shared, owner)), ModStat::Stat(stat)) = (modifier.shared, modifier.stat)
+            else {
+                continue;
+            };
+            let same = |pool: &&mut Pool| pool.stat == stat && pool.group == shared.group;
+            match pools.iter_mut().find(same) {
+                Some(pool) => pool.members.push((id, owner)),
+                None => pools.push(Pool {
+                    stat,
+                    group: shared.group,
+                    share: shared.share,
+                    members: vec![(id, owner)],
+                }),
+            }
+        }
+        // With a single owner there is nothing to cut.
+        pools.retain(|pool| pool.members.iter().any(|m| m.1 != pool.members[0].1));
+        for (id, _) in pools.iter().flat_map(|pool| &pool.members) {
+            mods[*id].pooled = true;
+        }
+        Self { units, mods, pools }
+    }
 }

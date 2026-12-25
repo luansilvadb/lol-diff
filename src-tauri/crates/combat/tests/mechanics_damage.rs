@@ -48,6 +48,7 @@ fn shred_lowers_resistance_hit_after_hit() {
     let mut armored = dummy();
     armored.stats.armor = 100.0;
     let effect = Effect::Shred {
+        group: None,
         armor: 0.1,
         magic_resist: 0.0,
         max_stacks: 5.0,
@@ -104,6 +105,7 @@ fn reflected_damage_counts_each_attack_taken() {
 #[test]
 fn an_aura_helps_the_allies() {
     let aura = Effect::Aura {
+        radius: 0.0,
         each: combat::Bonus {
             damage_share: 0.1,
             ..combat::Bonus::default()

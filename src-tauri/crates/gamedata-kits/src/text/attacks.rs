@@ -1,5 +1,6 @@
-//! Whether an empowered attack's damage comes on top of the attack or in its place. Only a hit
-//! that holds the attack damage itself can stand for the attack, unless the words say "instead".
+//! Whether an empowered attack's damage comes on top of the attack or in its place, and whether it
+//! waits for the attack to land. Only a hit that holds the attack damage itself can stand for the
+//! attack, unless the words say "instead".
 
 use gamedata::kit::{Factor, Hit, HitKind, Scope, Stat, Timing, When};
 use lazy_regex::regex;
@@ -27,6 +28,10 @@ fn around<'a>(tooltip: &'a Tooltip, source: &str) -> Option<(&'a str, String)> {
 pub fn read(tooltip: &Tooltip, hits: &mut [Hit]) {
     let cannot = tooltip.rules.to_lowercase().contains("cannot critically");
     for hit in hits {
+        // "When Lulu Attacks, Pix fires 3 bolts": somebody shoots beside the attack. Whether it does
+        // so at each one may only be known later.
+        let beside = regex!(r"(?i)\b(?:when|after)\b[^,.]*\battacks?,[^.]*\bfires?\b");
+        hit.on_attack = around(tooltip, &hit.source).is_some_and(|(sentence, _)| beside.is_match(sentence));
         let empowered = matches!(hit.timing, Timing::NextAttack | Timing::PerAttack);
         if !empowered || matches!(hit.kind, HitKind::Heal | HitKind::Shield) {
             continue;

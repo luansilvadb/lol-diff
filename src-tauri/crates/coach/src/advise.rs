@@ -61,7 +61,7 @@ pub(crate) fn question<'a>(
         player.gold -= book.catalog.price(id);
         player.owned.push(advisor::Owned { id, since: minute });
     }
-    let situation = situation(&judge, &known, minute, minute + SOON);
+    let situation = situation(&judge, &known, minute);
     let cut = candidates(&judge, minute, &situation);
     let request = Request {
         player,

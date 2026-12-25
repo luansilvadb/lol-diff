@@ -3,7 +3,7 @@
 
 use super::aim::Aim;
 use super::board::Board;
-use super::constants::{LEASH, MAX_SIDE, MAX_UNITS, OUTRANGE_BAND, WALK};
+use super::constants::{HOLD, LEASH, MAX_SIDE, MAX_UNITS, OUTRANGE_BAND, WALK};
 use super::roster::Roster;
 use super::smooth::ramp;
 use super::view::View;
@@ -41,7 +41,7 @@ pub(crate) fn advance(
             speed: views[i].speed,
             mobility: views[i].mobility,
             // Walking to someone else is slower for whoever is busy.
-            eager: 1.0 - roster.tuning.hold * others.clamp(0.0, 1.0),
+            eager: 1.0 - HOLD * others.clamp(0.0, 1.0),
         }
     };
     for (a, i) in roster.team(0).enumerate() {

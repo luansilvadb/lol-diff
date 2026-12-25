@@ -40,8 +40,7 @@ fn staged(stage: usize, scene: Scene, mine: &[Fighter], theirs: &[Fighter]) -> f
         tuning.escape = 0.0;
     }
     if stage < 3 {
-        (tuning.focus_frail, tuning.focus_threat) = (0.0, 0.0);
-        tuning.hold = 0.3;
+        tuning.focus_frail = 0.0;
     }
     let mut sides = [mine.to_vec(), theirs.to_vec()];
     if stage < 2 {

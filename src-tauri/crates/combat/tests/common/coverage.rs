@@ -1,9 +1,9 @@
 //! The proof that nothing is accepted and ignored: a duel rich enough to read every stat, and a
 //! check that each field or variant moves its result.
 
-use combat::{Counted, Effect, Fighter, Packet, Shape};
+use combat::{simulate_tuned, Counted, Effect, Fighter, Packet, Scene, Shape, Tuning};
 
-use super::dummy::all_of;
+use super::dummy::endless;
 // Each test binary uses its own subset.
 #[allow(unused_imports)]
 pub use super::cases::{bruiser, duel, kite, pairs};
@@ -40,13 +40,21 @@ macro_rules! variants {
 
 #[track_caller]
 pub fn all_matter(proofs: &[Proof]) {
+    // A fight nobody leaves, or what only shows late would seem ignored.
+    all_matter_in(&endless(), proofs);
+}
+
+/// `all_matter` for what only means something in fights that people leave or that follow another.
+#[track_caller]
+pub fn all_matter_in(tuning: &Tuning, proofs: &[Proof]) {
+    let margin = |(mine, theirs): &Case| {
+        simulate_tuned(Scene::TeamFight, mine, theirs, tuning).map_or(f64::NAN, |o| o.margin)
+    };
     let ignored: Vec<&str> = proofs
         .iter()
         .filter(|(_, without, with)| {
-            // A fight nobody leaves, or what only shows late would seem ignored.
-            let before = all_of(&without.0, &without.1).margin;
-            let after = all_of(&with.0, &with.1).margin;
-            (after - before).abs() <= NOTICED
+            let change = margin(with) - margin(without);
+            change.is_nan() || change.abs() <= NOTICED
         })
         .map(|(name, ..)| name.as_str())
         .collect();

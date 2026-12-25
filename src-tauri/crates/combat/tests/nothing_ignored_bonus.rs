@@ -54,7 +54,7 @@ fn with_effect(case: Case, fighter: usize, effect: combat::Effect) -> Case {
 
 #[test]
 fn every_part_of_a_bonus_matters_however_it_is_granted() {
-    let aura = |each| with_effect(pairs(), 1, combat::Effect::Aura { each });
+    let aura = |each| with_effect(pairs(), 1, combat::Effect::Aura { each, radius: 0.0 });
     let stacking = |each| {
         let effect = combat::Effect::Stacking {
             per_attack: 1.0,
@@ -96,7 +96,7 @@ fn every_field_of_a_fighter_matters() {
         current_health => mine("current health", &base, |f| f.current_health = Some(900.0)),
         current_mana => mine("current mana", &base, |f| f.current_mana = Some(0.0)),
         abilities => mine("abilities", &base, |f| f.abilities.truncate(1)),
-        effects => mine("effects", &base, |f| f.effects.push(combat::Effect::SpellShield)),
+        effects => mine("effects", &base, |f| f.effects.push(combat::Effect::SpellShield { cooldown: 0.0 })),
     );
     all_matter(&cases.into_iter().map(|(_, c)| c).collect::<Vec<_>>());
 }

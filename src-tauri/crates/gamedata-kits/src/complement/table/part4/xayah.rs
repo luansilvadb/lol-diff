@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Hundredths, Of};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Empowers("P", Of("P", "PStacksPerCast"), Some(Of("P", "PEmpoweredDuration")))),
@@ -25,4 +25,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Certain("E", Root)),
     // Straight up: the distance is the reach of the daggers.
     Piece::Fix(Fix::DropDash("R")),
+    // Up there she does nothing else; the tooltip writes the time in words.
+    Piece::Fix(Fix::CastTime("R", Hundredths(150))),
 ];

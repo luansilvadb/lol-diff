@@ -38,8 +38,12 @@ pub struct Ability {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub aimed: bool,
     /// The whole width of the line, the radius of the area or the width of the cone halfway along.
+    /// Of what helps several allies and harms nobody, how far around it does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
+    /// Seconds between the cast and what it gives, where the words make its allies wait.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lands_after: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charges: Option<Charges>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -1,6 +1,6 @@
 //! `build`'s arguments as a match.
 
-use coach::{main_lane, usual_gold, Item, Match, Seat};
+use coach::{main_lane, usual_gold, Effort, Item, Match, Seat};
 use fighters::Sheets;
 
 use super::names::{lane, Names};
@@ -9,7 +9,7 @@ use super::names::{lane, Names};
 pub struct Asked {
     pub known: Match,
     pub explain: bool,
-    pub steady: bool,
+    pub effort: Effort,
 }
 
 /// Splits on commas; names with spaces come quoted from the shell or from a line of `cases`.
@@ -74,7 +74,8 @@ pub fn parse(sheets: &Sheets, names: &Names, args: &[String]) -> Result<Asked, S
                 known.me.items = Some(pieces(value()?).map(item).collect::<Result<_, String>>()?);
             }
             "--explain" => asked.explain = true,
-            "--steady" => asked.steady = true,
+            "--steady" => asked.effort.steady = true,
+            "--threads" => asked.effort.planner.threads = number(value()?)?.max(1.0) as usize,
             name if known.me.champion.is_none() => {
                 known.me.champion = Some(champion(sheets, name)?);
             }

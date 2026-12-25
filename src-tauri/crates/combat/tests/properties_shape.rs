@@ -3,7 +3,7 @@
 
 mod common;
 
-use combat::{simulate, Fighter, Scene, SimError};
+use combat::{simulate, Effect, Fighter, Formula, Scene, SimError};
 use common::random::team;
 use common::rng::Rng;
 use common::{body, fight};
@@ -27,6 +27,36 @@ fn the_order_of_either_list_changes_nothing() {
             turned.mine.reverse();
             turned.theirs.reverse();
             assert_eq!(straight, turned, "round {round}, {scene:?}");
+        }
+    }
+}
+
+#[test]
+fn of_two_lines_of_health_the_higher_is_crossed_first() {
+    // Both in one step: what the higher one does may keep health off the lower.
+    let stasis = |below| Effect::Stasis {
+        below,
+        seconds: 2.5,
+        cooldown: 0.0,
+    };
+    let lifeline = |below| Effect::Lifeline {
+        below,
+        shield: Formula::flat(200.0),
+        heal: Formula::default(),
+        seconds: 3.0,
+        magic_only: false,
+        cooldown: 0.0,
+    };
+    let mut rng = Rng::new(3);
+    for (high, low) in [(stasis(0.4), stasis(0.3)), (lifeline(0.4), lifeline(0.3))] {
+        for _ in 0..100 {
+            let (mine, theirs) = (team(&mut rng, 2), team(&mut rng, 2));
+            let having = |first: &Effect, second: &Effect| {
+                let mut mine = mine.clone();
+                mine[0].effects = vec![first.clone(), second.clone()];
+                fight(Scene::TeamFight, &mine, &theirs).margin
+            };
+            assert_eq!(having(&high, &low), having(&low, &high));
         }
     }
 }

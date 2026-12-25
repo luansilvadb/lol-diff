@@ -21,14 +21,16 @@ pub(crate) fn mend<L: Ledger>(
     reached: &mut f64,
 ) {
     let roster = step.roster;
-    let max = roster.units[j].stats.health + step.board.state[j].extra;
+    // Only in the fights in which it still stands is there anything to heal.
+    let up = step.board.state[j].up;
+    let max = (roster.units[j].stats.health + step.board.state[j].extra) * up;
     let team = roster.team(roster.side(j));
     let dt = step.dt;
     let state = &mut step.board.state[j];
     // The dead are not healed back.
-    let living = ramp(state.health / max, 0.0, 0.01);
+    let living = ramp(state.health / max.max(1.0e-9), 0.0, 0.01);
     let kept = wounded(covered(state.wounded_left, dt)) * living;
-    let own = roster.units[j].stats.health_per_5 / 5.0 * dt + tally.leech[j];
+    let own = roster.units[j].stats.health_per_5 / 5.0 * dt * up + tally.leech[j];
     if L::ACTIVE {
         step.ledger.add(j, Source::Sustain, Deed::Aid, own);
     }

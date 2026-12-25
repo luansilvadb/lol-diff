@@ -67,6 +67,8 @@ pub(crate) const HURT_STACKS_PER_SECOND: f64 = 0.8;
 pub(crate) const BETWEEN_HITS: f64 = 0.5;
 /// Longer than any fight.
 pub(crate) const WHOLE_FIGHT: f64 = 60.0;
+/// What works once and breaks is there for one fight of a match.
+pub(crate) const USED_UP: f64 = 1500.0;
 /// Size of an ordinary shield, as a share of whoever gains it.
 pub(crate) const SHIELD_OF_HEALTH: f64 = 0.1;
 /// Healing kept from the damage dealt since the last ally was helped.

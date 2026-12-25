@@ -7,15 +7,18 @@ use super::complete::complete;
 use super::context::Context;
 use super::moves::neighbours;
 use super::prune::Pool;
+use super::screen::screen;
 use super::shape::Shape;
+use super::starts::{eased, starts};
 use crate::value::memo::Evaluator;
+use crate::value::profile::{values, Profile};
 
 /// Rounds of small changes from each starting path, while they help and the budget lasts.
 const ROUNDS: usize = 3;
-/// Best paths polished, of different items.
-const STARTS: usize = 3;
 /// Finalists also tried without their boots.
 const BARE: usize = 4;
+/// Finalists also tried with the basic pair bought early.
+const EASED: usize = 4;
 
 /// Every path valued in full, with its value.
 pub(crate) fn refine(
@@ -39,6 +42,10 @@ pub(crate) fn refine(
         .filter_map(|order| shape.brought_forward(ctx.catalog, order))
         .collect();
     orders.extend(sooner);
+    // The beam knows nothing of the basic pair, which is often worth having long before the rest.
+    let shod = orders.iter().take(EASED);
+    let eased: Vec<Vec<u32>> = shod.flat_map(|order| eased(ctx, shape, order)).collect();
+    orders.extend(eased);
     // The same paths without boots, to see by how much boots lose if they do.
     let bare: Vec<Vec<u32>> = orders
         .iter()
@@ -64,56 +71,54 @@ pub(crate) fn refine(
     orders.dedup();
     let found = ctx.exact(eval, &orders);
     let mut seen: BTreeMap<Vec<u32>, f64> = orders.into_iter().zip(found).collect();
+    // However dear it was to get here, the best path is polished once.
+    let mut budget = ctx.config.budget.max(eval.calls() + 1);
     for (order, value) in starts(ctx, shape, &seen) {
-        polish(ctx, eval, shape, pool, &mut seen, order, value);
+        polish(ctx, eval, shape, pool, &mut seen, (order, value), budget);
+        budget = ctx.config.budget;
     }
     seen.into_iter().collect()
 }
 
-/// The best paths of different items, and the best one with its boots in time if none is.
-fn starts(ctx: &Context, shape: &Shape, seen: &BTreeMap<Vec<u32>, f64>) -> Vec<(Vec<u32>, f64)> {
-    let mut ranked: Vec<(&Vec<u32>, &f64)> = seen.iter().collect();
-    ranked.sort_by(|a, b| b.1.total_cmp(a.1).then_with(|| a.0.cmp(b.0)));
-    let mut sets: Vec<Vec<u32>> = Vec::new();
-    let mut out = Vec::new();
-    for &(order, &value) in &ranked {
-        let mut set = order.clone();
-        set.sort_unstable();
-        if !sets.contains(&set) {
-            sets.push(set);
-            out.push((order.clone(), value));
-        }
-        if out.len() == STARTS {
-            break;
-        }
+/// The changes that a cheap look likes best. Most of them are plainly worse, and the look asks
+/// little that the beam has not asked already.
+fn promising(
+    ctx: &Context,
+    eval: &mut Evaluator,
+    pool: &Pool,
+    mut orders: Vec<Vec<u32>>,
+) -> Vec<Vec<u32>> {
+    if orders.len() <= ctx.config.changes {
+        return orders;
     }
-    if !out.iter().any(|(order, _)| shape.shod(ctx.catalog, order)) {
-        let shod = ranked.iter().find(|(o, _)| shape.shod(ctx.catalog, o));
-        out.extend(shod.map(|&(order, &value)| (order.clone(), value)));
-    }
-    out
+    let looks = orders
+        .iter()
+        .map(|order| screen(ctx, eval, order, pool.rate).0);
+    let looks: Vec<Profile> = looks.collect();
+    let mut ranked: Vec<(f64, Vec<u32>)> = values(eval, &looks).into_iter().zip(orders).collect();
+    ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    orders = ranked.into_iter().map(|(_, order)| order).collect();
+    orders.truncate(ctx.config.changes);
+    orders
 }
 
-/// Takes the best small change again and again.
+/// Takes the best small change again and again, until `budget` questions were asked.
 fn polish(
     ctx: &Context,
     eval: &mut Evaluator,
     shape: &Shape,
     pool: &Pool,
     seen: &mut BTreeMap<Vec<u32>, f64>,
-    mut order: Vec<u32>,
-    mut value: f64,
+    (mut order, mut value): (Vec<u32>, f64),
+    budget: usize,
 ) {
     for _ in 0..ROUNDS {
-        if eval.calls() >= ctx.config.budget {
+        if eval.calls() >= budget {
             break;
         }
         let around = neighbours(ctx.catalog, shape, pool, &order);
-        let new: Vec<Vec<u32>> = around
-            .iter()
-            .filter(|n| !seen.contains_key(*n))
-            .cloned()
-            .collect();
+        let new = around.iter().filter(|n| !seen.contains_key(*n));
+        let new = promising(ctx, eval, pool, new.cloned().collect());
         let found = ctx.exact(eval, &new);
         seen.extend(new.into_iter().zip(found));
         // A path with its boots in time is polished without putting them off.

@@ -16,8 +16,11 @@ pub fn effect(rng: &mut Rng) -> Effect {
             amount: Formula::flat(rng.range(100.0, 400.0)),
             magic_only: rng.chance(0.5),
         },
-        14 => Effect::SpellShield,
-        15 => Effect::Undying { seconds: 2.0 },
+        14 => Effect::SpellShield { cooldown: 0.0 },
+        15 => Effect::Undying {
+            seconds: 2.0,
+            cooldown: 0.0,
+        },
         0 => Effect::OnHit {
             kind: kind(rng),
             damage: Formula::flat(rng.range(10.0, 60.0)),
@@ -54,6 +57,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             ability: None,
         },
         5 => Effect::Shred {
+            group: None,
             armor: 0.06,
             magic_resist: 0.0,
             max_stacks: 5.0,
@@ -63,6 +67,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             against: [Against::All, Against::Attacks, Against::Criticals][rng.below(3)],
         },
         7 => Effect::Lifeline {
+            cooldown: 0.0,
             below,
             shield: Formula::flat(rng.range(100.0, 500.0)),
             heal: Formula::default(),
@@ -70,6 +75,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             magic_only: false,
         },
         8 => Effect::Stasis {
+            cooldown: 0.0,
             below,
             seconds: 2.5,
         },
@@ -83,6 +89,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             seconds: 4.0,
         },
         12 => Effect::Revive {
+            cooldown: 0.0,
             health_share: 0.4,
             delay: 3.0,
         },

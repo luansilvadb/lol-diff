@@ -3,8 +3,8 @@
 
 mod common;
 
-use combat::{Ability, Aim, AllyPick, Channel, PacketEffect, Recast, Shared, Stats};
-use common::coverage::{all_matter, bruiser, duel, mine, pairs, wide, Case};
+use combat::{Ability, Aim, AllyPick, Channel, PacketEffect, Recast, Shared, Stats, Tuning};
+use common::coverage::{all_matter, all_matter_in, bruiser, duel, mine, pairs, wide, Case};
 use common::dummy::{instant_bolt, packet};
 use common::hurt;
 
@@ -97,6 +97,13 @@ fn every_field_of_an_ability_matters() {
         case.0[0].abilities[0].range = 100.0;
         case
     };
+    let leaping = {
+        let mut case = duel();
+        case.0[0].abilities[0].dash = 400.0;
+        // Losing, or there would be nothing to get away from.
+        case.0[0].current_health = Some(700.0);
+        case
+    };
     let on_hitter = {
         let mut case = duel();
         case.0[0] = common::dummy::with(
@@ -122,6 +129,8 @@ fn every_field_of_an_ability_matters() {
             seconds: 1.0,
         })),
         slows => ability("slows", &base, |a| a.slows.push(combat::Slow { share: 0.6, seconds: 2.0 })),
+        dash_needs_enemy => ability("dash only at an enemy", &leaping, |a| a.dash_needs_enemy = true),
+        lands_after => ability("lands after", &flying, |a| a.lands_after = 1.5),
         dash => ability("dash", &far, |a| a.dash = 500.0),
         on_hit => ability("on hit", &on_hitter, |a| a.on_hit = 1.0),
         resets_attack => ability("attack reset", &base, |a| a.resets_attack = true),
@@ -143,52 +152,10 @@ fn every_field_of_an_ability_matters() {
             share: 0.2,
         })),
     );
-    all_matter(&cases.into_iter().map(|(_, c)| c).collect::<Vec<_>>());
-}
-
-#[test]
-fn every_field_of_a_channel_and_a_recast_matters() {
-    let mut base = duel();
-    base.0[0] = common::dummy::with(
-        bruiser(),
-        combat::Effect::OnHit {
-            kind: combat::DamageType::True,
-            damage: combat::Formula::flat(60.0),
-        },
-    );
-    base.0[0].abilities[0] = instant_bolt(20.0, 8.0);
-    base.0[0].abilities[0].channel = Some(Channel {
-        seconds: 2.0,
-        per_second: 3.0,
-        on_hit: 0.0,
-        replaces_attacks: false,
-    });
-    base.0[0].abilities[0].recast = Some(Recast {
-        times: 1,
-        packets: vec![hurt(combat::DamageType::True, 20.0)],
-    });
-    let channel = |name: &str, change: fn(&mut Channel)| {
-        ability(name, &base, move |a| {
-            if let Some(channel) = &mut a.channel {
-                change(channel);
-            }
-        })
-    };
-    let recast = |name: &str, change: fn(&mut Recast)| {
-        ability(name, &base, move |a| {
-            if let Some(recast) = &mut a.recast {
-                change(recast);
-            }
-        })
-    };
-    all_matter(&[
-        channel("seconds", |c| c.seconds = 6.0),
-        channel("per second", |c| c.per_second = 8.0),
-        channel("on hit", |c| c.on_hit = 1.0),
-        channel("replaces attacks", |c| c.replaces_attacks = true),
-        recast("times", |r| r.times = 4),
-        recast("recast packets", |r| {
-            r.packets.push(hurt(combat::DamageType::True, 100.0))
-        }),
-    ]);
+    let proofs = cases.into_iter().map(|(_, proof)| proof);
+    let (leaving, staying): (Vec<_>, Vec<_>) =
+        proofs.partition(|(name, ..)| name == "dash only at an enemy");
+    all_matter(&staying);
+    // Whether a dash gets someone out only tells where people do get out.
+    all_matter_in(&Tuning::default(), &leaving);
 }

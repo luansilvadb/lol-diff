@@ -29,6 +29,9 @@ pub const PIECES: &[Piece] = &[
     every_nth(&[Cast(Q)], Said(3), &[Take("Q", "EmpoweredDamageTooltip"), Take("Q", "EmpoweredHealTooltip")]),
     Piece::Fix(Fix::ConditionalBoost("Q", MoveSpeed)),
     Piece::Fix(Fix::AddSlow { at: "W", percent: "MoveSpeedMod*-100", seconds: Said(2) }),
+    // In the pool he neither attacks nor casts.
+    Piece::Fix(Fix::CastTime("W", Said(2))),
+    Piece::Fix(Fix::NoCast(&["R"])),
     // Held for the second it takes to be at its strongest.
     Piece::Fix(Fix::When("E", "MaxDamageTooltip", Always)),
     Piece::Fix(Fix::When("E", "MinDamageTooltip", IfCondition)),

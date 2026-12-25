@@ -60,6 +60,10 @@ pub struct Hit {
     /// The whole damage of the empowered attack, in place of the plain one, not on top of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub replaces_attack: bool,
+    /// Goes off as the attack is made and not by it landing: what applies on-hit effects once more
+    /// does not repeat it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_attack: bool,
     /// The game's name of the value it was read from.
     pub source: String,
 }

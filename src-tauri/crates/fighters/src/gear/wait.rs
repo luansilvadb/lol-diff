@@ -6,6 +6,15 @@ use gamedata::kit::Timing;
 use crate::context::Ctx;
 use crate::formula::number;
 
+/// The same with the haste of items in it, for what an item does by itself: whatever is pressed is
+/// an ability, and the simulator shortens those by a rule. A passive has a wait like any other.
+/// <https://wiki.leagueoflegends.com/en-us/Haste#Item_haste>
+pub(super) fn hasted(ctx: &Ctx, piece: &Piece, pieces: &[&Piece]) -> f64 {
+    let wait = wait(ctx, piece, pieces);
+    let shorter = if ctx.counts_units() && piece.cooldown.is_some() { ctx.who.item_haste } else { 0.0 };
+    wait / (1.0 + shorter / 100.0)
+}
+
 /// Seconds between two times it goes off.
 pub(super) fn wait(ctx: &Ctx, piece: &Piece, pieces: &[&Piece]) -> f64 {
     let own = piece.cooldown.as_ref().map(|cooldown| number(ctx, cooldown, 1));

@@ -70,17 +70,25 @@ fn two_of_them_are_worth_less_than_twice_one() {
         let [_, _, in_full] = worth_in_a_team(name, false);
         assert!(both < 0.9 * in_full, "{name}: {both} against {in_full}");
     }
-    let told = notes(&in_team("Lulu"), "Redemption");
-    assert!(told.iter().any(|left| left.why == Why::NoWord && left.what.contains("second owner")), "{told:?}");
 }
 
 #[test]
-fn what_adds_up_there_and_not_in_the_game_is_told() {
-    for name in ["Abyssal Mask", "Frozen Heart", "Black Cleaver", "Imperial Mandate", "Knight's Vow"] {
-        let told = |left: &LeftOut| left.why == Why::NoWord && left.what.contains("second owner") && left.size > 0.0;
-        assert!(notes(&in_team("Leona"), name).iter().any(told), "{name}");
-        assert!(!notes(&person("Leona", 11), name).iter().any(told), "{name}");
+fn what_two_owners_put_on_enemies_does_not_add_up_either() {
+    for name in ["Black Cleaver", "Bloodletter's Curse"] {
+        let groups = |champion: &str| -> Vec<Option<u32>> {
+            let effects = fighter(&in_team(champion), &[name]).effects;
+            effects
+                .iter()
+                .filter_map(|e| if let Effect::Shred { group, .. } = e { Some(*group) } else { None })
+                .collect()
+        };
+        assert!(!groups("Leona").is_empty() && groups("Leona").iter().all(Option::is_some), "{name}");
+        assert_eq!(groups("Leona"), groups("Vi"), "{name}");
     }
+    // Reduced damage taken for another has no such word, and says so.
+    let told = |left: &LeftOut| left.why == Why::NoWord && left.what.contains("second owner") && left.size > 0.0;
+    assert!(notes(&in_team("Leona"), "Knight's Vow").iter().any(told));
+    assert!(!notes(&person("Leona", 11), "Knight's Vow").iter().any(told));
 }
 
 #[test]

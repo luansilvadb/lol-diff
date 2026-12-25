@@ -113,7 +113,11 @@ fn legs(roster: &Roster, board: &Board, views: &[View; MAX_UNITS], i: usize, lea
     }
     let mut leaps = 0.0;
     for (cast, memory) in roster.units[i].casts.iter().zip(&board.memory[i].casts) {
-        let length = cast.dash + if leaving { cast.retreat } else { 0.0 };
+        let length = match (leaving, cast.to_foe) {
+            (false, _) => cast.dash,
+            (true, false) => cast.dash + cast.retreat,
+            (true, true) => cast.retreat,
+        };
         if length > 0.0 && cast.trigger.is_none() {
             leaps += length * (memory.charge.clamp(0.0, 1.0) / GETAWAY + cast.recharge);
         }

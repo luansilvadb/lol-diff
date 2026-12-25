@@ -5,6 +5,7 @@ mod common;
 
 use combat::Effect;
 use common::{after, at_11, cast, close, fighter, on, struck, TEN_LEVELS};
+use fighters::Person;
 
 /// Q, W, E or R by its place.
 const Q: usize = 0;
@@ -45,7 +46,9 @@ fn diana_strikes_dashes_and_cleaves() {
 
 #[test]
 fn viktor_siphons_and_brings_the_storm() {
-    let viktor = fighter(&at_11("Viktor"), &["Lich Bane"]);
+    // Before any fragment: his keys are as they start.
+    let counters = vec![("HexFragments".into(), 0.0)];
+    let viktor = fighter(&Person { counters, ..at_11("Viktor") }, &["Lich Bane"]);
     let power = 100.0;
     // Q 120 + 40% and the attack after it, 120 + 50% + all the attack damage as magic, in the
     // place of a physical one.

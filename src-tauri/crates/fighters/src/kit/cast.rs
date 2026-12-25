@@ -7,6 +7,7 @@ use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, Trig
 use super::keys::Key;
 use super::mechanics::event;
 use super::{boost, control, cooldown, hits, leap, slot, whom};
+use crate::around;
 use crate::context::Ctx;
 use crate::formula::{lower, number};
 use crate::guess;
@@ -23,6 +24,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         projectile_speed: sheet.missile_speed.unwrap_or(0.0),
         aimed: sheet.aimed,
         width: sheet.width.unwrap_or(0.0),
+        lands_after: sheet.lands_after.unwrap_or(0.0),
         resets_attack: boost::resets(&sheet.states),
         ..Default::default()
     };
@@ -77,6 +79,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     if sheet.either {
         whom::one_use(ctx, &from, &mut out);
     }
+    around::pressed(&mut out, sheet.target == Target::Line);
     out
 }
 

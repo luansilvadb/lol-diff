@@ -27,6 +27,9 @@ pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
         state.veil = 0.0;
     }
     state.kinds.iter_mut().for_each(less);
+    if state.kinds[StateKind::Stasis as usize] <= 0.0 {
+        (state.stayed, state.shelter) = (0.0, 0.0);
+    }
     for (left, _) in &mut step.board.memory[j].mods {
         less(left);
     }
@@ -87,6 +90,9 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                     state.veil = (state.veil + times).min(1.0);
                     state.veil_left = refreshed(state.veil_left, seconds, times);
                 } else {
+                    if kind == StateKind::Stasis {
+                        (state.stayed, state.shelter) = (0.0, 0.0);
+                    }
                     let left = &mut state.kinds[kind as usize];
                     *left = refreshed(*left, seconds, times);
                 }

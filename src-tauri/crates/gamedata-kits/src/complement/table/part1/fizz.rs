@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: FlatReduction, value: "DamageReductionCalc", less: None })),
@@ -34,5 +34,7 @@ pub const PIECES: &[Piece] = &[
     },
     // For those around the one who carries the fish.
     Piece::Fix(Fix::DropControl("R", KnockBack)),
-    Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
+    Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    // On top of the trident he does not attack; the tooltip writes the time in words.
+    Piece::Fix(Fix::CastTime("E", Hundredths(75))),
 ];

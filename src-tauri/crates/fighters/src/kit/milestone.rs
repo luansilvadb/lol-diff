@@ -1,11 +1,12 @@
 //! What a champion has for good once a count kept over the match is high enough.
 
 use combat::{Aim, Effect, PacketEffect};
-use gamedata::kit::{Kit, Mechanic, When};
+use gamedata::kit::{Hit, Kit, Mechanic, When};
 
 use super::hits::{self, Way};
-use super::{boost, control};
+use super::{boost, control, give_back};
 use crate::context::Ctx;
+use crate::formula::own;
 use crate::guess;
 
 pub(super) fn reached(ctx: &Ctx, name: &str, at: u16) -> bool {
@@ -21,14 +22,7 @@ pub(super) fn on_key(ctx: &Ctx, _kit: &Kit, mechanic: &Mechanic, way: &Way, out:
         return;
     }
     let from = format!("{slot:?}");
-    for hit in hits {
-        let packet = hits::packet(ctx, hit, way, 1.0);
-        if hit.when == When::AtBest {
-            // It takes the place of the key's own.
-            out.packets.retain(|own| own.effect != packet.effect);
-        }
-        out.packets.push(packet);
-    }
+    gained(ctx, hits, way, out);
     control::held(ctx, &from, controls, way.rank).join(out);
     let lasts = way.seconds.unwrap_or(guess::LASTING_SECONDS);
     for raised in boosts {
@@ -38,9 +32,33 @@ pub(super) fn on_key(ctx: &Ctx, _kit: &Kit, mechanic: &Mechanic, way: &Way, out:
     out.charges = charges.unwrap_or(out.charges);
 }
 
+/// What the key also deals or gives from then on.
+fn gained(ctx: &Ctx, hits: &[Hit], way: &Way, out: &mut combat::Ability) {
+    for hit in hits {
+        let packet = hits::packet(ctx, hit, way, 1.0);
+        if hit.when == When::AtBest {
+            // It takes the place of the key's own.
+            out.packets.retain(|own| own.effect != packet.effect);
+        }
+        out.packets.push(packet);
+    }
+}
+
+/// What a key has once a stat of the champion is high enough, by the items it holds.
+pub(super) fn evolved(ctx: &Ctx, mechanic: &Mechanic, way: &Way, out: &mut combat::Ability) {
+    let Mechanic::Evolves { slot, stat, at, hits, states, refunds } = mechanic else { return };
+    if own(&ctx.stats(), stat) < *at {
+        return;
+    }
+    gained(ctx, hits, way, out);
+    out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &format!("{slot:?}"), s, way.rank, way.seconds)));
+    let itself = ctx.who.casts.of(*slot);
+    out.packets.extend(refunds.iter().flat_map(|back| give_back(ctx, &back.refund, way.rank, itself)));
+}
+
 /// The part that belongs to no key, or that finishes off whoever a key hits.
 pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic) -> Vec<Effect> {
-    let Mechanic::Milestone { name, at, slot, hits, boosts, execute_below, .. } = mechanic else {
+    let Mechanic::Milestone { name, at, slot, hits, controls, boosts, execute_below, .. } = mechanic else {
         return Vec::new();
     };
     if !reached(ctx, name, *at) {
@@ -58,6 +76,14 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic) -> Vec<Effect> {
         let for_good = boosts.iter().filter_map(|raised| boost::timed(ctx, "passive", raised, 1, guess::WHOLE_FIGHT));
         let packets = for_good.filter(|p| p.aim == Aim::Caster && matches!(p.effect, PacketEffect::Boost { .. }));
         out.extend(hits::whenever(combat::Event::Start, 0.0, packets.collect()));
+        // A control of no key comes with every ability that hits.
+        let mut crowd = combat::Ability { range: guess::FAR, ..Default::default() };
+        control::held(ctx, "passive", controls, 1).join(&mut crowd);
+        if !(crowd.controls.is_empty() && crowd.slows.is_empty()) {
+            let hits = combat::Counted { attacks: false, abilities: ctx.who.casts.damaging };
+            let (on, when) = (combat::Event::Counted(hits), Vec::new());
+            out.push(Effect::Triggered { on, when, does: Box::new(crowd) });
+        }
     }
     out
 }

@@ -52,6 +52,7 @@ pub fn endless() -> Tuning {
         fight_seconds: f64::INFINITY,
         trade_seconds: f64::INFINITY,
         escape: 0.0,
+        between_fights: f64::INFINITY,
         ..Tuning::default()
     }
 }

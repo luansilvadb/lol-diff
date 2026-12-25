@@ -18,7 +18,7 @@ pub(crate) fn dodge<L: Ledger>(
     let Some(shot) = &step.roster.units[i].casts[c].shot else {
         return;
     };
-    let (aim, dt) = (step.aim[i], step.dt);
+    let (aim, dt) = (&step.aim[i], step.dt);
     let memory = &mut step.board.memory[i].casts[c];
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
         let them = &step.view[aim.first + k];

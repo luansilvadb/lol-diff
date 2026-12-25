@@ -160,3 +160,21 @@ fn times(delivery: Delivery, own: &Stats) -> f64 {
         Delivery::OnAttacks { seconds } => (seconds * own.attack_speed).min(4.0),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A contribution counts by the chance of the fight getting that far; the pace is of a fight
+    /// nobody leaves, or whoever fights slower would seem to hit less with every second.
+    #[test]
+    fn the_pace_is_of_a_fight_nobody_leaves() {
+        for attack in [100.0, 400.0] {
+            let stats = Stats { base_attack_damage: attack, attack_speed: 1.0, ..body() };
+            let [pace, ..] = of(&fighter(stats, Vec::new())).expect("a possible one");
+            // 80 armor lets 100 in 180 through. Whoever attacks also walks, dodges and waits.
+            let by_hand = attack / 1.8;
+            assert!((0.75..=1.05).contains(&(pace / by_hand)), "{pace} against {by_hand}");
+        }
+    }
+}

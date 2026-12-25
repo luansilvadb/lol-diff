@@ -28,16 +28,18 @@ fn aims(champion: &str, alone: bool, key: usize) -> Vec<Aim> {
     made(champion, alone).abilities[key].packets.iter().filter(helps).map(|packet| packet.aim).collect()
 }
 
-const NEEDIEST: Aim = Aim::Ally(AllyPick::Neediest);
-const STRONGEST: Aim = Aim::Ally(AllyPick::Strongest);
+/// For a heal the champion may keep, and for one only for another.
+const NEEDIEST: Aim = Aim::Ally(AllyPick::NeediestOrCaster);
+const NEEDIEST_OTHER: Aim = Aim::Ally(AllyPick::Neediest);
+const IN_DANGER: Aim = Aim::Ally(AllyPick::StrongestInDanger);
 const ALL: Aim = Aim::Ally(AllyPick::All);
 
 #[test]
 fn a_heal_goes_to_who_needs_it_and_a_shield_to_who_matters() {
     assert_eq!(aims("Nami", false, W), [NEEDIEST]);
-    assert_eq!(aims("Lulu", false, E), [STRONGEST]);
-    assert_eq!(aims("Orianna", false, E), [STRONGEST]);
-    assert_eq!(aims("Ivern", false, E), [STRONGEST]);
+    assert_eq!(aims("Lulu", false, E), [IN_DANGER]);
+    assert_eq!(aims("Orianna", false, E), [IN_DANGER]);
+    assert_eq!(aims("Ivern", false, E), [IN_DANGER]);
     // The champion is an ally of its own when nobody else is there.
     for (champion, key) in [("Nami", W), ("Orianna", E), ("Ivern", E)] {
         assert_eq!(aims(champion, true, key), [Aim::Caster], "{champion}");
@@ -54,13 +56,13 @@ fn what_reaches_everyone_reaches_the_champion_too() {
 
 #[test]
 fn an_ally_and_the_champion_both_get_their_part() {
-    assert_eq!(aims("Kayle", false, W), [NEEDIEST, Aim::Caster]);
+    assert_eq!(aims("Kayle", false, W), [NEEDIEST_OTHER, Aim::Caster]);
     assert_eq!(aims("Kayle", true, W), [Aim::Caster]);
 }
 
 #[test]
 fn what_is_only_for_another_is_worth_nothing_alone() {
-    for (champion, key, to) in [("Soraka", W, NEEDIEST), ("Shen", R, STRONGEST), ("TahmKench", R, STRONGEST)] {
+    for (champion, key, to) in [("Soraka", W, NEEDIEST_OTHER), ("Shen", R, IN_DANGER), ("TahmKench", R, IN_DANGER)] {
         assert!(aims(champion, false, key).contains(&to), "{champion}");
         assert_eq!(aims(champion, true, key), [], "{champion}");
         let left = prepare(common::sheets(), &person(champion, 16)).expect("a sheet").left_out().to_vec();
@@ -80,7 +82,11 @@ fn one_key_with_two_uses_helps_a_friend_or_hurts_an_enemy() {
 
 /// How far a key goes in, and how far it takes the champion away.
 fn moves(champion: &str, key: &str) -> (f64, f64) {
-    let prepared = prepare(common::sheets(), &person(champion, 16)).expect("a sheet");
+    moves_with(&person(champion, 16), key)
+}
+
+fn moves_with(who: &Person, key: &str) -> (f64, f64) {
+    let prepared = prepare(common::sheets(), who).expect("a sheet");
     // A key that does nothing in a fight has no place, so the ones after it move up.
     let (fighter, origins) = prepared.explained(&[]);
     let place = origins.abilities.iter().position(|from| from == key).expect("the key is there");
@@ -99,8 +105,28 @@ fn a_way_out_is_not_a_way_in() {
         let (closes, wins) = moves(champion, key);
         assert!(closes > 0.0 && wins == 0.0, "{champion}: {closes} {wins}");
     }
-    // To a friend only: there is no such word, and it says so.
-    assert_eq!(moves("Shen", "R"), (0.0, 0.0));
+}
+
+#[test]
+fn a_dash_to_a_friend_is_a_way_out_only_with_a_friend() {
+    // Braum's W goes to an ally and no other way.
+    assert_eq!(moves("Braum", "W"), (0.0, 0.0));
+    let (closes, wins) = moves_with(&with_friends("Braum"), "W");
+    assert!(closes == 0.0 && wins > 0.0, "{closes} {wins}");
+    let told = prepare(common::sheets(), &person("Braum", 16)).expect("a sheet").left_out().to_vec();
+    assert!(told.iter().any(|left| left.from == "W" && left.why == Why::NoAlly), "{told:?}");
+}
+
+#[test]
+fn a_dash_that_needs_somebody_there_says_so() {
+    let needs = |champion: &str, key: usize| made(champion, true).abilities[key].dash_needs_enemy;
+    for (champion, key) in [("Irelia", Q), ("Yasuo", E), ("Alistar", W), ("MasterYi", Q)] {
+        assert!(needs(champion, key), "{champion}");
+    }
+    // These go wherever they are pointed.
+    for (champion, key) in [("Ahri", R), ("Riven", E), ("Graves", E)] {
+        assert!(!needs(champion, key), "{champion}");
+    }
 }
 
 #[test]

@@ -32,6 +32,8 @@ pub struct Answer {
 pub struct Matchup {
     pub allies: Vec<String>,
     pub enemies: Vec<String>,
+    /// My side finds the other.
+    pub finds: bool,
     pub share: f64,
 }
 
@@ -39,11 +41,10 @@ pub struct Matchup {
 #[derive(Clone, Debug)]
 pub struct Reasons {
     pub path: Explanation,
-    /// Who the lane and the encounter are against, a few minutes from now.
+    /// The fights of each scene, a few minutes from now.
     pub lane: Vec<Matchup>,
     pub encounter: Vec<Matchup>,
-    /// How likely each enemy is to get to me, 0 to 1.
-    pub reach: Vec<(String, f64)>,
+    pub team: Vec<Matchup>,
     /// Seconds per 1000 gold that each plain stat gives me, best first.
     pub stats: Vec<(String, f64)>,
     /// Items left out for giving me nothing.

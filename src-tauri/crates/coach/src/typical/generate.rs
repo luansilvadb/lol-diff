@@ -11,8 +11,8 @@ use crate::book::Book;
 use crate::known::{Match, Seat};
 use crate::parallel;
 
-/// More rounds than this never settled anything the first ones had not.
-pub const ROUNDS: usize = 3;
+/// Five are enough to settle; the cap is for a patch where they are not.
+pub const ROUNDS: usize = 6;
 /// With fewer builds than this share starting differently from the round before, it is done.
 const SETTLED: f64 = 0.08;
 /// What starting differently means: any of this many first purchases.
@@ -21,6 +21,12 @@ const START: usize = 3;
 /// Line-ups each build is weighed against: two hundred builds, several times over, and none of
 /// them has to be exact.
 const FEWER: usize = 3;
+
+/// What a champion bought in the round before stands until something is better by more than this
+/// share of what it brings. Many builds are worth the same within a few parts in a hundred, and
+/// which of them comes first turns with every small thing the others change: without this, nine in
+/// ten builds go on changing for ever. Neither of two equals is favoured, only the one there was.
+const NOISE: f64 = 0.04;
 
 /// How the work is going.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -50,9 +56,15 @@ fn plan(book: &Book, gear: &Gear, entry: &Entry, round: usize) -> Build {
         order: simple::simple(&asked.judge, &asked.cut.kept),
         ..Build::default()
     };
+    let before = book.typical.build(&entry.champion, entry.lane);
+    if let Some(before) = before.filter(|_| round > 1) {
+        if simple::better(&asked.judge, &build.order, &before.order) <= NOISE {
+            build.order.clone_from(&before.order);
+        }
+    }
     if round == PERKS {
         perks::choose(&asked.judge, gear, &mut build);
-    } else if let Some(before) = book.typical.build(&entry.champion, entry.lane) {
+    } else if let Some(before) = before {
         build.runes.clone_from(&before.runes);
         build.shards.clone_from(&before.shards);
         build.spells.clone_from(&before.spells);

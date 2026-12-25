@@ -4,7 +4,7 @@ use gamedata::kit::Trigger::{Attack, Cast};
 
 use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
 
-use Num::{Inverse, Of, Said};
+use Num::{Hundredths, Inverse, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Percentages the tooltip repeats as numbers; the number itself is BasicAttackTOOLTIP.
@@ -18,4 +18,8 @@ pub const PIECES: &[Piece] = &[
     every_nth(&[Cast(R)], Said(3), &[Take("R", "RBigMissileDamage")]),
     Piece::Fix(Fix::AlsoRefund { at: "R", on: Attack, what: Itself, seconds: Some("AttackRefund"), share: None }),
     Piece::Fix(Fix::NoCast(&["E"])),
+    // Quicker than the quarter of a second of a record without a time.
+    Piece::Fix(Fix::CastTime("R", Hundredths(18))),
+    // Every bullet starts it over: it is gone only some time after the last one.
+    Piece::Fix(Fix::ShredLasts("E", Of("E", "SprayDuration+ShredDuration"))),
 ];

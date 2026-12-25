@@ -4,6 +4,7 @@ use combat::{Condition, Counted, Effect, Rule, Strike};
 use gamedata::gear::{Condition as When, Effect as Does, GearStat, On, Piece, Trigger};
 use gamedata::kit::{Hit, HitKind, StateKind, Timing, When as Counts};
 
+use super::wait::hasted;
 use super::{event, hits, keep, stacking};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
@@ -23,7 +24,7 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
         (_, Does::Execute { below }) => one(Effect::Execute { below: number(ctx, below, 1), ability: None }),
         (_, Does::Revive { health, delay, .. }) => {
             let share = number(ctx, health, 1) / ctx.stats().health.max(1.0);
-            one(Effect::Revive { health_share: share.clamp(0.01, 1.0), delay: *delay })
+            one(Effect::Revive { health_share: share.clamp(0.01, 1.0), delay: *delay, cooldown: wait })
         }
         (_, Does::Defer { share, seconds }) => {
             one(Effect::Rule(Rule::Defer { share: number(ctx, share, 1), seconds: *seconds }))
@@ -46,6 +47,7 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
         (Trigger::OutOfCombat { .. }, _) => Some(Vec::new()),
         (Trigger::LowHealth { below }, Does::Shield { hit, seconds, .. }) if hit.when == Counts::Always => {
             one(Effect::Lifeline {
+                cooldown: wait,
                 below,
                 shield: lower(ctx, &hit.formula, 1),
                 heal: combat::Formula::default(),
@@ -136,12 +138,17 @@ fn dealt(ctx: &Ctx, piece: &Piece, does: &Does, hit: &Hit, free: bool, wait: f64
 
 /// Things pressed that a player keeps for a moment, which the simulator watches for by itself.
 pub(super) fn pressed(ctx: &Ctx, pieces: &[&Piece]) -> Option<crate::late::Late<'static, Vec<Effect>>> {
-    let stasis = pieces.iter().flat_map(|piece| &piece.effects).find_map(|does| match does {
-        Does::State(state) if state.kind == StateKind::Stasis => state.seconds.as_ref(),
-        _ => None,
-    })?;
-    let seconds = number(ctx, stasis, 1);
-    Some(crate::late::Late::Ready(vec![Effect::Stasis { below: guess::WAY_OUT_BELOW, seconds }]))
+    let stasis = |piece: &&Piece| {
+        let given = piece.effects.iter().find_map(|does| match does {
+            Does::State(state) if state.kind == StateKind::Stasis => state.seconds.as_ref(),
+            _ => None,
+        })?;
+        let cooldown = hasted(ctx, piece, pieces);
+        // What has no cooldown breaks when it is used.
+        let cooldown = if cooldown > 0.0 { cooldown } else { guess::USED_UP };
+        Some(Effect::Stasis { below: guess::WAY_OUT_BELOW, seconds: number(ctx, given, 1), cooldown })
+    };
+    pieces.iter().find_map(stasis).map(|effect| crate::late::Late::Ready(vec![effect]))
 }
 
 pub(super) fn is_pressed(does: &Does) -> bool {

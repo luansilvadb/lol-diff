@@ -90,7 +90,13 @@ fn works(kit: &Kit, ability: &Ability) -> bool {
         || !ability.shreds.is_empty()
         || !ability.refunds.is_empty()
         || ability.dash.is_some()
+        || gives_back(kit, ability.slot)
         || (ability.form.is_none() && moved_by(kit, ability.slot))
+}
+
+/// Whether casting it brings another key back.
+fn gives_back(kit: &Kit, of: Slot) -> bool {
+    kit.abilities.iter().filter(|a| a.slot != of).flat_map(|a| &a.refunds).any(|refund| refund.on == Trigger::Cast(of))
 }
 
 /// Whether a mechanic gives the key something of its own to do.

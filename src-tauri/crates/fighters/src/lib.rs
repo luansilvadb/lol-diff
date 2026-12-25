@@ -4,6 +4,7 @@
 //! `Sheets` is built once, `prepare` works out whatever the items do not change, and
 //! `Prepared::with` is the cheap part: it is called thousands of times per recommendation.
 
+mod around;
 mod assemble;
 mod context;
 mod counters;

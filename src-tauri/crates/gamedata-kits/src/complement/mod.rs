@@ -14,6 +14,7 @@ mod goes;
 mod grants;
 mod growth;
 mod mechanics;
+mod pace;
 mod parts;
 mod piece;
 mod primed;

@@ -3,7 +3,7 @@
 mod common;
 
 use common::{ability, kit};
-use gamedata::kit::{Kit, LeapTo, Slot, Target, Whom};
+use gamedata::kit::{HitKind, Kit, LeapTo, Slot, Target, Timing, Whom};
 
 fn whom(kit: &Kit, slot: Slot, what: &str) -> Whom {
     ability(kit, slot).whom(what)
@@ -39,6 +39,10 @@ fn a_shield_says_who_it_is_for() {
     // The resistances go to the ally and to himself.
     let braum = kit("braum");
     assert_eq!(whom(&braum, Slot::W, "Armor"), Whom::Both);
+    // "K'Sante gains a shield ... an ally also gains the shield": both, and his own when alone.
+    let ksante = kit("ksante");
+    let shield = ability(&ksante, Slot::E).hits.iter().find(|hit| hit.kind == HitKind::Shield).expect("a shield");
+    assert_eq!(whom(&ksante, Slot::E, &shield.source), Whom::Both);
     // What names no ally is the champion's own.
     assert_eq!(whom(&kit("aatrox"), Slot::P, "anything"), Whom::Caster);
 }
@@ -58,4 +62,36 @@ fn a_dash_says_what_it_is_good_for() {
     assert_eq!(to("braum", Slot::W), Some(LeapTo::Ally));
     assert_eq!(to("yasuo", Slot::E), Some(LeapTo::Enemy));
     assert_eq!(to("riven", Slot::E), Some(LeapTo::Free));
+}
+
+#[test]
+fn what_opens_around_the_caster_is_an_area_and_not_aimed() {
+    // The game gives a range and a direction to this one too; its kind of cast says it opens around.
+    let skarner = kit("skarner");
+    let quake = ability(&skarner, Slot::W);
+    assert_eq!((quake.target, quake.aimed), (Target::Area, false));
+    // The one that is thrown stays a line to step out of.
+    assert!(ability(&skarner, Slot::R).aimed);
+}
+
+#[test]
+fn help_for_several_says_how_far_around_and_how_late() {
+    let taric = kit("taric");
+    let radiance = ability(&taric, Slot::R);
+    assert_eq!((radiance.width, radiance.lands_after), (Some(400.0), Some(2.5)));
+    assert_eq!(ability(&taric, Slot::Q).lands_after, None);
+    // Along a line, how wide the line is.
+    assert!(ability(&kit("lux"), Slot::W).width.is_some());
+}
+
+#[test]
+fn what_goes_off_with_the_attack_is_told_from_what_lands_with_it() {
+    // "When Lulu attacks, Pix fires three bolts": the bolts leave whether or not the attack lands.
+    let of = |champion: &str| {
+        let kit = kit(champion);
+        let hits = ability(&kit, Slot::P).hits.iter();
+        hits.filter(|hit| hit.timing == Timing::PerAttack).map(|hit| hit.on_attack).collect::<Vec<bool>>()
+    };
+    assert_eq!(of("lulu"), [true]);
+    assert!(of("aatrox").iter().chain(&of("diana")).all(|on_attack| !on_attack));
 }

@@ -41,6 +41,9 @@ pub const PIECES: &[Piece] = &[
         controls: &[("RekSaiWBurrowed", KnockUp)],
     },
     Piece::Fix(Fix::State("R", Untargetable, Some(Of("R", "CastBuffDuration")))),
+    // Under the ground until the leap, she does nothing else.
+    Piece::Fix(Fix::CastTime("R", Of("R", "CastBuffDuration"))),
+    Piece::Fix(Fix::NoCast(&["Q", "W", "RekSaiWBurrowed"])),
     Piece::Fix(Fix::Renewed("W", Hit(R))),
     Piece::Fix(Fix::Dash { at: "RekSaiEBurrowed", distance: Some(Of("E", "DashDistance")), blink: false }),
 ];

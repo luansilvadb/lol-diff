@@ -46,7 +46,7 @@ pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tal
         };
         let mut caps = [0.0; MAX_SIDE];
         for (a, i) in roster.foes(j).enumerate() {
-            caps[a] = roster.units[i].offense.shred.2;
+            caps[a] = roster.units[i].offense.most_shred();
             tally.dealt[i] += inbox.damage[a] * applied;
         }
         statuses::receive(step, j, &inbox, &caps);
@@ -80,9 +80,7 @@ fn land<L: Ledger>(
         for j in team.clone() {
             let before = step.board.state[j].health;
             let crossed = cross(step, j, before, &mut reached[j]);
-            if crossed.away {
-                within[j] = 0.0;
-            }
+            within[j] *= 1.0 - crossed.away;
             passed += crossed.passed * loose[j];
         }
         excess = 0.0;

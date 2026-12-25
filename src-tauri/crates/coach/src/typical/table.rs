@@ -25,13 +25,6 @@ pub struct Extra {
     pub share: f64,
 }
 
-/// Average and spread of a figure over all champions.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Spread {
-    pub mean: f64,
-    pub deviation: f64,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Typical {
     /// The patch of the sheets it was worked out from.
@@ -43,10 +36,6 @@ pub struct Typical {
     /// Ranks of Q, W, E and R by champion id, from level 1 up. Working them out takes a few
     /// fights, far more than putting a champion on the field.
     pub ranks: BTreeMap<String, Vec<[u8; 4]>>,
-    /// How far champions get to someone who does not want to be reached (`judge::reach`).
-    pub approach: Option<Spread>,
-    /// How far they get away from someone.
-    pub escape: Option<Spread>,
 }
 
 /// The name `gamedata::ROLES` gives a lane.

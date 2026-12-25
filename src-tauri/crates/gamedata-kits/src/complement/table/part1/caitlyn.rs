@@ -1,9 +1,9 @@
 use gamedata::kit::Slot::{E, W};
 use gamedata::kit::Trigger::{Attack, Cast};
 
-use super::super::super::piece::{Num, Piece, Take};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Past;
+use Num::{Hundredths, Past};
 
 pub const PIECES: &[Piece] = &[
     Piece::Mark {
@@ -20,4 +20,6 @@ pub const PIECES: &[Piece] = &[
         per_stack: &[],
         controls: &[],
     },
+    // She aims for a second after the cast the records hold.
+    Piece::Fix(Fix::CastTime("R", Hundredths(138))),
 ];

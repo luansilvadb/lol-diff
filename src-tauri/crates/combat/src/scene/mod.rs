@@ -4,7 +4,7 @@ mod blend;
 mod formation;
 
 pub(crate) use blend::read;
-pub(crate) use formation::opening;
+pub(crate) use formation::{opening, rhythm};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scene {

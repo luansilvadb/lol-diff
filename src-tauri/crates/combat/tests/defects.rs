@@ -3,7 +3,8 @@
 mod common;
 
 use combat::{
-    Ability, Aim, Bonus, Counted, DamageType, Delivery, Effect, Packet, PacketEffect, StateKind,
+    Ability, Aim, Bonus, Counted, DamageType, Delivery, Effect, Event, Packet, PacketEffect,
+    StateKind,
 };
 use common::dummy::{
     all_of, dealt, dummy, flat, gunner, instant_bolt, near, packet, turret, versus, with,
@@ -60,6 +61,7 @@ fn stacks_without_a_key_go_off_at_the_most_they_can_be() {
 #[test]
 fn an_auras_damage_reduction_protects_the_allies() {
     let aura = Effect::Aura {
+        radius: 0.0,
         each: Bonus {
             damage_reduction: 0.25,
             ..Bonus::default()
@@ -90,10 +92,21 @@ fn damage_over_time_only_hurts_whom_it_landed_on() {
         ..Ability::default()
     }];
     let walker = body(1.0e6);
-    // It keeps its distance, out of reach until long after the cast.
+    // It cannot be touched until long after the cast.
+    let hidden = PacketEffect::State {
+        kind: StateKind::Untargetable,
+        seconds: 6.0,
+    };
     let mut shy = body(1.0e6);
-    shy.stats.attack_range = 1500.0;
-    shy.stats.move_speed = 400.0;
+    shy.effects = vec![Effect::Triggered {
+        on: Event::Start,
+        when: Vec::new(),
+        does: Box::new(Ability {
+            cooldown: 1.0e5,
+            packets: vec![packet(hidden, 0.0, Aim::Caster)],
+            ..Ability::default()
+        }),
+    }];
     let outcome = all_of(&[mine], &[walker, shy]);
     near(outcome.theirs[0].damage_absorbed, 1000.0, 1.0);
     near(outcome.theirs[1].damage_absorbed, 0.0, 1.0);

@@ -5,7 +5,7 @@ use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Inferno Trigger wants Style S: six grades, each from a hit unlike the last.
@@ -33,5 +33,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CritWeight("Q", "DamageCalc", Of("Q", "CritDamageMod"))),
     Piece::Fix(Fix::Count("W", "DamageCalc", Said(2))),
     Piece::Fix(Fix::Renewed("E", Takedown)),
-    Piece::Fix(Fix::NoCast(&["R"])),
+    // She neither attacks nor shoots while she whirls, nor for as long as the ultimate fires: ten shots,
+    // the first of them after a moment.
+    Piece::Fix(Fix::CastTime("W", Of("W", "SlashDuration"))),
+    Piece::Fix(Fix::CastTime("R", Hundredths(228))),
 ];

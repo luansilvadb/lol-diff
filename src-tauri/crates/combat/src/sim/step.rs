@@ -16,12 +16,12 @@ use crate::outcome::Source;
 pub(crate) struct Step<'a, L: Ledger> {
     pub roster: &'a Roster,
     pub board: &'a mut Board,
-    pub view: [View; MAX_UNITS],
-    pub aim: [Aim; MAX_UNITS],
-    pub coef: [Coef; MAX_UNITS],
-    pub inbox: [Inbox; MAX_UNITS],
+    pub view: &'a [View; MAX_UNITS],
+    pub aim: &'a [Aim; MAX_UNITS],
+    pub coef: &'a [Coef; MAX_UNITS],
+    pub inbox: &'a mut [Inbox; MAX_UNITS],
     pub grants: &'a mut Vec<Grant>,
-    /// Heals and shields that allies share, given once everyone has acted.
+    /// What allies share, given once everyone has acted.
     pub waiting: &'a mut Vec<Waiting>,
     /// Seconds of control each fighter applied.
     pub control: [f64; MAX_UNITS],
@@ -31,6 +31,8 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub supported: [f64; MAX_UNITS],
     /// Distance each fighter dashes towards each enemy, applied once all have acted.
     pub dash: [[f64; MAX_SIDE]; MAX_UNITS],
+    /// Share of the step in which each fighter's health cannot be taken below the last sliver.
+    pub undying: [f64; MAX_UNITS],
     /// Whether each side has someone within the enemy's reach: what heals and shields wait for.
     pub under_fire: [f64; 2],
     pub ledger: &'a mut L,
@@ -113,7 +115,7 @@ impl<L: Ledger> Step<'_, L> {
         let amp = self.coef[i].raised[k] * (1.0 - unit.offense.execute) / self.view[i].out;
         let distance = self.aim[i].distance[k];
         let state = &self.board.state;
-        let seen = super::coef::seen(self.roster, state, &self.view, (i, j), distance, self.time);
+        let seen = super::coef::seen(self.roster, state, self.view, (i, j), distance, self.time);
         for (source, share, when) in &unit.offense.amps {
             let holds = super::coef::holds(*when, &seen);
             let part = dealt * share * holds / amp.max(1.0e-9);
@@ -121,7 +123,7 @@ impl<L: Ledger> Step<'_, L> {
             let source = Source::Effect(usize::from(*source));
             self.ledger.add(i, source, Deed::Damage, part);
         }
-        own -= self.shred_part(i, j, kind, raw, dealt);
+        own -= super::shred::explain(self, (i, j), kind, raw, dealt);
         self.ledger.add(i, by, Deed::Damage, own);
         let defense = &self.roster.units[j].defense;
         let mut resisted = blocked;
@@ -133,23 +135,5 @@ impl<L: Ledger> Step<'_, L> {
         }
         self.ledger
             .add(j, Source::Defense, Deed::Mitigated, resisted);
-    }
-
-    fn shred_part(&mut self, i: usize, j: usize, kind: usize, raw: f64, dealt: f64) -> f64 {
-        let unit = &self.roster.units[i];
-        let (armor, magic, max) = unit.offense.shred;
-        let cut = [armor, magic, 0.0][kind];
-        if max <= 0.0 || cut <= 0.0 || raw <= 0.0 {
-            return 0.0;
-        }
-        let stats = &self.roster.units[j].stats;
-        let resist = [stats.armor, stats.magic_resist, 0.0][kind];
-        let stacks = self.board.state[j].shred[self.roster.local(i)];
-        let left = (1.0 - cut * stacks).max(0.0);
-        let through = |r: f64| crate::rules::mitigation::multiplier(r);
-        let part = dealt * (1.0 - through(resist) / through(resist * left)).max(0.0);
-        let source = Source::Effect(usize::from(unit.offense.shred_source));
-        self.ledger.add(i, source, Deed::Damage, part);
-        part
     }
 }

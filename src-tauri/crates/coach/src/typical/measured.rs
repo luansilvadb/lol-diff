@@ -6,7 +6,7 @@ use fighters::Sheets;
 use gamedata::gear::Gear;
 
 use super::cast::{cast, Player, SEEN};
-use super::traits::{ranks, spread, traits, Traits};
+use super::traits::{ranks, traits, Traits};
 use super::{lane_name, Typical};
 use crate::book::champions;
 use crate::known::{rate, LANES};
@@ -35,8 +35,8 @@ pub(super) fn entries(sheets: &Sheets) -> Vec<Entry> {
     out
 }
 
-/// The table with nothing but what does not depend on who meets whom: the cast of each lane, how
-/// far champions reach and how they level their abilities.
+/// The table with nothing but what does not depend on who meets whom: the cast of each lane and
+/// how champions level their abilities.
 pub(super) fn measured(sheets: &Sheets, gear: &Gear, threads: usize) -> Typical {
     let all = champions(sheets);
     let traits = parallel::map(threads, &all, |c| traits(sheets, &c.id));
@@ -64,10 +64,5 @@ pub(super) fn measured(sheets: &Sheets, gear: &Gear, threads: usize) -> Typical 
             .cast
             .insert(lane_name(lane).to_string(), cast(&players));
     }
-    let all = |figure: fn(&Traits) -> f64| -> Vec<f64> {
-        known.iter().map(|(_, traits)| figure(traits)).collect()
-    };
-    table.approach = Some(spread(&all(|t| t.approach)));
-    table.escape = Some(spread(&all(|t| t.escape)));
     table
 }

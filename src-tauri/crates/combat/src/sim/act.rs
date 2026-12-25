@@ -3,21 +3,26 @@
 use super::events::Events;
 use super::ledger::Ledger;
 use super::step::Step;
-use super::{attacking, casting, counters, extras, periodic, procs, stacks, stored, triggers};
+use super::{
+    attacking, casting, counters, extras, late, periodic, procs, stacks, stored, triggers,
+};
 
-pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize) {
-    let mut events = Events::default();
+/// `events` is only lent, to be written over.
+pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
+    events.clear(step.roster.units[i].casts.len());
+    events.alone = std::mem::take(&mut step.board.memory[i].struck);
     periodic::ticking(step, i);
-    casting::cast(step, i, &mut events);
-    let replaced = periodic::channels(step, i, &mut events);
+    late::run(step, i, events);
+    casting::cast(step, i, events);
+    let replaced = periodic::channels(step, i, events);
     let replaced = replaced.max(extras::replaced(step, i));
-    attacking::attack(step, i, &mut events, replaced);
-    extras::run(step, i, &events);
-    procs::run(step, i, &events);
-    counters::cycles(step, i, &events);
-    counters::marks(step, i, &events);
-    stored::run(step, i, &events);
-    counters::burns(step, i, &events);
-    stacks::grow(step, i, &events);
-    triggers::run(step, i, &events);
+    attacking::attack(step, i, events, replaced);
+    extras::run(step, i, events);
+    procs::run(step, i, events);
+    counters::cycles(step, i, events);
+    counters::marks(step, i, events);
+    stored::run(step, i, events);
+    counters::burns(step, i, events);
+    stacks::grow(step, i, events);
+    triggers::run(step, i, events);
 }

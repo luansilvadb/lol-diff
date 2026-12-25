@@ -1,57 +1,156 @@
 //! Which allies a friendly parcel goes to.
 
-use super::constants::MAX_SIDE;
+use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
 use super::put::put;
+use super::roster::Roster;
+use super::state::State;
 use super::step::Step;
+use super::view::View;
 use crate::input::AllyPick;
+use crate::model::cast::{Allies, Zone};
+use crate::model::geometry::beside;
 use crate::model::parcel::Parcel;
 use crate::outcome::Source;
+
+/// Share of its walk by which someone in a fight moves off a spot it has no reason to leave.
+const DRIFT: f64 = 0.35;
+/// Seconds of the damage it is taking that count as an ally already being in danger.
+const SOON: f64 = 3.0;
+/// How much farther an enemy that is barely there counts as standing.
+const ABSENT: f64 = 2000.0;
 
 pub(crate) fn to_allies<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     parcel: &Parcel,
-    pick: AllyPick,
+    allies: Allies,
     by: Source,
     (uses, dealt): (f64, f64),
 ) {
     let team = step.roster.team(step.roster.side(i));
-    if pick == AllyPick::All {
-        for j in team {
-            put(step, i, j, parcel, by, (uses, dealt));
+    let pick = allies.pick;
+    if matches!(pick, AllyPick::All | AllyPick::Others) {
+        let near = match allies.zone {
+            Some(zone) => within(step, i, zone),
+            None => [1.0; MAX_SIDE],
+        };
+        for (j, near) in team.zip(near) {
+            if near > 0.0 && (pick == AllyPick::All || j != i) {
+                put(step, i, j, parcel, by, (uses * near, dealt * near));
+            }
         }
         return;
     }
-    let mut weights = [0.0; MAX_SIDE];
-    let (mut total, mut others) = (0.0, 0.0);
-    for (slot, j) in weights.iter_mut().zip(team.clone()) {
-        let view = &step.view[j];
-        if j == i {
-            continue;
+    let (weights, presence) = likings(step.roster, &step.board.state, step.view, i, pick);
+    for (weight, j) in weights.iter().zip(team) {
+        let part = uses * weight;
+        if part > 0.0 {
+            put(step, i, j, parcel, by, (part, dealt * weight));
         }
-        let threat = step.roster.units[j].threat.iter().sum::<f64>() + 1.0;
-        let liking = match pick {
-            AllyPick::Strongest => (threat / 100.0).powi(2),
-            AllyPick::Weakest => (100.0 / threat).powi(2),
-            AllyPick::Neediest | AllyPick::All => (0.05 + view.missing).powi(4),
-        };
-        *slot = liking * view.weight;
-        total += *slot;
-        others += view.weight;
     }
     // The caster takes what there is no ally to take.
-    let presence = if total > 0.0 { others.min(1.0) } else { 0.0 };
-    if presence > 0.0 {
-        for (weight, j) in weights.iter().zip(team) {
-            let part = uses * presence * weight / total;
-            if part > 0.0 {
-                put(step, i, j, parcel, by, (part, dealt * part / uses));
-            }
-        }
-    }
     let kept = 1.0 - presence;
     if kept > 0.0 {
         put(step, i, i, parcel, by, (uses * kept, dealt * kept));
     }
+}
+
+/// How something for one ally is split among the team of `i` by whom it is best spent on, and how
+/// much of it there is someone to take. `i` itself is among them only if the pick says so.
+pub(crate) fn likings(
+    roster: &Roster,
+    states: &[State; MAX_UNITS],
+    views: &[View; MAX_UNITS],
+    i: usize,
+    pick: AllyPick,
+) -> ([f64; MAX_SIDE], f64) {
+    let mut weights = [0.0; MAX_SIDE];
+    let (mut total, mut there) = (0.0, 0.0);
+    for (slot, j) in weights.iter_mut().zip(roster.team(roster.side(i))) {
+        if j == i && pick != AllyPick::NeediestOrCaster {
+            continue;
+        }
+        let (view, unit) = (&views[j], &roster.units[j]);
+        let threat = (unit.threat.iter().sum::<f64>() + 1.0) / 100.0;
+        let liking = match pick {
+            AllyPick::Strongest => threat.powi(2),
+            AllyPick::StrongestInDanger => {
+                let hurt = states[j].felt.damage * SOON / unit.stats.health;
+                threat.powi(2) * (0.05 + hurt.min(1.0))
+            }
+            AllyPick::Weakest => threat.powi(-2),
+            _ => (0.05 + view.missing).powi(4),
+        };
+        *slot = liking * view.helped;
+        total += *slot;
+        there += view.helped;
+    }
+    if total <= 0.0 {
+        return ([0.0; MAX_SIDE], 0.0);
+    }
+    let presence = f64::min(there, 1.0);
+    weights.iter_mut().for_each(|w| *w *= presence / total);
+    (weights, presence)
+}
+
+/// How much of an area's use gets to each ally of `i`: by how far apart they stand, and by the
+/// time it gives them to be somewhere else.
+fn within<L: Ledger>(step: &Step<L>, i: usize, zone: Zone) -> [f64; MAX_SIDE] {
+    let team = step.roster.team(step.roster.side(i));
+    let depths = depths(step, i);
+    let own = depths[step.roster.local(i)];
+    let centre = match zone.range {
+        None => own,
+        // Put down where most of those who need it are, as far as it can be thrown.
+        Some(range) => {
+            let (mut sum, mut all) = (0.0, 0.0);
+            for (depth, j) in depths.iter().zip(team.clone()) {
+                let need = step.view[j].helped * (0.1 + step.view[j].missing);
+                sum += need * depth;
+                all += need;
+            }
+            let best = if all > 0.0 { sum / all } else { own };
+            best.clamp(own - range, own + range)
+        }
+    };
+    let mut near = [0.0; MAX_SIDE];
+    for ((near, depth), j) in near.iter_mut().zip(depths).zip(team) {
+        let caster = j == i && zone.range.is_none();
+        let gone = if caster {
+            0.0
+        } else {
+            DRIFT * step.view[j].speed * zone.delay / zone.radius.max(1.0)
+        };
+        let reached = if caster {
+            1.0
+        } else {
+            beside(zone.radius, (depth - centre).abs())
+        };
+        *near = reached / (1.0 + gone * gone);
+    }
+    near
+}
+
+/// How far each member of the team of `i` stands from the enemy closest to it. Two of a team are
+/// at least as far apart as their depths are.
+fn depths<L: Ledger>(step: &Step<L>, i: usize) -> [f64; MAX_SIDE] {
+    let side = step.roster.side(i);
+    let mut depths = [0.0; MAX_SIDE];
+    for (a, depth) in depths
+        .iter_mut()
+        .enumerate()
+        .take(step.roster.team(side).len())
+    {
+        let closest = step.roster.foes(i).enumerate().map(|(b, j)| {
+            let apart = if side == 0 {
+                step.board.distance[a][b]
+            } else {
+                step.board.distance[b][a]
+            };
+            apart + ABSENT * (1.0 - step.view[j].weight.min(1.0))
+        });
+        *depth = closest.fold(f64::INFINITY, f64::min);
+    }
+    depths
 }
