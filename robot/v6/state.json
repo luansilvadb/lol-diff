@@ -1,0 +1,29 @@
+{
+  "fingerprint": {
+    "builder": "0f2944e3fddc1ef6137e9cc44056b43789b6c602",
+    "version": "16.24.1",
+    "sources": {
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/championFull.json": "\"e54f0f347ccd6ef0eb5608432b62c253\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/item.json": "\"12a93108247d0339363ad35abc4e085d\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/runesReforged.json": "\"6fd256dfd66cafecb43e5cb67900c1c8\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/summoner.json": "\"27c6c97a3ff087eeb330c3252d9a62e6\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/pt_BR/championFull.json": "\"717b1558d1046ed31425c2a8810e5eee\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/pt_BR/item.json": "\"adefa2464a41ff0dc2fe84c5e0b9aa07\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/pt_BR/runesReforged.json": "\"449811ddb5d4ed2d31d75b235f9c7bf1\"",
+      "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/pt_BR/summoner.json": "\"8af52dbc72da89ccf758b8c21ee44b26\"",
+      "https://raw.communitydragon.org/16.24/game/en_us/data/menu/en_us/lol.stringtable.json": "\"6b190bdc-1f4453e\"",
+      "https://raw.communitydragon.org/16.24/game/items.cdtb.bin.json": "\"6b190bc6-f3bdb0\"",
+      "https://raw.communitydragon.org/16.24/game/pt_br/data/menu/en_us/lol.stringtable.json": "\"6b220ace-20fd7c4\"",
+      "https://raw.communitydragon.org/16.24/plugins/rcp-fe-lol-champion-statistics/global/default/rcp-fe-lol-champion-statistics.js": "\"6b220b47-16de\"",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/default/v1/champions/": "c4b207858d9556707895770189fe5232d1e3c92b1af261d5b662d9b8f3cf02c3",
+      "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"1b0178054dceca377a81c81d52b18432b688d4f9572506f6ec5cba563af52fa0\""
+    }
+  },
+  "checkedAt": 1798162547,
+  "outage": null,
+  "held": null,
+  "suspended": null,
+  "pinned": false,
+  "rolledBack": [],
+  "warnedAt": {}
+}
