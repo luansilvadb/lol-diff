@@ -36,8 +36,10 @@ pub fn by_the_builder(inside: &[String], name: &str, folder: bool) -> bool {
         ["texts"] => !folder && LANGUAGES.contains(&stem) && WRITTEN.contains(&extension),
         ["img"] => folder && (ICONS.contains(&name) || name == "perk-images"),
         ["img", "perk-images"] => folder && ["Styles", "StatMods"].contains(&name),
-        // The rune trees, and under each its runes.
-        ["img", "perk-images", "Styles", ..] => folder || icon,
+        // The tree icons; under each tree a folder per rune, and a rune or two right in the tree's.
+        ["img", "perk-images", "Styles"] | ["img", "perk-images", "Styles", _] => folder || icon,
+        // Where a rune's icon ends: nothing was written deeper.
+        ["img", "perk-images", "Styles", _, _] => icon,
         ["img", "perk-images", "StatMods"] => icon,
         ["img", kind] => icon && ICONS.contains(&kind),
         _ => false,

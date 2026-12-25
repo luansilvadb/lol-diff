@@ -26,7 +26,8 @@ export class Answers {
 
   // Worked out ahead of a screen about to show it, whole or still partial: the screen draws it in
   // its first frame and, unless it is also kept, asks for itself. By question, so that one prepared
-  // late does not take the place of a newer one.
+  // late does not take the place of a newer one. A screen also leaves here, by a name of its own,
+  // what it shows, for a window opened from it.
   hand(key: string, answer: unknown) {
     latest(this.handed, key, answer, HANDED);
   }

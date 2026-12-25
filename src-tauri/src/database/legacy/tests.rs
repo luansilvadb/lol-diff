@@ -36,6 +36,8 @@ const HALF_BUILT: [&[&str]; 4] = [
     &[
         "texts/pl.json", "img/spell/AnnieQ.png", "img/item/1001.png", "img/summoner/SummonerFlash.png",
         "img/perk-images/Styles/7200_Domination.png", "img/perk-images/Styles/Domination/Electrocute/Electrocute.png",
+        // Data Dragon keeps a few runes' icons right in their tree's folder.
+        "img/perk-images/Styles/Precision/Triumph.png",
         "img/perk-images/StatMods/StatModsAdaptiveForceIcon.png", "champions.json", "runes.tmp-write",
     ],
     &["champions.json", "items.json", "runes.json", "summoners.json", "meta.tmp-write", "texts/en.json"],
@@ -70,6 +72,8 @@ fn a_half_built_folder_with_anything_the_builder_did_not_write_stays_whole() {
         "notes.txt", "backup.json", "champions.bak", "gamedata/x.json", "texts/de.json", "texts/a.png", "texts/old/en.json",
         "img/a.png", "img/mine/a.png", "img/champion/notes.txt", "img/champion/mine/a.png", "img/perk-images/a.png",
         "img/perk-images/mine/a.png", "img/perk-images/StatMods/mine/a.png", "img/perk-images/Styles/notes.txt",
+        // A folder deeper than a rune's own, where the builder never made one.
+        "img/perk-images/Styles/Domination/Electrocute/mine/a.png",
     ];
     for (number, stranger) in strangers.iter().enumerate() {
         let files = under("data-tmp", &["texts/en.json", "img/champion/Annie.png", stranger]);

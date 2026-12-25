@@ -4,6 +4,7 @@
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { EngineService, useEngine } from '../../builds/index.ts';
+import type { LoadingShown } from '../loadingDetail.ts';
 import { laneColumns, loadingQuery, loadingSides } from '../loadingModel.ts';
 
 function loadingQuestion(engine: EngineService, roster: RosterEntry[], puuid: string | null) {
@@ -18,9 +19,15 @@ function loadingQuestion(engine: EngineService, roster: RosterEntry[], puuid: st
   };
 }
 
+// Where the answer on screen is left for a window opened from the screen.
+const ON_SCREEN = 'loading on screen';
+
+export const loadingOnScreen = (engine: EngineService) => engine.views.handedTo<LoadingShown>(ON_SCREEN);
+
 export function useLoadingMatch(roster: RosterEntry[] | null, puuid: string | null) {
   const engine = useService(EngineService);
   const { value, error } = useEngine(roster ? loadingQuestion(engine, roster, puuid) : null);
   if (error) throw error;
+  if (value) engine.views.hand(ON_SCREEN, value);
   return value ?? null;
 }
