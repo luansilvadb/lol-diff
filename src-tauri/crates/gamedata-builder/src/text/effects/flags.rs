@@ -1,5 +1,5 @@
-//! Flags the full texts settle better than Data Dragon's short ones. Only called for items with
-//! effects in the game's files; the others keep the flags read from Riot's short text.
+//! Flags the full texts settle better than the shop's short ones. Only called for items with
+//! effects in the game's files; the others keep the flags read from that short text.
 
 use gamedata::OrderedMap;
 use lazy_regex::{regex, Regex};

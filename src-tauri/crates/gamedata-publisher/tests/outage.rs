@@ -61,7 +61,7 @@ fn a_patch_whose_data_is_not_up_yet_waits() {
     let mut robot = Robot::new("patch-late");
     robot.check();
     robot.edit(|world| world.version = "15.2.1".into());
-    *robot.network.broken.lock().unwrap() = Some("/cdn/15.2.1/data/".into());
+    *robot.network.broken.lock().unwrap() = Some("/15.2/".into());
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!((robot.index().release, robot.index().patch.as_str()), (1, "15.1.1"));
 }

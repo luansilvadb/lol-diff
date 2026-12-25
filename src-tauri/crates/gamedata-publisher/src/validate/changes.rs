@@ -5,12 +5,19 @@ use std::collections::HashSet;
 use gamedata::cdn::codes;
 
 use super::jumps::number_changes;
-use super::{coverage, texts, Database, Reasons, Verdict};
+use super::{coverage, texts, zeroed, Database, Reasons, Verdict};
 use crate::engine::EngineReport;
 use crate::limits::{MAX_BUILDS_CHANGED, MAX_CHAMPIONS_WITH_EMPTIED_TEXTS, MAX_ITEMS_REMOVED};
 
 fn share(part: usize, whole: usize) -> f64 {
     part as f64 / whole.max(1) as f64
+}
+
+/// What can be said of a database with none published before it.
+pub(super) fn first(db: &Database) -> Verdict {
+    let mut reasons = Reasons::default();
+    zeroed::check(None, db, &mut reasons);
+    Verdict { problems: reasons.problems(), change: reasons.finish(), ..Verdict::default() }
 }
 
 pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport) -> Verdict {
@@ -34,6 +41,7 @@ pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport
         }
     }
     coverage::check(published, db, &mut reasons);
+    zeroed::check(Some(published), db, &mut reasons);
     if let Some(same) = engine.same_percent {
         let changed = 1.0 - same / 100.0;
         if changed > MAX_BUILDS_CHANGED {

@@ -9,8 +9,8 @@ use crate::{files, Result};
 
 const FILE: &str = "icons.json";
 
-/// Key to the hash of the stored PNG. Only the URLs of one patch are kept: an older one is
-/// never asked for again, and would make the file grow with every patch.
+/// Key to the hash of the stored PNG. Only the keys of the newest state of the sources are kept:
+/// an older one is never asked for again, and would make the file grow with every patch.
 #[derive(Debug, Default)]
 pub struct IconCache(BTreeMap<String, String>);
 
@@ -36,10 +36,10 @@ impl IconCache {
         self.0.insert(key, sha256);
     }
 
-    /// Forgets the URLs of other patches (see `candidate::cache_key`).
-    pub fn keep_version(&mut self, version: &str) {
-        let (path, suffix) = (format!("/cdn/{version}/"), format!("#{version}"));
-        self.0.retain(|key, _| key.contains(&path) || key.ends_with(&suffix));
+    /// Forgets the keys of other stamps (see `candidate::cache_key`).
+    pub fn keep_stamp(&mut self, stamp: &str) {
+        let suffix = format!("#{stamp}");
+        self.0.retain(|key, _| key.ends_with(&suffix));
     }
 
     /// Forgets the icons whose stored file is gone.

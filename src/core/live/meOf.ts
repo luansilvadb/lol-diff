@@ -3,9 +3,6 @@
 import type { RawJson } from '../shared/json.ts';
 import type { LivePlayer, LiveRunePage, Me } from './types.ts';
 
-const STAT_KEYS = ['attackDamage', 'abilityPower', 'armor', 'magicResist', 'attackSpeed', 'abilityHaste', 'critChance', 'moveSpeed',
-  'maxHealth', 'lifeSteal', 'omnivamp', 'physicalLethality', 'armorPenetrationPercent', 'magicPenetrationFlat', 'magicPenetrationPercent', 'attackRange', 'tenacity'];
-
 // The local player's full rune page in the client's format (keystone first, then shards).
 function runePageOf(full: RawJson): LiveRunePage | null {
   if (!full || !full.primaryRuneTree) return null;
@@ -16,9 +13,10 @@ function runePageOf(full: RawJson): LiveRunePage | null {
   };
 }
 
+// Every number the game reports: the moments of a match keep them all.
 function statsOf(raw: RawJson): Record<string, number> {
-  const cs = raw || {};
-  return Object.fromEntries(STAT_KEYS.filter((k) => typeof cs[k] === 'number').map((k) => [k, Math.round(cs[k] * 100) / 100]));
+  const numbers = Object.entries(raw || {}).filter((entry): entry is [string, number] => typeof entry[1] === 'number');
+  return Object.fromEntries(numbers.map(([name, value]) => [name, Math.round(value * 100) / 100]));
 }
 
 function abilityLevelsOf(raw: RawJson): Record<string, number> {

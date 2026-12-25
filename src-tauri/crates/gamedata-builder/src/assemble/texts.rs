@@ -6,17 +6,20 @@ use gamedata::{
     ChampionTexts, DbTexts, Item, ItemEffectText, ItemText, OrderedMap, PassiveText, RuneText, SpellText, SummonerText,
 };
 
-use crate::model::{DdChampion, Locale};
-use crate::text::{plain, sanitize_html};
+use super::runes::SHARD_ROW;
+use crate::model::{ClientChampion, ClientFiles, SourceChampion, StringTable};
+use crate::text::{blurb, champion_tips, cost_type, plain, sanitize_html, tidy};
 use crate::{js, Error, Result};
 
-pub fn champion_texts(champion: &DdChampion) -> ChampionTexts {
+/// `id` also names the champion's tips in the strings.
+pub fn champion_texts(id: &str, champion: &ClientChampion, strings: &StringTable) -> ChampionTexts {
+    let (allytips, enemytips) = champion_tips(strings, id);
     ChampionTexts {
         name: champion.name.clone(),
         title: champion.title.clone(),
-        blurb: plain(&champion.blurb),
-        allytips: champion.allytips.clone().unwrap_or_default(),
-        enemytips: champion.enemytips.clone().unwrap_or_default(),
+        blurb: blurb(&champion.short_bio),
+        allytips,
+        enemytips,
         passive: PassiveText { name: champion.passive.name.clone(), description: plain(&champion.passive.description) },
         spells: champion
             .spells
@@ -24,48 +27,63 @@ pub fn champion_texts(champion: &DdChampion) -> ChampionTexts {
             .map(|spell| SpellText {
                 name: spell.name.clone(),
                 description: plain(&spell.description),
-                cost_type: plain(spell.cost_type.as_deref().unwrap_or("")),
+                cost_type: cost_type(&spell.cost),
             })
             .collect(),
     }
 }
 
-/// `en` fills in what the locale of `raw` lacks. `effects` are those of this language.
+/// What the texts of one language come from.
+pub struct Language<'a> {
+    /// The language's client files, and its champions.
+    pub files: &'a ClientFiles,
+    pub champions: &'a std::collections::HashMap<String, ClientChampion>,
+    pub strings: &'a StringTable,
+}
+
+/// `english` fills in what `language` lacks. `effects` are those of this language.
 pub fn texts_of(
-    raw: &Locale,
-    en: &Locale,
-    champion_ids: &[&String],
+    language: &Language,
+    english: &Language,
+    champions: &[SourceChampion],
     items: &[Item],
     effects: Option<&BTreeMap<u32, Vec<ItemEffectText>>>,
 ) -> Result<DbTexts> {
     let mut texts = DbTexts::default();
-    for tree in &raw.runes {
-        texts.runes.insert(tree.id, RuneText { name: tree.name.clone(), description: None });
-        for rune in tree.slots.iter().flat_map(|slot| &slot.runes) {
-            let description = Some(sanitize_html(rune.short_desc.as_deref().unwrap_or("")));
+    for style in &language.files.styles {
+        texts.runes.insert(style.id, RuneText { name: style.name.clone(), description: None });
+        // The stat shards of the other rows have no text of their own here.
+        for id in style.slots.iter().filter(|slot| slot.kind != SHARD_ROW).flat_map(|slot| &slot.perks) {
+            let Some(rune) = language.files.perks.get(id).or_else(|| english.files.perks.get(id)) else { continue };
+            let description = Some(sanitize_html(&rune.short_desc));
             texts.runes.insert(rune.id, RuneText { name: rune.name.clone(), description });
         }
     }
     let mut summoners = OrderedMap::new();
-    for (_, spell) in js::entries(&raw.summoners) {
-        let description = plain(spell.description.as_deref().unwrap_or(""));
-        summoners.insert(spell.key.clone(), SummonerText { name: spell.name.clone(), description });
+    // Every mode's spells, not only the rift's: a match from another mode still shows them. The
+    // client's list also has empty slots, which no mode offers.
+    for spell in language.files.summoners.iter().filter(|s| !s.name.is_empty() && !s.game_modes.is_empty()) {
+        let text = SummonerText { name: spell.name.clone(), description: plain(&spell.description) };
+        summoners.insert(spell.id.to_string(), text);
     }
-    // Keyed by number here, so listed in numeric order rather than in the order of the names.
+    // Keyed by number, so listed in numeric order rather than in the order of the file.
     texts.summoners = js::entries(&summoners).into_iter().map(|(key, text)| (key.clone(), text.clone())).collect();
-    for &id in champion_ids {
-        let champion = raw.champions.get(id).or_else(|| en.champions.get(id));
-        let champion = champion.ok_or_else(|| Error::Data(format!("no texts for champion {id}")))?;
-        texts.champions.insert(id.clone(), champion_texts(champion));
+    for SourceChampion { id, .. } in champions {
+        let (found, strings) = match language.champions.get(id) {
+            Some(found) => (Some(found), language.strings),
+            None => (english.champions.get(id), english.strings),
+        };
+        let found = found.ok_or_else(|| Error::Data(format!("no texts for champion {id}")))?;
+        texts.champions.insert(id.clone(), champion_texts(id, found, strings));
     }
     for item in items {
-        let id = item.id.to_string();
-        let source = raw.items.get(&id).or_else(|| en.items.get(&id));
-        let source = source.ok_or_else(|| Error::Data(format!("no texts for item {id}")))?;
+        let found = language.files.items.get(&item.id).or_else(|| english.files.items.get(&item.id));
+        let found = found.ok_or_else(|| Error::Data(format!("no texts for item {}", item.id)))?;
+        let plaintext = language.strings.get(&format!("game_item_plaintext_{}", item.id)).unwrap_or_default();
         let text = ItemText {
-            name: source.name.clone(),
-            plaintext: plain(source.plaintext.as_deref().unwrap_or("")),
-            description: sanitize_html(source.description.as_deref().unwrap_or("")),
+            name: found.name.clone(),
+            plaintext: plain(plaintext),
+            description: sanitize_html(&tidy(&found.description)),
             effects: effects.and_then(|effects| effects.get(&item.id)).cloned(),
         };
         texts.items.insert(item.id, text);

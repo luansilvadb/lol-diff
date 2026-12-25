@@ -25,7 +25,7 @@ pub struct ItemClient {
     pub shop_tooltip: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct GameItem {
     #[serde(rename = "mDataValues", default)]
     pub data_values: Vec<DataValue>,
@@ -43,6 +43,27 @@ pub struct GameItem {
     /// The rest of the record: texts also name its stats ("FlatHPRegenMod").
     #[serde(flatten)]
     pub attributes: Map<String, Value>,
+}
+
+/// The share of its price the shop pays back for an item, which the game leaves out.
+const SELL_BACK: f64 = 0.7;
+
+impl GameItem {
+    /// None when the record leaves the share out, which is then `sell_back`'s default.
+    pub fn stated_sell_back(&self) -> Option<f64> {
+        self.attributes.get("sellBackModifier").and_then(Value::as_f64)
+    }
+
+    pub fn sell_back(&self) -> f64 {
+        // The game holds f32: the shortest digits of that are the number it means.
+        self.stated_sell_back().map_or(SELL_BACK, |share| (share as f32).to_string().parse().unwrap_or(share))
+    }
+
+    /// Kept out of every shop, whatever the map lists.
+    pub fn hidden(&self) -> bool {
+        let availability = self.attributes.get("mItemDataAvailability");
+        availability.and_then(|availability| availability.get("mHidefromAll")).and_then(Value::as_bool) == Some(true)
+    }
 }
 
 /// items.cdtb.bin.json, whose records are parsed only when asked for: it holds far more than items.

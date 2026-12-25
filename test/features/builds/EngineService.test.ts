@@ -2,8 +2,9 @@
 // and with the client's rune pages when the engine wants them.
 import { test, vi } from 'vitest';
 import assert from 'node:assert';
-import { PATIENCE, type ChampionInput } from '../../../src/features/builds/EngineService.ts';
+import { PATIENCE, type ChampionInput, type MatchInput } from '../../../src/features/builds/EngineService.ts';
 import { StaleBase } from '../../../src/features/builds/StaleBase.ts';
+import { fixture } from '../../helpers.ts';
 import { deferred } from '../../renderHook.ts';
 import { answered, CLIENT_PAGE, fakeEngine } from './fakeEngine.ts';
 
@@ -112,4 +113,18 @@ test('an answer after a failed read says so, and the client is read again the ne
 
   assert.deepStrictEqual([failed.pagesUnread, again.pagesUnread, client.lcu.get.mock.calls.length], [true, undefined, 2]);
   assert.strictEqual((again as unknown as { pages: { MIDDLE: unknown[] } }).pages.MIDDLE.length, 1);
+});
+
+test('whoever records the match is told what was asked and answered, with the pages, and nothing more is asked', async () => {
+  const { engine, source, client, wantPages } = fakeEngine();
+  client.connected = true;
+  wantPages('match');
+  const told: unknown[] = [];
+  engine.onMatch = (input, answer, pages) => told.push([input, answer.wantedPages, pages?.MIDDLE?.length]);
+  const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
+
+  await engine.match(input);
+
+  assert.deepStrictEqual(told, [[input, null, 1]]);
+  assert.strictEqual(source.match.mock.calls.length, 2);
 });

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use super::write_file;
+use super::{color_key, write_file};
 use crate::assemble::Download;
 use crate::paths::safe_join;
 use crate::source::Source;
@@ -18,12 +18,21 @@ fn download(source: &dyn Source, out: &Path, file: &Download) -> Result<()> {
     if destination.exists() {
         return Ok(());
     }
-    write_file(&destination, &source.get(&file.url)?)
+    let mut bytes = source.get(&file.url)?;
+    if !file.rel.starts_with(color_key::RUNES) {
+        bytes = color_key::drop_color_key(bytes);
+    }
+    write_file(&destination, &bytes)
 }
 
 /// Fetches every file into `out`, calling `on_tick(done, total)` after each one. Returns the
 /// messages of the downloads that failed.
-pub fn download_icons(source: &dyn Source, out: &Path, files: &[Download], on_tick: &(dyn Fn(usize, usize) + Sync)) -> Vec<String> {
+pub fn download_icons(
+    source: &dyn Source,
+    out: &Path,
+    files: &[Download],
+    on_tick: &(dyn Fn(usize, usize) + Sync),
+) -> Vec<String> {
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let failures = Mutex::new(Vec::new());

@@ -31,7 +31,7 @@ export function isEvenProgression(ranks: string[]): boolean {
   return steps.every((step) => Math.abs(step - steps[0]) < 1e-6);
 }
 
-// Data Dragon writes abilities that work across the map as 25000.
+// The game files write abilities that work across the map as 25000.
 const GLOBAL_RANGE = 25000;
 
 interface AbilityNumbers { cooldown?: string; cost?: string; range?: string }

@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use gamedata::cdn::FileEntry;
 use gamedata::DbMeta;
 use gamedata_builder::database::{build_database, Options, Report};
+use gamedata_builder::model::Patch;
 use gamedata_builder::paths::safe_join;
 
 pub use reuse::{cache_key, ReusingSource};
@@ -39,7 +40,13 @@ pub enum Built {
 
 // Every icon that arrived is kept in the site, whatever happens to this build: the next run
 // fetches only what is still missing.
-fn keep_icons(env: &Env, report: &Report, folder: &std::path::Path, cache: &mut IconCache) -> Result<usize> {
+fn keep_icons(
+    env: &Env,
+    report: &Report,
+    folder: &std::path::Path,
+    stamp: &str,
+    cache: &mut IconCache,
+) -> Result<usize> {
     let mut kept = 0;
     for icon in &report.icon_files {
         let path = safe_join(folder, &icon.rel)?;
@@ -49,25 +56,25 @@ fn keep_icons(env: &Env, report: &Report, folder: &std::path::Path, cache: &mut 
         let bytes = files::read(&path)?;
         let file = FileEntry { path: icon.rel.clone(), sha256: files::sha256(&bytes), size: bytes.len() as u64 };
         env.site.add(folder, std::slice::from_ref(&file))?;
-        cache.insert(cache_key(&icon.url, &report.meta.version), file.sha256);
+        cache.insert(cache_key(&icon.url, stamp), file.sha256);
         kept += 1;
     }
-    cache.keep_version(&report.meta.version);
+    cache.keep_stamp(stamp);
     Ok(kept)
 }
 
-/// Builds version `version`, taking from the site the icons it already has. `asked` gets the
+/// Builds the database of `patch`, taking from the site the icons it already has. `asked` gets the
 /// source files the build asked for, also when it fails.
-pub fn build(env: &Env, version: &str, cache: &mut IconCache, asked: &mut Vec<String>) -> Result<Built> {
+pub fn build(env: &Env, patch: &Patch, cache: &mut IconCache, asked: &mut Vec<String>) -> Result<Built> {
     let folder = env.work.join("candidate");
     files::empty_dir(&folder)?;
-    let source = ReusingSource::new(env.network, &env.site, cache, version);
+    let source = ReusingSource::new(env.network, &env.site, cache, patch);
     let options = Options { out: &folder, icons: true };
     let built = build_database(&source, &options, env.progress);
     let (downloaded, reused) = source.counts();
     *asked = source.into_asked();
     let report = built?;
-    let total = keep_icons(env, &report, &folder, cache)?;
+    let total = keep_icons(env, &report, &folder, &patch.stamp, cache)?;
     if !report.failures.is_empty() {
         return Ok(Built::IconsMissing(report.failures));
     }

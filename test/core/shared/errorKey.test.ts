@@ -8,7 +8,7 @@ const cases: [string, string][] = [
   ['LCU not connected', 'error.client'],
   ['LCU 404 /lol-champ-select/v1/session/my-selection', 'error.champSelect'],
   ['error sending request for url (https://127.0.0.1:5000/lol-perks/v1/pages)', 'error.client'],
-  ['HTTP 404 for https://ddragon.leagueoflegends.com/cdn/x.json', 'error.server'],
+  ['HTTP 404 for https://raw.communitydragon.org/latest/x.json', 'error.server'],
   ['error sending request for url (https://github.com/x)', 'error.offline'],
   ['Failed to fetch', 'error.offline'],
   ['Uma tentativa de conexão falhou. (os error 10060)', 'error.offline'],

@@ -2,7 +2,7 @@
 
 mod common;
 
-use gamedata_builder::source::{DDRAGON, FORK};
+use gamedata_builder::source::FORK;
 use gamedata_publisher::report::Outcome;
 use serde_json::json;
 
@@ -71,7 +71,8 @@ fn data_that_could_not_be_assembled_ends_its_hold_the_same_way() {
 fn a_mended_source_ends_its_hold_though_a_later_one_is_down() {
     let mut robot = waiting("mended-offline");
     robot.edit(|_| {});
-    unlist(&mut robot, &records_url("15.1"));
+    // The last file a build reads, after the one that was broken.
+    unlist(&mut robot, &statistics_url("15.1"));
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.index().held, None);
     assert_eq!(failures(&robot), [4]);
@@ -84,20 +85,19 @@ fn a_source_that_was_not_read_again_keeps_its_hold() {
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.codes(), ["source-unreadable"]);
     // Nor is it by a run that gets no further than an earlier file.
-    unlist(&mut robot, &format!("{DDRAGON}/cdn/15.1.1/data/en_US/item.json"));
+    unlist(&mut robot, &client_url("15.1", "default", "items.json"));
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.codes(), ["source-unreadable"]);
 }
 
 #[test]
-fn the_list_of_versions_is_mended_as_soon_as_it_reads() {
-    let mut robot = Robot::new("mended-versions");
+fn the_current_patch_is_mended_as_soon_as_it_reads() {
+    let mut robot = Robot::new("mended-patch");
     robot.check();
-    let versions = format!("{DDRAGON}/api/versions.json");
-    robot.network.files.get_mut().unwrap().insert(versions, "<html>".into());
+    robot.network.files.get_mut().unwrap().insert(latest_url(), "<html>".into());
     assert_eq!(robot.check(), Outcome::Held);
     robot.edit(|_| {});
-    unlist(&mut robot, &format!("{DDRAGON}/cdn/15.1.1/data/en_US/championFull.json"));
+    unlist(&mut robot, &client_url("15.1", "default", "champion-summary.json"));
     assert!(matches!(robot.check(), Outcome::SourcesDown { .. }));
     assert_eq!(robot.index().held, None);
 }

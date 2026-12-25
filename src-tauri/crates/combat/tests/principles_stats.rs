@@ -1,0 +1,112 @@
+//! Principles about what a stat or an effect is worth, on synthetic fighters.
+
+mod common;
+
+use combat::{Bonus, DamageType, Effect, Fighter, Scene};
+use common::{bolt, burst, gain, melee, ranged};
+
+fn shooter(health: f64, ad: f64) -> Fighter {
+    ranged(health, ad, 1.0, 550.0)
+}
+
+#[test]
+fn who_must_stack_and_dies_first_gains_more_from_health_than_from_damage() {
+    let mut mine = melee(900.0, 60.0, 1.0);
+    mine.effects = vec![Effect::Stacking {
+        per_attack: 1.0,
+        per_second: 0.0,
+        max: 8.0,
+        each: Bonus {
+            attack_damage: 25.0,
+            ..Bonus::default()
+        },
+    }];
+    let team = [mine];
+    let theirs = [melee(1800.0, 150.0, 1.0)];
+    let health = gain(Scene::TeamFight, &team, &theirs, |f| {
+        f.stats.health += 300.0
+    });
+    let damage = gain(Scene::TeamFight, &team, &theirs, |f| {
+        f.stats.bonus_attack_damage += 30.0
+    });
+    assert!(health > damage, "health {health:.2}, damage {damage:.2}");
+}
+
+#[test]
+fn magic_burst_wants_magic_resist_and_attacks_want_armor() {
+    let team = [shooter(1500.0, 100.0)];
+    let armor = |f: &mut Fighter| f.stats.armor += 50.0;
+    let resist = |f: &mut Fighter| f.stats.magic_resist += 50.0;
+    for scene in [Scene::Lane, Scene::TeamFight] {
+        let mage = [burst(1500.0, 700.0)];
+        let (a, r) = (
+            gain(scene, &team, &mage, armor),
+            gain(scene, &team, &mage, resist),
+        );
+        assert!(
+            r > a + 0.5,
+            "{scene:?} against magic: armor {a:.2}, resist {r:.2}"
+        );
+        let attacker = [shooter(1500.0, 100.0)];
+        let (a, r) = (
+            gain(scene, &team, &attacker, armor),
+            gain(scene, &team, &attacker, resist),
+        );
+        assert!(
+            a > r + 0.5,
+            "{scene:?} against attacks: armor {a:.2}, resist {r:.2}"
+        );
+    }
+}
+
+#[test]
+fn percent_penetration_only_pays_against_resistance() {
+    let team = [shooter(1500.0, 100.0)];
+    let pen = |f: &mut Fighter| f.stats.armor_pen += 0.35;
+    let soft = [shooter(1500.0, 100.0)];
+    let mut hard = soft.clone();
+    hard[0].stats.armor = 200.0;
+    assert_eq!(gain(Scene::TeamFight, &team, &soft, pen), 0.0);
+    assert!(gain(Scene::TeamFight, &team, &hard, pen) > 1.0);
+}
+
+#[test]
+fn anti_heal_is_worth_nothing_against_who_does_not_heal() {
+    let team = [shooter(1500.0, 100.0)];
+    let cut = |f: &mut Fighter| f.effects.push(Effect::AntiHeal { seconds: 3.0 });
+    let dry = [shooter(1500.0, 100.0)];
+    let mut healing = dry.clone();
+    healing[0].stats.health_per_5 = 150.0;
+    assert_eq!(gain(Scene::TeamFight, &team, &dry, cut), 0.0);
+    assert!(gain(Scene::TeamFight, &team, &healing, cut) > 0.5);
+}
+
+#[test]
+fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
+    let stasis = |f: &mut Fighter| {
+        f.effects.push(Effect::Stasis {
+            below: 0.35,
+            seconds: 2.5,
+        })
+    };
+    let user = melee(1500.0, 80.0, 1.0);
+    let alone = [user.clone()];
+    let mut spell = alone.clone();
+    spell[0].abilities = vec![bolt(DamageType::Magic, 300.0, 3.0, 400.0)];
+    // The ally shoots from far back, so while I am gone the enemy has nobody at hand.
+    let helped = [user, ranged(2500.0, 150.0, 1.2, 800.0)];
+    let one = [melee(2500.0, 130.0, 1.0)];
+    let two = [one[0].clone(), melee(2500.0, 60.0, 1.0)];
+
+    let by_itself = gain(Scene::TeamFight, &alone, &one, stasis);
+    let with_cooldown = gain(Scene::TeamFight, &spell, &one, stasis);
+    let with_ally = gain(Scene::TeamFight, &helped, &two, stasis);
+    assert!(
+        with_cooldown > by_itself + 0.1,
+        "cooldown {with_cooldown:.2}, alone {by_itself:.2}"
+    );
+    assert!(
+        with_ally > by_itself + 0.1,
+        "ally {with_ally:.2}, alone {by_itself:.2}"
+    );
+}

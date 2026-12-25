@@ -1,5 +1,5 @@
 // The chosen item: what it costs and sells for, what it gives, what it does and its build path
-// both ways. The description is Data Dragon markup reduced to a fixed set of tags by the
+// both ways. The description is the game's markup reduced to a fixed set of tags by the
 // database builder, so it is rendered as HTML.
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { itemText, shownDescription } from '../itemText.ts';

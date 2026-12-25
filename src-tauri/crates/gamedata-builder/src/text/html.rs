@@ -1,4 +1,4 @@
-//! Data Dragon descriptions as the markup the app shows, or as plain text.
+//! The client's descriptions as the markup the app shows, or as plain text.
 
 use lazy_regex::{regex, Captures};
 
@@ -46,6 +46,14 @@ pub fn sanitize_html(html: &str) -> String {
         }
     });
     regex!(r"\{\{[^}]*\}\}").replace_all(&tagged, "").into_owned()
+}
+
+/// The client's item descriptions are padded: after a line break, before a figure and inside
+/// parentheses. Two spaces between words stay: they mark a value the shop left out, which the
+/// app looks for to hide what is said about it.
+pub fn tidy(html: &str) -> String {
+    let unpadded = regex!(r"(<br>|<attention>|\() +").replace_all(html, "$1");
+    regex!(r"  +([<(0-9])").replace_all(&unpadded, " $1").into_owned()
 }
 
 /// No tags: line breaks are kept and placeholders show as "?".

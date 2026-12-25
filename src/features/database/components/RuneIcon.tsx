@@ -1,4 +1,4 @@
-// A rune or stat shard icon with its tooltip (sanitized Data Dragon markup for runes).
+// A rune or stat shard icon with its tooltip (the game's markup, sanitized, for runes).
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
 import { useGameData } from '../hooks/useGameData.ts';

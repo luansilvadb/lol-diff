@@ -23,7 +23,7 @@ fn a_patch_whose_game_files_are_not_up_yet_waits_and_then_is_published() {
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert!(matches!(report.outcome, Outcome::SourcesDown { .. }), "{:?}", report.outcome);
-    assert!(report.warnings[0].contains(&listing_url("15.2")), "{:?}", report.warnings);
+    assert!(report.warnings[0].contains("/json/15.2/"), "{:?}", report.warnings);
     assert_eq!((robot.index().patch.as_str(), robot.index().held), ("15.1.1", None));
     robot.later(24);
     assert_eq!(robot.check().exit_code(), 4);

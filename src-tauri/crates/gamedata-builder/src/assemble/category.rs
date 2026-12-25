@@ -1,52 +1,44 @@
 //! The group an item is listed in.
 
-use gamedata::{GoldValue, OrderedMap};
+use std::collections::HashMap;
+
 use lazy_regex::regex;
 
-use crate::model::DdItem;
+use crate::model::ClientItem;
 
-/// NaN when there is none, so every comparison with it is false.
-pub(super) fn gold_total(gold: &OrderedMap<GoldValue>) -> f64 {
-    match gold.get("total") {
-        Some(GoldValue::Amount(total)) => *total,
-        _ => f64::NAN,
-    }
+fn has_tag(item: &ClientItem, tag: &str) -> bool {
+    item.categories.iter().any(|category| category == tag)
 }
 
-fn has_tag(item: &DdItem, tag: &str) -> bool {
-    item.tags.iter().flatten().any(|t| t == tag)
-}
-
-// None for what is not boots. An empty `into` or `from` list still counts as one.
-fn boots_category(item: &DdItem, all: &OrderedMap<DdItem>) -> Option<&'static str> {
+// None for what is not boots.
+fn boots_category(item: &ClientItem, all: &HashMap<u32, ClientItem>) -> Option<&'static str> {
     // Not every boots upgrade carries the Boots tag (Gunmetal Greaves): a pair of finished
     // boots is one tagged as boots and built from something.
     if !has_tag(item, "Boots") {
-        let pair = |id: &String| all.get(id).is_some_and(|part| has_tag(part, "Boots") && part.from.is_some());
-        return item.from.iter().flatten().any(pair).then_some("boots-upgrade");
+        let pair = |id: &u32| all.get(id).is_some_and(|part| has_tag(part, "Boots") && !part.from.is_empty());
+        return item.from.iter().any(pair).then_some("boots-upgrade");
     }
-    Some(match (&item.into, &item.from) {
-        (Some(_), Some(_)) => "boots",
-        (None, Some(_)) => "boots-upgrade",
-        (_, None) => "component",
+    Some(match (item.to.is_empty(), item.from.is_empty()) {
+        (false, false) => "boots",
+        (true, false) => "boots-upgrade",
+        (_, true) => "component",
     })
 }
 
-fn price_category(item: &DdItem) -> &'static str {
-    let total = gold_total(&item.gold);
-    if item.into.is_some() {
+fn price_category(item: &ClientItem) -> &'static str {
+    if !item.to.is_empty() {
         "component"
-    } else if total >= 2000.0 {
+    } else if item.price_total >= 2000.0 {
         "legendary"
-    } else if total >= 900.0 {
+    } else if item.price_total >= 900.0 {
         "epic"
     } else {
         "component"
     }
 }
 
-/// The first rule that matches wins.
-pub fn item_category(item: &DdItem, all: &OrderedMap<DdItem>) -> &'static str {
+/// The first rule that matches wins. `all` is every item, to look at what one is built from.
+pub fn item_category(item: &ClientItem, all: &HashMap<u32, ClientItem>) -> &'static str {
     let name = item.name.as_str();
     if has_tag(item, "Trinket") {
         return "trinket";
@@ -59,7 +51,7 @@ pub fn item_category(item: &DdItem, all: &OrderedMap<DdItem>) -> &'static str {
     }
     if regex!(r"Pup|Hatchling|Seedling").is_match(name) {
         "jungle"
-    } else if has_tag(item, "GoldPer") && gold_total(&item.gold) <= 400.0 {
+    } else if has_tag(item, "GoldPer") && item.price_total <= 400.0 {
         "support"
     } else if has_tag(item, "Lane") || regex!(r"^Doran's|^Cull$").is_match(name) {
         "starter"

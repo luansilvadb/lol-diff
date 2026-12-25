@@ -1,4 +1,4 @@
-// Untyped JSON from outside the app (Data Dragon, the League client, the game's Live Client
+// Untyped JSON from outside the app (the League client, the game's Live Client
 // Data API, files written by older versions). Only the parsing functions at those boundaries
 // take it; everything they return is typed.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

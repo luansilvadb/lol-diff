@@ -40,4 +40,4 @@ LoL Diff isn't endorsed by Riot Games and doesn't reflect the views or opinions 
 officially involved in producing or managing League of Legends. League of Legends and Riot Games are
 trademarks or registered trademarks of Riot Games, Inc.
 
-Game data: Riot's Data Dragon, [CommunityDragon](https://www.communitydragon.org) and [Timmsy1998/lolstaticdata](https://github.com/Timmsy1998/lolstaticdata) (MIT, © 2020 Meraki Analytics, LLC). Source code: [MIT](LICENSE).
+Game data and images: [CommunityDragon](https://www.communitydragon.org). Source code: [MIT](LICENSE).

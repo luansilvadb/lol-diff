@@ -44,7 +44,10 @@ export function createServices(dev: DevOptions): ServiceRegistry {
   r.add(ExportService, new ExportService(client, database, settings));
   r.add(ChampSelectService, new ChampSelectService(client));
   const live = r.add(LiveGameService, new LiveGameService(database, client, history, { live: dev.live, roster: dev.roster ? JSON.parse(dev.roster) : null }));
+  engine.onMatch = (input, answer, pages) => live.advised(input, answer, pages);
   r.add(OverlayService, new OverlayService(settings, live, engine, database));
-  r.add(AppUpdateService, new AppUpdateService(new UpdaterAdapter(), isPackaged()));
+  const updater = new UpdaterAdapter();
+  r.add(AppUpdateService, new AppUpdateService(updater, isPackaged()));
+  void updater.appVersion().then((version) => { live.moments.app = version; });
   return r;
 }

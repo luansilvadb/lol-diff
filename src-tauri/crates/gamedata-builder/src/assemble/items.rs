@@ -1,16 +1,19 @@
 //! The shop items of Summoner's Rift, with their effects and numbers from the game's files.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gamedata::{GoldValue, Item, ItemEffectText, OrderedMap};
 
-use super::category::{gold_total, item_category};
+use super::category::item_category;
 use super::item_effects::{self, Effects};
 use super::item_tally::Tally;
-use crate::model::{DdItem, GameItem, GameItems};
+use crate::model::{ClientItem, GameItem, GameItems};
 use crate::{js, text, Error, Result};
 
-const SR_MAP: &str = "11";
+/// Ids from here on are the items of other modes, under numbers of their own.
+const OTHER_MODES: u32 = 10_000;
+/// A shop this large without one record naming its share means the field is gone.
+const ENOUGH_TO_TELL: usize = 20;
 
 /// Per app language, the effects of each item that has them.
 pub type ShopEffects = BTreeMap<&'static str, BTreeMap<u32, Vec<ItemEffectText>>>;
@@ -20,67 +23,86 @@ pub struct Shop {
     pub effects: ShopEffects,
 }
 
-fn is_shop_item(id: &str, item: &DdItem) -> bool {
-    let named = |who: &Option<String>| who.as_ref().is_some_and(|who| !who.is_empty());
-    js::parse_number(id) < 10000.0
-        && item.maps.as_ref().and_then(|maps| maps.get(SR_MAP)) == Some(&true)
-        && item.gold.get("purchasable") == Some(&GoldValue::Flag(true))
-        && !named(&item.required_champion)
-        && !named(&item.required_ally)
-        && item.hide_from_all != Some(true)
+fn is_sold(item: &ClientItem, rift: &HashSet<u32>) -> bool {
+    item.id < OTHER_MODES
+        && rift.contains(&item.id)
+        && item.in_store
+        && item.required_champion.is_empty()
+        && item.required_ally.is_empty()
 }
 
-fn id_of(text: &str) -> Result<u32> {
-    text.parse().map_err(|_| Error::Data(format!("item id \"{text}\" is not a number")))
-}
-
-fn ids_of(list: &Option<Vec<String>>) -> Result<Vec<u32>> {
-    list.iter().flatten().map(|id| id_of(id)).collect()
+fn gold(item: &ClientItem, record: Option<&GameItem>) -> OrderedMap<GoldValue> {
+    // An item without a record is tallied as missing, and pays back the usual share meanwhile.
+    let share = record.map_or_else(|| GameItem::default().sell_back(), GameItem::sell_back);
+    [
+        ("base", GoldValue::Amount(item.price)),
+        ("purchasable", GoldValue::Flag(true)),
+        ("total", GoldValue::Amount(item.price_total)),
+        ("sell", GoldValue::Amount(js::round(item.price_total * share))),
+    ]
+    .map(|(name, value)| (name.to_string(), value))
+    .into_iter()
+    .collect()
 }
 
 struct Reader<'a> {
-    all: &'a OrderedMap<DdItem>,
+    all: &'a HashMap<u32, ClientItem>,
     records: HashMap<String, GameItem>,
     game: &'a GameItems,
     tally: Tally,
 }
 
 impl Reader<'_> {
-    fn item(&mut self, id: &str, en: &DdItem) -> Result<(Item, Effects)> {
-        let mut features = text::item_features(en);
-        let label = format!("{id} ({})", en.name);
-        let effects = item_effects::read(&label, &mut features, id, &self.records, self.game, &mut self.tally);
+    fn item(&mut self, found: &ClientItem) -> (Item, Effects) {
+        let id = found.id.to_string();
+        let mut features = text::item_features(found);
+        let label = format!("{id} ({})", found.name);
+        let effects = item_effects::read(&label, &mut features, &id, &self.records, self.game, &mut self.tally);
+        // The files list these in no order: cheapest first, then by id, stays the same.
+        let price = |id: &u32| self.all.get(id).map_or(0.0, |item| item.price_total);
+        let mut into = found.to.clone();
+        into.sort_by(|a, b| price(a).total_cmp(&price(b)).then(a.cmp(b)));
         let item = Item {
-            id: id_of(id)?,
-            name_en: en.name.clone(),
-            gold: en.gold.clone(),
-            tags: en.tags.clone().unwrap_or_default(),
-            from: ids_of(&en.from)?,
-            into: ids_of(&en.into)?,
-            category: item_category(en, self.all).to_string(),
+            id: found.id,
+            name_en: found.name.clone(),
+            gold: gold(found, self.records.get(&id)),
+            tags: found.categories.clone(),
+            from: found.from.clone(),
+            into,
+            category: item_category(found, self.all).to_string(),
             features,
             icon: format!("img/item/{id}.png"),
         };
-        Ok((item, effects))
+        (item, effects)
     }
 }
 
 /// Cheapest first; items of one price stay in the order of their ids.
-pub fn items(en: &OrderedMap<DdItem>, game: &GameItems, warnings: &mut Vec<String>) -> Result<Shop> {
-    let shop: Vec<_> = js::entries(en).into_iter().filter(|(id, item)| is_shop_item(id, item)).collect();
-    let ids: Vec<&String> = shop.iter().map(|(id, _)| *id).collect();
-    let records = game.file.records(&game.url, &ids, warnings)?;
-    let mut reader = Reader { all: en, records, game, tally: Tally::default() };
-    let mut items = Vec::with_capacity(shop.len());
+pub fn items(
+    all: &HashMap<u32, ClientItem>,
+    rift: &HashSet<u32>,
+    game: &GameItems,
+    warnings: &mut Vec<String>,
+) -> Result<Shop> {
+    let mut sold: Vec<&ClientItem> = all.values().filter(|item| is_sold(item, rift)).collect();
+    sold.sort_by(|a, b| a.price_total.total_cmp(&b.price_total).then(a.id.cmp(&b.id)));
+    let ids: Vec<String> = sold.iter().map(|item| item.id.to_string()).collect();
+    let records = game.file.records(&game.url, &ids.iter().collect::<Vec<_>>(), warnings)?;
+    sold.retain(|item| !records.get(&item.id.to_string()).is_some_and(GameItem::hidden));
+    if sold.len() >= ENOUGH_TO_TELL && records.values().all(|record| record.stated_sell_back().is_none()) {
+        let reason = "no shop item record has a sellBackModifier".into();
+        return Err(Error::Shape { url: game.url.clone(), reason });
+    }
+    let mut reader = Reader { all, records, game, tally: Tally::default() };
+    let mut items = Vec::with_capacity(sold.len());
     let mut effects = ShopEffects::new();
-    for (id, found) in shop {
-        let (item, per_lang) = reader.item(id, found)?;
+    for found in sold {
+        let (item, per_lang) = reader.item(found);
         for (lang, texts) in per_lang.into_iter().filter(|(_, texts)| !texts.is_empty()) {
             effects.entry(lang).or_default().insert(item.id, texts);
         }
         items.push(item);
     }
     warnings.extend(reader.tally.finish(&game.url, items.len())?);
-    items.sort_by(|a, b| gold_total(&a.gold).total_cmp(&gold_total(&b.gold)));
     Ok(Shop { items, effects })
 }

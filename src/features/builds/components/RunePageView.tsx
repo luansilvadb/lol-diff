@@ -10,7 +10,7 @@ function TreeHead({ tree }: { tree: UiRune | null }) {
   return <div className="tree-head">{tree ? <img src={data.asset(tree.icon)} alt="" /> : null}<span>{tree ? tree.name : ''}</span></div>;
 }
 
-// A rune with its Data Dragon short description (line breaks flattened; the tooltip has it in full).
+// A rune with the game's short description (line breaks flattened; the tooltip has it in full).
 function RuneCell({ id }: { id: number }) {
   const data = useGameData();
   const r = data.rune(id);

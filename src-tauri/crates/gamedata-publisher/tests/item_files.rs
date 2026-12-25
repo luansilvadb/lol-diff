@@ -18,11 +18,12 @@ fn published(name: &str) -> Robot {
 
 // Rewrites the item records the network serves, until the next `edit`.
 fn records(robot: &mut Robot, change: impl FnOnce(&mut Map<String, Value>)) {
-    let files = robot.network.files.get_mut().unwrap();
-    let url = records_url("15.1");
-    let mut all = serde_json::from_str(&files[&url]).unwrap();
-    change(&mut all);
-    files.insert(url, Value::Object(all).to_string());
+    robot.export(|files| {
+        let url = records_url("15.1");
+        let mut all = serde_json::from_str(&files[&url]).unwrap();
+        change(&mut all);
+        files.insert(url, Value::Object(all).to_string());
+    });
 }
 
 #[track_caller]
@@ -35,10 +36,14 @@ fn down(robot: &Robot) {
 #[test]
 fn an_item_file_that_is_not_there_is_an_outage() {
     let mut robot = published("items-absent");
-    robot.network.files.get_mut().unwrap().remove(&strings_url("15.1", "pt_br"));
+    robot.export(|files| {
+        files.remove(&strings_url("15.1", "pt_br")).unwrap();
+    });
     down(&robot);
     robot.edit(|_| {});
-    robot.network.files.get_mut().unwrap().remove(&records_url("15.1"));
+    robot.export(|files| {
+        files.remove(&records_url("15.1")).unwrap();
+    });
     robot.later(1);
     down(&robot);
 }

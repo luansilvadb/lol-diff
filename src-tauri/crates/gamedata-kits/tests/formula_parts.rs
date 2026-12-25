@@ -1,0 +1,64 @@
+//! Every kind of part the game builds its formulas with, through a champion that uses it.
+
+mod common;
+
+use common::{ability, at, close, hit, kit};
+use gamedata::kit::{Factor, Slot, Stat, Timing};
+
+#[test]
+fn data_values_and_stat_coefficients_by_rank() {
+    let kalista = kit("kalista");
+    let spear = hit(ability(&kalista, Slot::Q), "TotalDamage");
+    // 10 to 270 + 105% AD.
+    close(at(&spear.formula, 1, 1), 10.0 + 1.05 * 150.0);
+    close(at(&spear.formula, 5, 18), 270.0 + 1.05 * 150.0);
+}
+
+#[test]
+fn a_curve_over_the_champions_level() {
+    let irelia = kit("irelia");
+    let blades = hit(ability(&irelia, Slot::P), "OnHitBonus");
+    close(at(&blades.formula, 1, 1), 10.0 + 0.2 * 50.0);
+    close(at(&blades.formula, 1, 18), 61.0 + 0.2 * 50.0);
+}
+
+#[test]
+fn health_of_the_target() {
+    let jarvan = kit("jarvaniv");
+    let cadence = hit(ability(&jarvan, Slot::P), "TooltipCurrentHealthDamage*100");
+    let of_target = |f: &Factor| matches!(f, Factor::Stat(s) if s.target && s.stat == Stat::CurrentHealth);
+    assert!(cadence.formula.terms.iter().any(|t| t.factors.iter().any(of_target)));
+    assert_eq!(cadence.timing, Timing::PerAttack);
+    close(at(&cadence.formula, 1, 1), 0.08 * 2000.0);
+}
+
+#[test]
+fn a_cooldown_kept_in_a_data_value() {
+    let tahm = kit("tahmkench");
+    // Its cooldown is 0 in the record and lives in a data value.
+    assert_eq!(ability(&tahm, Slot::R).cooldown, vec![120.0, 100.0, 80.0]);
+}
+
+#[test]
+fn a_value_borrowed_from_another_spell() {
+    let elise = kit("elise");
+    let bite = hit(ability(&elise, Slot::P), "spell.EliseR:PassiveTotalDamage");
+    close(at(&bite.formula, 1, 1), 14.0 + 0.15 * 100.0);
+}
+
+#[test]
+fn breakpoints_named_by_data_values() {
+    let zaahen = kit("zaahen");
+    let revive = hit(ability(&zaahen, Slot::P), "RevivePercentCalc");
+    close(at(&revive.formula, 1, 1), 0.3 * 2000.0);
+    close(at(&revive.formula, 1, 18), 0.75 * 2000.0);
+}
+
+#[test]
+fn a_sheet_survives_json() {
+    for champion in ["kalista", "urgot", "diana", "jhin"] {
+        let sheet = kit(champion);
+        let text = serde_json::to_string(&sheet).expect("a sheet is plain data");
+        assert_eq!(serde_json::from_str::<gamedata::kit::Kit>(&text).expect("read back"), sheet);
+    }
+}

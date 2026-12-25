@@ -1,6 +1,6 @@
-//! Builds the champion and item database from Riot's Data Dragon (official, public CDN), a fork of
-//! Meraki's champions file (champion positions, archetypes and abilities) and the game's own files as
-//! CommunityDragon extracts them (champion profiles, pick rates and item effects).
+//! Builds the champion and item database from the files of the game client and of the game itself,
+//! as CommunityDragon extracts them, and a fork of Meraki's champions file (champion positions,
+//! archetypes and abilities).
 //!
 //! It is a port of the builder the app had in TypeScript and writes the same bytes from the same
 //! inputs, which is why `js` reproduces the parts of JavaScript that one relied on.

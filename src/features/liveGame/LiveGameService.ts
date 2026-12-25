@@ -1,5 +1,6 @@
 // The running match from the game's Live Client Data API, polled while a match runs in a
 // supported mode, recorded into the history when it ends — or a simulated match on request.
+// Its moments (MomentRecorder) are kept along the way, in any mode but the simulated one.
 import * as demo from '../../core/demo/index.ts';
 import { MatchRecorder } from '../../core/history/MatchRecorder.ts';
 import type { RosterEntry } from '../../core/lcu/types.ts';
@@ -7,12 +8,16 @@ import { BootsTracker } from '../../core/live/BootsTracker.ts';
 import { LiveTracker } from '../../core/live/LiveTracker.ts';
 import { normalize } from '../../core/live/normalize.ts';
 import type { LiveGame } from '../../core/live/types.ts';
+import type { MatchAnswer, MatchRequest } from '../../core/recommendation/generatedTypes.ts';
 import type { RawJson } from '../../core/shared/json.ts';
 import { liveGameData } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
+import type { MatchInput } from '../builds/index.ts';
 import type { ClientService } from '../client/index.ts';
 import type { DatabaseService } from '../database/index.ts';
 import type { MatchHistoryService } from '../matchHistory/index.ts';
+import { isPlaying } from './gameModel.ts';
+import { MomentRecorder } from './MomentRecorder.ts';
 
 const POLL_MS = 3000;
 const HISTORY_DELAY_MS = 15000;
@@ -25,6 +30,7 @@ export class LiveGameService {
   private readonly tracker = new LiveTracker();
   private readonly boots = new BootsTracker();
   private readonly recorder = new MatchRecorder();
+  readonly moments: MomentRecorder;
   private demoStartedAt: number | null = null;
 
   constructor(
@@ -33,6 +39,7 @@ export class LiveGameService {
     private readonly history: MatchHistoryService,
     private readonly dev: DevSwitches,
   ) {
+    this.moments = new MomentRecorder(history.moments);
     client.onPhase((phase) => this.onPhase(phase));
   }
 
@@ -62,6 +69,7 @@ export class LiveGameService {
     this.timer = undefined;
     this.tracker.reset();
     this.boots.reset();
+    this.moments.pause();
     this.setGame(null);
   }
 
@@ -89,6 +97,15 @@ export class LiveGameService {
     if (this.demoStartedAt !== null) { this.store.set({ game: game && { ...game, demo: true } }); return; }
     if (game && game.me) this.recorder.update(game, this.client.mode);
     this.store.set({ game });
+    const data = this.database.data;
+    if (data && isPlaying(game)) this.moments.update(game, this.client.mode, data);
+  }
+
+  // What a screen was told about the match, as it was asked (wired in app/services.ts).
+  advised(input: MatchInput, answer: MatchAnswer, pages: MatchRequest['pages']) {
+    if (this.demoStartedAt !== null) return;
+    const { release = null, revision = null } = this.database.data ?? {};
+    this.moments.advised(input, answer, { pages, history: this.history.learnFrom(), release, revision });
   }
 
   // Starts the simulated match (refused while a real one runs). The first minutes are filled
@@ -123,7 +140,10 @@ export class LiveGameService {
     const me = last.me;
     const role = me.position || (me.championId && db.db.byId[me.championId] ? db.db.byId[me.championId].positions[0] : null);
     const entry = this.recorder.finish(db.db, eog, role);
-    if (entry) this.history.record(entry);
+    if (entry) {
+      this.history.record(entry);
+      this.moments.link(entry.id, entry.championId);
+    }
     // The client lists the game in its match history a moment after it ends.
     setTimeout(() => { void this.history.refresh(); }, HISTORY_DELAY_MS);
   }

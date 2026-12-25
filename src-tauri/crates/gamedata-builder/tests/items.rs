@@ -1,87 +1,114 @@
-//! Item records: the order of the list, the categories and what the game's files give each item.
+//! Item records: what the shop of the rift lists, the order, the categories and what the game's
+//! files give each item.
 
 mod common;
 
-use gamedata::OrderedMap;
+use std::collections::{HashMap, HashSet};
+
 use gamedata_builder::assemble::{item_category, items, Shop};
 use gamedata_builder::js::stringify;
-use gamedata_builder::model::DdItem;
-use gamedata_builder::{Error, Result};
+use gamedata_builder::model::ClientItem;
+use gamedata_builder::Result;
 use serde_json::{json, Value};
 
 use common::*;
 
-// `count` shop items from id 1001 on.
-fn shop_of(count: u32) -> OrderedMap<DdItem> {
-    (1001..1001 + count).map(|id| (id.to_string(), parsed_item(item()))).collect()
+type All = HashMap<u32, ClientItem>;
+
+// Boots under these ids, each changed by what comes with it.
+fn shop_of(all: impl IntoIterator<Item = (u32, Value)>) -> All {
+    let one = |(id, changes): (u32, Value)| {
+        let mut entry = item(id);
+        for (key, value) in changes.as_object().cloned().unwrap_or_default() {
+            entry[key] = value;
+        }
+        (id, parsed_item(entry))
+    };
+    all.into_iter().map(one).collect()
 }
 
-fn read(all: &OrderedMap<DdItem>, files: &[(u32, Value, &str)]) -> (Result<Shop>, Vec<String>) {
+fn read(all: &All, files: &[(u32, Value, &str)]) -> (Result<Shop>, Vec<String>) {
     let mut warnings = Vec::new();
-    let shop = items(all, &game_items(files), &mut warnings);
+    let rift: HashSet<u32> = all.keys().copied().collect();
+    let shop = items(all, &rift, &game_items(files), &mut warnings);
     (shop, warnings)
+}
+
+fn ids(shop: Result<Shop>) -> Vec<u32> {
+    shop.unwrap().items.iter().map(|item| item.id).collect()
+}
+
+#[test]
+fn only_what_the_rift_sells_and_the_shop_offers_is_listed() {
+    let all = shop_of([
+        (1001, json!({})),
+        (1002, json!({ "inStore": false })),
+        (1003, json!({ "requiredChampion": "Kalista" })),
+        (1004, json!({ "requiredAlly": "Ornn" })),
+        (1005, json!({})),
+        (1006, json!({})),
+        (20001, json!({})),
+    ]);
+    let hidden = json!({ "mItemDataAvailability": { "mHidefromAll": true } });
+    let files = [1001, 1002, 1003, 1004, 1006, 20001].map(|id| (id, json!({}), ""));
+    let mut files = files.to_vec();
+    files.push((1005, hidden, ""));
+    let rift: HashSet<u32> = all.keys().copied().filter(|&id| id != 1006).collect();
+    assert_eq!(ids(items(&all, &rift, &game_items(&files), &mut Vec::new())), [1001]);
 }
 
 #[test]
 fn items_of_one_price_stay_in_the_numeric_order_of_their_ids() {
-    // Listed out of order on purpose.
-    let all = ["3000", "200", "1001"].map(|id| (id.to_string(), parsed_item(item()))).into_iter().collect();
+    let all = shop_of([3000, 200, 1001].map(|id| (id, json!({}))));
     let files = [200, 1001, 3000].map(|id| (id, json!({}), ""));
-    let ids: Vec<u32> = read(&all, &files).0.unwrap().items.iter().map(|item| item.id).collect();
-    assert_eq!(ids, [200, 1001, 3000]);
+    assert_eq!(ids(read(&all, &files).0), [200, 1001, 3000]);
+}
+
+#[test]
+fn an_item_sells_for_its_share_of_the_total_and_builds_into_the_cheapest_first() {
+    let all = shop_of([
+        (1001, json!({ "price": 250, "priceTotal": 1250, "to": [3006, 3005, 3047] })),
+        (3005, json!({ "priceTotal": 1100 })),
+        (3006, json!({ "priceTotal": 1100 })),
+        (3047, json!({ "priceTotal": 900 })),
+    ]);
+    let mut files = [3005, 3006, 3047].map(|id| (id, json!({}), "")).to_vec();
+    files.push((1001, json!({ "sellBackModifier": 0.4 }), ""));
+    let shop = read(&all, &files).0.unwrap();
+    let boots = shop.items.iter().find(|item| item.id == 1001).unwrap();
+    assert_eq!(boots.into, [3047, 3005, 3006]);
+    assert_eq!(stringify(&boots.gold).unwrap(), r#"{"base":250,"purchasable":true,"total":1250,"sell":500}"#);
+    let other = shop.items.iter().find(|item| item.id == 3047).unwrap();
+    // 70% of 900, which the game leaves out.
+    assert_eq!(stringify(&other.gold).unwrap(), r#"{"base":300,"purchasable":true,"total":900,"sell":630}"#);
 }
 
 #[test]
 fn an_empty_build_list_still_counts_and_boots_are_told_by_their_parts() {
-    let pair = json!({ "name": "Greaves", "tags": ["Boots"], "from": ["1001"], "gold": { "total": 1100 } });
-    let upgrade = json!({ "name": "Gunmetal", "tags": [], "from": ["3006"], "gold": { "total": 1600 } });
-    let empty_into = json!({ "name": "Cap", "into": [], "gold": { "total": 3000 } });
-    let all = [("1001", item()), ("3006", pair), ("3170", upgrade), ("9999", empty_into)];
-    let all = all.map(|(id, value)| (id.to_string(), parsed_item(value))).into_iter().collect::<OrderedMap<_>>();
-    let categories: Vec<_> = all.values().map(|item| item_category(item, &all)).collect();
-    assert_eq!(categories, ["component", "boots-upgrade", "boots-upgrade", "component"]);
+    let all = shop_of([
+        (1001, json!({})),
+        (3006, json!({ "from": [1001], "to": [], "priceTotal": 1100 })),
+        (3170, json!({ "categories": [], "from": [3006], "to": [], "priceTotal": 1600 })),
+        (9999, json!({ "name": "Cap", "categories": [], "to": [], "priceTotal": 3000 })),
+    ]);
+    let categories = [1001, 3006, 3170, 9999].map(|id| item_category(&all[&id], &all));
+    assert_eq!(categories, ["component", "boots-upgrade", "boots-upgrade", "legendary"]);
 }
 
 #[test]
-fn an_item_keeps_riots_stats_and_gets_the_games_effects_in_each_language() {
-    let riot = json!({ "name": "Test Blade", "tags": [], "maps": { "11": true },
-        "gold": { "base": 3000, "total": 3000, "sell": 2100, "purchasable": true },
-        "description": "<mainText><stats><attention>40</attention> Attack Damage</stats><br><passive>Carve</passive><br>reduces the target's Armor.</mainText>" });
-    let all = [("3071".to_string(), parsed_item(riot))].into_iter().collect();
+fn an_item_keeps_the_shops_stats_and_gets_the_games_effects_in_each_language() {
+    let blade = json!({ "name": "Test Blade", "categories": [], "to": [], "price": 3000, "priceTotal": 3000,
+        "description": concat!("<mainText><stats><attention> 40</attention> Attack Damage</stats><br>",
+            "<passive>Carve</passive><br>reduces the target's Armor.</mainText>") });
     let carve = "<passive>Carve</passive><br>Reduces the target's Armor by @A@% for 6 seconds. (stacks @B@ times).";
-    let (shop, warnings) = read(&all, &[(3071, data(&[("A", 6.0), ("B", 5.0)]), carve)]);
+    let (shop, warnings) = read(&shop_of([(3071, blade)]), &[(3071, data(&[("A", 6.0), ("B", 5.0)]), carve)]);
     let shop = shop.unwrap();
     assert_eq!(shop.items[0].features.stats["ad"], 40.0);
     assert_eq!(stringify(&shop.items[0].features.values).unwrap(), r#"{"armorShred":30}"#);
     assert_eq!(shop.effects["en"][&3071][0].name, "Carve");
-    assert_eq!(shop.effects["pt-BR"][&3071][0].text, "Reduces the target's Armor by 6% for 6 seconds. (stacks 5 times).");
+    assert_eq!(
+        shop.effects["pt-BR"][&3071][0].text,
+        "Reduces the target's Armor by 6% for 6 seconds. (stacks 5 times)."
+    );
     assert!(warnings.is_empty(), "{warnings:?}");
-}
-
-#[test]
-fn an_item_the_files_lack_keeps_data_dragons_text_and_many_of_them_are_a_source_that_is_down() {
-    let all = shop_of(20);
-    let files: Vec<_> = (1002..1021).map(|id| (id, json!({}), "")).collect();
-    let (shop, warnings) = read(&all, &files);
-    let shop = shop.unwrap();
-    assert!(shop.effects.is_empty() && shop.items[0].features.values.is_none());
-    assert_eq!(warnings, ["item 1001 (Boots): the game's files have no record or no text of it"]);
-    let error = read(&all, &files[1..]).0.err().unwrap();
-    assert!(matches!(&error, Error::Source { .. }), "{error}");
-    assert!(error.to_string().contains("2 of 20 items have no record or text yet, such as 1001 (Boots)"), "{error}");
-}
-
-#[test]
-fn an_unknown_formula_is_a_warning_and_many_of_them_an_error() {
-    let unknown = json!({ "mItemCalculations": { "X": { "__type": "NewCalculation" } } });
-    let all = shop_of(20);
-    let with = |bad: u32| -> Vec<(u32, Value, &str)> {
-        (1001..1021).map(|id| (id, unknown.clone(), if id <= 1000 + bad { "Deals @X@." } else { "" })).collect()
-    };
-    let (shop, warnings) = read(&all, &with(1));
-    assert!(shop.unwrap().effects.is_empty());
-    assert!(warnings.iter().any(|w| w == "item 1001 (Boots): pt-BR effects incomplete: unknown formula type NewCalculation"), "{warnings:?}");
-    let error = read(&all, &with(2)).0.err().unwrap();
-    assert!(matches!(&error, Error::Shape { .. }), "{error}");
-    assert!(error.to_string().contains("2 of 20 items use unknown formulas"), "{error}");
 }

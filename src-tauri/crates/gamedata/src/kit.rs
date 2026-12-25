@@ -1,0 +1,43 @@
+//! A champion's combat sheet: what each ability does in numbers, read from the game's own files
+//! by `gamedata-kits`, so a fight can be run without reading any text. Fractions are 0..1, bonus
+//! attack speed included (0.5 is 50%). Per-rank lists start at rank 1; one value holds for all.
+
+mod ability;
+mod effect;
+mod formula;
+mod mechanic;
+
+pub use ability::{Ability, Charges, Resource, Slot, Target, Unresolved};
+pub use effect::{Boost, BoostStat, Control, ControlKind, Dash, Hit, HitKind, State, StateKind, Timing, When};
+pub use formula::{Factor, Formula, Scope, Stat, StatRef, Term};
+pub use mechanic::{Mechanic, Trigger};
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Kit {
+    /// The game's alias, in lower case: "monkeyking".
+    pub champion: String,
+    pub attack: Attack,
+    pub abilities: Vec<Ability>,
+    /// What the abilities' numbers alone cannot say.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mechanics: Vec<Mechanic>,
+    /// Why the automatic reading looks too thin for this champion without a complement.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub review: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Attack {
+    pub range: f64,
+    pub ranged: bool,
+    /// Fraction of the attack's duration spent before it lands.
+    pub windup: f64,
+    pub base_attack_speed: f64,
+    /// Bonus attack speed multiplies this, not the base.
+    pub attack_speed_ratio: f64,
+    /// Bonus attack speed gained per level, as a fraction.
+    pub attack_speed_per_level: f64,
+    pub missile_speed: Option<f64>,
+}

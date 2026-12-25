@@ -24,6 +24,12 @@ pub const MAX_COVERAGE_LOST: f64 = 0.10;
 /// data that is wrong (prices, effects) rather than rebalanced.
 pub const MAX_BUILDS_CHANGED: f64 = 0.25;
 
+/// Share of the champions that may have one base stat at zero. The champions without mana have no
+/// mana stats, and they are fewer than one in five; nine in ten means the number is read wrong.
+pub const MAX_CHAMPIONS_WITH_A_ZEROED_STAT: f64 = 0.90;
+/// Fewer champions than this say nothing about such a share.
+pub const MIN_CHAMPIONS_TO_TELL: usize = 20;
+
 /// Q, W, E and R; the passive is apart.
 pub const SPELLS: usize = 4;
 

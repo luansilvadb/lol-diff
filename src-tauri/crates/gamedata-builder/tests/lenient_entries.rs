@@ -3,10 +3,7 @@
 
 mod common;
 
-use std::sync::Mutex;
-
 use gamedata_builder::database::{build_database, Options, Report};
-use gamedata_builder::model::{champion_listing_url, items_url, source_urls, strings_url, versions_url};
 use gamedata_builder::source::{Source, FORK};
 use serde_json::{json, Value};
 
@@ -21,7 +18,7 @@ fn listed(resource: Value) -> Value {
     json!({ "resource": resource, "roles": ["BURST"], "attackType": "MELEE", "positions": ["TOP"] })
 }
 
-// `count` entries that read, for champions and items Data Dragon does not have: a real file has
+// `count` entries that read, for champions and items the game does not list: a real file has
 // hundreds, and the tolerance is a share of them.
 fn among(mut entries: Value, good: Value, count: usize) -> Value {
     for n in 0..count {
@@ -32,10 +29,6 @@ fn among(mut entries: Value, good: Value, count: usize) -> Value {
 
 fn champions_url() -> String {
     format!("{FORK}/champions.json")
-}
-
-fn records_url() -> String {
-    items_url("15.9.1").unwrap()
 }
 
 #[test]
@@ -73,11 +66,11 @@ fn the_good_entries_beside_a_bad_one_are_still_used() {
 
 #[test]
 fn a_file_that_cannot_be_read_as_a_whole_is_still_an_error() {
-    let strings = strings_url("15.9.1", "pt_BR").unwrap();
+    let strings = strings_url("15.9", "pt_br");
     let cases = [
         (champions_url(), "[]"),
-        (records_url(), "<html>"),
-        (records_url(), "[1]"),
+        (records_url("15.9"), "<html>"),
+        (records_url("15.9"), "[1]"),
         // What the game answers for a path it does not have: a web page.
         (strings.clone(), "<!DOCTYPE html><html></html>"),
         (strings, r#"{"version":5}"#),
@@ -108,29 +101,26 @@ fn more_than_a_few_unreadable_champions_are_an_error_of_the_file() {
 fn an_item_record_in_another_shape_counts_as_unreadable() {
     let mut source = network();
     let broken = json!({ "Items/1001": { "mDataValues": "none" } });
-    source.0.insert(records_url(), broken.to_string());
+    source.0.insert(records_url("15.9"), broken.to_string());
     let error = build(&source, "lenient-record").0.err().map(|e| e.to_string()).unwrap_or_default();
-    assert!(error.starts_with(&format!("unexpected data in {}: 1 of 1 entries", records_url())), "{error}");
-}
-
-struct Logged(FakeSource, Mutex<Vec<String>>);
-
-impl Source for Logged {
-    fn get(&self, url: &str) -> gamedata_builder::Result<Vec<u8>> {
-        self.1.lock().unwrap().push(url.to_string());
-        self.0.get(url)
-    }
+    assert!(error.starts_with(&format!("unexpected data in {}: 1 of 1 entries", records_url("15.9"))), "{error}");
 }
 
 #[test]
-fn the_listed_source_urls_are_the_ones_a_build_reads() {
-    let source = Logged(network(), Mutex::new(Vec::new()));
-    build(&source, "urls").0.unwrap();
-    let mut read = source.1.into_inner().unwrap();
-    let mut listed = source_urls("15.9.1").unwrap();
-    // The champion files, which their folder's listing stands for.
-    listed.extend([versions_url(), champion_listing_url("15.9.1").unwrap(), champion_file_url("15.9", "103")]);
-    read.sort();
-    listed.sort();
-    assert_eq!(read, listed);
+fn a_bad_entry_of_a_client_file_is_left_out_and_many_stop_the_build() {
+    let url = client_url("15.9", "default", "perks.json");
+    let good = |n: u32| json!({ "id": 9000 + n, "name": "Other", "shortDesc": "", "iconPath": "" });
+    let with = |bad: usize| {
+        let mut entries = perks().as_array().unwrap().clone();
+        entries.extend((0..38).map(good));
+        entries.extend((0..bad).map(|_| json!({ "id": 1 })));
+        let mut source = network();
+        source.0.insert(url.clone(), json!(entries).to_string());
+        source
+    };
+    let (report, _) = build(&with(1), "lenient-client");
+    let warnings = report.unwrap().warnings;
+    assert!(warnings.iter().any(|w| w.starts_with("CommunityDragon perks.json: entry ")), "{warnings:?}");
+    let error = build(&with(3), "lenient-client-many").0.err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(error.starts_with(&format!("unexpected data in {url}: 3 of 43 entries")), "{error}");
 }

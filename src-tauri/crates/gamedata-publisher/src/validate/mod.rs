@@ -3,7 +3,8 @@
 //! - hard rules: the database would be broken; not even `approve` publishes it;
 //! - change rules: it differs suspiciously from the published one; `approve` publishes it.
 //!
-//! The first publication has nothing to differ from, so only the hard rules apply.
+//! The first publication has nothing to differ from, so of the change rules only the one about a
+//! stat read as zero applies.
 
 mod assets;
 mod changes;
@@ -16,6 +17,7 @@ mod reasons;
 mod references;
 mod texts;
 mod unique;
+mod zeroed;
 
 use std::path::Path;
 
@@ -24,6 +26,7 @@ use gamedata::cdn::{codes, HeldReason};
 pub use database::{read, Database};
 pub use jumps::NumberChange;
 pub use reasons::Reasons;
+pub use zeroed::STAT_ZEROED;
 
 use crate::engine::{EngineFailure, EngineReport};
 use crate::problems::{without_numbers, Problems};
@@ -71,10 +74,10 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
     for failure in &context.engine.failures {
         hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }
-    let mut verdict = Verdict::default();
-    if let Some(published) = context.published {
-        verdict = changes::compare(published, db, context.engine);
-    }
+    let mut verdict = match context.published {
+        Some(published) => changes::compare(published, db, context.engine),
+        None => changes::first(db),
+    };
     if !hard.is_empty() {
         verdict.problems = hard.problems();
     }

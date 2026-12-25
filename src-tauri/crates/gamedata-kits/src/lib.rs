@@ -1,0 +1,52 @@
+//! Turns the game's record of a champion into its combat sheet (`gamedata::kit`): what each
+//! ability does in numbers, read from the game's own files so that it follows every patch. No
+//! network and no files: the caller hands over the JSON it has.
+
+mod complement;
+mod coverage;
+mod error;
+mod formula;
+mod game;
+mod review;
+mod sheet;
+mod strings;
+mod text;
+
+use gamedata::kit::{Kit, Slot};
+use serde_json::Value as Json;
+
+pub use coverage::{coverage, Coverage};
+pub use error::KitError;
+pub use strings::Strings;
+
+/// The sheet of one champion. `alias` is the folder name of its file ("monkeyking"), `file` the
+/// parsed `<alias>.bin.json` and `strings` the English string table.
+pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit, KitError> {
+    let records = game::Records::read(alias, file).ok_or_else(|| KitError::NoRecord(alias.to_string()))?;
+    let missing = |what| KitError::Missing { champion: alias.to_string(), what };
+    let passive = records.passive().ok_or_else(|| missing("the passive"))?;
+    let slots = records.slots();
+    if slots.len() != 4 {
+        return Err(missing("one of Q, W, E and R"));
+    }
+    let mut abilities = vec![sheet::ability(&records, strings, passive, Slot::P, None)];
+    let keys = [Slot::Q, Slot::W, Slot::E, Slot::R];
+    abilities
+        .extend(keys.into_iter().zip(slots).map(|(slot, spell)| sheet::ability(&records, strings, spell, slot, None)));
+    sheet::quotes::drop_counted(&mut abilities);
+    let (forms, mut unplaced) = sheet::forms::forms(&records);
+    abilities.extend(forms.into_iter().map(|f| sheet::ability(&records, strings, f.spell, f.slot, Some(f.name))));
+    for (slot, name) in complement::forms(alias) {
+        unplaced.retain(|found| *found != name);
+        if let Some(spell) = records.named(name) {
+            abilities.push(sheet::ability(&records, strings, spell, slot, Some(name.to_string())));
+        }
+    }
+    let mut notes = Vec::new();
+    let mechanics = complement::apply(records, &mut abilities, &mut notes);
+    sheet::ceiling::count(&mut abilities);
+    let mut review = review::of(&abilities);
+    review.extend(notes);
+    review.extend(unplaced.into_iter().map(|name| format!("ability {name} belongs to no key")));
+    Ok(Kit { champion: alias.to_string(), attack: sheet::attack::attack(&records), abilities, mechanics, review })
+}

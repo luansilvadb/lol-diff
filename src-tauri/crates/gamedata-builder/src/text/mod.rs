@@ -4,17 +4,21 @@
 //! `u` flag keeps `\b`, `\w` and `/i` to ASCII, which is `(?-u)` here; its `\d` is `[0-9]`, its
 //! `\s` is `[\s\x{FEFF}--\x{85}]` and its `.` is `[^\n\r\x{2028}\x{2029}]`.
 
+mod champion;
 mod effects;
 mod game;
 mod html;
 mod item_features;
 mod item_rules;
 mod scaling;
+mod spell;
 mod traits;
 
+pub use champion::{blurb, champion_tips, cost_type};
 pub use effects::{effect_values, refine_flags};
 pub use game::{effect_markup, effect_texts, hashed, Amount, Markup, Scope, Span, Stat, Term, Unsolved, Value};
-pub use html::{plain, sanitize_html};
+pub use html::{plain, sanitize_html, tidy};
 pub use item_features::item_features;
 pub use scaling::champion_scaling;
+pub use spell::{by_rank, level_labels};
 pub use traits::champion_traits;

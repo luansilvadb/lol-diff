@@ -8,13 +8,13 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use gamedata::{Champion, DbMeta, DATA_LOCALES, SCHEMA};
+use gamedata::{Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, SCHEMA};
 
-use crate::assemble::{self, Download};
-use crate::model::{self, Inputs};
+use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
+use crate::model::{self, Inputs, StringTable};
 use crate::output::{download_icons, write_file};
-use crate::source::Source;
-use crate::{js, time, Result};
+use crate::source::{Source, Stamped};
+use crate::{js, time, Error, Result};
 
 pub struct Options<'a> {
     pub out: &'a Path,
@@ -28,50 +28,76 @@ pub struct Report {
     pub failures: Vec<String>,
     /// Champions a source does not list and entries left out because they could not be read.
     pub warnings: Vec<String>,
-    /// Every item id Data Dragon's item.json lists, also those not in the shop: `from` and
-    /// `into` may name them.
+    /// Every item id the client lists, also those not in the shop: `from` and `into` may name
+    /// them.
     pub declared_items: Vec<u32>,
 }
 
-fn champions(inputs: &Inputs) -> Result<Vec<Champion>> {
-    let mut all: Vec<_> = inputs.en.champions.iter().collect();
-    all.sort_by(|(a, _), (b, _)| js::utf16_order(a, b));
-    all.into_iter()
-        .map(|(id, en)| assemble::champion(en, inputs.champions.get(id), inputs.game.get(id), inputs.rates.get(&en.key)))
-        .collect()
+// The strings of an app language.
+fn table<'a>(inputs: &'a Inputs, language: &str) -> Result<&'a StringTable> {
+    let found = inputs.items.strings.iter().find(|(lang, _)| *lang == language).map(|(_, table)| table);
+    found.ok_or_else(|| Error::Data(format!("no strings for the language {language}")))
+}
+
+fn english_table(inputs: &Inputs) -> Result<&StringTable> {
+    let english = DATA_LOCALES.iter().find(|(_, locale)| *locale == FALLBACK_LOCALE);
+    table(inputs, english.map_or("", |(lang, _)| lang))
+}
+
+fn champions(inputs: &Inputs, warnings: &mut Vec<String>) -> Result<Vec<Champion>> {
+    let strings = english_table(inputs)?;
+    let one = |champion: &model::SourceChampion| {
+        let english = inputs.champions.english.get(&champion.id);
+        let english = english.ok_or_else(|| Error::Data(format!("no file for champion {}", champion.id)))?;
+        let meraki = inputs.meraki.get(&champion.id);
+        let rates = inputs.rates.get(&champion.key.to_string());
+        assemble::champion(&ChampionSources { champion, english, meraki, rates, strings }, warnings)
+    };
+    inputs.champions.all.iter().map(one).collect()
+}
+
+// The texts of every app language, written as they go to the files.
+fn texts(inputs: &Inputs, items: &[Item], shop: &assemble::ShopEffects) -> Result<Vec<(&'static str, String)>> {
+    let english =
+        Language { files: &inputs.english, champions: &inputs.champions.english, strings: english_table(inputs)? };
+    let mut all = Vec::new();
+    for ((lang, files), (_, champions)) in inputs.translations.iter().zip(&inputs.champions.translations) {
+        let language = Language {
+            files: files.as_ref().unwrap_or(english.files),
+            champions: champions.as_ref().unwrap_or(english.champions),
+            strings: table(inputs, lang)?,
+        };
+        let texts: DbTexts = assemble::texts_of(&language, &english, &inputs.champions.all, items, shop.get(lang))?;
+        all.push((*lang, js::stringify(&texts)?));
+    }
+    Ok(all)
 }
 
 pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn(&str) + Sync)) -> Result<Report> {
     let write = |name: &str, text: String| write_file(&options.out.join(name), text.as_bytes());
     progress("checking the newest version");
-    let version = model::latest_version(source)?;
-    progress(&format!("patch {version}: reading the sources"));
-    let inputs = model::load(source, version)?;
-    let declared_items = inputs.en.items.keys().filter_map(|id| id.parse().ok()).collect();
+    let patch = model::current_patch(source)?;
+    progress(&format!("patch {}: reading the sources", patch.version));
+    let source = Stamped::new(source, &patch.number, &patch.stamp);
+    let inputs = model::load(&source, &patch.number)?;
+    let mut declared_items: Vec<u32> = inputs.english.items.keys().copied().collect();
+    declared_items.sort_unstable();
     let mut warnings = inputs.warnings.clone();
 
     progress("analyzing");
-    let champions = champions(&inputs)?;
-    let assemble::Shop { items, effects } = assemble::items(&inputs.en.items, &inputs.items, &mut warnings)?;
-    let runes = assemble::runes(&inputs.en.runes);
-    let summoners = assemble::summoners(&inputs.en.summoners)?;
-    let ids: Vec<&String> = champions.iter().map(|champion| &champion.id).collect();
-    let texts = inputs
-        .translations
-        .iter()
-        .map(|(lang, locale)| {
-            let locale = locale.as_ref().unwrap_or(&inputs.en);
-            let texts = assemble::texts_of(locale, &inputs.en, &ids, &items, effects.get(lang))?;
-            Ok((*lang, js::stringify(&texts)?))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    for (lang, text) in texts {
+    let champions = champions(&inputs, &mut warnings)?;
+    let Shop { items, effects } =
+        assemble::items(&inputs.english.items, &inputs.rift.items, &inputs.items, &mut warnings)?;
+    let runes = assemble::runes(&inputs.english.styles, &inputs.english.perks, &inputs.perks)?;
+    let summoners = assemble::summoners(&inputs.english.summoners, &inputs.rift.spells, english_table(&inputs)?)?;
+    for (lang, text) in texts(&inputs, &items, &effects)? {
         write(&format!("texts/{lang}.json"), text)?;
     }
 
-    let icon_files = assemble::icon_downloads(&inputs.version, &champions, &items, &runes, &summoners);
+    let records = Records { champions: &champions, items: &items, runes: &runes, summoners: &summoners };
+    let icon_files = assemble::icon_downloads(&patch.number, &inputs.champions, &inputs.english, &records)?;
     let failures = if options.icons {
-        download_icons(source, options.out, &icon_files, &|done, total| {
+        download_icons(&source, options.out, &icon_files, &|done, total| {
             if done % 100 == 0 || done == total {
                 progress(&format!("icons {done}/{total}"));
             }
@@ -86,7 +112,7 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     write("summoners.json", js::stringify(&summoners)?)?;
     let meta = DbMeta {
         schema: Some(SCHEMA),
-        version: inputs.version,
+        version: patch.version,
         languages: Some(DATA_LOCALES.iter().map(|(lang, _)| lang.to_string()).collect()),
         built_at: time::iso_millis(SystemTime::now()),
         champions: champions.len(),

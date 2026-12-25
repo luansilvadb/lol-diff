@@ -1,4 +1,4 @@
-// Item details in the tooltip. The description is Data Dragon markup reduced to a fixed set of
+// Item details in the tooltip. The description is the game's markup reduced to a fixed set of
 // tags by the database builder (gamedata-builder, text/html.rs), so it is rendered as HTML; the
 // effects with their numbers follow its stats.
 import { useT } from '../../../shared/i18n/useT.ts';

@@ -36,10 +36,14 @@ fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.outcome.exit_code(), report.release), (Outcome::Unchanged, 0, Some(1)));
-    // The version and, standing for the champion files, the listing of their folder: it has no
-    // validator, so its content is compared.
-    let versions = "https://ddragon.leagueoflegends.com/api/versions.json".to_string();
-    assert_eq!(robot.network.gets.lock().unwrap().as_slice(), [versions, listing_url("15.1")]);
+    // Which patch is current and, standing for its files, the list of each folder that is read:
+    // lists have no validator, so their content is compared. The fork is only asked about.
+    let mut gets = robot.network.gets.lock().unwrap().clone();
+    let mut expected = watched("15.1");
+    expected.push(latest_url());
+    gets.sort();
+    expected.sort();
+    assert_eq!(gets, expected);
     assert_eq!(*robot.engine.calls.lock().unwrap(), 1);
     assert_eq!(std::fs::read(robot.folder.join("site/robot/v6/state.json")).unwrap(), before);
 }
@@ -82,14 +86,17 @@ fn a_new_patch_adds_only_the_files_that_changed() {
     assert_eq!(new, ["items.json", "meta.json"]);
     // The URLs of the old patch are forgotten, or their list would grow with every patch.
     let cache = std::fs::read_to_string(robot.folder.join("site/robot/v6/icons.json")).unwrap();
-    assert!(cache.contains("15.2.1") && !cache.contains("15.1.1"));
+    assert!(cache.contains("/15.2/") && !cache.contains("/15.1/"));
 }
 
 #[test]
 fn changed_sources_that_build_the_same_database_publish_nothing() {
     let mut robot = Robot::new("same");
     robot.check();
-    robot.edit(|world| world.revision += 1);
+    // An entry of the fork for a champion the game does not have.
+    robot.edit(|world| {
+        world.fork = serde_json::json!({ "Nobody": { "resource": "MANA", "roles": [], "positions": [] } });
+    });
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.release), (Outcome::Unchanged, Some(1)));
@@ -98,6 +105,23 @@ fn changed_sources_that_build_the_same_database_publish_nothing() {
     // The new state of the sources is remembered.
     robot.later(1);
     assert_eq!((robot.check(), *robot.engine.calls.lock().unwrap()), (Outcome::Unchanged, 1));
+}
+
+#[test]
+fn a_patch_corrected_midway_is_seen_and_its_icons_are_fetched_again() {
+    let mut robot = Robot::new("corrected");
+    robot.check();
+    // Only the date of a file of the patch moves.
+    robot.edit(|world| world.revision += 1);
+    robot.later(1);
+    let report = robot.try_check().unwrap();
+    assert_eq!((report.outcome, report.release), (Outcome::Unchanged, Some(1)));
+    let icons = report.icons.unwrap();
+    assert_eq!((icons.downloaded, icons.reused), (110, 0));
+    let gets = robot.network.gets.lock().unwrap().clone();
+    // The files of the folder are asked for by an address no cache has answered yet.
+    let files: Vec<&String> = gets.iter().filter(|url| url.contains(".org/15.1/")).collect();
+    assert!(!files.is_empty() && files.iter().all(|url| url.contains("?v=")), "{files:?}");
 }
 
 #[test]

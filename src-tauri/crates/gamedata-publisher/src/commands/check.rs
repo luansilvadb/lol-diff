@@ -1,6 +1,6 @@
 //! The scheduled run: look at the sources and, only when they changed, build and judge.
 
-use gamedata_builder::model::{latest_version, versions_url};
+use gamedata_builder::model::{current_patch, latest_url};
 use gamedata_builder::Error as Source;
 
 use super::evaluate::evaluate;
@@ -79,10 +79,10 @@ fn read_past(asked: &[String], file: Option<&str>) -> bool {
 }
 
 fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: &mut Report) -> Result<Outcome> {
-    let version = latest_version(env.network)?;
-    report.patch = Some(version.clone());
-    state.end_source_hold(|file| file == Some(&without_numbers(&versions_url())));
-    let fingerprint = fingerprint::take(env.network, &ids.builder, &version)?;
+    let patch = current_patch(env.network)?;
+    report.patch = Some(patch.version.clone());
+    state.end_source_hold(|file| file == Some(&without_numbers(&latest_url())));
+    let fingerprint = fingerprint::take(env.network, &ids.builder, &patch)?;
     if unchanged(env, ids, state, &fingerprint)? {
         state.outage = None;
         let Some(held) = &state.held else { return Ok(Outcome::Unchanged) };
@@ -91,7 +91,7 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         return Ok(Outcome::StillHeld);
     }
     let mut asked = Vec::new();
-    let built = candidate::build(env, &version, icons, &mut asked);
+    let built = candidate::build(env, &patch, icons, &mut asked);
     match &built {
         // Icons are asked for once every source has been read and the database assembled.
         Ok(Built::IconsMissing(_)) => state.end_source_hold(|_| true),

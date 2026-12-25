@@ -5,6 +5,8 @@
 pub mod cdn;
 mod champion;
 mod item;
+/// Champions' combat sheets, made by `gamedata-kits`; not part of the published database.
+pub mod kit;
 mod locales;
 mod meta;
 mod runes;

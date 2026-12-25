@@ -6,6 +6,7 @@ import type { GameMode } from '../lcu/types.ts';
 import type { LiveGame, PlayingGame, TimelinePoint } from '../live/types.ts';
 import { REMAKE_SECONDS } from '../matches/types.ts';
 import type { RawJson } from '../shared/json.ts';
+import { isFinishedItem } from './finishedItem.ts';
 import type { HistoryEntry } from './types.ts';
 
 interface Followed {
@@ -37,7 +38,7 @@ function goldByMinute(timeline: TimelinePoint[] | undefined): number[][] {
 }
 
 function entryOf(db: Db, m: Followed, g: PlayingGame, eog: RawJson, role: string | null, { duration, win }: Outcome): HistoryEntry {
-  const keep = (id: number) => !!db.itemById[id] && ['legendary', 'boots', 'boots-upgrade'].includes(db.itemById[id].category);
+  const keep = (id: number) => isFinishedItem(db, id);
   const opponent = g.enemies.find((e) => e.position && e.position === role);
   return {
     id: String((eog && eog.gameId) || m.startedAt),

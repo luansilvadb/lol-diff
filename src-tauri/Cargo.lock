@@ -592,6 +592,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "combat"
+version = "0.0.0"
+
+[[package]]
 name = "combine"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1351,6 +1355,16 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror 2.0.21",
  "time",
+]
+
+[[package]]
+name = "gamedata-kits"
+version = "0.0.0"
+dependencies = [
+ "gamedata",
+ "lazy-regex",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

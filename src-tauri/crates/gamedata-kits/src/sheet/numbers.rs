@@ -1,0 +1,106 @@
+//! An ability's plain numbers. The game's lists do not all start alike: cooldowns and data values
+//! begin at rank 0 (not learned), costs at rank 1.
+
+use gamedata::kit::{Charges, Resource};
+use serde_json::Value as Json;
+
+use crate::formula::algebra::{collapse, round};
+use crate::game::{Records, Spell};
+
+/// Ranges this long are the game's "anywhere".
+const GLOBAL: f64 = 20_000.0;
+
+/// The values from rank 1 to `ranks` of a list that starts `first` places in; empty when all 0.
+pub fn by_rank(list: &[f64], first: usize, ranks: u8) -> Vec<f64> {
+    let Some(last) = list.last().copied() else {
+        return Vec::new();
+    };
+    let values = (0..usize::from(ranks)).map(|i| list.get(first + i).copied().unwrap_or(last));
+    let values = collapse(values.collect());
+    if values.iter().all(|v| *v == 0.0) {
+        Vec::new()
+    } else {
+        values
+    }
+}
+
+fn cooldown_list(spell: &Spell) -> Vec<f64> {
+    spell.current("Cooldown", "cooldownTime")
+}
+
+// What the game takes for a spell whose record names no cooldown (Lux Q, Morgana Q, Nami W).
+const UNSAID_COOLDOWN: f64 = 10.0;
+
+// Where the script keeps the cooldown of a record that says 0 (Tahm Kench R, Veigar W, Talon E).
+const SCRIPTED_COOLDOWNS: [&str; 4] = ["DataCooldown", "BaseCooldown", "DisplayCD", "Cooldown"];
+
+pub fn cooldown(spell: Spell, ranks: u8) -> Vec<f64> {
+    let listed = cooldown_list(&spell);
+    let listed = if listed.is_empty() { vec![UNSAID_COOLDOWN] } else { listed };
+    let found = by_rank(&listed, 1, ranks);
+    if !found.is_empty() {
+        return found;
+    }
+    let scripted = SCRIPTED_COOLDOWNS.iter().find_map(|name| spell.data(name));
+    scripted.map(|raw| by_rank(&raw, 1, ranks)).unwrap_or_default()
+}
+
+/// Some abilities keep their cooldown in a data value and let the script apply it.
+pub fn faked_cooldown(family: &[Spell], ranks: u8) -> Vec<f64> {
+    let mut found = family.iter().filter_map(|spell| spell.data("FakedCooldown"));
+    found.next().map(|raw| by_rank(&raw, 1, ranks)).unwrap_or_default()
+}
+
+pub fn cost(records: &Records, spell: Spell, ranks: u8, cost_text: &str) -> (Vec<f64>, Resource) {
+    let cost = by_rank(&spell.current("manaValues", "mana"), 0, ranks);
+    if cost_text.to_lowercase().contains("health") {
+        return (cost, Resource::Health);
+    }
+    if cost.is_empty() {
+        return (cost, Resource::None);
+    }
+    let kind = records.root.get("primaryAbilityResource").and_then(|r| r.get("arType"));
+    let resource = match kind.and_then(Json::as_u64).unwrap_or(0) {
+        0 => Resource::Mana,
+        1 => Resource::Energy,
+        _ => Resource::Other,
+    };
+    (cost, resource)
+}
+
+pub fn cast_time(spell: Spell) -> f64 {
+    round(spell.number("mCastTime").or_else(|| spell.number("spellCastTime")).unwrap_or(0.0))
+}
+
+pub fn range(spell: Spell) -> Option<f64> {
+    let shown = spell.list("castRangeDisplayOverride");
+    let list = if shown.is_empty() { spell.current("castRangeValues", "castRange") } else { shown };
+    let range = *list.get(1).or(list.first())?;
+    (range > 1.0 && range < GLOBAL).then(|| round(range))
+}
+
+fn flight(spell: &Spell) -> Option<f64> {
+    let movement = spell.field("mMissileSpec")?.get("movementComponent")?;
+    let speed = movement.get("mSpeed").or_else(|| movement.get("mInitialSpeed"))?;
+    speed.as_f64()
+}
+
+/// Of the first record that flies, else the speed the cast declares.
+pub fn missile_speed(family: &[Spell]) -> Option<f64> {
+    // The game writes 20 for "no missile" and a billion for "instant".
+    let real = |speed: &f64| (100.0..GLOBAL).contains(speed);
+    let declared = || family.first()?.number("missileSpeed").filter(real);
+    family.iter().find_map(|spell| flight(spell).filter(real)).or_else(declared).map(round)
+}
+
+pub fn charges(spell: Spell, ranks: u8) -> Option<Charges> {
+    let mut held = by_rank(&spell.list("mMaxAmmo"), 1, ranks);
+    if held.is_empty() && spell.has_tag("Trait_Ammo") {
+        // Some keep the count in a data value only (Taric Q).
+        held = spell.data("MaxCharges").map(|raw| by_rank(&raw, 1, ranks)).unwrap_or_default();
+    }
+    let max = held.into_iter().fold(0.0, f64::max);
+    let recharge = by_rank(&spell.list("mAmmoRechargeTime"), 1, ranks);
+    let stored = max > 1.0 || spell.has_tag("Trait_Ammo");
+    (stored && max >= 1.0 && !recharge.is_empty()).then_some(Charges { max: max as u8, recharge })
+}

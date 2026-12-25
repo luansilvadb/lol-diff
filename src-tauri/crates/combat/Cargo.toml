@@ -1,0 +1,11 @@
+[package]
+name = "combat"
+version = "0.0.0"
+description = "The fight simulator of LoL Diff: by how many seconds one side wins"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+# Pure mathematics: it knows no champion, item or rune and depends on nothing.
+[dependencies]

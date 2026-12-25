@@ -1,0 +1,3 @@
+# Wide lines keep the champion tables readable and the files short.
+max_width = 120
+use_small_heuristics = "Max"

@@ -35,6 +35,8 @@ impl Source for FakeNetwork {
     fn get(&self, url: &str) -> Result<Vec<u8>> {
         self.gets.lock().unwrap().push(url.to_string());
         self.reachable(url)?;
+        // The query only tells caches apart, as on the real host.
+        let url = url.split_once('?').map_or(url, |(address, _)| address);
         // An icon is its file name behind the PNG signature: the same in every patch.
         if url.ends_with(".png") {
             let name = url.rsplit('/').next().unwrap_or_default();

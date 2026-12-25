@@ -1,0 +1,15 @@
+[package]
+name = "gamedata-kits"
+version = "0.0.0"
+description = "Turns the game's champion records into normalized combat sheets"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+gamedata = { path = "../gamedata" }
+# Patterns are checked when the crate compiles, so building them cannot fail at run time.
+lazy-regex = "3"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"

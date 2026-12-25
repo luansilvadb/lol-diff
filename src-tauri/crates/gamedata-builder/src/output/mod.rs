@@ -1,5 +1,6 @@
 //! Writing the files of the database.
 
+mod color_key;
 mod download;
 
 use std::path::Path;

@@ -31,6 +31,9 @@ export class EngineService {
   private readonly sent: SentHistory;
   private readonly histories = new WeakMap<object, number>();
   private counted = 0;
+  // Told what a screen was answered about the running match, so it can be recorded with no second
+  // question (wired in app/services.ts).
+  onMatch: (input: MatchInput, answer: MatchAnswer, pages: MatchRequest['pages']) => void = () => {};
 
   constructor(
     private readonly source: EngineSource,
@@ -89,8 +92,14 @@ export class EngineService {
   }
 
   match(input: MatchInput): Promise<MatchAnswer & Unread> {
-    return this.withPages(input.me.championId, (pages) => this.ask('match', { ...input, pages }, () => this.sent.with(
-      (history) => this.source.match({ ...input, pages, history }))));
+    let sent: ReadPages = null;
+    const answer = this.withPages(input.me.championId, (pages) => {
+      sent = pages;
+      return this.ask('match', { ...input, pages }, () => this.sent.with((history) => this.source.match({ ...input, pages, history })));
+    });
+    // A failure is for whoever asked to handle.
+    void answer.then((told) => this.onMatch(input, told, sent), () => {});
+    return answer;
   }
 
   loading(request: LoadingRequest): Promise<LoadingAnswer> {

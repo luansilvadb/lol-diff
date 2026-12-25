@@ -1,5 +1,5 @@
 // Converts the raw /lol-champ-select/v1/session payload into a compact draft state
-// (teams, positions, bans, current action) keyed by Data Dragon champion ids.
+// (teams, positions, bans, current action) keyed by the database's champion ids.
 import type { Db, Role } from '../data/types.ts';
 import type { RolePick } from '../recommendation/generatedTypes.ts';
 import type { RawJson } from '../shared/json.ts';

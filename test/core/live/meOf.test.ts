@@ -11,7 +11,7 @@ test('gold, rune page, stats and ability levels are added to the player', () => 
   const me = meOf(player, {
     currentGold: 512.9,
     fullRunes: { primaryRuneTree: { id: 8000 }, secondaryRuneTree: { id: 8100 }, generalRunes: [{ id: 8008 }], statRunes: [{ id: 5005 }] },
-    championStats: { attackDamage: 80.456, resourceType: 'MANA', armor: '30' },
+    championStats: { attackDamage: 80.456, healthRegenRate: 1.5, resourceType: 'MANA', armor: '30' },
     abilities: { Q: { abilityLevel: 3 }, W: {} },
   });
 
@@ -19,7 +19,7 @@ test('gold, rune page, stats and ability levels are added to the player', () => 
     name: 'Me#1',
     gold: 512,
     runes: { primaryStyleId: 8000, subStyleId: 8100, selectedPerkIds: [8008, 5005] },
-    stats: { attackDamage: 80.46 },
+    stats: { attackDamage: 80.46, healthRegenRate: 1.5 },
     abilities: { Q: 3, W: 0, E: 0, R: 0 },
   });
 });

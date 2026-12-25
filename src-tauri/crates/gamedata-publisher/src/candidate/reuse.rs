@@ -1,10 +1,10 @@
-//! The network as a build sees it: the version already chosen, and an icon published before under
-//! the same URL read from the site instead of downloaded.
+//! The network as a build sees it: the patch already chosen, with its lists as the fingerprint saw
+//! them, and an icon published before from the same address read from the site.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use gamedata_builder::model::versions_url;
+use gamedata_builder::model::{latest_url, Patch};
 use gamedata_builder::source::Source;
 use gamedata_builder::{Error, Result};
 
@@ -15,30 +15,30 @@ use crate::state::{stored_icon, IconCache};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 
-/// Champion, item and spell icons carry the patch in their URL; rune icons do not, so they are
-/// fetched again when the patch changes.
-pub fn cache_key(url: &str, version: &str) -> String {
-    if url.contains(&format!("/cdn/{version}/")) {
-        url.to_string()
-    } else {
-        format!("{url}#{version}")
-    }
+// The query only tells caches apart.
+fn plain(url: &str) -> &str {
+    url.split_once('?').map_or(url, |(address, _)| address)
+}
+
+/// The address of an icon carries its patch; the stamp tells apart what is corrected within one.
+pub fn cache_key(url: &str, stamp: &str) -> String {
+    format!("{}#{stamp}", plain(url))
 }
 
 pub struct ReusingSource<'a> {
     network: &'a dyn Network,
     site: &'a Site,
     cache: &'a IconCache,
-    version: &'a str,
+    patch: &'a Patch,
     downloaded: AtomicUsize,
     reused: AtomicUsize,
     asked: Mutex<Vec<String>>,
 }
 
 impl<'a> ReusingSource<'a> {
-    pub fn new(network: &'a dyn Network, site: &'a Site, cache: &'a IconCache, version: &'a str) -> Self {
+    pub fn new(network: &'a dyn Network, site: &'a Site, cache: &'a IconCache, patch: &'a Patch) -> Self {
         let (downloaded, reused, asked) = Default::default();
-        Self { network, site, cache, version, downloaded, reused, asked }
+        Self { network, site, cache, patch, downloaded, reused, asked }
     }
 
     /// Icons downloaded and icons taken from the site.
@@ -52,21 +52,28 @@ impl<'a> ReusingSource<'a> {
     }
 
     fn stored(&self, url: &str) -> Option<Vec<u8>> {
-        let hash = self.cache.get(&cache_key(url, self.version))?;
+        let hash = self.cache.get(&cache_key(url, &self.patch.stamp))?;
         let bytes = std::fs::read(self.site.blob(&stored_icon(hash))).ok()?;
         (sha256(&bytes) == hash).then_some(bytes)
+    }
+
+    fn file(&self, url: &str) -> Result<Vec<u8>> {
+        self.asked.lock().unwrap_or_else(PoisonError::into_inner).push(plain(url).to_string());
+        match self.patch.listings.iter().find(|(listed, _)| listed == url) {
+            Some((_, list)) => Ok(list.clone()),
+            None => self.network.get(url),
+        }
     }
 }
 
 impl Source for ReusingSource<'_> {
     fn get(&self, url: &str) -> Result<Vec<u8>> {
-        // The version the run started with, even if a newer one appears meanwhile.
-        if url == versions_url() {
-            return Ok(serde_json::to_vec(&[self.version])?);
+        // The patch the run started with, even if a newer one appears meanwhile.
+        if url == latest_url() {
+            return Ok(serde_json::to_vec(&serde_json::json!({ "version": self.patch.version }))?);
         }
-        if !url.ends_with(".png") {
-            self.asked.lock().unwrap_or_else(PoisonError::into_inner).push(url.to_string());
-            return self.network.get(url);
+        if !plain(url).ends_with(".png") {
+            return self.file(url);
         }
         if let Some(bytes) = self.stored(url) {
             self.reused.fetch_add(1, Ordering::SeqCst);

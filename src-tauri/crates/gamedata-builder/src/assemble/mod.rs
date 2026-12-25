@@ -9,11 +9,13 @@ mod items;
 mod positions;
 mod profile;
 mod runes;
+mod summoners;
 mod texts;
 
 pub use category::item_category;
-pub use champions::champion;
-pub use icons::{icon_downloads, Download};
+pub use champions::{champion, ChampionSources};
+pub use icons::{icon_downloads, Download, Records};
 pub use items::{items, Shop, ShopEffects};
-pub use runes::{runes, summoners};
-pub use texts::{champion_texts, texts_of};
+pub use runes::runes;
+pub use summoners::summoners;
+pub use texts::{champion_texts, texts_of, Language};

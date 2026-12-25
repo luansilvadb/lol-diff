@@ -1,0 +1,100 @@
+// The moments of one match, as saved (one file per match): all it takes to ask the engine again
+// what was asked at each of them, and what it answered. Champions, lanes and sides only — never a
+// name, tag or puuid of anyone.
+import type { Role } from '../../data/types.ts';
+import type { HiddenBoots, Objectives, Scores } from '../../live/types.ts';
+import type { MatchAnswer, MatchRequest } from '../../recommendation/generatedTypes.ts';
+
+export const MOMENTS_VERSION = 1;
+
+export interface MomentPlayer {
+  championId: string | null;
+  position: Role | null;
+  level: number;
+  items: number[];
+  scores: Scores;
+  dead: boolean;
+  keystone: number | null;
+}
+
+export interface MomentMe extends MomentPlayer {
+  // Place among the allies, where the request lists the player too.
+  slot: number;
+  gold: number;
+  abilities: Record<string, number>;
+  stats: Record<string, number>;
+  hiddenBoots: HiddenBoots | null;
+  spells: (number | null)[];
+}
+
+// A game of the player's history as far as the engine reads it for a build.
+export interface LearnedGame {
+  opponentId: string | null;
+  enemies: (string | null)[];
+  items: number[];
+  win: boolean | null;
+}
+
+// What a request carries besides the match itself; it rarely changes, so it is kept once.
+export interface MomentContext {
+  release: number | null;
+  revision: number | null;
+  pages: MatchRequest['pages'];
+  // Only the games of the champion being played: the others teach this build nothing.
+  learned: LearnedGame[];
+}
+
+// What the screens recommended.
+export interface Advised {
+  context: number;
+  buildGold: number;
+  role: Role;
+  opponent: number | null;
+  order: number[];
+  boots: MatchAnswer['build']['boots'];
+  starting: boolean;
+  // What to buy now, as the match view says it and as the widget does.
+  now: { state: string; main: { id: number; cost: number; missing: number; buy: number | null } | null; others: number[] };
+  next: { id: number; cost: number; buy: number | null } | null;
+}
+
+export type MomentReason = 'start' | 'resume' | 'items' | 'finished' | 'advice' | 'interval';
+
+export interface MomentState {
+  t: number;
+  me: MomentMe;
+  // The other nine.
+  allies: MomentPlayer[];
+  enemies: MomentPlayer[];
+  objectives: { ally: Objectives; enemy: Objectives };
+}
+
+export interface Moment extends MomentState {
+  why: MomentReason[];
+  // Absent when nothing was asked for this state: the last recommendation before it stayed.
+  advice?: Advised;
+}
+
+export interface MomentsFile {
+  version: typeof MOMENTS_VERSION;
+  match: {
+    startedAt: string;
+    // The wall clock (ms) at game time zero: tells the same match apart after the app restarts.
+    clock: number;
+    duration: number;
+    championId: string | null;
+    team: string;
+    role: Role | null;
+    // The game mode's key ('rankedSolo', 'custom', 'practice'…).
+    mode: string;
+    queueId: number | null;
+    short: boolean;
+    app: string | null;
+    patch: string | null;
+    result: string | null;
+    // The entry of the history, for a match that went into it.
+    historyId: string | null;
+  };
+  contexts: MomentContext[];
+  moments: Moment[];
+}

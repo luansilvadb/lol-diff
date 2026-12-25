@@ -2,14 +2,18 @@
 
 #![allow(dead_code, unused_imports)] // Each test file uses a part of it.
 
+mod client;
 mod fakes;
 mod game;
+mod listing;
 mod optional;
+mod record;
 mod sample;
 mod slim;
 mod world;
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -20,8 +24,14 @@ use gamedata_publisher::site::Site;
 use gamedata_publisher::state::State;
 use gamedata_publisher::{Env, Result};
 
+use client::champion_base;
+pub use client::*;
 pub use fakes::{FakeEngine, FakeNetwork};
 pub use game::*;
+use listing::listings;
+use record::record_file;
+
+const HOST: &str = "https://raw.communitydragon.org";
 pub use sample::Sample;
 pub use slim::Slim;
 pub use world::World;
@@ -63,13 +73,25 @@ impl Robot {
         *self.network.files.get_mut().unwrap() = self.world.files();
     }
 
+    /// Changes the served files as a new export of the patch would, until the next `edit`: the
+    /// lists of the folders tell of the change.
+    pub fn export(&mut self, change: impl FnOnce(&mut HashMap<String, String>)) {
+        let patch = self.world.patch().to_string();
+        let files = self.network.files.get_mut().unwrap();
+        change(files);
+        files.retain(|url, _| !url.contains("/json/"));
+        let lists = listings(&patch, files);
+        files.extend(lists);
+    }
+
     /// A source that arrives and is not what the builder reads, until the next `edit`. `file` is
     /// the end of its address.
     pub fn garble(&mut self, file: &str, text: &str) {
-        let files = self.network.files.get_mut().unwrap();
         let end = format!("/{file}");
-        let url = files.keys().find(|url| url.ends_with(&end)).unwrap_or_else(|| panic!("no source {file}"));
-        files.insert(url.clone(), text.into());
+        self.export(|files| {
+            let url = files.keys().find(|url| url.ends_with(&end)).unwrap_or_else(|| panic!("no source {file}"));
+            files.insert(url.clone(), text.into());
+        });
     }
 
     pub fn site(&self) -> Site {
@@ -109,7 +131,8 @@ impl Robot {
     }
 
     pub fn icons_fetched(&self) -> usize {
-        self.network.gets.lock().unwrap().iter().filter(|url| url.ends_with(".png")).count()
+        let png = |url: &&String| url.split('?').next().is_some_and(|address| address.ends_with(".png"));
+        self.network.gets.lock().unwrap().iter().filter(png).count()
     }
 
     pub fn index(&self) -> Index {

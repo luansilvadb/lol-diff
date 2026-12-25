@@ -1,14 +1,6 @@
-// Addresses of a champion's art on Data Dragon, best first: the centred frame of the splash,
-// then the splash itself.
-const BASE = 'https://ddragon.leagueoflegends.com/cdn/img/champion';
-
-// Centred art filed under another name than the champion id (checked for every id: the CDN
-// answers 403 for Fiddlesticks).
-const CENTERED_NAMES: Record<string, string> = { Fiddlesticks: 'FiddleSticks' };
-
-export function champArtUrls(championId: string): string[] {
-  return [`${BASE}/centered/${CENTERED_NAMES[championId] ?? championId}_0.jpg`, `${BASE}/splash/${championId}_0.jpg`];
-}
+// A champion's art as the screens ask for it: its addresses and the request that finds the one
+// that loads.
+export { champArtUrls } from '../../lib/communityDragon.ts';
 
 // The first address that loads, or null when none does (offline, unknown champion).
 export async function firstThatLoads(urls: string[], load: (url: string) => Promise<boolean>): Promise<string | null> {

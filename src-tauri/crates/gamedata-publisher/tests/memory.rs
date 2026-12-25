@@ -47,7 +47,8 @@ fn lost_icon_memory_only_costs_the_downloads() {
     let report = robot.try_check().unwrap();
     assert_eq!(report.outcome, Outcome::Published);
     assert!(warned(&report, "icons.json") && robot.icons_fetched() > 0, "{:?}", report.warnings);
-    robot.edit(|world| world.price(1001, 320));
+    // A build the patch had no part in: the memory is read again.
+    robot.edit(|world| world.fork = serde_json::json!({ "Nobody": null }));
     assert!(!warned(&robot.try_check().unwrap(), "icons.json"));
     assert_eq!(robot.icons_fetched(), 0);
 }

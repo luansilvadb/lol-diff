@@ -1,5 +1,5 @@
 //! `from` and `into` name items that exist. Many name one the shop does not sell (Arena
-//! versions, quest upgrades, retired boots), which Data Dragon's item.json still lists; an id it
+//! versions, quest upgrades, retired boots), which the client's items.json still lists; an id it
 //! does not list at all is broken.
 
 use std::collections::HashSet;

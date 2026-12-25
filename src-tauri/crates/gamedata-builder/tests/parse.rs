@@ -1,4 +1,4 @@
-//! Text analysis of Data Dragon descriptions: champion traits, item stats and flags.
+//! Text analysis of the client's descriptions: champion traits, item stats and flags.
 
 mod common;
 
@@ -28,17 +28,20 @@ fn traits_of(descriptions: [&str; 4], ranges: [serde_json::Value; 4], passive: &
     let mut value = champion();
     for (index, (description, range)) in descriptions.into_iter().zip(ranges).enumerate() {
         value["spells"][index]["description"] = json!(description);
+        value["spells"][index]["dynamicDescription"] = json!("");
         value["spells"][index]["range"] = range;
     }
     value["passive"]["description"] = json!(passive);
-    champion_traits(&parsed_champion(value))
+    champion_traits(&parsed_champion(value), &source_champion(|_| {}).record.spells, 550.0)
 }
 
 #[test]
 fn champion_traits_are_counted_from_ability_texts_and_ranges() {
-    let texts = ["Stuns the target and dashes forward.", "Heals for 50 health.", "Grants a shield.", "Deals true damage."];
+    let texts =
+        ["Stuns the target and dashes forward.", "Heals for 50 health.", "Grants a shield.", "Deals true damage."];
     let traits = traits_of(texts, [json!([1100]), json!([600]), json!([25000]), json!([1200])], "Slows enemies.");
-    let counted = ["hardCC", "dash", "heal", "shield", "trueDamage", "slow", "longRange", "range"].map(|name| traits[name]);
+    let counted =
+        ["hardCC", "dash", "heal", "shield", "trueDamage", "slow", "longRange", "range"].map(|name| traits[name]);
     assert_eq!(counted, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 550.0]);
 }
 
@@ -49,11 +52,17 @@ fn a_spell_with_no_range_left_is_not_long_and_word_boundaries_are_ascii() {
     let traits = traits_of(["éstun", "stuné", "a ſhield", "a \u{212A}nock up"], ranges, "");
     assert_eq!([traits["longRange"], traits["hardCC"], traits["shield"]], [1.0, 2.0, 0.0]);
     let order = stringify(&traits).unwrap();
-    assert!(order.starts_with(r#"{"hardCC":2,"slow":0,"dash":0,"#) && order.ends_with(r#""longRange":1,"range":550}"#), "{order}");
+    assert!(
+        order.starts_with(r#"{"hardCC":2,"slow":0,"dash":0,"#) && order.ends_with(r#""longRange":1,"range":550}"#),
+        "{order}"
+    );
 }
 
-fn features(description: &str, tags: &[&str]) -> gamedata::ItemFeatures {
-    item_features(&parsed_item(json!({ "name": "x", "gold": {}, "description": description, "tags": tags })))
+fn features(description: &str, categories: &[&str]) -> gamedata::ItemFeatures {
+    let mut entry = item(1);
+    entry["description"] = json!(description);
+    entry["categories"] = json!(categories);
+    item_features(&parsed_item(entry))
 }
 
 #[test]
@@ -61,12 +70,16 @@ fn item_stats_and_flags_are_read_from_the_description() {
     let text = "<mainText><stats>40 Attack Damage<br>20% Armor Penetration<br>5% Move Speed</stats><passive>Carve</passive> applies Grievous Wounds.</mainText>";
     let found = features(text, &["OnHit"]);
     assert_eq!(stringify(&found.stats).unwrap(), r#"{"ad":40,"armorPen":20,"msPct":5}"#);
-    assert_eq!((found.flags["grievous"], found.flags["onHit"], found.passives), (true, true, vec!["Carve".to_string()]));
+    assert_eq!(
+        (found.flags["grievous"], found.flags["onHit"], found.passives),
+        (true, true, vec!["Carve".to_string()])
+    );
 }
 
 #[test]
 fn a_stat_that_is_no_number_is_written_as_null_and_a_passive_closes_with_its_own_tag() {
-    let found = features("<stats>1.2.3 Armor<BR />\u{A0}5\u{A0}Health</stats><passive>A</active><active> B </active>", &[]);
+    let found =
+        features("<stats>1.2.3 Armor<BR />\u{A0}5\u{A0}Health</stats><passive>A</active><active> B </active>", &[]);
     assert_eq!(stringify(&found.stats).unwrap(), r#"{"armor":null,"hp":5}"#);
     assert_eq!(found.passives, ["B"]);
 }
@@ -86,8 +99,17 @@ fn item_effects_are_told_apart_by_what_the_text_says_they_do() {
         .is_empty());
     assert_eq!(flags("<passive>Resilience</passive><br>Receive 30% less damage from Critical Strikes."), ["antiCrit"]);
     // Reducing enemy shields is not a shield of one's own.
-    assert_eq!(flags("<passive>Shield Reaver</passive><br>Damaging an enemy champion reduces Shields they gain."), ["antiShield"]);
-    assert_eq!(flags("<passive>Lifeline</passive><br>grants a <shield>decaying Shield</shield>."), ["lifeline", "shieldSelf"]);
-    assert_eq!(flags("<passive>Magical Opus</passive><br>Increases your total <scaleAP>Ability Power by 30%</scaleAP>."), ["apMultiplier"]);
+    assert_eq!(
+        flags("<passive>Shield Reaver</passive><br>Damaging an enemy champion reduces Shields they gain."),
+        ["antiShield"]
+    );
+    assert_eq!(
+        flags("<passive>Lifeline</passive><br>grants a <shield>decaying Shield</shield>."),
+        ["lifeline", "shieldSelf"]
+    );
+    assert_eq!(
+        flags("<passive>Magical Opus</passive><br>Increases your total <scaleAP>Ability Power by 30%</scaleAP>."),
+        ["apMultiplier"]
+    );
     assert_eq!(flags("<passive>Torment</passive><br>Damaging Abilities burn enemies for <magicDamage>2% max Health magic damage</magicDamage> per second."), ["burn", "maxHpDamage"]);
 }

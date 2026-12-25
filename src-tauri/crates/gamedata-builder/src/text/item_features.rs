@@ -1,12 +1,12 @@
-//! Stats, effect flags and passive names of an item, read from its Data Dragon description.
+//! Stats, effect flags and passive names of an item, read from the shop's description of it.
 
 use gamedata::{ItemFeatures, OrderedMap};
 use lazy_regex::regex;
 
 use super::item_rules::item_rules;
-use super::plain;
+use super::{plain, tidy};
 use crate::js;
-use crate::model::DdItem;
+use crate::model::ClientItem;
 
 fn stat_key(name: &str, percent: bool) -> Option<&'static str> {
     Some(match name {
@@ -53,12 +53,15 @@ fn stats_of(description: &str) -> OrderedMap<f64> {
 }
 
 /// Riot's own stats and texts: the effect numbers come later, from the game's files.
-pub fn item_features(item: &DdItem) -> ItemFeatures {
-    let description = item.description.as_deref().unwrap_or("");
+pub fn item_features(item: &ClientItem) -> ItemFeatures {
+    let description = &tidy(&item.description);
     let passive_text = regex!(r"<stats>(?s:.*?)</stats>").replace(description, "");
-    let mut flags: OrderedMap<bool> =
-        item_rules().iter().filter(|(_, rule)| rule.is_match(&passive_text)).map(|(name, _)| (name.to_string(), true)).collect();
-    if item.tags.iter().flatten().any(|tag| tag == "OnHit") {
+    let mut flags: OrderedMap<bool> = item_rules()
+        .iter()
+        .filter(|(_, rule)| rule.is_match(&passive_text))
+        .map(|(name, _)| (name.to_string(), true))
+        .collect();
+    if item.categories.iter().any(|category| category == "OnHit") {
         flags.insert("onHit".into(), true);
     }
     // The TypeScript closes the tag it opened with a backreference, which the regex crate lacks:

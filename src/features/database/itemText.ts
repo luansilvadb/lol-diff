@@ -1,4 +1,4 @@
-// Riot's item description (Data Dragon markup, sanitized by the database builder): which part of
+// Riot's item description (the game's markup, sanitized by the database builder): which part of
 // it is shown, and its split for the item panel into the lines of <stats> and the paragraphs after
 // it with each passive's name on the same line as its text.
 import type { UiItem } from './types.ts';
