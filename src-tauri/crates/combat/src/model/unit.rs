@@ -1,5 +1,6 @@
-use super::cast::{Cast, Mod};
+use super::cast::Cast;
 use super::defense::Defense;
+use super::modifier::Mod;
 use super::offense::Offense;
 use crate::input::Stats;
 

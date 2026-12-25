@@ -5,6 +5,7 @@ use gamedata::kit::{BoostStat, HitKind, Scope, Stat};
 
 use crate::calc::{clamp, constant};
 use crate::make::*;
+use crate::written;
 
 pub fn anguish(r: &Reader, out: &mut Out) -> Read<()> {
     let drain = r.hit(HitKind::Magic, "DrainCalc")?;
@@ -20,24 +21,18 @@ pub fn anguish(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn colossal_consumption(r: &Reader, out: &mut Out) -> Read<()> {
     let strike = r.hit(HitKind::Physical, "DamageCalc")?;
+    // The charge builds while the champion is near, on the way into the fight.
     let near = r.calc("TotalDemolishTime")?.value(1, 1, &|_| 0.0);
     let cooldown = r.num("PerTargetCooldown")?;
-    out.piece(r.name, Trigger::Attack, On::Target, vec![on_hit(strike)])
-        .when(Condition::InCombat(near))
-        .cooldown_each(cooldown);
+    out.piece(r.name, Trigger::Attack, On::Target, vec![on_hit(strike)]).cooldown_each(cooldown);
+    out.review(format!("{}: taken as charged on the way in, which takes {near} s near the champion", r.name));
     out.growth.push(Growth {
         name: r.name.to_string(),
         per_unit: vec![grant(GearStat::Health, r.calc("ProcHealthGain")?, None)],
-        sources: vec![Source { event: GrowthEvent::Attack, units: 1.0 }],
+        sources: vec![Source { event: GrowthEvent::ChampionHit, units: 1.0 }],
         per_target_cooldown: Some(r.v("PerTargetCooldown")?),
         ..Default::default()
     });
-    r.opt("Cooldown");
-    r.opt("BaseDamage");
-    r.opt("MaxHPRatio");
-    r.opt("HPRatio");
-    r.opt("DistanceToChampion");
-    r.opt("RangeTrackingBuffDuration");
     r.calc("DamageProcCalc")?;
     Ok(())
 }
@@ -57,7 +52,6 @@ pub fn warmogs_heart(r: &Reader, out: &mut Out) -> Read<()> {
     let healing = vec![every(tick, r.v("SecondsPerHeal")?, None)];
     out.piece(r.name, calm, On::Owner, healing).when(Condition::BonusHealthAtLeast(needed));
     out.utility(UtilityKind::LaneSustain, r.name, Some(r.calc("TotalHealingTooltip")?));
-    r.opt("OOCTimer");
     Ok(())
 }
 
@@ -89,13 +83,12 @@ pub fn timeless(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 pub fn eternity(r: &Reader, out: &mut Out) -> Read<()> {
-    let taken = crate::calc::factor(gamedata::kit::Factor::Stacks("DamageTaken".to_string()));
-    let mana = crate::calc::scale(taken, r.v("EternityManaRestore")?);
-    out.piece(r.name, Trigger::DamageTaken, On::Owner, vec![Effect::Restore { mana }]);
-    let spent = crate::calc::factor(gamedata::kit::Factor::Stacks("ManaSpent".to_string()));
-    let spent = crate::calc::scale(spent, r.v("EternityHealthRestore")?);
+    let mana = counted("DamageTaken", r.v("EternityManaRestore")?);
+    let restore = vec![gauge("DamageTaken"), Effect::Restore { mana }];
+    out.piece(r.name, Trigger::DamageTaken, On::Owner, restore);
+    let spent = counted("ManaSpent", r.v("EternityHealthRestore")?);
     let healed = clamp(spent, None, Some(r.v("EternityMaxHealPerCast")?));
-    let heal = vec![damage(hit(HitKind::Heal, healed, "EternityHealthRestore"))];
+    let heal = vec![gauge("ManaSpent"), damage(hit(HitKind::Heal, healed, "EternityHealthRestore"))];
     out.piece(r.name, Trigger::Cast, On::Owner, heal).cooldown(constant(r.v("EternityCDPerCast")?));
     Ok(())
 }
@@ -104,8 +97,6 @@ pub fn inspiring_speech(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = ally_boost(BoostStat::MoveSpeed, r.num("ActiveMoveSpeed")?, Some(r.v("BuffDuration")?));
     let reach = r.v("ItemRange")?;
     out.piece(r.name, Trigger::Active, On::Allies, vec![speed]).active().radius(reach).cooldown(r.cooldown()?);
-    r.opt("ActiveCooldown");
-    r.opt("PerChampCD");
     Ok(())
 }
 
@@ -118,16 +109,17 @@ pub fn cryocombustion(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn frostfire_tempest(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("Duration")?;
     let storm = hit(HitKind::Magic, r.num("DamagePerSecond")?, "DamagePerSecond");
-    let effects = vec![every(storm, 1.0, Some(seconds)), slow(r.v("SlowAmount")?, seconds)];
+    let burn = every(storm, written::FROSTFIRE_TICK.value, Some(seconds));
+    let effects = vec![burn, slow(r.v("SlowAmount")?, seconds)];
     let reach = r.v("StormRadius")?;
     out.piece(r.name, Trigger::UltimateCast, On::Around, effects).radius(reach).cooldown(r.cooldown()?);
-    r.opt("ReadyDuration");
+    let ready = r.v("ReadyDuration")?;
+    out.review(format!("{}: the storm waits up to {ready} s for a champion to come near", r.name));
     Ok(())
 }
 
 pub fn pledge(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Other, r.name, None);
-    r.opt("Cooldown");
     Ok(())
 }
 
@@ -135,7 +127,9 @@ pub fn sacrifice(r: &Reader, out: &mut Out) -> Read<()> {
     let share = r.num("DamageRedirection")?;
     let reach = r.v("TetherRange")?;
     let healthy = Condition::OwnerAbove(r.v("DamageRedirectionThreshold")?);
-    out.piece(r.name, Trigger::DamageTaken, On::Ally, vec![Effect::Redirect { share }]).range(reach).when(healthy);
+    // It stands the whole time over what the ally takes.
+    out.piece(r.name, Trigger::Always, On::Ally, vec![Effect::Redirect { share }]).range(reach).when(healthy);
+    out.review(format!("{}: true damage is not redirected", r.name));
     let back = r.of(Stat::DamageDealt, Scope::Total, r.v("AllyHealingConversion")?);
     let heal = vec![damage(hit(HitKind::Heal, back, "AllyHealingConversion"))];
     out.piece(r.name, Trigger::AllyDamage, On::Owner, heal).range(reach);

@@ -6,16 +6,19 @@ use gamedata::kit::{BoostStat, Charges, HitKind, Scope};
 
 use crate::calc::{constant, scale};
 use crate::make::*;
+use crate::written;
 
 pub fn axiom_arcanist(r: &Reader, out: &mut Out) -> Read<()> {
-    let more = amplify(r.num("DamageAmp")?, DamageFilter::Ultimate, None, None);
+    let mut more = amplify(r.num("DamageAmp")?, DamageFilter::Ultimate, None, None);
+    if let Effect::Amplify(amplified) = &mut more {
+        amplified.area = Some(r.num("AOEAmp")?);
+    }
     out.piece(r.name, Trigger::Always, On::Owner, vec![more]);
     // Written in percent.
     let share = constant(r.v("UltimateRefundBase")? / 100.0);
     let refund = Refund { what: Refunded::Ultimate, seconds: None, share: Some(share) };
     out.piece(r.name, Trigger::Takedown, On::Owner, vec![Effect::Refund(refund)]);
-    let area = r.v("AOEAmp")?;
-    out.review(format!("{}: area ultimates get {area} only, and its heals and shields grow too", r.name));
+    out.unresolved(r.name, "the ultimate's heals and shields grow by the same shares");
     Ok(())
 }
 
@@ -82,17 +85,14 @@ pub fn absolute_focus(r: &Reader, out: &mut Out) -> Read<()> {
     let force = grant(GearStat::AdaptiveForce, r.calc("AdaptiveForceCalc")?, None);
     let healthy = Condition::OwnerAbove(r.v("HealthPercent")?);
     out.piece(r.name, Trigger::Always, On::Owner, vec![force]).when(healthy);
-    r.opt("MinAdaptive");
-    r.opt("MaxAdaptive");
     Ok(())
 }
 
 pub fn scorch(r: &Reader, out: &mut Out) -> Read<()> {
     let fire = r.hit(HitKind::Magic, "DamageCalc")?;
-    let later = over(fire, r.v("DotDuration")?);
+    // One blow, a while after the hit.
+    let later = delayed(r.v("DotDuration")?, vec![damage(fire)]);
     out.piece(r.name, Trigger::AbilityHit, On::Target, vec![later]).cooldown(r.num("BurnlockoutDuration")?);
-    r.opt("Damage");
-    r.opt("DamageMax");
     Ok(())
 }
 
@@ -101,25 +101,19 @@ pub fn waterwalking(r: &Reader, out: &mut Out) -> Read<()> {
     let force = grant(GearStat::AdaptiveForce, r.calc("AdaptiveForceCalc")?, None);
     out.piece(r.name, Trigger::Always, On::Owner, vec![speed, force]).when(Condition::InRiver);
     out.utility(UtilityKind::Mobility, r.name, None);
-    r.opt("MinAdaptive");
-    r.opt("MaxAdaptive");
     Ok(())
 }
-
-/// How many times Gathering Storm is listed to grow: an hour of game.
-const STORMS: u8 = 6;
 
 pub fn gathering_storm(r: &Reader, out: &mut Out) -> Read<()> {
     let every = r.v("UpdateAfterMinutes")?;
     let step = r.v("AdaptiveAP")?;
     // The k-th time it grows by k steps.
-    for k in 1..=STORMS {
+    for k in 1..=written::STORM_STEPS.value.round() as u8 {
         let k = f64::from(k);
         let more = grant(GearStat::AdaptiveForce, constant(step * k), None);
         let after = Condition::AfterMinutes(every * k);
         out.piece(r.name, Trigger::Always, On::Owner, vec![more]).when(after);
     }
     // The AD figure is the same force as attack damage.
-    r.opt("AdaptiveAD");
     Ok(())
 }

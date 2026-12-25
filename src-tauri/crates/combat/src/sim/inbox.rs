@@ -1,4 +1,5 @@
 use super::constants::MAX_SIDE;
+use crate::input::StateKind;
 
 /// Everything aimed at one fighter during a step. All fighters act on the same picture of the
 /// world and then receive at once.
@@ -12,10 +13,15 @@ pub(crate) struct Inbox {
     pub magic: f64,
     /// Damage that resistances and reductions took away.
     pub blocked: f64,
+    /// Health paid as the price of the own side's abilities.
+    pub cost: f64,
     pub stun: f64,
     pub root: f64,
     pub silence: f64,
     pub disarm: f64,
+    pub airborne: f64,
+    pub ground: f64,
+    pub mana: f64,
     pub slow_seconds: f64,
     /// Sum of `share * seconds` of the slows.
     pub slow_weight: f64,
@@ -43,10 +49,30 @@ pub(crate) enum Grant {
     },
     State {
         to: usize,
-        kind: usize,
+        kind: StateKind,
         seconds: f64,
         times: f64,
     },
     /// A spell shield used up against an ability.
-    Blocked { to: usize, times: f64 },
+    Blocked {
+        to: usize,
+        times: f64,
+    },
+    Cleanse {
+        to: usize,
+        airborne: bool,
+        times: f64,
+    },
+    /// Cooldown given back to the abilities in the mask: seconds, or a share of what is left.
+    Refund {
+        to: usize,
+        abilities: u16,
+        share: bool,
+        amount: f64,
+        times: f64,
+    },
+    ClearDeferred {
+        to: usize,
+        times: f64,
+    },
 }

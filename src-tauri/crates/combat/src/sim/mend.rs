@@ -7,6 +7,7 @@ use super::ledger::{Deed, Ledger};
 use super::smooth::{covered, ramp};
 use super::step::Step;
 use super::tally::Tally;
+use crate::model::amount::Live;
 use crate::outcome::Source;
 use crate::rules::sustain::wounded;
 
@@ -20,7 +21,7 @@ pub(crate) fn mend<L: Ledger>(
     reached: &mut f64,
 ) {
     let roster = step.roster;
-    let max = roster.units[j].stats.health;
+    let max = roster.units[j].stats.health + step.board.state[j].extra;
     let team = roster.team(roster.side(j));
     let dt = step.dt;
     let state = &mut step.board.state[j];
@@ -47,4 +48,35 @@ pub(crate) fn mend<L: Ledger>(
         tally.prevented[team.start + slot] += part * kept;
     }
     *reached = healed + from_reserve * kept;
+    // Regeneration and life steal past full health, which a fighter may keep as a shield.
+    let past = (hurt + own * kept - max).max(0.0);
+    overheal(step, j, (*reached, max), past);
+}
+
+/// What would be wasted at full health is kept as a shield, up to its cap.
+fn overheal<L: Ledger>(step: &mut Step<L>, j: usize, (health, max): (f64, f64), past: f64) {
+    let roster = step.roster;
+    let Some(cap) = &roster.units[j].defense.overheal else {
+        return;
+    };
+    let state = &mut step.board.state[j];
+    let mut room = cap.typical(&Live::default(), j) - state.shields.total();
+    if health < max || room <= 0.0 {
+        return;
+    }
+    let mut given = [0.0; MAX_SIDE];
+    let own = past.min(room);
+    given[roster.local(j)] = own;
+    room -= own;
+    let spare = state.mending.total();
+    if spare > 0.0 {
+        let part = room.min(spare) / spare;
+        for (slot, heal) in given.iter_mut().zip(state.mending.by.iter_mut()) {
+            *slot += *heal * part;
+            *heal *= 1.0 - part;
+        }
+    }
+    if given.iter().sum::<f64>() > 0.0 {
+        state.shields.add(&given, HEAL_WAIT);
+    }
 }

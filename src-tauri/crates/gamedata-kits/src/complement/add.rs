@@ -4,6 +4,7 @@ use gamedata::kit::{Hit, HitKind, Stat, StatRef, Timing, When};
 
 use super::find::{base, Sheet};
 use super::fixes::{ability, hits};
+use super::grants;
 use super::piece::{At, Fix, Name};
 use crate::formula::algebra;
 
@@ -108,6 +109,6 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             ability(sheet, at)?.hits.push(healed);
             Ok(())
         }
-        _ => Ok(()),
+        other => grants::apply(sheet, other),
     }
 }

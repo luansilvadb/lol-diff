@@ -41,6 +41,10 @@ pub fn perks_url(patch: &str) -> String {
     format!("{HOST}/{patch}/game/perks.cdtb.bin.json")
 }
 
+pub fn shared_url(patch: &str) -> String {
+    format!("{HOST}/{patch}/game/shared.cdtb.bin.json")
+}
+
 pub fn rift_url(patch: &str) -> String {
     format!("{HOST}/{patch}/game/data/maps/shipping/map11/map11.bin.json")
 }

@@ -5,17 +5,19 @@ use gamedata::kit::{BoostStat, HitKind, Timing};
 
 use crate::calc::by_level;
 use crate::make::*;
+use crate::written;
 
 pub fn press_the_attack(r: &Reader, out: &mut Out) -> Read<()> {
-    let hits = r.v("HitsRequired")?;
-    let trigger = Trigger::NthHit { hits: hits.round() as u8, window: Some(r.v("TimeBetweenHits")?) };
+    // Only basic attacks count, so abilities between them neither add to it nor hold it back.
+    let trigger = Trigger::NthAttack { every: r.v("HitsRequired")?.round() as u8 };
     let burst = by_level(r.v("MinDamage")?, r.v("MaxDamage")?);
     let strike = vec![Effect::Adaptive(hit(HitKind::Magic, burst, "PressTheAttack"))];
     out.piece(r.name, trigger, On::Target, strike).cooldown(r.cooldown()?);
     // Held until a few seconds after leaving combat: the whole of a fight.
     let amp = amplify(r.num("BonusPercentDamage")?, DamageFilter::All, None, None);
     out.piece(r.name, trigger, On::Owner, vec![amp]);
-    out.review(format!("{}: only basic attacks on one champion count, not abilities", r.name));
+    let apart = r.v("TimeBetweenHits")?;
+    out.review(format!("{}: the attacks have to land on one champion, {apart} s apart at most", r.name));
     Ok(())
 }
 
@@ -33,7 +35,6 @@ pub fn fleet_footwork(r: &Reader, out: &mut Out) -> Read<()> {
     let heal = damage(r.hit(HitKind::Heal, "HealAmount")?);
     let speed = boost(BoostStat::MoveSpeed, r.calc("MoveSpeedCalc")?, Some(r.v("MSDuration")?));
     out.piece(r.name, Trigger::Energized, On::Owner, vec![heal, speed]);
-    r.opt("MinionHealMod");
     Ok(())
 }
 
@@ -43,13 +44,19 @@ pub fn conqueror(r: &Reader, out: &mut Out) -> Read<()> {
     // Healing for a share of the damage dealt to champions is what omnivamp does.
     let share = r.split_num("HealingPercent", "RangedHealingPercent")?;
     let full = vec![grant(GearStat::Omnivamp, share, None)];
-    let mut gain = stacking(r.v("MaxStacks")?, Some(r.v("BuffDuration")?), per_stack, full);
-    if let Effect::Stacking(stacks) = &mut gain {
-        stacks.per_trigger = if r.ranged { 1 } else { 2 };
-    }
-    out.piece(r.name, Trigger::Hit, On::Owner, vec![gain]);
-    let apart = r.v("TimeUntilNextStackFromSameSpell")?;
-    out.review(format!("{}: ability hits give a ranged owner 2 stacks, attacks 1", r.name));
-    out.review(format!("{}: one cast only adds stacks again after {apart} s", r.name));
+    let gain = stacking(r.v("MaxStacks")?, Some(r.v("BuffDuration")?), per_stack, full);
+    let adding = |stacks: f64| {
+        let mut gain = gain.clone();
+        if let Effect::Stacking(stacking) = &mut gain {
+            stacking.per_trigger = stacks.round() as u8;
+        }
+        vec![gain]
+    };
+    // A ranged owner's attacks add fewer than their abilities do.
+    let ranged = written::CONQUEROR_RANGED_ATTACK.value;
+    let from_attack = if r.ranged { ranged } else { written::CONQUEROR_STACKS.value };
+    out.piece(r.name, Trigger::Attack, On::Owner, adding(from_attack));
+    let cast = out.piece(r.name, Trigger::AbilityHit, On::Owner, adding(written::CONQUEROR_STACKS.value));
+    cast.per_cast = Some(r.v("TimeUntilNextStackFromSameSpell")?);
     Ok(())
 }

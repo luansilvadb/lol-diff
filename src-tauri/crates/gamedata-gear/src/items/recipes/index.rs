@@ -22,7 +22,7 @@ fn combat(name: &str) -> Option<Recipe> {
         "Firmament" => energized::firmament, "Practice Makes Lethal" => energized::practice_makes_lethal,
         "Flurry" => energized::flurry, "Shipwrecker" => energized::shipwrecker,
         "Cleave" => cleave::cleave, "Crescent" => cleave::crescent,
-        "Ravenous Crescent" => cleave::ravenous_crescent, "Heretical Cleave" => cleave::heretical_cleave,
+        "Ravenous Crescent" => cleave::crescent, "Heretical Cleave" => cleave::heretical_cleave,
         "Titanic Crescent" => cleave::titanic_crescent, "Breaking Shockwave" => cleave::breaking_shockwave,
         "Immolate" => cleave::immolate, "Desolate" => cleave::desolate, "Skipper" => cleave::skipper,
         "Boarding Party" => cleave::boarding_party,

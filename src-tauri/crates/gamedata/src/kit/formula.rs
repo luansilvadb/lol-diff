@@ -90,7 +90,8 @@ impl Formula {
             .terms
             .iter()
             .map(|term| {
-                let base = at(&term.coef, rank).unwrap_or(0.0) * at(&term.level, level).unwrap_or(1.0);
+                let base =
+                    at(&term.coef, rank).unwrap_or(0.0) * at(&term.level, level).unwrap_or(1.0);
                 term.factors.iter().fold(base, |product, f| match f {
                     Factor::Part(part) => product * part.value(rank, level, factor),
                     other => product * factor(other),

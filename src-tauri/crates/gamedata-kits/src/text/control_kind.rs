@@ -45,14 +45,15 @@ pub fn kind(word: &str) -> Option<ControlKind> {
 
 /// "Slowed enemies take more", "if the target is Stunned", "removes slows": mentions, not uses.
 pub fn mention(sentence: &Sentence, span: &Range<usize>) -> bool {
-    let before = clause_before(sentence, span.start);
+    // "Magic Resist" is a stat, not a unit resisting what follows.
+    let before = clause_before(sentence, span.start).replace("magic resist", "");
     let after = lower(sentence, span.end..sentence.text.len());
     let word = lower(sentence, span.clone());
     let whole = lower(sentence, 0..sentence.text.len());
     let adjective = word.ends_with("ed")
         && regex!(r"^\s*(?:or \w+ )?(?:enemy|enemies|target|targets|champions?|units?|victims?)\b").is_match(&after);
     let subject_to =
-        regex!(r"\b(?:against|already|cannot be|immune to|removes?|cleanses?|resists?|while|near)\b[^,]*$")
+        regex!(r"\b(?:against|already|cannot be|immune to|immunity to|ignor(?:es?|ing)|removes?|cleanses?|resists?|while|near)\b[^,]*$")
             .is_match(&before);
     let opening = regex!(r"^\s*(?:if|when|whenever|attacks against)\b").is_match(&whole)
         && whole.find(',').is_some_and(|comma| span.start < comma);

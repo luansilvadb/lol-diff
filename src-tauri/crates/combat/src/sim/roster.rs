@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use crate::model::cast::Mod;
+use crate::model::modifier::Mod;
 use crate::model::unit::Unit;
 
 /// Both teams, which do not change during the fight. The fighters of side A come first.

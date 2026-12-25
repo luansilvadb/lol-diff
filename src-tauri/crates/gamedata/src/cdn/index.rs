@@ -9,7 +9,7 @@ pub struct Index {
     pub format: u32,
     /// Grows with every publication, also one that goes back to older files.
     pub release: u32,
-    /// The Data Dragon version of the release.
+    /// The game version of the release.
     pub patch: String,
     /// ISO 8601, UTC.
     pub published_at: String,

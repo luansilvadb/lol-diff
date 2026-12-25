@@ -1,6 +1,6 @@
 //! The app languages, as in src/core/data/locales.ts.
 
-/// Each app language and the Data Dragon locale of its champion and item texts, in the order
+/// Each app language and the game locale of its champion and item texts, in the order
 /// the database lists them.
 pub const DATA_LOCALES: [(&str, &str); 2] = [("pt-BR", "pt_BR"), ("en", "en_US")];
 

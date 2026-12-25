@@ -15,7 +15,6 @@ fn growth(r: &Reader, out: &mut Out) -> Read<f64> {
         Source { event: GrowthEvent::Takedown, units: r.v("ChampKillAmount")? },
     ];
     out.growth.push(Growth { name: r.name.to_string(), max: Some(full), sources, ..Default::default() });
-    r.opt("Breakpoint1");
     r.calc("ManaRestoreForTooltip").ok();
     Ok(full)
 }
@@ -32,8 +31,6 @@ fn scorchclaw(r: &Reader, out: &mut Out, grown: f64) -> Read<()> {
         .when(Condition::AtLeast(grown))
         .radius(reach)
         .cooldown(constant(every));
-    r.opt("AvatarDistPerStack");
-    r.opt("AvatarTickRatePerXSeconds");
     out.review(format!("{}: the burn's recharge comes from the stack bar, which movement also fills", r.name));
     Ok(())
 }
@@ -43,7 +40,6 @@ fn mosstomper(r: &Reader, out: &mut Out, grown: f64) -> Read<()> {
     let calm = Trigger::OutOfCombat { seconds: r.v("AvatarDamageCD")? };
     let effects = vec![shield(value, DamageFilter::All, None)];
     out.piece(r.name, calm, On::Owner, effects).when(Condition::AtLeast(grown));
-    r.opt("FallOffBuffDuration");
     Ok(())
 }
 
@@ -56,8 +52,6 @@ pub fn companions(r: &Reader, out: &mut Out) -> Read<()> {
     } else {
         let speed = r.of(Stat::MoveSpeed, Scope::Total, r.v("AvatarCampMoveSpeed")?);
         out.utility(UtilityKind::Mobility, r.name, Some(speed));
-        r.opt("CampMSDuration");
-        r.opt("AvatarEnhancedCampMS");
     }
     if r.has("Omnivamp") {
         out.utility(UtilityKind::Jungle, r.name, Some(r.num("Omnivamp")?));

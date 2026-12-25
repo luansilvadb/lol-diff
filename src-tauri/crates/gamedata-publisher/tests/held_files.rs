@@ -11,7 +11,7 @@ use serde_json::json;
 use common::*;
 
 fn stored(robot: &Robot) -> BTreeSet<String> {
-    let files = std::fs::read_dir(robot.folder.join("site/v6/files")).unwrap();
+    let files = std::fs::read_dir(robot.folder.join("site/v7/files")).unwrap();
     files.map(|file| file.unwrap().file_name().to_string_lossy().into_owned()).collect()
 }
 
@@ -19,7 +19,7 @@ fn stored(robot: &Robot) -> BTreeSet<String> {
 fn named(robot: &Robot) -> BTreeSet<String> {
     let releases = robot.site().releases().unwrap();
     let mut files: Vec<FileEntry> = releases.into_iter().flat_map(|release| robot.manifest(release).files).collect();
-    if let Ok(text) = std::fs::read(robot.folder.join("site/robot/v6/held.json")) {
+    if let Ok(text) = std::fs::read(robot.folder.join("site/robot/v7/held.json")) {
         let held: serde_json::Value = serde_json::from_slice(&text).unwrap();
         files.extend(serde_json::from_value::<Vec<FileEntry>>(held["files"].clone()).unwrap());
     }

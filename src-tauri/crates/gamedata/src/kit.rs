@@ -3,12 +3,18 @@
 //! attack speed included (0.5 is 50%). Per-rank lists start at rank 1; one value holds for all.
 
 mod ability;
+mod control;
 mod effect;
 mod formula;
 mod mechanic;
 
-pub use ability::{Ability, Charges, Resource, Slot, Target, Unresolved};
-pub use effect::{Boost, BoostStat, Control, ControlKind, Dash, Hit, HitKind, State, StateKind, Timing, When};
+pub use crate::gear::{Refund, Refunded, Shred};
+pub use ability::{
+    Ability, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot, Target,
+    Unresolved,
+};
+pub use control::{Control, ControlKind, Dash, State, StateKind};
+pub use effect::{Boost, BoostStat, Hit, HitKind, Timing, When};
 pub use formula::{Factor, Formula, Scope, Stat, StatRef, Term};
 pub use mechanic::{Mechanic, Trigger};
 

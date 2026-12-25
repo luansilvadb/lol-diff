@@ -1,6 +1,7 @@
 //! Building the database into a folder: champions.json / items.json / runes.json /
-//! summoners.json hold language-independent data, texts/<lang>.json the translated names and
-//! descriptions, img/ the icons, and meta.json, written last, says the rest is complete.
+//! summoners.json hold language-independent data, kits.json and gear.json the combat sheets,
+//! texts/<lang>.json the translated names and descriptions, img/ the icons, and meta.json, written
+//! last, says the rest is complete.
 //!
 //! Every source is read and analysed before the first file is written, so a source that fails
 //! leaves the folder as it was.
@@ -8,11 +9,12 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use gamedata::{Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, SCHEMA};
+use gamedata::{Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA};
 
 use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
 use crate::model::{self, Inputs, StringTable};
 use crate::output::{download_icons, write_file};
+use crate::sheets::sheets;
 use crate::source::{Source, Stamped};
 use crate::{js, time, Error, Result};
 
@@ -90,11 +92,13 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
         assemble::items(&inputs.english.items, &inputs.rift.items, &inputs.items, &mut warnings)?;
     let runes = assemble::runes(&inputs.english.styles, &inputs.english.perks, &inputs.perks)?;
     let summoners = assemble::summoners(&inputs.english.summoners, &inputs.rift.spells, english_table(&inputs)?)?;
+    let records = Records { champions: &champions, items: &items, runes: &runes, summoners: &summoners };
+    progress("reading the combat sheets");
+    let sheets = sheets(&inputs, &records, english_table(&inputs)?, &patch.number, &mut warnings)?;
     for (lang, text) in texts(&inputs, &items, &effects)? {
         write(&format!("texts/{lang}.json"), text)?;
     }
 
-    let records = Records { champions: &champions, items: &items, runes: &runes, summoners: &summoners };
     let icon_files = assemble::icon_downloads(&patch.number, &inputs.champions, &inputs.english, &records)?;
     let failures = if options.icons {
         download_icons(&source, options.out, &icon_files, &|done, total| {
@@ -110,6 +114,8 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     write("items.json", js::stringify(&items)?)?;
     write("runes.json", js::stringify(&runes)?)?;
     write("summoners.json", js::stringify(&summoners)?)?;
+    write_file(&options.out.join(KITS_FILE), &sheets.kits)?;
+    write_file(&options.out.join(GEAR_FILE), &sheets.gear)?;
     let meta = DbMeta {
         schema: Some(SCHEMA),
         version: patch.version,

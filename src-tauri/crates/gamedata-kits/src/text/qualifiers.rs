@@ -98,7 +98,7 @@ pub fn amount(value: &Calculated, after: &str, span: &str, kind: HitKind) -> Amo
         return Amount::Of(share(value.formula.clone(), Stat::DamageDealt, Scope::Total, false));
     }
     let bonus = regex!(
-        r"^\s*%?\s*(?:bonus\s+)?(?:attack damage\b|ability power\b|armor\b|magic resist|attack range\b|move speed\b|movement speed\b|attack speed\b|mana\b|energy\b|gold\b)"
+        r"^\s*%?\s*(?:bonus\s+)?(?:attack damage\b|ability power\b|armor\b|magic resist|life steal\b|lifesteal\b|omnivamp\b|critical strike|lethality\b|tenacity\b|attack range\b|move speed\b|movement speed\b|attack speed\b|mana\b|energy\b|gold\b)"
     );
     if bonus.is_match(after) {
         Amount::NotAHit

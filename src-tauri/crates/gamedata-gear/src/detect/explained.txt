@@ -1,0 +1,194 @@
+# subject|names (lower case)|kind|why
+# Kinds: outside (changes nothing in a fight between champions), unsaid (neither the game's text
+# nor the wiki speaks of it: left over in the record), noted (held another way, approximated or
+# declared unresolved), same <name> (repeats that value), is <figure>. The last two are checked.
+*|takedownwindow|is 3|the window of `Takedown`, written in gear.rs
+Stealth Ward|effect1amount effect3amount effect5amount endingsinglechargetime gametimethreshold maxammo maxwardsplaced startingsinglechargetime|outside|wards
+Farsight Alteration|effect10amount effect11amount effect2amount persistvisionrange requiredlevel scryervisionrange tooltipminimumcost tooltipreductionperpink|outside|wards and their shop price
+Oracle Lens|duration endingradius endingsinglechargetime gametimethreshold maxammo maxammopre startingradius startingsinglechargetime|outside|reveals wards
+World Atlas|allychampnearbyradius allychampnearbyradiusminion executecannongold executeminiongold firstchargeoffset rangedexecuteperc|outside|the support gold quest
+Runic Compass|allychampnearbyradius allychampnearbyradiusminion executecannongold executeminiongold rangedexecuteperc stealthwardcap|outside|the support gold quest and wards
+Bounty of Worlds|increasedwardrange stealthwardcap|outside|wards
+Celestial Opposition|increasedwardrange stealthwardcap|outside|wards
+Dream Maker|increasedwardrange stealthwardcap|outside|wards
+Dream Maker|rechargetime|same cooldown|the bubbles come back with the cooldown
+Dream Maker|purplebubbleaoemod|outside|weaker only against units other than champions
+Dream Maker|maxbubblestack|noted|both bubbles are given at once, as the two effects of the piece
+Dream Maker|minhealamount|unsaid|no smallest heal is spoken of
+Zaz'Zak's Realmspike|increasedwardrange stealthwardcap|outside|wards
+Zaz'Zak's Realmspike|monsterdamagecap|outside|monsters
+Solstice Sleigh|increasedwardrange stealthwardcap|outside|wards
+Solstice Sleigh|bonushealthbuffratio|unsaid|the health given is a figure by level alone
+Bloodsong|increasedwardrange stealthwardcap|outside|wards
+Bloodsong|spellbladecooldown|same cooldown|the Spellblade cooldown
+Bloodsong|baseadratio|unsaid|the damage calculation takes the whole base attack damage
+Cappa Juice|adperstack apperstack calloutthreshold hpperstack maxstack percentsizeincrease|unsaid|the text says the juice does nothing
+Doran's Ring|healthrestorepersecond|unsaid|the text gives the heal as a share of the mana
+Doran's Shield|rangeregenmult meleerangesplitregen|noted|the restore calculation already gives the ranged figure
+Scorchclaw Pup|avatardistperstack avatartickrateperxseconds breakpoint1|outside|how the jungle companion grows
+Gustwalker Hatchling|avatarenhancedcampms breakpoint1 campmsduration|outside|the jungle companion, speed at camps
+Mosstomper Seedling|breakpoint1 falloffbuffduration|outside|how the jungle companion grows and its shield out of combat
+Elixir of Iron|tooltipminimumcost tooltipreductionperpink|outside|the shop price
+Elixir of Sorcery|tooltipminimumcost tooltipreductionperpink|outside|the shop price
+Sheen|spellbladecooldown|same cooldown|the Spellblade cooldown
+Lich Bane|spellbladecooldown|same cooldown|the Spellblade cooldown
+Iceborn Gauntlet|spellbladecooldown|same cooldown|the Spellblade cooldown
+Iceborn Gauntlet|monstermod|outside|monsters
+Iceborn Gauntlet|auraduration|unsaid|the field lasts SlowFieldDuration
+Essence Reaver|spellbladecooldown|same cooldown|the Spellblade cooldown
+Essence Reaver|flatmanarefund manarefundratio|unsaid|the refund is a share of the damage, by the calculation
+Dusk and Dawn|spellbladecooldown|same cooldown|the Spellblade cooldown
+Trinity Force|spellbladecooldown|same cooldown|the Spellblade cooldown
+Bami's Cinder|minionmod monstermod|outside|minions and monsters
+Bami's Cinder|cooldown|unsaid|the aura has no cooldown
+Sunfire Aegis|minionmod monstermod|outside|minions and monsters
+Sunfire Aegis|maxstacks|unsaid|the aura does not stack
+Hollow Radiance|minionmod monstermod|outside|minions and monsters
+Hollow Radiance|cooldown|unsaid|neither the aura nor the eruption has a cooldown
+Warden's Mail|maxhpratio|unsaid|the block is a flat figure with a ceiling
+Steel Sigil|flatdr|unsaid|the text lists stats alone
+Swiftmarch|movespeedmultiplier|unsaid|the text speaks of slow resist and adaptive force alone
+Gunmetal Greaves|duration meleems rangedmsmultiplier|unsaid|the text lists stats alone
+Tiamat|maxprocperauto|noted|the cleave reaches every enemy in its range
+Ravenous Hydra|maxprocperauto|noted|the cleave reaches every enemy in its range
+Titanic Hydra|maxprocperauto|noted|the cone reaches every enemy in its range
+Titanic Hydra|primarytargethpratio splashhpratio|noted|the damage calculations write these figures themselves
+Stridebreaker|maxprocperauto|noted|the cleave reaches every enemy in its range
+Stridebreaker|decayrate|noted|the speed decays, and a boost holds no curve
+Stridebreaker|movespeedduration|unsaid|the active's speed lasts Duration
+Lost Chapter|restorationduration|outside|mana back on level up
+Spectre's Cowl|damagetoregendurationratio healthregenduration|unsaid|the text lists stats alone
+Haunting Guise|buffcounterduration secondsincombat|noted|the ramp reaches its most after that many seconds in combat
+Verdant Barrier|spellshieldcooldown|same cooldown|the Annul cooldown
+Verdant Barrier|cooldownreductionamount magicresistperstack maxmr period|unsaid|the text speaks of the spell shield alone
+Shurelya's Battlesong|activecooldown|same cooldown|the active's cooldown
+Shurelya's Battlesong|perchampcd|unsaid|no such wait is spoken of
+Zeke's Convergence|readyduration|noted|the storm starts with the ultimate, the fight having enemies near
+Locket of the Iron Solari|diminishedeffectmulitplier diminishedtimer|noted|declared unresolved in the sheet
+Echoes of Helia|minimumhealtotrigger|noted|heals that small do not spend the charges
+Bandlepipes|asduration|noted|the allies' attack speed is held as long as Fanfare
+Bandlepipes|enemydetectrange|unsaid|no such range is spoken of
+Redemption|diminishedeffect diminishedtimer|noted|declared unresolved in the sheet
+Redemption|basemanaregen|noted|the item's own stats hold its regeneration
+Redemption|hpregenincrease|unsaid|the item gives no health regeneration
+Knight's Vow|cooldown|outside|the ally is chosen before the fight
+Mikael's Blessing|cleansecooldown|same cooldown|the active's cooldown
+Thornmail|enhancedgrievousamount|same grievousamount|the same wounds
+Protoplasm Harness|sizeincrease|outside|size
+Runaan's Hurricane|boltmaxpercent boltminpercent|unsaid|the damage calculation gives the bolt
+Runaan's Hurricane|extrarangeonboltcheck|noted|how the bolts pick their targets
+Spirit Visage|shieldincrease|same healingincrease|`HealingReceived` covers shields
+Malignance|maxradius|noted|the ground is counted at its smallest
+Horizon Focus|cooldown|same itemcooldown|the Focus cooldown
+Horizon Focus|visionduration|outside|sight
+Axiom Arc|resetwindow|is 3|the takedown window
+Actualizer|overflowaddition overflowrevert|unsaid|no overflow is spoken of
+Youmuu's Ghostblade|combattimer|noted|the seconds out of combat before the speed comes back
+Youmuu's Ghostblade|durationndv oocmsndv|unsaid|the active and passive speeds are other values
+Umbral Glaive|cooldown meleedamage rangeddamage totalwarddamage|outside|Blackout and the damage to wards
+Umbral Glaive|attackreadyduration|noted|held by the condition of being unseen
+Stormsurge|procmovespeedduration|unsaid|no move speed is spoken of
+Stormsurge|rangedprocdamagemod|is 1|a ranged owner deals the same
+Hubris|bonuslethality minhealththreshold msduration speedamount|unsaid|the text gives attack damage alone
+Profane Hydra|healththreshold|unsaid|no health threshold is spoken of
+Dead Man's Plate|durationtomaxstack maxstacks|noted|a fight opens with full momentum, so building it is left out
+Bastionbreaker|buffduration dotduration|outside|Sabotage only touches epic monsters and towers
+Black Cleaver|internalcd|noted|the game's guard against counting one hit twice
+Heartsteel|cooldown|same pertargetcooldown|the cooldown of each target
+Heartsteel|totaldemolishtime numtickstotrigger trackertickrate|noted|the charge is taken as built on the way in, told in the review
+Heartsteel|distancetochampion rangetrackingbuffduration|noted|a fight keeps the champion near, held by `InCombat`
+Heartsteel|healthsizethreshold sizeamount sizecap|outside|size
+Cryptbloom|itemcooldown|same cooldown|the nova's cooldown
+Hullbreaker|rangedskipperadratio skipperstackduration|noted|the calculations write the ranged figure, and a fight's attacks come in time
+Hullbreaker|rangedskipperadratiovsstructures|outside|towers
+Terminus|armrmaxscaling|noted|the stacks times what each gives
+Cosmic Drive|itemcooldown maxstacks movespeedtogrant|unsaid|the speed neither stacks nor waits
+Liandry's Torment|buffcounterduration maxstacknumber|noted|the ramp goes by seconds in combat
+Liandry's Torment|maxdamagehpthreshold|unsaid|no health threshold is spoken of
+Liandry's Torment|monsterdamagecap|outside|monsters
+Kraken Slayer|buffduration|noted|the attacks of a fight come well within it
+Immortal Shieldbow|buffduration|unsaid|the shield lasts ShieldDuration and nothing else is spoken of
+Voltaic Cyclosword|nonchampcap|outside|units other than champions
+Warmog's Armor|ooctimer|outside|the shorter wait is for damage from units other than champions
+Maw of Malmortius|buffduration buffextension|noted|the omnivamp lasts to the end of the fight
+Spear of Shojin|rangedmod|unsaid|the text gives one figure for both
+Spear of Shojin|tooltipvalue|noted|the stack's figure again, in percent points
+Riftmaker|buffcounterduration secondsincombat|noted|the ramp goes by seconds in combat
+Riftmaker|maxapmultiplier|unsaid|no ability power multiplier is spoken of
+Sterak's Gage|healduration healpercent healthpercent rangedeffectiveness reductionamount tenacityduration|unsaid|the text speaks of the shield and attack damage alone
+Sterak's Gage|sizeincrease|outside|size
+Sterak's Gage|timebeforedecay|noted|the shield is flagged as decaying; the wait before it is not held
+Blade of The Ruined King|monsterdamagecap|outside|monsters
+Blade of The Ruined King|rangedmovespeedmod|unsaid|neither the text nor the wiki slows less for a ranged owner
+Blade of The Ruined King|attackcounterduration|noted|told in the sheet's review
+Serpent's Fang|shieldwounds|same shieldshred|one cut covers held and gained shields
+Serpent's Fang|shieldwoundsrange|same shieldshredrange|one cut covers held and gained shields
+Shadowflame|damageovertimeamp|same spellitemdamageamp|damage over time crits for as much
+Death's Dance|ms|unsaid|no move speed is spoken of
+Bloodthirster|decaytime threshold|unsaid|the wiki has the shield last until destroyed
+Diadem of Songs|allycombatduration|noted|a fight keeps the allies in combat
+Diadem of Songs|percentmanatoheal|noted|the heal calculation writes this figure itself
+Seraph's Embrace|lifelinecooldown|same cooldown|the Lifeline cooldown
+Seraph's Embrace|bonusapcalc|noted|Awe is written from APFromMana, which the calculation wraps
+Electrocute|cooldownmin damagebase damagemax|noted|the calculations write these figures
+Hail of Blades|maxbonushits|noted|declared unresolved in the sheet
+Cheap Shot|damageincmax damageincmin|noted|the calculation writes these figures
+Taste of Blood|healamount healamountmax|noted|the calculation writes these figures
+Taste of Blood|regenduration|unsaid|the heal is spoken of as at once
+Sixth Sense|levelthreshold rangeditemcalcvalue revealduration|outside|wards
+Grisly Mementos|summonerah|outside|only where there are no trinkets
+Deep Ward|extrahealth levelthreshold trinketdurationincrease ttdurationincreasemax ttdurationincreasemin tttrinketdurationincreasemax tttrinketdurationincreasemin|outside|wards
+Treasure Hunter|tooltipmaxgoldamount|outside|gold
+Glacial Augment|beamposindent cccarryoverratio raycount slowzonewidth|noted|the shape of the rays; the zones are one area
+Unsealed Spellbook|numsummonersbeforerepeat shardfirstminutes shardrechargeminutes shardrechargereductionseconds|outside|swapping summoner spells out of combat
+First Strike|goldpercentbonus goldpercentbonusranged|outside|gold
+First Strike|gracewindow ooctimer|noted|a fight opens with the first strike
+First Strike|missilenoisenumberlimiter missilenoiserangelimiter tooltiponlycooldownendamount tooltiponlycooldownstartamount|noted|display
+Hextech Flashtraption|championcombatcooldown channelduration minimumchannelduration|noted|a blink that is not cast within a fight
+Magical Footwear|secondssoonerpertakedown|outside|when the boots arrive
+Cash Back|debtaccumulationstartsatminute excesscostpenaltyflat goldlowerboundinitial goldlowerboundperminute|outside|gold
+Triple Tonic|firstelixirlevel|outside|when the gold elixir arrives
+Triple Tonic|thirdelixirlevel|noted|declared unresolved in the sheet
+Glacial Augment|dmgreduction|noted|declared unresolved in the sheet
+Time Warp Tonic|cooldown|unsaid|no cooldown is spoken of
+Biscuit Delivery|durationofeffect maximumhealincrease|noted|biscuits are lane sustain, counted at full health
+Press the Attack|ampduration outofcombattimer|noted|the amplification lasts to the end of the fight
+Press the Attack|amppotencymaxothers amppotencymaxself amppotencystartothers amppotencystartself|same bonuspercentdamage|one figure, from start to end and for everyone
+Press the Attack|timebetweenhits|noted|the hits of a fight come well within it
+Lethal Tempo|ttasperstackmelee ttasperstackranged ttmaxnotedamagemelee ttmaxnotedamageranged ttminnotedamagemelee ttminnotedamageranged|noted|copies for display
+Lethal Tempo|perfectlytimedforgivance|outside|a statistic of the rune page
+Fleet Footwork|healbase healmax|noted|the calculation writes these figures
+Fleet Footwork|minionhealmod|outside|minions
+Absorb Life|tooltipmaxheal tooltipminheal|noted|copies for display
+Presence of Mind|maxflatrestore minflatrestore|noted|the calculation holds the restore by level
+Cut Down|maxbonusdamagepercent maxhealthdifference minbonusdamagepercent minhealthdifference|unsaid|the damage no longer grows with the health difference
+Grasp of the Undying|window|noted|a fight keeps the champion in combat
+Aftershock|bonusresistmax bonusresistmin maxbasedamage startingbasedamage|noted|the calculations write these figures
+Guardian|cooldown cooldownmaxlevel shieldbase shieldmax|noted|the calculations write these figures
+Guardian|thresholdcalc|noted|the condition holds its two ends
+Demolish|cooldownseconds|outside|towers
+Shield Bash|procduration|noted|declared unresolved in the sheet
+Shield Bash|bonusshieldmult|unsaid|the rune gives no stronger shields
+Conditioning|range|unsaid|the resistances come with the minutes alone
+Bone Plating|blockbase blockmax|noted|the calculation writes these figures
+Overgrowth|range|outside|minions and monsters dying near
+Unflinching|resistmin|same resistmax|the same figure at every level
+Summon Aery|damagebase damagemax shieldbase shieldmax|noted|the calculations write these figures
+Arcane Comet|damagebase damagemax rechargetime rechargetimemin|noted|the calculations write these figures
+Arcane Comet|aoepercentrefund dotpercentrefund percentrefund|unsaid|neither the text nor the wiki gives the comet refunds
+Stormraider's Surge|hastemax maxcooldown mincooldown|noted|the calculations write these figures
+Deathfire Touch|adratiott apratiott|noted|copies for display
+Deathfire Touch|aoeduration dotduration|noted|declared unresolved in the sheet
+Absolute Focus|maxadaptive minadaptive|noted|the calculation writes these figures
+Waterwalking|maxadaptive minadaptive|noted|the calculation writes these figures
+Scorch|damage damagemax|noted|the calculation writes these figures
+Gathering Storm|adaptivead|noted|the attack damage figure of the same adaptive force
+Adaptive Force|statgain1|noted|the attack damage figure of the same adaptive force
+Ignite|inverseduration|noted|the burn's duration, inverted for the tooltip
+Ignite|sightradius|outside|sight
+Heal|cursorforgiveness|noted|how the ally is picked
+Heal|debuffduration stackinghealdebuff|noted|declared unresolved in the sheet
+Smite|aoesmiteratio smitecomebackxp|outside|monsters and experience
+Smite|secondpvpdamage|same firstpvpdamage|the same damage to champions
+Teleport|maxtraveltime travelspeed upgrademinute|outside|travel across the map
+Teleport|msamount msduration|noted|speed after arriving, before a fight starts

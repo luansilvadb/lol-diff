@@ -15,6 +15,9 @@ pub struct Growth {
     /// Where units only come from charges: how many are held and the seconds to get one back.
     pub charges: Option<Charges>,
     pub per_target_cooldown: Option<f64>,
+    /// The same cast counts again only after this many seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_cast: Option<f64>,
     /// Shortest time from empty to full, used perfectly; None where it depends on the match.
     pub seconds_to_max: Option<f64>,
     /// Gained once full.
@@ -33,6 +36,8 @@ pub struct Source {
     pub units: f64,
 }
 
+/// What makes a growth count. One thing that happens counts once, under the narrowest event the
+/// growth lists: a champion hit is a `ChampionHit` and not also an `AbilityHit` or an `Attack`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GrowthEvent {
     Attack,

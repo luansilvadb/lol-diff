@@ -4,6 +4,7 @@ use super::constants::MAX_SIDE;
 use super::ledger::{Deed, Ledger};
 use super::step::Step;
 use crate::input::ControlKind;
+use crate::model::aura::stacked;
 use crate::outcome::Source;
 use crate::rules::control::{resisted_slow, shortened};
 
@@ -27,7 +28,9 @@ pub(crate) fn apply<L: Ledger>(
         if hits <= 0.0 {
             continue;
         }
-        let tenacity = step.roster.units[j].stats.tenacity;
+        let held = step.view[j].bonus.tenacity;
+        let tenacity = stacked(step.roster.units[j].stats.tenacity, held);
+        step.impaired[i] += times;
         for &(kind, seconds) in controls {
             let lasts = match kind {
                 ControlKind::Airborne => seconds,
@@ -35,10 +38,21 @@ pub(crate) fn apply<L: Ledger>(
             } * hits;
             let inbox = &mut step.inbox[j];
             match kind {
-                ControlKind::Stun | ControlKind::Airborne => inbox.stun += lasts,
+                ControlKind::Stun => inbox.stun += lasts,
+                ControlKind::Airborne => {
+                    inbox.stun += lasts;
+                    inbox.airborne += lasts;
+                }
                 ControlKind::Root => inbox.root += lasts,
                 ControlKind::Silence => inbox.silence += lasts,
                 ControlKind::Disarm => inbox.disarm += lasts,
+                ControlKind::Ground => inbox.ground += lasts,
+            }
+            if matches!(
+                kind,
+                ControlKind::Stun | ControlKind::Airborne | ControlKind::Root
+            ) {
+                step.immobilized[i] += times;
             }
             step.control[i] += lasts;
             if L::ACTIVE {
@@ -81,7 +95,8 @@ pub(crate) fn wound<L: Ledger>(step: &mut Step<L>, j: usize, seconds: f64, hits:
 }
 
 pub(crate) fn slow<L: Ledger>(step: &mut Step<L>, j: usize, share: f64, seconds: f64, hits: f64) {
-    let share = resisted_slow(share, step.roster.units[j].stats.slow_resist);
+    let resist = step.roster.units[j].stats.slow_resist;
+    let share = resisted_slow(share, stacked(resist, step.view[j].bonus.slow_resist));
     let lasts = seconds * hits.min(1.0);
     let inbox = &mut step.inbox[j];
     inbox.slow_seconds += lasts;

@@ -14,6 +14,8 @@ pub enum ControlKind {
     Silence,
     /// No basic attacks (disarm, blind).
     Disarm,
+    /// No dashes or blinks.
+    Ground,
 }
 
 /// A slow that changes over time is written as its average, or as several.

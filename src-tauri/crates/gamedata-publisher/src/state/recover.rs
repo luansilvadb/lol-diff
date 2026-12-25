@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use gamedata::cdn::format_dir;
 use serde::Deserialize;
 
 use super::State;
@@ -18,9 +19,10 @@ struct Lock {
 }
 
 fn unknown(reason: &Error) -> Error {
+    let format = format_dir();
     Error::Refused(format!(
         "state.json does not read, so whether a rollback locked publishing cannot be told, and nothing was done. \
-         On the gamedata branch, restore robot/v6/state.json from an earlier commit, or replace its content with \
+         On the gamedata branch, restore robot/{format}/state.json from an earlier commit, or replace its content with \
          {{\"pinned\":true,\"rolledBack\":[]}} if a rollback is in force, or {{\"pinned\":false,\"rolledBack\":[]}} \
          if none is, and run again. ({reason})"
     ))

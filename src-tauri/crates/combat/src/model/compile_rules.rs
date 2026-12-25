@@ -1,0 +1,73 @@
+//! The rules that change a fighter's own numbers (`Effect::Rule`).
+
+use super::cast::Cast;
+use super::defense::Defense;
+use super::lower::Against;
+use super::offense::Offense;
+use super::sanitize::{number, share};
+use crate::input::{Filter, Rule, Stats};
+use crate::rules::pace::MAX_HASTE;
+
+/// Run after the abilities and the other effects are compiled.
+pub(crate) fn lower(
+    rule: &Rule,
+    ctx: &Against,
+    casts: &mut [Cast],
+    offense: &mut Offense,
+    defense: &mut Defense,
+    stats: &mut Stats,
+) {
+    let named = |mask: u16, index: usize| index < 16 && mask & (1 << index) != 0;
+    let own = 100.0 + stats.ability_haste.clamp(0.0, MAX_HASTE);
+    match rule {
+        Rule::Haste { abilities, haste } => {
+            let faster = (own + number(*haste, -MAX_HASTE, MAX_HASTE)).max(10.0) / own;
+            for (index, cast) in casts.iter_mut().enumerate() {
+                if named(*abilities, index) {
+                    cast.recharge = (cast.recharge * faster).min(1.0);
+                }
+            }
+        }
+        Rule::Tempo {
+            abilities,
+            per_bonus,
+            at_most,
+        } => {
+            for (index, cast) in casts.iter_mut().enumerate() {
+                if named(*abilities, index) {
+                    cast.tempo = Some((share(*per_bonus), number(*at_most, 0.0, 0.9)));
+                }
+            }
+        }
+        Rule::Empower { share, of } => {
+            let by = 1.0 + number(*share, -0.95, 10.0);
+            let empower = &mut offense.empower;
+            match of {
+                Filter::Physical => empower.kinds[0] *= by,
+                Filter::Magic => empower.kinds[1] *= by,
+                Filter::MagicAndTrue => {
+                    empower.kinds[1] *= by;
+                    empower.kinds[2] *= by;
+                }
+                Filter::Attacks => empower.attacks *= by,
+                Filter::Abilities => empower.masks.push((u16::MAX, by)),
+                Filter::Of(mask) => empower.masks.push((*mask, by)),
+                Filter::Crits => stats.crit_damage = (stats.crit_damage * by).clamp(1.0, 10.0),
+            }
+        }
+        Rule::OnHitAgain { share: again } => {
+            for (_, hit) in &mut offense.on_hit {
+                hit.amount = hit.amount.scaled(1.0 + share(*again));
+            }
+        }
+        Rule::Block { flat, at_most } => {
+            defense.block = Some((ctx.amount(flat), share(*at_most)));
+        }
+        Rule::Defer {
+            share: later,
+            seconds,
+        } => defense.defer = Some((share(*later), number(*seconds, 0.25, 60.0))),
+        Rule::Redirect { share: taken } => defense.redirect = share(*taken),
+        Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
+    }
+}

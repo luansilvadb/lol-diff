@@ -2,8 +2,9 @@
 //! strongest looks at, and what turns leftover health into seconds.
 
 use super::amount::Live;
-use super::cast::{Cast, Hit};
+use super::cast::Cast;
 use super::offense::Offense;
+use super::payload::Hit;
 use crate::input::Stats;
 use crate::rules::pace;
 
@@ -35,11 +36,16 @@ pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: 
         add(hit, speed);
     }
     for cast in casts {
-        for hit in cast.strikes.iter().chain(&cast.over_time) {
+        // What goes off on its own without a cooldown has no rate to speak of.
+        if cast.trigger.as_ref().is_some_and(|t| t.uncapped) {
+            continue;
+        }
+        let payload = &cast.payload;
+        for hit in payload.now.damage.iter().chain(&payload.over.damage) {
             add(hit, cast.recharge);
         }
-        for hit in &cast.empowers {
-            add(hit, cast.attacks * cast.recharge);
+        for hit in &payload.next.damage {
+            add(hit, payload.attacks * cast.recharge);
         }
     }
     if offense.attack_is.is_empty() {

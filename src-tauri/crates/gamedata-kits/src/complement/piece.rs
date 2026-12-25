@@ -4,40 +4,7 @@
 use gamedata::kit::{BoostStat, ControlKind, Slot, Trigger};
 
 pub use super::fix::Fix;
-
-/// Where a name is looked up: "P", "Q", "W", "E", "R" for a key's own ability, else a spell.
-pub type At = &'static str;
-pub type Name = &'static str;
-
-#[derive(Clone, Copy, Debug)]
-pub enum Num {
-    /// A data value or formula of the records, as a tooltip would name it ("Damage*100").
-    Of(At, Name),
-    /// The same, one past: "4 stacks, then the next attack" is every 5th.
-    Past(At, Name),
-    /// One value divided by another: shots over seconds.
-    Ratio(At, Name, Name),
-    /// How many charges the ability holds.
-    Charges(At),
-    /// The flight time of a spell's missile.
-    Flight(Name),
-    /// A count the tooltip writes in words ("every third attack").
-    Said(u8),
-}
-
-/// A hit the automatic reading put on an ability, by the name of its value.
-#[derive(Clone, Copy, Debug)]
-pub struct Take(pub At, pub Name);
-
-/// A bonus read from a value shown in percent for speeds and reductions, `less` what the
-/// champion already has of it.
-#[derive(Clone, Copy, Debug)]
-pub struct Gain {
-    pub at: At,
-    pub stat: BoostStat,
-    pub value: Name,
-    pub less: Option<Name>,
-}
+pub use super::values::{At, Gain, Name, Num, Take};
 
 #[derive(Clone, Copy, Debug)]
 pub enum Piece {
@@ -86,6 +53,7 @@ pub enum Piece {
         seconds: Num,
         on_hit_share: Option<Num>,
         replaces: bool,
+        total: Option<(At, Name)>,
     },
     Execute {
         slot: Slot,
@@ -102,6 +70,8 @@ pub enum Piece {
         slot: Slot,
         max: Num,
         seconds: Option<Num>,
+        /// Seconds between each unit's attacks.
+        interval: Option<Num>,
         hits: &'static [Take],
         replaces: bool,
     },
@@ -133,10 +103,52 @@ pub enum Piece {
         reset: Slot,
         seconds: Num,
     },
+    /// Stacks kept from earlier in the match.
     Counter {
         name: Name,
+        /// What the game's formulas call them; the sheet says `name` instead.
+        stacks: Option<Name>,
         per: &'static [Trigger],
         max: Option<Num>,
         boosts_of: Option<At>,
+        /// Gained once for each stack.
+        gains: &'static [Gain],
     },
+    /// Left out: the plain rule (chance and damage times 1, nothing from what is past 100%).
+    CritRule {
+        chance: Option<Num>,
+        damage: Option<Num>,
+        excess_to_attack_damage: Option<Num>,
+        excess_to_life_steal: Option<Num>,
+    },
+    Transform {
+        slot: Option<Slot>,
+        /// The `form` of the abilities the champion uses while transformed.
+        forms: &'static [Name],
+        seconds: Option<Num>,
+        boosts_of: Option<At>,
+        gains: &'static [Gain],
+        attack_range: Option<Num>,
+    },
+    Steal {
+        slot: Slot,
+        stats: &'static [BoostStat],
+        /// In percent, as the game shows it.
+        share: Num,
+        seconds: Option<Num>,
+    },
+    Gate {
+        slot: Slot,
+        counted: &'static [Trigger],
+        count: Num,
+    },
+    Empower {
+        counted: &'static [Trigger],
+        every: Num,
+    },
+}
+
+/// Every `every`th of `counted` also deals `hits`: the most common piece.
+pub const fn every_nth(counted: &'static [Trigger], every: Num, hits: &'static [Take]) -> Piece {
+    Piece::EveryNth { counted, every, hits, per_stack: &[], controls: &[] }
 }

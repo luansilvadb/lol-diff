@@ -86,7 +86,7 @@ fn an_index_of_another_format_and_a_manifest_of_another_release_are_refused() {
     let dir = folder("install-other");
     let bases = Bases::new(dir.join("root"), dir.join("none"));
     let site = FakeSite::default();
-    site.publish_manifest(&Manifest { format: 7, ..manifest(2, "16.25.1", &sample()) });
+    site.publish_manifest(&Manifest { format: gamedata::SCHEMA + 1, ..manifest(2, "16.25.1", &sample()) });
     let round = bases.update(&site);
     assert!(round.index.is_none());
     assert!(matches!(round.error, Some(Error::Contract(_))));

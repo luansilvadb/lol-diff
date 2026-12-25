@@ -3,14 +3,16 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::Value as Json;
+use serde_json::{json, Value as Json};
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Record {
     values: BTreeMap<String, f64>,
     calcs: BTreeMap<String, Json>,
     /// `mEffectAmount`, which tooltips name `Effect1Amount`, `Effect2Amount`...
     effects: Vec<f64>,
+    /// How far an item's active can be aimed, which its spell's record holds and its own does not.
+    pub aimed: Option<f64>,
 }
 
 /// The game's name hash, 32-bit FNV-1a of the lower-case name.
@@ -27,14 +29,21 @@ fn array<'a>(node: &'a Json, key: &str) -> &'a [Json] {
     node.get(key).and_then(Json::as_array).map_or(&[], Vec::as_slice)
 }
 
-// Either side may be hashed: the name asked for, or the name the file kept.
-fn find<'a, T>(map: &'a BTreeMap<String, T>, name: &str) -> Option<&'a T> {
+// The name an entry is kept under: either side may be hashed, the one asked for or the file's.
+fn kept<'a, T>(map: &'a BTreeMap<String, T>, name: &str) -> Option<&'a String> {
     let name = name.to_lowercase();
-    let direct = map.get(&name).or_else(|| map.get(&hashed(&name)));
-    direct.or_else(|| {
-        let asked = name.starts_with('{');
-        map.iter().find(|(known, _)| asked && hashed(known) == name).map(|(_, value)| value)
-    })
+    let direct = map.get_key_value(&name).or_else(|| map.get_key_value(&hashed(&name)));
+    let asked = name.starts_with('{');
+    direct.map(|(key, _)| key).or_else(|| map.keys().find(|known| asked && hashed(known) == name))
+}
+
+fn find<'a, T>(map: &'a BTreeMap<String, T>, name: &str) -> Option<&'a T> {
+    kept(map, name).and_then(|key| map.get(key))
+}
+
+// A number no record holds, far enough to survive being rounded into a count.
+fn nudge(value: f64) -> f64 {
+    value * 1.37 + 1.123
 }
 
 // The files keep numbers as `f32`; six places drop the noise of reading them back.
@@ -87,6 +96,24 @@ impl Record {
         record.effects = array(spell, "mEffectAmount").iter().map(|v| number(v.pointer("/value/0"))).collect();
         record.add_calcs(object(spell, "mSpellCalculations"));
         record
+    }
+
+    /// A copy with what `name` stands for changed, to see whether it reaches a sheet. The name is
+    /// as a recipe asks for it, `effect3amount` included.
+    pub fn nudged(&self, name: &str) -> Option<Self> {
+        let mut copy = self.clone();
+        let index = name.strip_prefix("effect").and_then(|rest| rest.strip_suffix("amount"));
+        if let Some(index) = index.and_then(|index| index.parse::<usize>().ok()) {
+            let value = copy.effects.get_mut(index.checked_sub(1)?)?;
+            *value = nudge(*value);
+            return Some(copy);
+        }
+        let value = kept(&self.values, name).and_then(|key| copy.values.get_mut(key));
+        let found = value.map(|value| *value = nudge(*value)).is_some();
+        let calc = kept(&self.calcs, name).and_then(|key| copy.calcs.get_mut(key));
+        let other = json!({"__type": "GameCalculation",
+            "mFormulaParts": [{"__type": "NumberCalculationPart", "mNumber": 12345.5}]});
+        (calc.map(|calc| *calc = other).is_some() || found).then_some(copy)
     }
 
     /// Takes the numbers of another record, for an effect that hands out something with its own.

@@ -16,6 +16,9 @@ use crate::record::Record;
 /// How one effect works: it reads the numbers and writes the pieces.
 pub type Recipe = fn(&Reader, &mut Out) -> Read<()>;
 
+/// A recipe however it was built.
+pub type RecipeRef = dyn Fn(&Reader, &mut Out) -> Read<()>;
+
 /// One effect to read: its name, its tooltip and the record with its numbers.
 #[derive(Clone, Copy)]
 pub struct Subject<'a> {
@@ -24,21 +27,16 @@ pub struct Subject<'a> {
     pub text: &'a str,
 }
 
-/// Runs `recipe` for a melee and for a ranged owner; where the pieces differ, the ranged one is
-/// kept beside the melee one. A recipe that fails is listed as unresolved with its reason.
-pub fn run(
-    subject: Subject,
-    used: &RefCell<BTreeSet<String>>,
-    out: &mut Out,
-    recipe: &dyn Fn(&Reader, &mut Out) -> Read<()>,
-) {
-    let reader = |ranged| Reader { record: subject.record, ranged, name: subject.name, text: subject.text, used };
+// Runs `recipe` for a melee and for a ranged owner; where the pieces differ, the ranged one is
+// kept beside the melee one. A recipe that fails is listed as unresolved with its reason.
+fn both(subject: Subject, asked: &RefCell<BTreeSet<String>>, recipe: &RecipeRef) -> Out {
+    let reader = |ranged| Reader { record: subject.record, ranged, name: subject.name, text: subject.text, asked };
     let mut melee = Out::default();
     let failed = recipe(&reader(false), &mut melee).err();
     let mut ranged = Out::default();
     let failed_ranged = recipe(&reader(true), &mut ranged).err();
     if let Some(why) = failed.or(failed_ranged) {
-        out.unresolved(subject.name, &why);
+        melee.unresolved(subject.name, &why);
     }
     for (piece, other) in melee.pieces.iter_mut().zip(ranged.pieces) {
         if *piece != other {
@@ -55,9 +53,29 @@ pub fn run(
             utility.ranged = other.amount;
         }
     }
-    out.pieces.append(&mut melee.pieces);
-    out.growth.append(&mut melee.growth);
-    out.utility.append(&mut melee.utility);
-    out.unresolved.append(&mut melee.unresolved);
-    out.review.append(&mut melee.review);
+    melee
+}
+
+// Whether a fight would read the same from the two.
+fn same(one: &Out, other: &Out) -> bool {
+    one.pieces == other.pieces && one.growth == other.growth && one.utility == other.utility
+}
+
+/// Runs `recipe` into `out`, and adds to `used` the numbers that reached it. Asking for a number
+/// is not using it: it is used where changing it changes a piece, a growth or a utility.
+pub fn run(subject: Subject, used: &RefCell<BTreeSet<String>>, out: &mut Out, recipe: &RecipeRef) {
+    let asked = RefCell::new(BTreeSet::new());
+    let mut made = both(subject, &asked, recipe);
+    for name in asked.into_inner() {
+        let Some(record) = subject.record.nudged(&name) else { continue };
+        let changed = both(Subject { record: &record, ..subject }, &RefCell::default(), recipe);
+        if !same(&made, &changed) {
+            used.borrow_mut().insert(name);
+        }
+    }
+    out.pieces.append(&mut made.pieces);
+    out.growth.append(&mut made.growth);
+    out.utility.append(&mut made.utility);
+    out.unresolved.append(&mut made.unresolved);
+    out.review.append(&mut made.review);
 }

@@ -9,6 +9,7 @@
 //! - `model`: the shapes of the source files
 //! - `text`: reading and analysing their texts
 //! - `assemble`: the database records
+//! - `sheets`: the combat sheets, by `gamedata-kits` and `gamedata-gear`
 //! - `output`: writing the files and downloading the icons
 
 pub mod assemble;
@@ -18,6 +19,7 @@ pub mod js;
 pub mod model;
 pub mod output;
 pub mod paths;
+mod sheets;
 pub mod source;
 pub mod text;
 pub mod time;

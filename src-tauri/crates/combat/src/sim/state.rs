@@ -1,4 +1,5 @@
 use super::constants::MAX_SIDE;
+use super::memory::Burning;
 
 /// What changes on a fighter from step to step (abilities and effects keep their own memory).
 #[derive(Clone, Copy, Debug, Default)]
@@ -21,11 +22,36 @@ pub(crate) struct State {
     pub slow_share: f64,
     pub wounded_left: f64,
     /// Seconds left of each `StateKind`, by its position.
-    pub kinds: [f64; 6],
+    pub kinds: [f64; 8],
     /// Enemy abilities the spell shield can still cancel.
     pub spell_shield: f64,
+    /// The same from a shield that was cast and runs out.
+    pub veil: f64,
+    pub veil_left: f64,
     /// Shred stacks each enemy put here.
     pub shred: [f64; MAX_SIDE],
+    /// The part of `stun` that tenacity and most cleanses leave alone, and no dashes.
+    pub airborne: f64,
+    pub ground: f64,
+    /// Bonus health held right now, on top of the sheet's.
+    pub extra: f64,
+    /// Damage still to be taken, put off by a defense.
+    pub deferred: Burning,
+    /// Health lost per second over the last step, net of healing.
+    pub losing: f64,
+    /// What was taken during the last step.
+    pub felt: Felt,
+    /// Seconds of the next step already spent, and swings owed to it.
+    pub busy: f64,
+    pub extra_swings: f64,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Felt {
+    pub damage: f64,
+    pub magic: f64,
+    pub attacks: f64,
+    pub shield: f64,
 }
 
 /// Shields by the ally that gave them, so the right one gets the credit, all ending together.

@@ -41,6 +41,7 @@ fn plain_case(whole: &str) -> bool {
     )
     .is_match(whole)
         || regex!(r"\bif (?:it|that|the target) is an enemy\b|\bif \S+ does not have\b|\bif it hits(?:,| nothing)").is_match(whole)
+        || regex!(r"\bif (?:the )?(?:enemy|target) is poisoned\b").is_match(whole)
         || regex!(r"^\s*when (?:\S+ ){1,3}(?:lands|arrives|ends|expires)\b|\bwhen (?:used|cast) on an enemy\b").is_match(whole)
 }
 

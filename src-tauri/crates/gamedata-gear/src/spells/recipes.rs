@@ -1,7 +1,7 @@
 //! How each summoner spell works, by the game's alias.
 
 use gamedata::gear::{DamageFilter, Effect, GearStat, On, Trigger, UtilityKind};
-use gamedata::kit::{BoostStat, Dash, HitKind};
+use gamedata::kit::{BoostStat, Dash, Factor, HitKind};
 
 use crate::make::*;
 
@@ -32,8 +32,6 @@ fn ignite(r: &Reader, out: &mut Out) -> Read<()> {
     let burn = over(r.hit(HitKind::True, "TooltipTrueDamageCalculation")?, lasts);
     let wounds = grievous(r.v("GrievousAmount")?, lasts);
     press(r, out, On::Target, vec![burn, wounds]);
-    r.opt("SightRadius");
-    r.opt("InverseDuration");
     Ok(())
 }
 
@@ -68,13 +66,10 @@ fn heal(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = boost(BoostStat::MoveSpeed, share, lasts);
     let both = out.piece(r.name, Trigger::Active, On::OwnerAndAlly, vec![amount, speed]);
     both.radius(r.v("AllyRange")?).active();
-    out.review(format!(
-        "{}: heals {:.0}% less on whoever was healed by it in the last {} s",
-        r.name,
-        r.v("StackingHealDebuff")? * 100.0,
-        r.v("DebuffDuration")?
-    ));
-    r.opt("CursorForgiveness");
+    // It takes two casts of it on one unit, which no piece can tell apart.
+    let less = r.v("StackingHealDebuff")? * 100.0;
+    let why = format!("heals {less:.0}% less on whoever was healed by it in the last {} s", r.v("DebuffDuration")?);
+    out.unresolved(r.name, &why);
     Ok(())
 }
 
@@ -86,25 +81,19 @@ fn smite(r: &Reader, out: &mut Out) -> Read<()> {
     let slowed = slow(r.v("SmiteSlowAmount")?, r.v("SmiteSlowDuration")?);
     press(r, out, On::Target, vec![burst, slowed]);
     out.review(format!("{}: champions can only be targeted once the jungle pet has grown", r.name));
-    for monster in ["SecondPVPDamage", "AoESmiteRatio", "SmiteComebackXP"] {
-        r.opt(monster);
-    }
     Ok(())
 }
 
 // Teleport does nothing in a fight already joined: it is all about arriving.
 fn teleport(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Mobility, r.name, Some(r.num("ChannelDuration")?));
-    let later = r.calc("UpgradedCooldown")?;
+    let mut later = r.calc("UpgradedCooldown")?;
+    // The record takes off a count of the top lane quest, which no sheet keeps.
+    later.terms.retain(|term| !term.factors.iter().any(|factor| matches!(factor, Factor::Stacks(_))));
     out.utility(UtilityKind::Mobility, "Unleashed Teleport", Some(later));
+    out.unresolved(r.name, "the top lane quest shortens Unleashed Teleport further, by a count not kept here");
     let minute = r.v("UpgradeMinute")?;
-    out.review(format!(
-        "{}: after {minute} min it turns into Unleashed Teleport; the count in its cooldown is the top lane quest",
-        r.name
-    ));
-    for travel in ["TravelSpeed", "MaxTravelTime", "MSAmount", "MSDuration"] {
-        r.opt(travel);
-    }
+    out.review(format!("{}: after {minute} min it turns into Unleashed Teleport", r.name));
     Ok(())
 }
 

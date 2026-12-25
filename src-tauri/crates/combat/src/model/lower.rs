@@ -1,8 +1,8 @@
 //! `Formula` to `Amount`, for one user against everyone who could receive it.
 
 use super::amount::Amount;
-use super::cast::Hit;
 use super::offense::Snare;
+use super::payload::Hit;
 use super::sanitize::{coef, number, share};
 use super::stat_value::{value, Value};
 use crate::input::{Crowd, Formula, Scope, Stat, Stats, Strike, Term};

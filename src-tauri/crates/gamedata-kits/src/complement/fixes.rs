@@ -27,7 +27,21 @@ pub fn gain(sheet: &Sheet, gain: Gain, duration: Option<f64>) -> Result<Boost, S
     if let Some(less) = gain.less {
         amount = algebra::add(amount, algebra::scale(sheet.formula(gain.at, less)?, -1.0));
     }
-    if matches!(gain.stat, AttackSpeed | MoveSpeed | DamageReduction) {
+    let shown_in_percent = matches!(
+        gain.stat,
+        AttackSpeed
+            | MoveSpeed
+            | DamageReduction
+            | CritChance
+            | CritDamage
+            | ArmorPenPercent
+            | MagicPenPercent
+            | LifeSteal
+            | Omnivamp
+            | Tenacity
+            | SlowResist
+    );
+    if shown_in_percent {
         amount = algebra::scale(amount, 0.01);
     }
     let duration = duration.map(algebra::constant);

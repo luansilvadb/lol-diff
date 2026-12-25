@@ -1,9 +1,11 @@
 //! The corrections a complement can make to what was read.
 
-use gamedata::kit::{BoostStat, ControlKind, HitKind, Slot, When};
+use gamedata::kit::{BoostStat, ControlKind, HitKind, Refunded, Slot, Stat, StateKind, Trigger, When};
 
-use super::piece::{At, Gain, Name, Num, Take};
+use super::values::{At, Gain, Name, Num, Take};
 
+// Some corrections wait for their first champion; the tests of `complement` apply each one.
+#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug)]
 pub enum Fix {
     When(At, Name, When),
@@ -61,4 +63,41 @@ pub enum Fix {
     Form(Slot, Name),
     /// Hits read on one ability that belong to another.
     Give(Take, At),
+    /// A bonus that lasts that long; without a time it is for ever, like `Grant`.
+    Boost(Gain, Option<Num>),
+    /// The bonus counts once every so many stacks, not once each.
+    Per(At, BoostStat, Num),
+    /// The bonus holds only on a condition.
+    ConditionalBoost(At, BoostStat),
+    /// `to` gains this share of the champion's own `from` (its bonus part when `bonus`).
+    Convert {
+        at: At,
+        to: BoostStat,
+        from: Stat,
+        bonus: bool,
+        share: Num,
+    },
+    State(At, StateKind, Option<Num>),
+    /// The target loses armor, magic resist or both.
+    Shred {
+        at: At,
+        armor: Option<Name>,
+        magic_resist: Option<Name>,
+        percent: bool,
+        seconds: Num,
+    },
+    /// `on` gives cooldown of `what` back: the seconds, or the percent of it, a value holds.
+    Refund {
+        at: At,
+        on: Trigger,
+        what: Refunded,
+        seconds: Option<Name>,
+        share: Option<Name>,
+    },
+    /// The next so many attacks are empowered, for that long.
+    Empowers(At, Num, Option<Num>),
+    /// How long the same target cannot be affected again.
+    TargetCooldown(At, Name),
+    /// The hit repeats each so many seconds, for that long.
+    Every(At, Name, Num, Option<Num>),
 }

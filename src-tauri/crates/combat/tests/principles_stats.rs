@@ -3,7 +3,7 @@
 mod common;
 
 use combat::{Bonus, DamageType, Effect, Fighter, Scene};
-use common::{bolt, burst, gain, melee, ranged};
+use common::{bolt, burst, gain, margin, melee, ranged};
 
 fn shooter(health: f64, ad: f64) -> Fighter {
     ranged(health, ad, 1.0, 550.0)
@@ -110,4 +110,25 @@ fn stasis_is_worth_more_with_an_ally_hitting_or_a_cooldown_coming_back() {
         with_ally > by_itself + 0.1,
         "ally {with_ally:.2}, alone {by_itself:.2}"
     );
+}
+
+#[test]
+fn health_keeps_its_worth_in_a_long_mirror() {
+    // Two 6000 health fighters dealing 100 a second: 20% more health lasts 12 s longer, 20% more
+    // attack damage only takes 10 s off the other. Both show, and in that order.
+    let foe = [melee(6000.0, 100.0, 1.0)];
+    let mirror = [melee(6000.0, 100.0, 1.0)];
+    let mut tank = mirror.clone();
+    tank[0].stats.health = 7200.0;
+    let mut hitter = mirror.clone();
+    hitter[0].stats.bonus_attack_damage += 20.0;
+    for scene in [Scene::Encounter, Scene::TeamFight] {
+        let base = margin(scene, &mirror, &foe);
+        let health = margin(scene, &tank, &foe) - base;
+        let damage = margin(scene, &hitter, &foe) - base;
+        assert!(
+            health > damage + 1.0 && damage > 8.0,
+            "{scene:?}: health {health:.2}, damage {damage:.2}"
+        );
+    }
 }

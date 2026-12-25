@@ -31,6 +31,8 @@ pub struct Stats {
     pub mana_per_5: f64,
     pub health_per_5: f64,
     pub heal_shield_power: f64,
+    /// Share added to the heals and shields it receives.
+    pub healing_received: f64,
     // The five below are read only by formulas that ask for the base or bonus part of a stat.
     pub base_health: f64,
     pub base_armor: f64,
@@ -70,6 +72,7 @@ impl Default for Stats {
             mana_per_5: 0.0,
             health_per_5: 0.0,
             heal_shield_power: 0.0,
+            healing_received: 0.0,
             base_health: 0.0,
             base_armor: 0.0,
             base_magic_resist: 0.0,

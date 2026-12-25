@@ -54,4 +54,13 @@ pub enum GearStat {
     HealthPerSecond,
     ManaPerSecond,
     GoldPer10,
+    // Only as factors of formulas and costs.
+    /// The mana the owner has at that moment.
+    CurrentMana,
+    /// The mana the owner lacks at that moment.
+    MissingMana,
+    /// Share added to what abilities cost (1.0 doubles it).
+    ManaCostPercent,
+    /// Share faster that the cooldowns of basic abilities run, on top of haste.
+    BasicCooldownRate,
 }

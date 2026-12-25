@@ -15,6 +15,7 @@ mod jumps;
 mod numbers;
 mod reasons;
 mod references;
+mod sheets;
 mod texts;
 mod unique;
 mod zeroed;
@@ -26,6 +27,7 @@ use gamedata::cdn::{codes, HeldReason};
 pub use database::{read, Database};
 pub use jumps::NumberChange;
 pub use reasons::Reasons;
+pub use sheets::{notes as sheet_notes, SheetNotes};
 pub use zeroed::STAT_ZEROED;
 
 use crate::engine::{EngineFailure, EngineReport};
@@ -49,6 +51,7 @@ pub struct Verdict {
     pub new_champions: Vec<String>,
     pub new_items: Vec<String>,
     pub numbers: Vec<NumberChange>,
+    pub sheets: SheetNotes,
 }
 
 // The enemy is only the circumstance it failed in, and an item id in the reason one of many.
@@ -71,6 +74,7 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
     numbers::check(db, &mut hard);
     references::check(db, context.declared_items, &mut hard);
     assets::check(db, context.folder, &mut hard);
+    sheets::readable(db, &mut hard);
     for failure in &context.engine.failures {
         hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }
@@ -78,6 +82,7 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
         Some(published) => changes::compare(published, db, context.engine),
         None => changes::first(db),
     };
+    verdict.sheets = sheets::notes(db);
     if !hard.is_empty() {
         verdict.problems = hard.problems();
     }

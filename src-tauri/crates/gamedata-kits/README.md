@@ -1,0 +1,74 @@
+# gamedata-kits
+
+Turns the game's record of each champion into its combat sheet (`gamedata::kit`). The automatic
+reading (`src/text`, `src/sheet`) comes first; a **complement** says what the files do not say in
+numbers about how one champion works.
+
+## Looking at a champion
+
+From `src-tauri/`, with the game's files in `target/kits/raw`:
+
+```sh
+cargo run -p gamedata-kits -- show senna          # one sheet, as text
+cargo run -p gamedata-kits -- target/kits/raw target/kits/kits.json   # all of them
+```
+
+`UNRESOLVED` lines are what could not be read. A `REVIEW complement: ...` line means a piece
+names something the game no longer has: fix the name, never type the number.
+
+## Writing a complement
+
+Complements live in `src/complement/table/`, split in four runs of the alphabet so that people can
+work side by side: `part1` (aatrox–hecarim), `part2` (heimerdinger–mordekaiser), `part3`
+(morgana–soraka), `part4` (swain–zyra). Edit only your part: one file per champion, plus its line
+in that part's `mod.rs`.
+
+```rust
+use gamedata::kit::Trigger::{AnyCast, Attack};
+
+use super::super::super::piece::{every_nth, Num, Piece, Take};
+
+// Three attacks or casts, then the bonus damage.
+pub const PIECES: &[Piece] =
+    &[every_nth(&[Attack, AnyCast], Num::Said(3), &[Take("P", "ProcDamage")])];
+```
+
+The rule: **point at the NAME of the game's value, never copy the number**, so a patch moves it.
+
+- `At` is a key (`"P"`, `"Q"`, `"W"`, `"E"`, `"R"`) or a spell's name.
+- `Name` is a data value or calculation, written as a tooltip would: `"Damage"`, `"Ratio*100"`,
+  `"spell.ZedE:ShadowHitCDR"`.
+- `Num` is where a number comes from: `Of(at, name)`, `Past` (value + 1), `Rest` (1 − value),
+  `Inverse` (1 / value), `Ratio(at, a, b)`, `Charges(at)`, `Flight(spell)`, and `Said(n)` only for
+  a count the tooltip writes in words.
+- `Take(at, name)` is a hit the reading put on an ability; a mechanic that takes it moves it there.
+
+Grepping the champion's `target/kits/raw/characters/<alias>.bin.json` for `DataValues` and
+`mSpellCalculations` lists the names.
+
+## Pieces
+
+`Piece` (`src/complement/piece.rs`) says when something happens; each builds a `Mechanic`:
+
+| Piece | For |
+| --- | --- |
+| `EveryNth`, `every_nth` | every Nth attack or cast |
+| `Stored`, `Mark`, `Reset` | stacks or marks on the target |
+| `AfterCast`, `Recast`, `RapidFire`, `Magazine`, `Boomerang` | how attacks and casts chain |
+| `OnCooldown`, `WhileReady` | at most once per cooldown, or while a key is ready |
+| `Stacking` | bonuses that build up during the fight |
+| `Counter` | stacks kept from earlier in the match, under a readable name |
+| `Proxy`, `Echo` | summons and copies that strike on their own |
+| `Execute`, `CritRule`, `Transform`, `Steal`, `Gate`, `Empower`, `AttackIs` | the rest |
+
+`Piece::Fix` (`src/complement/fix.rs`) corrects what was read: when a hit counts (`When`), how
+often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
+shreds, refunds, conversions of one stat into another, and forms of a key (`Form`).
+
+A fight in normal use adds up only what is `When::Always`: mark alternatives `AtBest` and
+anything that needs something first `IfCondition`.
+
+## Checking
+
+`cargo test -p gamedata-kits`, then `show` the champion, then generate every sheet again and
+compare with the previous `kits.json`: a change to the reader moves many champions at once.

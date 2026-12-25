@@ -1,6 +1,7 @@
 //! The tooltip says what each of the game's numbers means: its tags name the damage type and the
 //! control, the words around them when and how often it counts.
 
+mod alternatives;
 mod attacks;
 mod boost;
 mod claims;
@@ -10,17 +11,29 @@ mod control_values;
 mod count;
 mod floors;
 mod hits;
+mod internal;
+mod lasting;
+mod named;
 mod passive;
 mod qualifiers;
+mod refunds;
+mod repeats;
+mod shred;
 mod span;
+mod spent;
 mod states;
+mod subject;
 mod timing;
 mod tokens;
+mod totals;
 mod untagged;
 mod when;
 mod words;
 
-use gamedata::kit::{Boost, Control, Factor, Hit, HitKind, Stat, State, Unresolved, When};
+use gamedata::kit::{
+    Boost, Control, CooldownRefund, Empowered, Factor, Formula, Hit, HitKind, Shred, Slot, Stat, State, Unresolved,
+    When,
+};
 use lazy_regex::regex;
 
 pub use tokens::{read as tokenize, Tooltip};
@@ -34,6 +47,10 @@ pub struct Effects {
     pub controls: Vec<Control>,
     pub boosts: Vec<Boost>,
     pub states: Vec<State>,
+    pub shreds: Vec<Shred>,
+    pub refunds: Vec<CooldownRefund>,
+    pub empowered: Option<Empowered>,
+    pub target_cooldown: Option<Formula>,
     pub unresolved: Vec<Unresolved>,
 }
 
@@ -53,31 +70,43 @@ fn against_magic(tooltip: &Tooltip, source: &str) -> bool {
 
 // "A total of X over 2 seconds" with nothing else to add up is the damage itself.
 fn alone_totals(hits: &mut [Hit]) {
-    let parts: Vec<HitKind> = hits.iter().filter(|h| h.when != When::Total).map(|h| h.kind).collect();
+    let parts: Vec<HitKind> =
+        hits.iter().filter(|h| !matches!(h.when, When::Total | When::IfCondition)).map(|h| h.kind).collect();
     for hit in hits.iter_mut().filter(|h| h.when == When::Total && !parts.contains(&h.kind)) {
         hit.when = When::Always;
     }
 }
 
+pub use internal::{own as internal_cooldown, About, Wait};
 pub use passive::trigger;
 
-/// Everything `tooltip` says `spell` does.
-pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell) -> Effects {
-    let mut reading = hits::read(ctx, tooltip);
-    untagged::read(ctx, tooltip, &mut reading);
-    let controls = control::read(ctx, tooltip);
+// What every damage hit shares: on-hit effects, critical strikes and magic-only shields.
+fn mark(tooltip: &Tooltip, spell: Spell, hits: &mut [Hit]) {
     let everything: String =
         tooltip.sentences.iter().map(|s| s.text.as_str()).chain([tooltip.rules.as_str()]).collect::<Vec<_>>().join(" ");
     let on_hit = regex!(r"(?i)\bappl(?:y|ies|ying)\b[^.]{0,40}\bon-?hit").is_match(&everything)
         || spell.field("mApplyAttackEffect").and_then(|v| v.as_bool()).unwrap_or(false);
     let can_crit = regex!(r"(?i)\bcan (?:also )?(?:critically strike|crit)\b").is_match(&everything);
-    for hit in &mut reading.hits {
+    for hit in hits {
         let damage = matches!(hit.kind, HitKind::Physical | HitKind::Magic);
         hit.on_hit = damage && on_hit;
-        hit.crit = crits(hit) || (damage && can_crit);
+        // The words are about weapons and shots; magic crits only where its formula says so.
+        // A second figure named "...Crit" is this hit's own critical strike.
+        let has_crit_figure = damage && can_crit && everything.contains(&format!("@{}Crit", hit.source));
+        hit.crit = crits(hit) || (hit.kind == HitKind::Physical && can_crit) || has_crit_figure;
         hit.magic_only = hit.kind == HitKind::Shield && against_magic(tooltip, &hit.source);
     }
+}
+
+/// Everything `tooltip` says `spell` does.
+pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Effects {
+    let mut reading = hits::read(ctx, tooltip);
+    untagged::read(ctx, tooltip, &mut reading);
+    let controls = control::read(ctx, tooltip);
+    mark(tooltip, spell, &mut reading.hits);
+    alternatives::read(tooltip, &mut reading.hits);
     alone_totals(&mut reading.hits);
+    totals::read(tooltip, &mut reading.hits);
     attacks::read(tooltip, &mut reading.hits);
     floors::read(ctx, tooltip, &mut reading.hits);
     let claimed = claims::read(tooltip, &reading.hits);
@@ -89,11 +118,23 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell) -> Effects {
         })
     });
     let claimed: Vec<Unresolved> = claimed.into_iter().chain(zeroed).collect();
+    let shredded = shred::read(ctx, tooltip);
+    let boosts = boost::read(ctx, tooltip, slot, &shredded.claimed);
+    let (refunds, unread) = refunds::read(ctx, tooltip, slot);
+    let mut unresolved = reading.unresolved;
+    unresolved.extend(controls.unresolved.into_iter().chain(claimed));
+    unresolved.extend(boosts.unresolved.into_iter().chain(shredded.unresolved).chain(unread));
+    let mut boosts = boosts.boosts;
+    boosts.extend(shredded.stolen);
     Effects {
         hits: reading.hits,
         controls: controls.controls,
-        boosts: boost::read(ctx, tooltip),
-        states: states::read(ctx, tooltip, spell),
-        unresolved: reading.unresolved.into_iter().chain(controls.unresolved).chain(claimed).collect(),
+        boosts,
+        states: states::read(ctx, tooltip, spell, slot),
+        shreds: shredded.shreds,
+        refunds,
+        empowered: repeats::empowered(ctx, tooltip),
+        target_cooldown: internal::per_target(ctx, tooltip),
+        unresolved,
     }
 }

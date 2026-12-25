@@ -13,10 +13,11 @@ mod simulate;
 
 pub use input::{
     Ability, Against, Aim, AllyPick, Bonus, BoostStat, Channel, Condition, Control, ControlKind,
-    Counted, Crowd, DamageType, Delivery, Effect, Fighter, Formula, Packet, PacketEffect, Recast,
-    Resist, Scope, Shape, Slow, Stat, StateKind, Stats, Strike, Term,
+    Counted, Crowd, DamageType, Delivery, Effect, Event, Fighter, Filter, Formula, Packet,
+    PacketEffect, RampBy, Recast, Resist, Rule, Scope, Shape, Slow, Stat, StateKind, Stats, Strike,
+    Term,
 };
 pub use outcome::{Contribution, Outcome, Part, SimError, Source};
 pub use rules::{control, mitigation, movement, pace, sustain};
 pub use scene::Scene;
-pub use simulate::{simulate, simulate_explained, simulate_with_steps};
+pub use simulate::{simulate, simulate_explained, simulate_steady, simulate_with_steps};

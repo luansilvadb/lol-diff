@@ -50,6 +50,9 @@ pub struct Amplify {
     pub seconds: Option<f64>,
     /// Where it grows with something; None for a constant.
     pub ramp: Option<Ramp>,
+    /// The share for damage that hits an area, where the game gives it less than the rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<Formula>,
 }
 
 /// From `least` at `from` of `by`, straight up to the full amount at `to`.
@@ -86,6 +89,9 @@ pub struct Mitigate {
     /// The most a flat amount may take off one instance, as a share of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_most: Option<f64>,
+    /// The share of the amount that applies to damage over time, where it is less than all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub over_time: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -10,7 +10,8 @@ fn number(node: &Json, key: &str) -> f64 {
     node.get(key).and_then(Json::as_f64).unwrap_or(0.0)
 }
 
-/// A start value, a step per level, and breakpoints that change the step or add once.
+/// A start value, a step per level, and breakpoints that change the step or add once. A breakpoint
+/// that names no step stops the growth: the game writes only what differs from zero.
 pub(super) fn breakpoints(node: &Json) -> Span {
     let first = number(node, "mLevel1Value");
     let mut step = number(node, "mInitialBonusPerLevel");
@@ -18,10 +19,9 @@ pub(super) fn breakpoints(node: &Json) -> Span {
     let mut value = first;
     for level in 2..=LAST_LEVEL {
         let here = breaks.iter().filter(|at| at.get("mLevel").and_then(Json::as_u64) == Some(level));
-        for at in here.clone() {
-            if let Some(next) = at.get("mBonusPerLevelAtAndAfter").and_then(Json::as_f64) {
-                step = next;
-            }
+        if here.clone().next().is_some() {
+            let named = |at: &Json| at.get("mBonusPerLevelAtAndAfter").and_then(Json::as_f64);
+            step = here.clone().find_map(named).unwrap_or(0.0);
         }
         value += step;
         value += here.map(|at| number(at, "mAdditionalBonusAtThisLevel")).sum::<f64>();

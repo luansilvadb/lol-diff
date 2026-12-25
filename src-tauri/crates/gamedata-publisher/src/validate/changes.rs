@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use gamedata::cdn::codes;
 
 use super::jumps::number_changes;
-use super::{coverage, texts, zeroed, Database, Reasons, Verdict};
+use super::{coverage, sheets, texts, zeroed, Database, Reasons, Verdict};
 use crate::engine::EngineReport;
 use crate::limits::{MAX_BUILDS_CHANGED, MAX_CHAMPIONS_WITH_EMPTIED_TEXTS, MAX_ITEMS_REMOVED};
 
@@ -17,6 +17,8 @@ fn share(part: usize, whole: usize) -> f64 {
 pub(super) fn first(db: &Database) -> Verdict {
     let mut reasons = Reasons::default();
     zeroed::check(None, db, &mut reasons);
+    // Says how much of the database is there, which needs nothing to compare with.
+    sheets::check(None, db, &mut reasons);
     Verdict { problems: reasons.problems(), change: reasons.finish(), ..Verdict::default() }
 }
 
@@ -42,6 +44,7 @@ pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport
     }
     coverage::check(published, db, &mut reasons);
     zeroed::check(Some(published), db, &mut reasons);
+    sheets::check(Some(published), db, &mut reasons);
     if let Some(same) = engine.same_percent {
         let changed = 1.0 - same / 100.0;
         if changed > MAX_BUILDS_CHANGED {
@@ -58,5 +61,6 @@ pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport
         new_champions: db.champions.iter().filter(|c| !champions.contains(&*c.id)).map(|c| c.id.clone()).collect(),
         new_items: db.items.iter().filter(|i| !items.contains(&i.id)).map(|i| i.name_en.clone()).collect(),
         numbers,
+        sheets: Default::default(),
     }
 }

@@ -41,7 +41,7 @@ windows-version = "0.1"
 # The database contract, its builder, the robot that publishes it and the client that downloads it (no Tauri, no Windows).
 # The app stays the root package, so a plain `cargo build` or `tauri build` here still builds only the app.
 [workspace]
-members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat", "crates/gamedata-gear"]
+members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat", "crates/gamedata-gear", "crates/advisor"]
 
 [profile.release]
 codegen-units = 1

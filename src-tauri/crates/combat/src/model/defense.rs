@@ -1,7 +1,7 @@
 //! The lasting effects that keep a fighter up.
 
 use super::amount::Amount;
-use super::cast::Hit;
+use super::payload::Hit;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Defense {
@@ -22,6 +22,17 @@ pub(crate) struct Defense {
     pub revive: Option<(u8, f64, f64)>,
     pub reflect: Vec<(u8, Hit)>,
     pub reflect_anti_heal: f64,
+    /// Shares of damage of each type that still get through, and of abilities' damage.
+    pub take_kind: [f64; 3],
+    pub take_abilities: f64,
+    /// Flat damage off each basic attack taken, and the most of it that may be.
+    pub block: Option<(Amount, f64)>,
+    /// Share of damage taken that is dealt later, and over how long.
+    pub defer: Option<(f64, f64)>,
+    /// Share of the allies' damage this fighter takes for them.
+    pub redirect: f64,
+    /// Most shield that healing past full health keeps.
+    pub overheal: Option<Amount>,
 }
 
 /// A shield and a heal that come in as health reaches a share.
@@ -52,6 +63,12 @@ impl Default for Defense {
             revive: None,
             reflect: Vec::new(),
             reflect_anti_heal: 0.0,
+            take_kind: [1.0; 3],
+            take_abilities: 1.0,
+            block: None,
+            defer: None,
+            redirect: 0.0,
+            overheal: None,
         }
     }
 }

@@ -30,6 +30,15 @@ pub const MAX_CHAMPIONS_WITH_A_ZEROED_STAT: f64 = 0.90;
 /// Fewer champions than this say nothing about such a share.
 pub const MIN_CHAMPIONS_TO_TELL: usize = 20;
 
+/// Share of the champions, or of the items, that may come without a combat sheet. A patch now and
+/// then brings one the reading does not know; more than one in twenty means the reading broke.
+pub const MAX_SHEETS_MISSING: f64 = 0.05;
+
+/// How far the times one ability lands, or its damage, may move between releases. Sheets are read
+/// from the game's formulas, where a rework can double a number; several times as much is more
+/// likely read wrong.
+pub const MAX_SHEET_RATIO: f64 = 3.0;
+
 /// Q, W, E and R; the passive is apart.
 pub const SPELLS: usize = 4;
 

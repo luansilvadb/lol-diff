@@ -5,6 +5,7 @@ use gamedata::kit::{BoostStat, Charges, HitKind};
 
 use crate::calc::constant;
 use crate::make::*;
+use crate::written;
 
 /// The potions' "Consume" or "Active": health over time. Elixirs have no data values, only effects.
 pub fn potion(r: &Reader, out: &mut Out) -> Read<()> {
@@ -44,9 +45,10 @@ pub fn elixir_of_iron(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn elixir_of_sorcery(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = minutes(r, 4)?;
+    let regen = r.effect(6)? * written::SORCERY_REGEN.value / 100.0;
     let effects = vec![
         grant(GearStat::AbilityPower, constant(r.effect(2)?), Some(seconds)),
-        grant(GearStat::BaseManaRegenPercent, constant(r.effect(6)? * 0.05), Some(seconds)),
+        grant(GearStat::BaseManaRegenPercent, constant(regen), Some(seconds)),
     ];
     let level = buy_level(r)?;
     out.piece(r.name, Trigger::Active, On::Owner, effects).active().when(level);
@@ -73,33 +75,11 @@ pub fn ward(r: &Reader, out: &mut Out) -> Read<()> {
     for index in 1..=15 {
         r.effect(index).ok();
     }
-    for name in [
-        "MaxWardsPlaced",
-        "GameTimeThreshold",
-        "MaxAmmo",
-        "StartingSingleChargeTime",
-        "EndingSingleChargeTime",
-        "Duration",
-        "MaxAmmoPre",
-        "StartingRadius",
-        "EndingRadius",
-        "RequiredLevel",
-        "PersistVisionRange",
-        "ScryerVisionRange",
-        "StealthWardCap",
-        "IncreasedWardRange",
-        "RechargeTime",
-    ] {
-        r.opt(name);
-    }
     Ok(())
 }
 
 pub fn novelty(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Other, r.name, None);
-    for name in ["APPerStack", "ADPerStack", "HPPerStack", "PercentSizeIncrease", "MaxStack", "CalloutThreshold"] {
-        r.opt(name);
-    }
     out.review(format!("{}: the text says it does nothing; its numbers belong to one champion", r.name));
     Ok(())
 }

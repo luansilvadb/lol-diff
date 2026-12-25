@@ -3,6 +3,7 @@
 use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::ledger::Ledger;
+use super::smooth::completed;
 use super::step::Step;
 use crate::outcome::Source;
 
@@ -36,6 +37,19 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let (mut first, mut each, mut held) = ([0.0; MAX_SIDE], [0.0; MAX_SIDE], [0.0; MAX_SIDE]);
         let on = &mut step.board.memory[i].stored[s];
         for k in 0..MAX_SIDE {
+            // With no key to spend them, stacks that deal something on the way out go off by
+            // themselves each time they reach their most.
+            if stored.bursts {
+                let count = on[k] + landed[k];
+                let done = completed(count, stored.max) - completed(on[k], stored.max);
+                first[k] = done;
+                each[k] = done * (stored.max - 1.0);
+                on[k] = count;
+                // Held while the first load builds, then half of it on average.
+                let gone = completed(count, stored.max).min(1.0) * (stored.max - 1.0) / 2.0;
+                held[k] = (count.min(stored.max - 1.0) - gone).max(0.0) * step.dt;
+                continue;
+            }
             let mut stacks = (on[k] + landed[k]).min(stored.max);
             if let Some(released) = released {
                 let spent = released[k].min(1.0);

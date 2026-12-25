@@ -28,8 +28,9 @@ pub(super) fn evaluate(
     report.warnings.extend(candidate.warnings.iter().cloned());
     let published = published::load(env)?;
     let digest = content_digest(&candidate.files, &candidate.meta);
-    if published.as_ref().is_some_and(|p| p.digest == digest) {
+    if let Some(same) = published.as_ref().filter(|p| p.digest == digest) {
         // The sources changed and the database did not: what was held is gone too.
+        report.sheets = validate::sheet_notes(&same.db);
         state.settle();
         forget(env, icons, &candidate.files)?;
         return Ok(Outcome::Unchanged);
@@ -54,6 +55,7 @@ pub(super) fn evaluate(
     report.new_champions = verdict.new_champions;
     report.new_items = verdict.new_items;
     report.numbers = verdict.numbers;
+    report.sheets = verdict.sheets;
     report.builds = engine.same_percent.map(|same_percent| Builds {
         compared: engine.compared,
         same_percent,

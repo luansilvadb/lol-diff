@@ -6,10 +6,16 @@ mod add;
 mod find;
 mod fix;
 mod fixes;
+mod grants;
+mod growth;
 mod mechanics;
 mod parts;
 mod piece;
+mod stacks;
 mod table;
+#[cfg(test)]
+mod tests;
+mod values;
 
 use gamedata::kit::{Ability, Mechanic, Slot};
 
@@ -24,6 +30,11 @@ pub fn forms(champion: &str) -> impl Iterator<Item = (Slot, &'static str)> {
         Piece::Fix(Fix::Form(slot, spell)) => Some((*slot, *spell)),
         _ => None,
     })
+}
+
+/// Whether the champion's pieces already say how the passive works.
+pub fn speaks_of_passive(champion: &str) -> bool {
+    table::pieces(champion).iter().any(|piece| format!("{piece:?}").contains("\"P\""))
 }
 
 /// Applies the champion's pieces to the abilities read; what could not be applied goes to
@@ -49,6 +60,13 @@ pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<Str
     }
     for take in taken.hits {
         sheet.remove(take);
+    }
+    for piece in pieces {
+        if let Piece::Counter { name, stacks: Some(game), .. } = piece {
+            if let Err(why) = stacks::rename(sheet.abilities, &mut mechanics, game, name) {
+                said(why);
+            }
+        }
     }
     mechanics
 }

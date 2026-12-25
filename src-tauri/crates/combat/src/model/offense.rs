@@ -1,7 +1,7 @@
 //! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
 //! `source` is the position in `Fighter::effects`, for the explanation of a fight.
 
-use super::cast::Hit;
+use super::payload::Hit;
 use crate::input::{Bonus, Condition, ControlKind, Counted};
 
 #[derive(Clone, Debug, Default)]
@@ -28,6 +28,26 @@ pub(crate) struct Offense {
     pub slow_on_hit: Option<(f64, f64)>,
     /// Share of extra speed and the seconds from the start it lasts.
     pub speed: Vec<(f64, f64)>,
+    pub empower: Empower,
+}
+
+/// Multipliers that only some of the damage gets.
+#[derive(Clone, Debug)]
+pub(crate) struct Empower {
+    pub kinds: [f64; 3],
+    pub attacks: f64,
+    /// Abilities in the mask and their multiplier.
+    pub masks: Vec<(u16, f64)>,
+}
+
+impl Default for Empower {
+    fn default() -> Self {
+        Self {
+            kinds: [1.0; 3],
+            attacks: 1.0,
+            masks: Vec::new(),
+        }
+    }
 }
 
 /// Damage limited by its own cooldown: on the next attack after a cast, or on a counted event.
@@ -62,6 +82,8 @@ pub(crate) struct Stored {
     pub first: Vec<Hit>,
     pub each: Vec<Hit>,
     pub at_max: Bonus,
+    /// Goes off on its own at the most stacks: there is no key to spend them and they do something.
+    pub bursts: bool,
 }
 
 #[derive(Clone, Debug)]

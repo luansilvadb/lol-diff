@@ -12,7 +12,7 @@ fn entry(path: &str, byte: char) -> FileEntry {
 
 #[test]
 fn the_index_has_the_wire_names_and_says_null_when_nothing_is_held() {
-    let text = r#"{"format":6,"release":2,"patch":"16.24.1","publishedAt":"a","checkedAt":"b","held":null}"#;
+    let text = r#"{"format":7,"release":2,"patch":"16.24.1","publishedAt":"a","checkedAt":"b","held":null}"#;
     let index: Index = serde_json::from_str(text).unwrap();
     assert_eq!(serde_json::to_string(&index).unwrap(), text);
     let held = r#"{"patch":"16.25.1","since":"c","reasons":[{"code":"new-code","detail":"d"}]}"#;
@@ -22,11 +22,11 @@ fn the_index_has_the_wire_names_and_says_null_when_nothing_is_held() {
 
 #[test]
 fn files_are_found_by_format_and_hash() {
-    assert_eq!(SCHEMA, 6);
-    assert_eq!(index_path(), "v6/index.json");
-    assert_eq!(manifest_path(12), "v6/manifests/12.json");
-    assert_eq!(file_path(&entry("img/item/1001.PNG", 'a')), format!("v6/files/{}.png", "a".repeat(64)));
-    assert_eq!(file_path(&entry("noext", 'b')), format!("v6/files/{}", "b".repeat(64)));
+    assert_eq!(SCHEMA, 7);
+    assert_eq!(index_path(), "v7/index.json");
+    assert_eq!(manifest_path(12), "v7/manifests/12.json");
+    assert_eq!(file_path(&entry("img/item/1001.PNG", 'a')), format!("v7/files/{}.png", "a".repeat(64)));
+    assert_eq!(file_path(&entry("noext", 'b')), format!("v7/files/{}", "b".repeat(64)));
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn a_manifest_with_an_unsafe_path_a_bad_hash_or_a_repeated_path_is_refused() {
     assert!(matches!(manifest(vec![entry("../a", 'a')]).check(), Err(ContractError::Path(_))));
     assert!(matches!(manifest(vec![entry("a", 'G')]).check(), Err(ContractError::Hash(_))));
     assert!(matches!(manifest(vec![entry("a", 'a'), entry("A", 'b')]).check(), Err(ContractError::Duplicate(_))));
-    assert_eq!(Manifest { format: 5, ..manifest(vec![]) }.check(), Err(ContractError::Format(5)));
+    assert_eq!(Manifest { format: 6, ..manifest(vec![]) }.check(), Err(ContractError::Format(6)));
 }
 
 #[test]

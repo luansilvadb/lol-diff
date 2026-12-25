@@ -10,14 +10,15 @@ fn number(node: &Json, key: &str) -> f64 {
     node.get(key).and_then(Json::as_f64).unwrap_or(0.0)
 }
 
-/// A start, a step per level, and breakpoints that change the step or add once.
+/// A start, a step per level, and breakpoints that change the step or add once. A breakpoint
+/// that names no step stops the growth: the game writes only what differs from zero.
 pub fn steps(first: f64, step: f64, breaks: &[(u64, Option<f64>, f64)]) -> Vec<f64> {
     let (mut value, mut step) = (first, step);
     let mut levels = vec![first];
     for level in 2..=LEVELS {
         let here = breaks.iter().filter(|(at, ..)| *at == level);
-        if let Some(next) = here.clone().filter_map(|(_, next, _)| *next).next() {
-            step = next;
+        if here.clone().next().is_some() {
+            step = here.clone().filter_map(|(_, next, _)| *next).next().unwrap_or(0.0);
         }
         value += step + here.map(|(.., once)| once).sum::<f64>();
         levels.push(value);

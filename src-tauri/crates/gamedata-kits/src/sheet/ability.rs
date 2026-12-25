@@ -3,7 +3,7 @@
 use gamedata::kit::{Ability, Boost, HitKind, Slot, Unresolved};
 
 use super::{aim, numbers};
-use crate::formula::Context;
+use crate::formula::{self, algebra, Context};
 use crate::game::{Records, Spell};
 use crate::strings::Strings;
 use crate::text;
@@ -58,9 +58,23 @@ fn mark_alternatives(boosts: &mut [Boost]) {
     for i in 1..boosts.len() {
         let (before, rest) = boosts.split_at_mut(i);
         if let Some(found) = rest.first_mut() {
-            found.conditional = before.iter().any(|b| b.stat == found.stat && b.ally == found.ally);
+            found.conditional |= before.iter().any(|b| b.stat == found.stat && b.ally == found.ally);
         }
     }
+}
+
+/// The wait between two procs of the passive, where its words give one.
+pub fn passive_cooldown(records: &Records, strings: &Strings, spell: Spell) -> Option<text::Wait> {
+    let family = records.family(spell);
+    let ctx = Context { records: *records, family: &family, ranks: 1 };
+    let (text, _) = tooltip(strings, spell);
+    // The record's own list, past the token figures.
+    let listed = numbers::cooldown(spell, 1).into_iter().find(|c| *c > 1.0 && *c != numbers::UNSAID_COOLDOWN);
+    let named = || {
+        ["PassiveCooldown", "Cooldown"].into_iter().find_map(|name| formula::shown(&ctx, name).ok().map(|c| c.formula))
+    };
+    let wait = text::internal_cooldown(&ctx, &text::tokenize(&text), listed.map(algebra::constant).or_else(named))?;
+    (!wait.cooldown.terms.is_empty()).then_some(wait)
 }
 
 pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, form: Option<String>) -> Ability {
@@ -68,7 +82,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     let ranks = ranks(slot, spell);
     let ctx = Context { records: *records, family: &family, ranks };
     let (text, mut unresolved) = tooltip(strings, spell);
-    let effects = text::read(&ctx, &text::tokenize(&text), spell);
+    let effects = text::read(&ctx, &text::tokenize(&text), spell, slot);
     unresolved.extend(effects.unresolved);
     let cost_text = spell.string_key("keyCost").and_then(|k| strings.get(k)).unwrap_or_default();
     let (cost, resource) = numbers::cost(records, spell, ranks, cost_text);
@@ -79,8 +93,8 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     if passive {
         unresolved.extend(text::trigger(&text::tokenize(&text), &mut hits));
     }
-    let charges = numbers::charges(spell, ranks);
-    let cooldown = if passive { Vec::new() } else { cooldown(spell, &family, ranks) };
+    let waits = if passive { Vec::new() } else { cooldown(spell, &family, ranks) };
+    let numbers::Ammunition { cooldown, charges, by_rank } = numbers::ammunition(spell, ranks, waits);
     if !passive && cooldown.is_empty() && charges.is_none() {
         // Said, so that no reader takes it for an ability it may cast without end.
         let why = "the game lists none: passive, toggled or limited by something else".to_string();
@@ -107,6 +121,12 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         controls: effects.controls,
         boosts,
         states: effects.states,
+        charges_by_rank: by_rank,
+        target_cooldown: effects.target_cooldown.and_then(|f| algebra::by_rank(&f)).unwrap_or_default(),
+        cooldown_by_attack_speed: numbers::by_attack_speed(spell),
+        empowered: effects.empowered,
+        shreds: effects.shreds,
+        refunds: effects.refunds,
         unresolved,
     }
 }

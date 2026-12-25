@@ -7,6 +7,7 @@ mod coverage;
 mod error;
 mod formula;
 mod game;
+mod readable;
 mod review;
 mod sheet;
 mod strings;
@@ -17,6 +18,7 @@ use serde_json::Value as Json;
 
 pub use coverage::{coverage, Coverage};
 pub use error::KitError;
+pub use readable::readable;
 pub use strings::Strings;
 
 /// The sheet of one champion. `alias` is the folder name of its file ("monkeyking"), `file` the
@@ -43,7 +45,12 @@ pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit,
         }
     }
     let mut notes = Vec::new();
-    let mechanics = complement::apply(records, &mut abilities, &mut notes);
+    let mut mechanics = complement::apply(records, &mut abilities, &mut notes);
+    // A complement that speaks of the passive has already said when it procs.
+    let spoken = complement::speaks_of_passive(alias);
+    if let Some(wait) = sheet::passive_cooldown(&records, strings, passive).filter(|_| !spoken) {
+        sheet::limit_passive(&mut abilities, &mut mechanics, wait);
+    }
     sheet::ceiling::count(&mut abilities);
     let mut review = review::of(&abilities);
     review.extend(notes);

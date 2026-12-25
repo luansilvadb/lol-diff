@@ -1,8 +1,8 @@
 //! One arm per `Effect` that protects.
 
-use super::cast::Hit;
 use super::defense::{Defense, Lifeline};
 use super::lower::Against as Ctx;
+use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use crate::input::{Against, Effect};
 
@@ -17,6 +17,13 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
                 Against::All => defense.take_all *= left,
                 Against::Attacks => defense.take_attacks *= left,
                 Against::Criticals => defense.take_crit *= left,
+                Against::Physical => defense.take_kind[0] *= left,
+                Against::Magic => defense.take_kind[1] *= left,
+                Against::MagicAndTrue => {
+                    defense.take_kind[1] *= left;
+                    defense.take_kind[2] *= left;
+                }
+                Against::Abilities => defense.take_abilities *= left,
             }
             defense.cuts.push((source, share(*cut)));
         }

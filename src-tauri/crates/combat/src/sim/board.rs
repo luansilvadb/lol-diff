@@ -19,6 +19,8 @@ pub(crate) struct Board {
     /// Distance between each pair, mine by theirs, and how far the pair's kiter has backed off.
     pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
     pub retreated: [[f64; MAX_SIDE]; MAX_SIDE],
+    /// How many of each team died during the last step.
+    pub fallen: [f64; 2],
 }
 
 impl Board {
@@ -47,6 +49,7 @@ impl Board {
                 .collect(),
             distance: opening.distance,
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
+            fallen: [0.0; 2],
         }
     }
 }

@@ -2,8 +2,8 @@
 //! done by hand: everyone is in reach from the start and nobody falls.
 
 use combat::{
-    Ability, Aim, DamageType, Delivery, Effect, Fighter, Formula, Outcome, Packet, PacketEffect,
-    Scene, Strike,
+    Ability, Aim, DamageType, Delivery, Effect, Event, Fighter, Formula, Outcome, Packet,
+    PacketEffect, Scene, Strike,
 };
 
 use super::{body, bolt, fight, ranged};
@@ -82,4 +82,24 @@ pub fn packet(effect: PacketEffect, amount: f64, aim: Aim) -> Packet {
         aim,
         crit: false,
     }
+}
+
+/// `fighter` with `damage` of true damage that goes off `on` the event.
+pub fn procs(fighter: Fighter, on: Event, damage: f64, cooldown: f64) -> Fighter {
+    let mut does = instant_bolt(damage, cooldown);
+    does.cooldown = cooldown;
+    with(
+        fighter,
+        Effect::Triggered {
+            on,
+            when: Vec::new(),
+            does: Box::new(does),
+        },
+    )
+}
+
+/// What the procs add to the damage `base` does to `target`.
+pub fn added(base: Fighter, on: Event, (damage, cooldown): (f64, f64), target: &Fighter) -> f64 {
+    let plain = versus(&base, target).mine[0].damage_dealt;
+    versus(&procs(base, on, damage, cooldown), target).mine[0].damage_dealt - plain
 }

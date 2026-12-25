@@ -36,6 +36,41 @@ pub enum PacketEffect {
         kind: StateKind,
         seconds: f64,
     },
+    /// Lifts stuns, roots, silences, disarms and slows; `airborne` lifts knock-ups too. Cast while
+    /// controlled; `amount` is not read.
+    Cleanse {
+        airborne: bool,
+    },
+    /// Cuts the healing of whom it lands on for `seconds`; `amount` is not read.
+    Wound {
+        seconds: f64,
+    },
+    /// Takes `amount` points of a resistance away for `seconds`.
+    Strip {
+        stat: Resist,
+        seconds: f64,
+    },
+    /// The shields whom it lands on gains are `amount` (a share) weaker for `seconds`.
+    ShieldBreak {
+        seconds: f64,
+    },
+    /// Gives back `amount` mana.
+    Mana,
+    /// Gives back cooldown to the abilities in the mask: `amount` seconds, or that share of what
+    /// is left.
+    Refund {
+        abilities: u16,
+        share: bool,
+    },
+    /// The empowered attacks (`Delivery::NextAttacks`) strike critically for `amount` of the
+    /// critical multiplier; one that would anyway also deals `true_bonus` of it as true damage.
+    Crit {
+        true_bonus: f64,
+    },
+    /// Moves the caster `amount` units away from the enemies (a blink to get out).
+    Retreat,
+    /// Drops the damage `Effect::Defer` still has to deal; `amount` is not read.
+    ClearDeferred,
 }
 
 /// Amounts are shares for attack speed, move speed and damage, flat for the rest.
@@ -51,6 +86,25 @@ pub enum BoostStat {
     /// Extra share of damage dealt.
     Damage,
     AttackRange,
+    /// Bonus health that lasts: raises both health and its maximum; not a shield.
+    Health,
+    /// Flat movement speed.
+    FlatMoveSpeed,
+    Lethality,
+    /// Shares of armor and magic resistance the attacks and abilities ignore.
+    ArmorPen,
+    MagicPen,
+    MagicPenFlat,
+    CritChance,
+    /// Added to the multiplier of a critical strike.
+    CritDamage,
+    LifeSteal,
+    Omnivamp,
+    AbilityHaste,
+    Tenacity,
+    SlowResist,
+    HealShieldPower,
+    HealingReceived,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
@@ -72,6 +126,10 @@ pub enum StateKind {
     Undying,
     /// Untargetable and unable to act.
     Stasis,
+    /// Basic attacks miss.
+    Evasive,
+    /// Unseen: draws little attention, but area damage still hits.
+    Invisible,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
@@ -92,6 +150,10 @@ pub enum Delivery {
     NextAttacks {
         attacks: f64,
     },
+    /// `amount` is added to every basic attack for `seconds`.
+    OnAttacks {
+        seconds: f64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -99,6 +161,14 @@ pub enum Aim {
     Enemy,
     Caster,
     Ally(AllyPick),
+    /// Every enemy within `radius` of the caster, each in full.
+    Around {
+        radius: f64,
+    },
+    /// Up to `targets` enemies beside the one hit, each in full.
+    Splash {
+        targets: f64,
+    },
 }
 
 /// Which ally a heal, shield or boost goes to. The caster counts only when nobody else is left,

@@ -2,12 +2,15 @@
 
 #![allow(dead_code)] // Each test file uses its own subset.
 
+pub mod cases;
 pub mod counting;
+pub mod coverage;
 pub mod criteria;
 pub mod deeds;
 pub mod dummy;
 pub mod effects;
 pub mod nudges;
+pub mod only;
 pub mod raises;
 pub mod random;
 pub mod rng;

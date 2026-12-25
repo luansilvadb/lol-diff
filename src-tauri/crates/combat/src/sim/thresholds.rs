@@ -11,6 +11,9 @@ use crate::outcome::Source;
 /// Health a fighter that cannot die is left with, as a share.
 const HELD: f64 = 0.01;
 
+/// Full healths of overkill past which a floor covering almost none of the step stops mattering.
+const OUT_OF_REACH: f64 = 4.0;
+
 /// Seconds of a `lasting` effect that are left at the end of the step, when it began as health
 /// went from `before` through `line` on the way to `after`.
 fn remaining(lasting: f64, dt: f64, before: f64, after: f64, line: f64) -> f64 {
@@ -19,18 +22,27 @@ fn remaining(lasting: f64, dt: f64, before: f64, after: f64, line: f64) -> f64 {
     (lasting - (1.0 - when) * dt).max(0.0)
 }
 
-/// Adjusts the health fighter `j` `reached` this step, having started it at `before`. Returns the
-/// damage aimed past a line that took the fighter out of reach, which goes to the others.
+/// What crossing a line did to the damage still looking for a target.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Crossed {
+    /// Damage aimed past a line that took the fighter out of reach, which goes to the others.
+    pub passed: f64,
+    /// Whether the fighter left the fight's reach, and so takes no one's overkill from now on. It
+    /// must not depend on passed being above zero: dying exactly at zero is dying too.
+    pub away: bool,
+}
+
+/// Adjusts the health fighter `j` `reached` this step, having started it at `before`.
 pub(crate) fn cross<L: Ledger>(
     step: &mut Step<L>,
     j: usize,
     before: f64,
     reached: &mut f64,
-) -> f64 {
-    let mut passed = 0.0;
+) -> Crossed {
+    let mut out = Crossed::default();
     let roster = step.roster;
     let unit = &roster.units[j];
-    let (max, dt) = (unit.stats.health, step.dt);
+    let (max, dt) = (unit.stats.health + step.board.state[j].extra, step.dt);
     let local = roster.local(j);
     let live = step.view[j].live();
     let power = 1.0 + unit.stats.heal_shield_power;
@@ -86,18 +98,24 @@ pub(crate) fn cross<L: Ledger>(
             step.ledger.add(j, by, Deed::Mitigated, at - *reached);
         }
         // Nothing past the line lands on someone already untouchable.
-        passed += at - *reached;
+        out.away = true;
+        out.passed += at - *reached;
         *reached = at;
     }
     let floor = HELD * max;
     let kind = StateKind::Undying as usize;
+    // By the part of the step it covers: a sliver of time left protects a sliver.
+    let mut held = step.view[j].undying;
     if memory.undying > 0.0 && *reached <= floor {
+        held = 1.0;
         memory.undying = 0.0;
         let seconds = unit.defense.undying;
         state.kinds[kind] = state.kinds[kind].max(remaining(seconds, dt, before, *reached, floor));
     }
-    if state.kinds[kind] > 0.0 && before > 0.0 {
-        *reached = reached.max(floor.min(before));
+    // A lower floor the less of the step is covered, not a blend: it must hold however many
+    // times the lines are looked at.
+    if held > 0.0 && before > 0.0 {
+        *reached = reached.max(floor.min(before) - (1.0 - held) * OUT_OF_REACH * max);
     }
     if let Some((_, share, delay)) = unit.defense.revive {
         if memory.revive > 0.0 && *reached <= 0.0 {
@@ -105,9 +123,10 @@ pub(crate) fn cross<L: Ledger>(
             let stasis = StateKind::Stasis as usize;
             let gone = remaining(delay, dt, before, *reached, 0.0);
             state.kinds[stasis] = state.kinds[stasis].max(gone);
-            passed -= *reached;
+            out.away = true;
+            out.passed -= *reached;
             *reached = share * max;
         }
     }
-    passed
+    out
 }

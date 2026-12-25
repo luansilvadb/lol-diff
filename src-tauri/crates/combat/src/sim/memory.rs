@@ -7,13 +7,56 @@ use crate::model::unit::Unit;
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct CastMemory {
     pub charge: f64,
-    /// Share of one use's damage over time still to land, and the seconds it has left.
-    pub burning: f64,
-    pub burn_left: f64,
+    /// What is still to be delivered over time on each enemy, and on the caster's side.
+    pub foes: [Burning; MAX_SIDE],
+    pub own: Burning,
     /// Empowered basic attacks waiting.
     pub empowered: f64,
+    /// Seconds every attack still carries the payload.
+    pub lasting: f64,
     /// Seconds of channel still running.
     pub channel: f64,
+    /// Energy or damage a trigger has built up, or whether one of a single time has gone off.
+    pub gauge: f64,
+}
+
+/// Uses still to be delivered and the seconds they have left.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Burning {
+    pub uses: f64,
+    pub left: f64,
+}
+
+impl Burning {
+    pub fn add(&mut self, uses: f64, seconds: f64) {
+        let total = self.uses + uses;
+        if uses <= 0.0 {
+            return;
+        }
+        self.left = (self.left * self.uses + seconds * uses) / total;
+        self.uses = total;
+    }
+
+    /// The uses delivered in the next `dt` seconds.
+    pub fn tick(&mut self, dt: f64) -> f64 {
+        if self.uses <= 0.0 {
+            return 0.0;
+        }
+        let part = self.uses * (dt / self.left).min(1.0);
+        self.uses -= part;
+        self.left = (self.left - dt).max(0.0);
+        part
+    }
+}
+
+impl CastMemory {
+    /// Loads `own` uses for the caster's side and, less the `ticked` share, `on` for the enemies.
+    pub fn burn(&mut self, own: f64, on: [f64; MAX_SIDE], ticked: f64, seconds: f64) {
+        self.own.add(own, seconds);
+        for (burning, hit) in self.foes.iter_mut().zip(on) {
+            burning.add(hit * (1.0 - ticked), seconds);
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]

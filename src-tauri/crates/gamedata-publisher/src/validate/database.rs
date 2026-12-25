@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use gamedata::cdn::codes;
-use gamedata::{Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES};
+use gamedata::{Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES, GEAR_FILE, KITS_FILE};
 use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 use serde_json::Value;
@@ -20,6 +20,10 @@ pub struct Database {
     pub summoners: Vec<SummonerSpell>,
     /// Per app language.
     pub texts: Vec<(&'static str, DbTexts)>,
+    /// The combat sheets as they are written: those published may be of an older reading, which the
+    /// types of this code need not fit (see `sheets`).
+    pub kits: Value,
+    pub gear: Value,
 }
 
 fn file<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -> Option<T> {
@@ -70,6 +74,8 @@ pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
     let items = records(folder, "items.json", reasons);
     let runes = file(folder, "runes.json", reasons);
     let summoners = file(folder, "summoners.json", reasons);
+    let kits = file(folder, KITS_FILE, reasons);
+    let gear = file(folder, GEAR_FILE, reasons);
     let mut texts = Vec::new();
     for (lang, _) in DATA_LOCALES {
         texts.extend(file(folder, &format!("texts/{lang}.json"), reasons).map(|text| (lang, text)));
@@ -77,5 +83,6 @@ pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
     if texts.len() != DATA_LOCALES.len() {
         return None;
     }
-    Some(Database { meta: meta?, champions: champions?, items: items?, runes: runes?, summoners: summoners?, texts })
+    let (meta, champions, items) = (meta?, champions?, items?);
+    Some(Database { meta, champions, items, runes: runes?, summoners: summoners?, texts, kits: kits?, gear: gear? })
 }

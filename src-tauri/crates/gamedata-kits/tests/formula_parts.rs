@@ -3,7 +3,7 @@
 mod common;
 
 use common::{ability, at, close, hit, kit};
-use gamedata::kit::{Factor, Slot, Stat, Timing};
+use gamedata::kit::{Factor, Mechanic, Slot, Stat};
 
 #[test]
 fn data_values_and_stat_coefficients_by_rank() {
@@ -25,11 +25,18 @@ fn a_curve_over_the_champions_level() {
 #[test]
 fn health_of_the_target() {
     let jarvan = kit("jarvaniv");
-    let cadence = hit(ability(&jarvan, Slot::P), "TooltipCurrentHealthDamage*100");
+    // Once per target every few seconds: a piece of its own, not every attack.
+    assert!(ability(&jarvan, Slot::P).hits.is_empty());
+    let Some(Mechanic::OnCooldown { hits, cooldown, .. }) = jarvan.mechanics.first() else {
+        panic!("{:?}", jarvan.mechanics);
+    };
+    let Some(cadence) = hits.iter().find(|h| h.source == "TooltipCurrentHealthDamage*100") else {
+        panic!("{hits:?}");
+    };
     let of_target = |f: &Factor| matches!(f, Factor::Stat(s) if s.target && s.stat == Stat::CurrentHealth);
     assert!(cadence.formula.terms.iter().any(|t| t.factors.iter().any(of_target)));
-    assert_eq!(cadence.timing, Timing::PerAttack);
     close(at(&cadence.formula, 1, 1), 0.08 * 2000.0);
+    close(at(cooldown, 1, 1), 6.0);
 }
 
 #[test]

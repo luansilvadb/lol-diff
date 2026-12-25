@@ -12,9 +12,13 @@ use super::view::View;
 pub(crate) struct Aim {
     pub first: usize,
     pub count: usize,
-    /// Share of the attention. Adds up to 1, or to 0 when nobody can be targeted.
+    /// Share of the attention. Adds up to 1, or to less while whoever is left is barely there (a
+    /// stasis ending mid-step): the shares say how much is aimed, not only at whom, or an enemy
+    /// with any attention at all would draw all of it.
     pub share: [f64; MAX_SIDE],
     pub distance: [f64; MAX_SIDE],
+    /// How much of anyone there is to aim at, 0..=1: what the shares add up to.
+    there: f64,
     /// Distance to the farthest enemy that draws any attention: from this range on, everyone is in
     /// reach and the shares are the answer.
     farthest: f64,
@@ -27,15 +31,15 @@ impl Aim {
         ramp(range + REACH_BAND - self.distance[k], 0.0, REACH_BAND)
     }
 
-    /// Whether anyone worth hitting is within `range`: 1 for yes, less as the last one leaves.
-    /// Barely targetable enemies count for little.
+    /// Whether anyone worth hitting is within `range`: 1 for yes, less as the last one leaves
+    /// or stops being targetable. Barely targetable enemies count for little.
     #[inline]
     pub fn open(&self, range: f64) -> f64 {
         if range >= self.farthest {
-            return 1.0;
+            return self.there;
         }
         let worth = |k: usize| self.reach(k, range) * (4.0 * self.share[k]).min(1.0);
-        (0..self.count).map(worth).sum::<f64>().min(1.0)
+        (0..self.count).map(worth).sum::<f64>().min(self.there)
     }
 
     /// Where a steady stream of hits lands: whoever is within reach takes it, by attention, so
@@ -69,6 +73,7 @@ pub(crate) fn aims(roster: &Roster, board: &Board, views: &[View; MAX_UNITS]) ->
         let back = BACK_FOCUS_RANGED + unit.front * (BACK_FOCUS_MELEE - BACK_FOCUS_RANGED);
         let local = roster.local(i);
         let mut total = 0.0;
+        let mut there = 0.0;
         for (k, j) in team.enumerate() {
             aim.distance[k] = if roster.side(i) == 0 {
                 board.distance[local][k]
@@ -78,11 +83,14 @@ pub(crate) fn aims(roster: &Roster, board: &Board, views: &[View; MAX_UNITS]) ->
             let front = roster.units[j].front;
             aim.share[k] = (back + (1.0 - back) * front) * views[j].weight;
             total += aim.share[k];
+            there += views[j].there;
         }
+        aim.there = f64::min(there, 1.0);
         // Nobody to target leaves nothing in reach, whatever the range.
         aim.farthest = f64::INFINITY;
         if total > 0.0 {
-            aim.share.iter_mut().for_each(|share| *share /= total);
+            let scale = aim.there / total;
+            aim.share.iter_mut().for_each(|share| *share *= scale);
             aim.farthest = (0..aim.count)
                 .filter(|&k| aim.share[k] > 0.0)
                 .map(|k| aim.distance[k])

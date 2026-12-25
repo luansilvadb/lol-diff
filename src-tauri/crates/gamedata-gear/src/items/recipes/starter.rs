@@ -1,10 +1,12 @@
 //! Doran's items, Cull, the Glory items and the guardian items.
 
-use gamedata::gear::{Condition, DamageFilter, GearStat, Growth, GrowthEvent, On, Source, Trigger, UtilityKind};
-use gamedata::kit::{BoostStat, HitKind};
+use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, Growth, GrowthEvent, On, Source, Trigger};
+use gamedata::gear::UtilityKind;
+use gamedata::kit::{BoostStat, HitKind, Scope, Stat};
 
-use crate::calc::constant;
+use crate::calc::{clamp, constant, mul};
 use crate::make::*;
+use crate::written;
 
 pub fn helping_hand(r: &Reader, out: &mut Out) -> Read<()> {
     let name = ["BonusDamage", "BonusMinionDamage", "BonusDamageToMinions"].into_iter().find(|n| r.has(n));
@@ -22,21 +24,26 @@ pub fn drain(r: &Reader, out: &mut Out) -> Read<()> {
     let more = vec![grant(GearStat::ManaPerSecond, constant(fighting - base), Some(seconds))];
     out.piece(r.name, Trigger::Damage, On::Owner, more);
     out.utility(UtilityKind::LaneSustain, r.name, Some(constant(base)));
-    let healed = r.v("ManaToHealthConversion")?;
-    out.review(format!("{}: champions without mana are healed for {healed} of it instead", r.name));
-    r.opt("HealthRestorePerSecond");
+    // Without mana to restore, part of it is health instead.
+    let share = r.v("ManaToHealthConversion")?;
+    let health = |amount, seconds| vec![grant(GearStat::HealthPerSecond, constant(amount * share), seconds)];
+    out.piece(r.name, Trigger::Always, On::Owner, health(base, None)).when(Condition::Manaless);
+    let more = health(fighting - base, Some(seconds));
+    out.piece(r.name, Trigger::Damage, On::Owner, more).when(Condition::Manaless);
     Ok(())
 }
 
 pub fn enduring_focus(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("RegenDuration")?;
     let total = r.split_num("MaxRegenAmount", "MaxRangeRegenAmount")?;
-    let regen = over(hit(HitKind::Heal, total.clone(), "MaxRegenAmount"), seconds);
+    // It grows with the health already missing, up to all of it.
+    let full_at = written::ENDURING_FULL_AT.value;
+    let missing = r.of(Stat::MissingHealthFraction, Scope::Total, 1.0 / full_at);
+    let healed = mul(total.clone(), clamp(missing, None, Some(1.0)));
+    let regen = over(hit(HitKind::Heal, healed, "MaxRegenAmount"), seconds);
     out.piece(r.name, Trigger::DamageTaken, On::Owner, vec![regen]);
     out.utility(UtilityKind::LaneSustain, r.name, Some(total));
-    r.opt("RangeRegenMult");
-    // "Up to": the full figure comes from taking the most damage.
-    out.review(format!("{}: the regeneration is the most it can give", r.name));
+    out.unresolved(r.name, "area, lasting and on-hit damage set it off at the ranged figure for anyone");
     Ok(())
 }
 
@@ -82,16 +89,17 @@ pub fn health_on_hit(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn recovery(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::LaneSustain, r.name, None);
     if r.text.contains("Mana") {
-        let healed = r.effect(1)?;
-        out.review(format!("{}: champions without mana are healed {healed} a second instead", r.name));
+        let healed = vec![grant(GearStat::HealthPerSecond, constant(r.effect(1)?), None)];
+        out.piece(r.name, Trigger::Always, On::Owner, healed).when(Condition::Manaless);
     }
     Ok(())
 }
 
 pub fn undaunted(r: &Reader, out: &mut Out) -> Read<()> {
-    let against_dot = block(DamageFilter::All, constant(r.effect(1)?), None, None);
-    let over_time = r.effect(2)?;
-    out.piece(r.name, Trigger::Always, On::Owner, vec![against_dot]);
-    out.review(format!("{}: damage over time is only blocked for {over_time} of the figure", r.name));
+    let mut off = block(DamageFilter::All, constant(r.effect(1)?), None, None);
+    if let Effect::Mitigate(flat) = &mut off {
+        flat.over_time = Some(r.effect(2)?);
+    }
+    out.piece(r.name, Trigger::Always, On::Owner, vec![off]);
     Ok(())
 }

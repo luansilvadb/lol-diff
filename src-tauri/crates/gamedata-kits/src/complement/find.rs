@@ -62,6 +62,8 @@ impl Sheet<'_, '_> {
             Num::Of(at, name) => plain(at, name),
             Num::Past(at, name) => Ok(plain(at, name)? + 1.0),
             Num::Said(n) => Ok(f64::from(n)),
+            Num::Rest(at, name) => Ok(algebra::round(1.0 - plain(at, name)?)),
+            Num::Inverse(at, name) => Ok(1.0 / plain(at, name)?.max(f64::EPSILON)),
             Num::Ratio(at, over, under) => Ok(algebra::round(plain(at, over)? / plain(at, under)?.max(f64::EPSILON))),
             Num::Charges(at) => {
                 let found = self.abilities.get(self.index(at)?).and_then(|a| a.charges.as_ref());

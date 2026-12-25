@@ -50,7 +50,8 @@ fn localized(sources: &Sources, node: &Json, pointer: &str) -> Option<String> {
 
 fn sheet(sources: &Sources, item: &Listed, findings: &mut Vec<Finding>) -> Option<ItemSheet> {
     let node = sources.items.get(format!("Items/{}", item.id))?;
-    let record = Record::item(node);
+    let mut record = Record::item(node);
+    record.aimed = base::aimed(sources, item.id, node);
     let tooltip = localized(sources, node, "/mItemDataClient/mShopTooltip").unwrap_or_default();
     let read = effects::read(&record, &item.name, &tooltip);
     let (mut stats, unknown) = stats::read(node);
@@ -71,6 +72,7 @@ fn sheet(sources: &Sources, item: &Listed, findings: &mut Vec<Finding>) -> Optio
         from: base::ids(node, "recipeItemLinks"),
         into: item.into.clone(),
         limits: base::limits(&sources.items, node),
+        ranged_only: base::ranged_only(node),
         stats,
         pieces: out.pieces,
         growth: out.growth,

@@ -6,12 +6,11 @@ use gamedata::kit::{BoostStat, Charges, HitKind, Timing};
 
 use crate::calc::{add, constant, scale};
 use crate::make::*;
-
-/// Bounty Hunter counts each enemy champion once.
-const ENEMIES: f64 = 5.0;
+use crate::written;
 
 pub fn electrocute(r: &Reader, out: &mut Out) -> Read<()> {
-    let trigger = Trigger::NthHit { hits: 3, window: Some(r.v("WindowDuration")?) };
+    let hits = written::ELECTROCUTE_HITS.value.round() as u8;
+    let trigger = Trigger::NthHit { hits, window: Some(r.v("WindowDuration")?) };
     let bolt = Effect::Adaptive(r.hit(HitKind::Magic, "TotalDamage")?);
     out.piece(r.name, trigger, On::Target, vec![bolt]).cooldown(r.cooldown()?);
     Ok(())
@@ -40,7 +39,10 @@ pub fn dark_harvest(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn hail_of_blades(r: &Reader, out: &mut Out) -> Read<()> {
     let haste = r.split_num("ASBoost", "ASBoostRanged")?;
-    let speed = boost(BoostStat::AttackSpeed, haste, Some(r.v("Duration")?));
+    // Gone once its attacks are spent; the duration is the longest wait between them.
+    let hits = r.v("NumHits")?.round() as u8;
+    let speed = vec![boost(BoostStat::AttackSpeed, haste, None)];
+    let speed = for_attacks(hits, Some(r.v("Duration")?), speed);
     let cooldown = r.cooldown()?;
     out.piece(r.name, Trigger::Attack, On::Owner, vec![speed]).cooldown(cooldown.clone());
     let mut blade = r.hit(HitKind::True, "BonusDamage")?;
@@ -48,7 +50,10 @@ pub fn hail_of_blades(r: &Reader, out: &mut Out) -> Read<()> {
     blade.on_hit = true;
     blade.count = r.v("NumHits")?;
     out.piece(r.name, Trigger::Attack, On::Target, vec![damage(blade)]).cooldown(cooldown);
-    r.opt("MaxBonusHits");
+    let extra = r.v("MaxBonusHits")?;
+    out.unresolved(r.name, &format!("each basic attack reset adds an attack to the count, up to {extra} more"));
+    out.unresolved(r.name, "its attack speed goes past the attack speed cap, which nothing here lifts");
+    out.review(format!("{}: the cooldown starts when the effect ends, later than counted here", r.name));
     Ok(())
 }
 
@@ -61,7 +66,9 @@ pub fn cheap_shot(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn taste_of_blood(r: &Reader, out: &mut Out) -> Read<()> {
     let heal = damage(r.hit(HitKind::Heal, "HealCalc")?);
-    out.piece(r.name, Trigger::Damage, On::Owner, vec![heal]).cooldown(r.cooldown()?);
+    // It does not go off at full health, so it is not spent on nothing.
+    let piece = out.piece(r.name, Trigger::Damage, On::Owner, vec![heal]);
+    piece.cooldown(r.cooldown()?).when(Condition::OwnerBelow(1.0));
     Ok(())
 }
 
@@ -100,7 +107,7 @@ fn bounty(r: &Reader, per_unit: Vec<Effect>) -> Growth {
     Growth {
         name: r.name.to_string(),
         per_unit,
-        max: Some(ENEMIES),
+        max: Some(written::BOUNTIES.value),
         sources: vec![Source { event: GrowthEvent::Takedown, units: 1.0 }],
         ..Growth::default()
     }

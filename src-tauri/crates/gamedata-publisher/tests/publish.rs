@@ -12,11 +12,11 @@ fn the_first_publication_has_every_file_under_its_hash() {
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.release, report.records), (Outcome::Published, Some(1), Some((10, 40))));
     let index = robot.index();
-    assert_eq!((index.format, index.release, index.patch.as_str(), index.held), (6, 1, "15.1.1", None));
+    assert_eq!((index.format, index.release, index.patch.as_str(), index.held), (7, 1, "15.1.1", None));
     assert_eq!(index.published_at, index.checked_at);
     let manifest = robot.manifest(1);
     manifest.check().unwrap();
-    for path in ["champions.json", "items.json", "runes.json", "summoners.json", "meta.json", "texts/en.json", "texts/pt-BR.json", "img/champion/C00.png"] {
+    for path in ["champions.json", "items.json", "runes.json", "summoners.json", "kits.json", "gear.json", "meta.json", "texts/en.json", "texts/pt-BR.json", "img/champion/C00.png"] {
         assert!(manifest.files.iter().any(|file| file.path == path), "{path}");
     }
     for file in &manifest.files {
@@ -32,7 +32,7 @@ fn the_first_publication_has_every_file_under_its_hash() {
 fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     let robot = Robot::new("unchanged");
     robot.check();
-    let before = std::fs::read(robot.folder.join("site/robot/v6/state.json")).unwrap();
+    let before = std::fs::read(robot.folder.join("site/robot/v7/state.json")).unwrap();
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.outcome.exit_code(), report.release), (Outcome::Unchanged, 0, Some(1)));
@@ -45,7 +45,7 @@ fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     expected.sort();
     assert_eq!(gets, expected);
     assert_eq!(*robot.engine.calls.lock().unwrap(), 1);
-    assert_eq!(std::fs::read(robot.folder.join("site/robot/v6/state.json")).unwrap(), before);
+    assert_eq!(std::fs::read(robot.folder.join("site/robot/v7/state.json")).unwrap(), before);
 }
 
 #[test]
@@ -83,9 +83,10 @@ fn a_new_patch_adds_only_the_files_that_changed() {
     let old: Vec<String> = robot.manifest(1).files.into_iter().map(|file| file.sha256).collect();
     let new: Vec<String> =
         robot.manifest(2).files.into_iter().filter(|file| !old.contains(&file.sha256)).map(|file| file.path).collect();
-    assert_eq!(new, ["items.json", "meta.json"]);
+    // gear.json says its patch.
+    assert_eq!(new, ["gear.json", "items.json", "meta.json"]);
     // The URLs of the old patch are forgotten, or their list would grow with every patch.
-    let cache = std::fs::read_to_string(robot.folder.join("site/robot/v6/icons.json")).unwrap();
+    let cache = std::fs::read_to_string(robot.folder.join("site/robot/v7/icons.json")).unwrap();
     assert!(cache.contains("/15.2/") && !cache.contains("/15.1/"));
 }
 

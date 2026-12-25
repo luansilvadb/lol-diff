@@ -6,8 +6,8 @@ use gamedata::kit::{Formula, Hit, HitKind, Unresolved, When};
 use lazy_regex::regex;
 
 use super::span::{following, not_against_champions, numbers, shared_words};
-use super::tokens::{Tag, Tooltip};
-use super::{count, qualifiers, timing, when};
+use super::tokens::{Sentence, Tag, Tooltip};
+use super::{count, qualifiers, spent, subject, timing, when};
 use crate::formula::{self, algebra, Context};
 
 fn kind(tag: Tag) -> Option<HitKind> {
@@ -36,8 +36,11 @@ impl Reading {
         };
         let previous = self.last.filter(|(at, ..)| *at == index).map(|(_, standing, end)| (standing, end));
         let found_here = when::carried(sentence, span, previous).or_else(|| when::of(sentence, span));
-        let Some(standing) = found_here else { return };
+        let Some(mut standing) = found_here else { return };
         self.last = Some((index, standing, span.end));
+        if standing != When::Total && subject::bystanders(sentence, span) {
+            standing = When::IfCondition;
+        }
         let span_text = sentence.text.get(span.clone()).unwrap_or_default().to_lowercase();
         let found = numbers(sentence, span);
         let mut parts: Vec<(Formula, When, &str)> = Vec::new();
@@ -46,9 +49,13 @@ impl Reading {
             let after = following(sentence, &found, i, span.end);
             // "@Min@ to @Max@": the second is the same hit at its best.
             let between = previous_end.and_then(|end| sentence.text.get(end..marker.range.start));
-            let best = between.is_some_and(|b| matches!(b.trim().trim_start_matches('%').trim(), "to" | "-"));
+            let best = between.is_some_and(|b| match b.trim().trim_start_matches('%').trim() {
+                "to" | "-" => true,
+                "and" => ranged(sentence, span),
+                _ => false,
+            });
             previous_end = Some(marker.range.end);
-            if not_against_champions(marker.name) {
+            if not_against_champions(marker.name) || spent::no_hit(sentence, marker.range.start, kind) {
                 continue;
             }
             let value = match formula::shown(ctx, marker.name) {
@@ -92,14 +99,16 @@ impl Reading {
                 self.unresolved.push(Unresolved { what: format!("{kind:?} {source}"), why });
                 continue;
             }
-            let (count, ranked) = count::of(ctx, tooltip, index, span, standing);
+            let timing = timing::of(ctx, sentence, span);
+            let counted = count::Counted { index, span, standing, timing: &timing, source };
+            let (count, ranked) = count::of(ctx, tooltip, counted);
             self.hits.push(Hit {
                 kind,
                 formula: match ranked {
                     Some(many) => algebra::mul(amount, many),
                     None => amount,
                 },
-                timing: timing::of(ctx, sentence, span),
+                timing,
                 when: standing,
                 count,
                 on_hit: false,
@@ -110,6 +119,11 @@ impl Reading {
             });
         }
     }
+}
+
+// "between @Min@ and @Max@": one hit, somewhere in that range.
+fn ranged(sentence: &Sentence, span: &Range<usize>) -> bool {
+    sentence.text.get(..span.end).is_some_and(|t| t.to_lowercase().contains("between"))
 }
 
 pub fn read(ctx: &Context, tooltip: &Tooltip) -> Reading {

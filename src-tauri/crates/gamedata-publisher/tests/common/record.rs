@@ -11,7 +11,8 @@ pub(super) fn record_file(alias: &str, stats: &Value) -> Value {
             "arPerLevelModifiable": modifiable(&json!(25)), "arBaseStaticRegenModifiable": modifiable(&json!(1.6)),
             "arRegenPerLevelModifiable": modifiable(&json!(0.16)) },
         "spells": (["Q", "W", "E", "R"].map(|key| format!("Characters/{alias}/Spells/{alias}{key}"))),
-        "passive1IconName": format!("ASSETS/passive/{alias}P.dds") });
+        "passive1IconName": format!("ASSETS/passive/{alias}P.dds"),
+        "mCharacterPassiveSpell": format!("Characters/{alias}/Spells/{alias}P") });
     let fixed = [
         ("hpPerLevelModifiable", 104.0),
         ("baseMoveSpeedModifiable", 330.0),
@@ -37,8 +38,11 @@ pub(super) fn record_file(alias: &str, stats: &Value) -> Value {
     let mut file = json!({ format!("Characters/{alias}/CharacterRecords/Root"): root });
     for key in ["Q", "W", "E", "R"] {
         let level_up = json!({ "levelCount": 5, "Elements": [{ "type": "Cost" }] });
-        let spell = json!({ "mSpell": { "mClientData": { "mTooltipData": { "mLists": { "LevelUp": level_up } } } } });
+        let spell = json!({ "__type": "SpellObject",
+            "mSpell": { "mClientData": { "mTooltipData": { "mLists": { "LevelUp": level_up } } } } });
         file[format!("Characters/{alias}/Spells/{alias}{key}")] = spell;
     }
+    // What the combat sheet needs beside the four: the passive.
+    file[format!("Characters/{alias}/Spells/{alias}P")] = json!({ "__type": "SpellObject", "mSpell": {} });
     file
 }

@@ -30,8 +30,8 @@ fn only_https_or_this_machine_may_be_asked() {
 #[test]
 fn the_address_may_lack_its_last_slash() {
     let server = serve(|_| Reply::ok(b"ok"));
-    quick(&format!("{}lol-diff", server.url)).fetch("v6/index.json", 10).unwrap();
-    assert_eq!(server.asked(), ["lol-diff/v6/index.json"]);
+    quick(&format!("{}lol-diff", server.url)).fetch("v7/index.json", 10).unwrap();
+    assert_eq!(server.asked(), ["lol-diff/v7/index.json"]);
 }
 
 #[test]

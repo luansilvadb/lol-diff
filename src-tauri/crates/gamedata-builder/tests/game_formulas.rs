@@ -47,6 +47,9 @@ fn values_that_grow_with_the_level_show_the_range() {
     reads(json!([{ "__type": "ByCharLevelBreakpointsCalculationPart", "mLevel1Value": 6, "mBreakpoints":
         [{ "mLevel": 11, "mAdditionalBonusAtThisLevel": 1 }, { "mLevel": 14, "mAdditionalBonusAtThisLevel": 1 }] }]),
         "6 to 8 (by level)");
+    // A breakpoint that names no step stops the growth: seven steps of 1, then none.
+    reads(json!([{ "__type": "ByCharLevelBreakpointsCalculationPart", "mLevel1Value": 10, "mInitialBonusPerLevel": 1,
+        "mBreakpoints": [{ "mLevel": 9 }] }]), "10 to 17 (by level)");
     reads(json!([{ "__type": "ByCharLevelInterpolationCalculationPart", "mStartValue": 80, "mEndValue": 250 }]),
         "80 to 250 (by level)");
 }

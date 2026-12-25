@@ -46,7 +46,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     // These and nothing else.
     assert_eq!(
         names(&out),
-        ["champions.json", "img", "items.json", "meta.json", "runes.json", "summoners.json", "texts"]
+        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts"]
     );
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");
@@ -57,7 +57,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     assert_eq!((steps[0].as_str(), steps.len() > 3), ("checking the newest version", true));
     let meta = std::fs::read_to_string(out.join("meta.json")).unwrap();
     assert!(meta.starts_with(
-        "{\n  \"schema\": 6,\n  \"version\": \"15.9.1\",\n  \"languages\": [\n    \"pt-BR\",\n    \"en\"\n  ],"
+        "{\n  \"schema\": 7,\n  \"version\": \"15.9.1\",\n  \"languages\": [\n    \"pt-BR\",\n    \"en\"\n  ],"
     ));
 }
 

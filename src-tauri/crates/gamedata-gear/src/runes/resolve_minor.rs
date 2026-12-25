@@ -9,7 +9,6 @@ use crate::make::*;
 
 pub fn demolish(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Structures, r.name, Some(r.calc("DamageCalc")?));
-    r.opt("CooldownSeconds");
     Ok(())
 }
 
@@ -26,9 +25,10 @@ pub fn shield_bash(r: &Reader, out: &mut Out) -> Read<()> {
     let shield = counted("NewShieldAmount", r.v("ShieldRatio")? / 100.0);
     let mut bash = hit(HitKind::Magic, add(add(base, health), shield), "ShieldBash");
     bash.timing = Timing::NextAttack;
-    out.piece(r.name, Trigger::Shielded, On::Target, vec![Effect::Adaptive(bash)]);
-    r.opt("ProcDuration");
-    r.opt("BonusShieldMult");
+    let effects = vec![gauge("NewShieldAmount"), Effect::Adaptive(bash)];
+    out.piece(r.name, Trigger::Shielded, On::Target, effects);
+    let after = r.v("ProcDuration")?;
+    out.unresolved(r.name, &format!("the attack has to come within {after} s of that shield running out"));
     Ok(())
 }
 
@@ -49,7 +49,6 @@ pub fn second_wind(r: &Reader, out: &mut Out) -> Read<()> {
     let heal = hit(HitKind::Heal, amount, "SecondWind");
     let slow = over(heal, r.v("RegenSeconds")?);
     out.piece(r.name, Trigger::DamageTaken, On::Owner, vec![slow]);
-    r.opt("RegenFlat");
     Ok(())
 }
 
@@ -73,7 +72,6 @@ pub fn overgrowth(r: &Reader, out: &mut Out) -> Read<()> {
     let more = multiply(GearStat::Health, Scope::Total, r.v("ThresholdMaxHealthRatio")?);
     let enough = Condition::AtLeast(r.v("ThresholdUnits")? / per_tier);
     out.piece(r.name, Trigger::Always, On::Owner, vec![more]).when(enough);
-    r.opt("Range");
     Ok(())
 }
 
@@ -83,11 +81,12 @@ pub fn revitalize(r: &Reader, out: &mut Out) -> Read<()> {
     // Both written in percent.
     let extra = constant(r.v("ExtraAmp")? / 100.0);
     let low = r.v("HealthCutOff")? / 100.0;
-    let given = grant(GearStat::HealShieldPower, extra.clone(), None);
-    out.piece(r.name, Trigger::Support, On::Owner, vec![given]).when(Condition::TargetBelow(low));
-    let received = [GearStat::HealingReceived, GearStat::HealShieldPower];
-    let effects = received.map(|stat| grant(stat, extra.clone(), None)).to_vec();
-    out.piece(r.name, Trigger::Always, On::Owner, effects).when(Condition::OwnerBelow(low));
+    // Power already raises what the owner gives themselves, so this is only the receiving side.
+    let received = vec![grant(GearStat::HealingReceived, extra, None)];
+    out.piece(r.name, Trigger::Always, On::Owner, received).when(Condition::OwnerBelow(low));
+    // What is given to another who is low grows for that cast alone, which no piece can hold.
+    let why = format!("heals and shields given to a unit below {:.0}% health are that much larger", low * 100.0);
+    out.unresolved(r.name, &why);
     Ok(())
 }
 
@@ -96,6 +95,5 @@ pub fn unflinching(r: &Reader, out: &mut Out) -> Read<()> {
     let armor = grant(GearStat::Armor, r.num("ResistMax")?, lingers);
     let resist = grant(GearStat::MagicResist, r.num("ResistMax")?, lingers);
     out.piece(r.name, Trigger::Controlled, On::Owner, vec![armor, resist]);
-    r.opt("ResistMin");
     Ok(())
 }

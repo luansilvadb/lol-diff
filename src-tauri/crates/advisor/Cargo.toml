@@ -1,0 +1,16 @@
+[package]
+name = "advisor"
+version = "0.0.0"
+description = "The purchase path of LoL Diff: what to buy, in which order, and when to change one's mind"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+# It knows items and gold, never champions or fights: those are behind the `Judge` trait.
+[dependencies]
+gamedata = { path = "../gamedata" }
+
+[dev-dependencies]
+# Only the benchmark over a real gear.json reads JSON.
+serde_json = "1"

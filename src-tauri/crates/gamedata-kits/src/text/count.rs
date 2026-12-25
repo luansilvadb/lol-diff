@@ -2,9 +2,10 @@
 
 use std::ops::Range;
 
-use gamedata::kit::{Formula, When};
+use gamedata::kit::{Formula, Timing, When};
 use lazy_regex::regex;
 
+use super::repeats;
 use super::tokens::{Sentence, Tooltip};
 use super::words::{lower, number};
 use crate::formula::{algebra, Context};
@@ -34,15 +35,35 @@ fn around(sentence: &Sentence, span: &Range<usize>) -> (String, String) {
 
 const ONCE: (f64, Option<Formula>) = (1.0, None);
 
-/// The count of the hit of `span`, in sentence `index`. One that grows with the rank does not fit
-/// a plain number: it comes back as a formula to multiply the hit by.
-pub fn of(
-    ctx: &Context,
-    tooltip: &Tooltip,
-    index: usize,
-    span: &Range<usize>,
-    standing: When,
-) -> (f64, Option<Formula>) {
+/// What the count needs to know of the hit it counts.
+pub struct Counted<'a> {
+    pub index: usize,
+    pub span: &'a Range<usize>,
+    pub standing: When,
+    pub timing: &'a Timing,
+    pub source: &'a str,
+}
+
+// A count that grows with the rank does not fit a plain number: it comes back as a formula to
+// multiply the hit by.
+fn plain(many: Formula) -> (f64, Option<Formula>) {
+    match algebra::by_rank(&many) {
+        Some(ranks) if ranks.len() > 1 => (1.0, Some(many)),
+        _ => (many.value(1, 1, &|_| 0.0).max(1.0), None),
+    }
+}
+
+// The hits of "his next 3 Attacks" land once on each of them.
+fn empowered_attacks(ctx: &Context, tooltip: &Tooltip, index: usize) -> Option<Formula> {
+    let here = tooltip.sentences.get(index)?;
+    let before = index.checked_sub(1).and_then(|i| tooltip.sentences.get(i));
+    let follows = regex!(r"^\s*(?:These|The) (?:empowered )?Attacks\b").is_match(here.text.trim_start());
+    repeats::next_attacks(ctx, &here.text).or_else(|| repeats::next_attacks(ctx, &before.filter(|_| follows)?.text))
+}
+
+/// How many times the hit lands on one target.
+pub fn of(ctx: &Context, tooltip: &Tooltip, hit: Counted) -> (f64, Option<Formula>) {
+    let Counted { index, span, standing, timing, source } = hit;
     let Some(sentence) = tooltip.sentences.get(index) else {
         return ONCE;
     };
@@ -55,20 +76,37 @@ pub fn of(
     let (before, after) = around(sentence, span);
     let past_first =
         regex!(r"\bper (?:bolt|shot|missile|orb|sphere|arrow|dagger) (?:past|beyond|after) the first").is_match(&after);
+    if matches!(timing, Timing::Every { .. } | Timing::PerStack) {
+        return ONCE;
+    }
+    // "The first bounce to hit each enemy": the ones after it are their own hit.
+    let ahead = tooltip.sentences.get(index).map(|s| lower(s, 0..span.start)).unwrap_or_default();
+    if regex!(r"\bthe first (?:bounce|hit|missile|strike|shot|wave)\b").is_match(&ahead) {
+        return ONCE;
+    }
+    if let Some(many) = sentence.text.get(..span.start).and_then(|ahead| repeats::next_either(ctx, ahead)) {
+        return plain(many);
+    }
+    if matches!(timing, Timing::NextAttack) {
+        if let Some(many) = empowered_attacks(ctx, tooltip, index) {
+            return plain(many);
+        }
+    }
     let each = regex!(
         r"\beach (?:dealing|deals|of which)|\beach (?:shot|bolt|missile|sphere|orb|dagger|blade|arrow|slash|strike|bullet|feather|pellet|rocket|wave)\b|\bper (?:shot|bullet|wave)\b"
     );
-    if !past_first && !each.is_match(&before) && !each.is_match(&after) {
-        return ONCE;
+    // "Throws two daggers, dealing X damage each": a written few, or the rest of a volley.
+    let few = regex!(r"\b(?:throws|tosses|launches|fires|hurls) (?:two|three|2|3) \w+").is_match(&whole)
+        || regex!(r"\bsubsequent (?:hits|missiles|shots)\b").is_match(&before);
+    let thrown = few && after.contains("damage each");
+    if !past_first && !thrown && !each.is_match(&before) && !each.is_match(&after) {
+        return repeats::said(ctx, tooltip, sentence, span, source).map_or(ONCE, plain);
     }
     let Some(mut many) = counted(ctx, tooltip) else {
-        return ONCE;
+        return repeats::said(ctx, tooltip, sentence, span, source).map_or(ONCE, plain);
     };
-    if past_first {
+    if past_first || regex!(r"\bsubsequent (?:hits|missiles|shots)\b").is_match(&before) {
         many = algebra::add(many, algebra::constant(-1.0));
     }
-    match algebra::by_rank(&many) {
-        Some(ranks) if ranks.len() > 1 => (1.0, Some(many)),
-        _ => (many.value(1, 1, &|_| 0.0).max(1.0), None),
-    }
+    plain(many)
 }

@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use crate::input::Fighter;
+use crate::input::{Effect, Fighter};
 use crate::model::{self, unit::Built};
 use crate::outcome::{Contribution, Outcome, Part, SimError};
 use crate::scene::{self, Scene};
@@ -10,6 +10,10 @@ use crate::sim::constants::{MAX_CASTS, MAX_SIDE};
 use crate::sim::ledger::{Book, Ledger, NoLedger};
 use crate::sim::roster::Roster;
 use crate::sim::run::run;
+
+/// The shares of health each side starts with in the fights `simulate_steady` adds to the one as
+/// given: a little short on one side, then on the other.
+const NEARBY: [[f64; 2]; 2] = [[0.94, 1.0], [1.0, 0.94]];
 
 /// The given position of each fighter of each team, by the place the simulation put it in.
 type Orders = [[usize; MAX_SIDE]; 2];
@@ -27,7 +31,19 @@ pub fn simulate_with_steps(
     theirs: &[Fighter],
     scale: f64,
 ) -> Result<Outcome, SimError> {
-    fight(scene, [mine, theirs], scale, &mut NoLedger).map(|(outcome, _)| outcome)
+    fight(scene, [mine, theirs], scale, &[], &mut NoLedger).map(|(outcome, _)| outcome)
+}
+
+/// Like `simulate`, with the times averaged over the fight as given and two where one side starts
+/// a little short of health. A near-even fight, won by whoever falls an instant earlier, then moves
+/// with a small change instead of jumping. Costs about three times as much; the contributions are
+/// those of the fight as given.
+pub fn simulate_steady(
+    scene: Scene,
+    mine: &[Fighter],
+    theirs: &[Fighter],
+) -> Result<Outcome, SimError> {
+    fight(scene, [mine, theirs], 1.0, &NEARBY, &mut NoLedger).map(|(outcome, _)| outcome)
 }
 
 /// Like `simulate`, also telling what each ability and effect did.
@@ -37,7 +53,7 @@ pub fn simulate_explained(
     theirs: &[Fighter],
 ) -> Result<(Outcome, Vec<Part>), SimError> {
     let mut book = Book::default();
-    let (outcome, orders) = fight(scene, [mine, theirs], 1.0, &mut book)?;
+    let (outcome, orders) = fight(scene, [mine, theirs], 1.0, &[], &mut book)?;
     let mut parts = Vec::new();
     for (slot, lines) in book
         .units
@@ -68,6 +84,7 @@ fn fight<L: Ledger>(
     scene: Scene,
     sides: [&[Fighter]; 2],
     scale: f64,
+    nearby: &[[f64; 2]],
     ledger: &mut L,
 ) -> Result<(Outcome, Orders), SimError> {
     if sides.iter().any(|team| team.is_empty()) {
@@ -77,7 +94,13 @@ fn fight<L: Ledger>(
         return Err(SimError::TooManyFighters);
     }
     let mut all = sides.iter().flat_map(|team| team.iter());
-    if all.any(|fighter| fighter.abilities.len() > MAX_CASTS) {
+    let triggered = |fighter: &Fighter| {
+        let effects = fighter.effects.iter();
+        effects
+            .filter(|e| matches!(e, Effect::Triggered { .. }))
+            .count()
+    };
+    if all.any(|f| f.abilities.len() > MAX_CASTS || triggered(f) > MAX_CASTS) {
         return Err(SimError::TooManyAbilities);
     }
 
@@ -90,15 +113,29 @@ fn fight<L: Ledger>(
     }
     let Built { units, mods } =
         model::roster([&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]]);
-    let roster = Roster {
+    let mut roster = Roster {
         units,
         mods,
         split: sides[0].len(),
     };
 
     let opening = scene::opening(scene, &roster);
-    let measure = run(&roster, &opening, scale.clamp(0.01, 1.0), ledger);
-    let (time_to_kill, time_to_die) = scene::read(scene, &measure);
+    let scale = scale.clamp(0.01, 1.0);
+    let measure = run(&roster, &opening, scale, ledger);
+    let (mut time_to_kill, mut time_to_die) = scene::read(scene, &measure);
+    let given: [f64; 2 * MAX_SIDE] =
+        std::array::from_fn(|i| roster.units.get(i).map_or(0.0, |unit| unit.start_health));
+    for shares in nearby {
+        for (i, unit) in roster.units.iter_mut().enumerate() {
+            unit.start_health = given[i] * shares[usize::from(i >= roster.split)];
+        }
+        let other = run(&roster, &opening, scale, &mut NoLedger);
+        let (kill, die) = scene::read(scene, &other);
+        time_to_kill += kill;
+        time_to_die += die;
+    }
+    let fights = 1.0 + nearby.len() as f64;
+    (time_to_kill, time_to_die) = (time_to_kill / fights, time_to_die / fights);
 
     let back = |side: usize| {
         let team = roster.team(side);

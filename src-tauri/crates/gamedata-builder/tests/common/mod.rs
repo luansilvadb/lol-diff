@@ -56,6 +56,7 @@ pub fn network() -> FakeSource {
     let (key, boots) = item_entry(1001, json!({}));
     files.insert(records_url("15.9"), json!({ key: boots }).to_string());
     files.insert(perks_url("15.9"), perk_records().to_string());
+    files.insert(shared_url("15.9"), "{}".into());
     files.insert(rift_url("15.9"), rift(&[1001]).to_string());
     for locale in ["en_us", "pt_br"] {
         let entries = json!({ tooltip_key(1001): composed("", ""), "spell_summonerflash_name": "Flash",

@@ -1,0 +1,29 @@
+//! Rules that change how a fighter's own numbers work (`Effect::Rule`).
+
+use super::{Filter, Formula};
+
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
+pub enum Rule {
+    /// Extra ability haste for the abilities in the mask only (basic or ultimate haste). May be
+    /// negative, to take the fighter's own haste off an item's active.
+    Haste { abilities: u16, haste: f64 },
+    /// These abilities' cooldowns lose `per_bonus` of themselves for each 100% of bonus attack
+    /// speed, `at_most` at most.
+    Tempo {
+        abilities: u16,
+        per_bonus: f64,
+        at_most: f64,
+    },
+    /// Deals `share` more of one kind of damage.
+    Empower { share: f64, of: Filter },
+    /// The on-hit effects apply again, at this share of their strength.
+    OnHitAgain { share: f64 },
+    /// Each basic attack taken loses up to `flat`, never more than `at_most` of it.
+    Block { flat: Formula, at_most: f64 },
+    /// This share of the damage taken is dealt over `seconds` instead.
+    Defer { share: f64, seconds: f64 },
+    /// This share of the damage the allies take goes to the holder.
+    Redirect { share: f64 },
+    /// Healing past full health is kept as a shield, up to `cap`.
+    Overheal { cap: Formula },
+}

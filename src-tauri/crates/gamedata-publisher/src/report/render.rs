@@ -68,6 +68,8 @@ fn sections(report: &Report) -> Vec<(String, Vec<String>)> {
         }
         all.push(("Main builds".to_string(), lines));
     }
+    all.push(("No combat sheet".to_string(), report.sheets.missing.clone()));
+    all.push(("Sheets to review".to_string(), report.sheets.review.clone()));
     all.push(("Warnings".to_string(), report.warnings.clone()));
     all.retain(|(_, lines)| !lines.is_empty());
     all

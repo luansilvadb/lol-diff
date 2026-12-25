@@ -1,25 +1,28 @@
 //! Builds every unit of a fight. Attributes come first, since formulas may read the others'.
 
-use super::cast::Mod;
-use super::cast::Waits;
+use super::cast::{Trigger, Waits};
 use super::defense::Defense;
 use super::lower::Against;
+use super::modifier::Mod;
 use super::offense::Offense;
 use super::unit::{Built, Unit};
-use super::{aura, compile_cast, compile_effects, geometry, sanitize, threat};
+use super::{aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, threat};
 use crate::input::{Effect, Fighter, Stats};
+use crate::outcome::Source;
 
 /// `teams` are already in the order the simulation uses, mine first.
 pub(crate) fn roster(teams: [&[&Fighter]; 2]) -> Built {
     let count = teams[0].len() + teams[1].len();
     let mut stats: Vec<Stats> = Vec::with_capacity(count);
     let mut shares = Vec::with_capacity(count);
+    let mut reductions = Vec::with_capacity(count);
     for team in teams {
         for (k, fighter) in team.iter().enumerate() {
             let granted = aura::received(team, k);
             let own = sanitize::stats(&fighter.stats);
             stats.push(sanitize::stats(&aura::boosted(&own, &granted)));
             shares.push(sanitize::number(granted.damage_share, -0.95, 10.0));
+            reductions.push(sanitize::number(granted.damage_reduction, -10.0, 1.0));
         }
     }
     let mut mods: Vec<Mod> = Vec::new();
@@ -35,7 +38,9 @@ pub(crate) fn roster(teams: [&[&Fighter]; 2]) -> Built {
                 stats: &stats,
             };
             let victim = if i < split { split } else { 0 };
-            unit(fighter, &ctx, shares[i], &mut mods, victim)
+            let mut built = unit(fighter, &ctx, shares[i], &mut mods, victim);
+            built.defense.take_all *= 1.0 - reductions[i];
+            built
         })
         .collect();
     Built { units, mods }
@@ -48,19 +53,41 @@ fn unit(
     mods: &mut Vec<Mod>,
     victim: usize,
 ) -> Unit {
-    let stats = *ctx.own();
+    let mut stats = *ctx.own();
     let stance = geometry::stance(&stats);
+    let haste = stats.ability_haste;
     let mut casts: Vec<_> = fighter
         .abilities
         .iter()
         .enumerate()
-        .map(|(index, ability)| compile_cast::lower(ability, index, ctx, mods, stance))
+        .map(|(index, ability)| {
+            compile_cast::lower(ability, Source::Ability(index), ctx, mods, stance, haste)
+        })
         .collect();
     let mut offense = Offense::default();
     let mut defense = Defense::default();
     for (source, effect) in fighter.effects.iter().enumerate() {
         let source = source.min(usize::from(u8::MAX)) as u8;
         compile_effects::lower(effect, source, ctx, &mut offense, &mut defense);
+    }
+    for (source, effect) in fighter.effects.iter().enumerate() {
+        match effect {
+            Effect::Rule(rule) => {
+                let out = (&mut offense, &mut defense);
+                compile_rules::lower(rule, ctx, &mut casts, out.0, out.1, &mut stats);
+            }
+            Effect::Triggered { on, when, does } => {
+                let by = Source::Effect(source);
+                let mut cast = compile_cast::lower(does, by, ctx, mods, stance, 0.0);
+                cast.trigger = Some(Trigger {
+                    event: *on,
+                    when: when.clone(),
+                    uncapped: sanitize::positive(does.cooldown) <= 0.0,
+                });
+                casts.push(cast);
+            }
+            _ => {}
+        }
     }
     // Needing that much less health is the same as that ability hitting harder.
     for effect in &fighter.effects {
@@ -78,7 +105,7 @@ fn unit(
         |given: Option<f64>, full: f64| given.map_or(full, |v| sanitize::number(v, 0.0, full));
     let reach = casts
         .iter()
-        .filter(|cast| cast.waits == Waits::Foe)
+        .filter(|cast| cast.waits == Waits::Foe && cast.trigger.is_none())
         .map(|cast| cast.range)
         .fold(stats.attack_range, f64::max);
     Unit {

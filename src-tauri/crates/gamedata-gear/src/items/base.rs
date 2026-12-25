@@ -3,6 +3,8 @@
 use gamedata::gear::{Category, Limit};
 use serde_json::Value as Json;
 
+use crate::sources::Sources;
+
 /// The record named `key`, whether the file kept the name or only its hash.
 fn record<'a>(items: &'a Json, key: &str) -> Option<&'a Json> {
     items.get(key).or_else(|| items.get(crate::record::hashed(key)))
@@ -31,6 +33,24 @@ pub fn limits(items: &Json, node: &Json) -> Vec<Limit> {
     }
     limits.sort_by(|a, b| a.group.cmp(&b.group));
     limits
+}
+
+pub fn ranged_only(node: &Json) -> bool {
+    let needs = node.get("mRequiredPurchaseIdentities").and_then(Json::as_array);
+    needs.into_iter().flatten().any(|need| need.as_str() == Some("Ranged"))
+}
+
+/// The cast range of the spell behind an item's active. Only asked for by actives that are aimed
+/// at one unit: the others hold a figure that stands for nothing.
+pub fn aimed(sources: &Sources, id: u32, node: &Json) -> Option<f64> {
+    let name = node.get("spellName").and_then(Json::as_str)?;
+    let places = [
+        (&sources.shared, format!("Shared/Spells/{name}")),
+        (&sources.items, format!("Items/Spells/{name}")),
+        (&sources.items, format!("Items/{id}/Spells/{name}")),
+    ];
+    let spell = places.iter().find_map(|(bin, key)| bin.get(key))?;
+    spell.pointer("/mSpell/castRange/0").and_then(Json::as_f64)
 }
 
 pub fn category(app: &str) -> Option<Category> {

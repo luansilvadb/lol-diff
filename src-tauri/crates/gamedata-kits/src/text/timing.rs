@@ -46,7 +46,9 @@ pub fn of(ctx: &Context, sentence: &Sentence, span: &Range<usize>) -> Timing {
     if regex!(r"\b(?:per|for each) (?:additional )?(?:stack|spear|feather|mark)\b").is_match(&shared) {
         return Timing::PerStack;
     }
-    if regex!(r"\bnext (?:basic )?attack\b").is_match(&before)
+    if regex!(r"\bnext (?:\S+ )?(?:empowered )?(?:basic )?attacks?\b|\b(?:his|her|their) first attack\b")
+        .is_match(&before)
+        && !regex!(r"\battacks or abilities\b").is_match(&before)
         || regex!(r"\bon (?:his|her|their|its) next attack\b").is_match(&after)
     {
         return Timing::NextAttack;

@@ -5,22 +5,29 @@ mod common;
 
 use combat::{DamageType, Scene};
 use common::criteria::{
-    above, changes, grid_error, matches, nudged, only, quantile, Match, SITUATIONS,
+    above, changes, grid_errors, matches, nudged_by, only, quantile, steady, Margin, Match,
+    SITUATIONS,
 };
-use common::nudges::{Change, ARMOR, MAGIC_RESIST, PURCHASES};
+use common::margin;
+use common::nudges::{Change, ARMOR, ITEMS, MAGIC_RESIST, PURCHASES};
 
 #[test]
 #[ignore = "a measurement, not a check: run it in release"]
 fn continuity() {
-    for (scene, size) in SITUATIONS {
-        let found = nudged(scene, &matches(31, size, 600));
-        println!(
-            "{scene:?} {size}v{size}: 1% nudges p99.9 {:.3} s, over 0.15: {:.3}%, over 0.5: {:.3}%, max {:.2}",
-            quantile(&found, 0.999),
-            100.0 * above(&found, 0.15),
-            100.0 * above(&found, 0.5),
-            quantile(&found, 1.0)
-        );
+    let engines: [(&str, Margin); 2] = [("simulate", margin), ("simulate_steady", steady)];
+    for (engine, measure) in engines {
+        for seed in [31, 77, 1234] {
+            for (scene, size) in SITUATIONS {
+                let found = nudged_by(measure, scene, &matches(seed, size, 600));
+                println!(
+                    "{engine} seed {seed} {scene:?} {size}v{size}: 1% nudges p99.9 {:.3} s, over 0.15: {:.3}%, over 0.5: {:.3}%, max {:.2}",
+                    quantile(&found, 0.999),
+                    100.0 * above(&found, 0.15),
+                    100.0 * above(&found, 0.5),
+                    quantile(&found, 1.0)
+                );
+            }
+        }
     }
 }
 
@@ -28,13 +35,17 @@ fn continuity() {
 #[ignore = "a measurement, not a check: run it in release"]
 fn grid() {
     for (scene, size) in SITUATIONS {
-        let (errors, wrong) = grid_error(scene, &matches(33, size, 400), 0.05);
-        println!(
-            "{scene:?} {size}v{size}: error of a gain p90 {:.3} s, p99 {:.3}, wrong sign {:.2}%",
-            quantile(&errors, 0.9),
-            quantile(&errors, 0.99),
-            100.0 * wrong
-        );
+        let found = grid_errors(scene, &matches(33, size, 400), 0.05, &ITEMS);
+        for ((name, _), gain) in ITEMS.iter().zip(found) {
+            println!(
+                "{scene:?} {size}v{size} {name}: error of a gain p90 {:.3} s, p99 {:.3}, wrong sign {:.2}% ({} of {})",
+                quantile(&gain.errors, 0.9),
+                quantile(&gain.errors, 0.99),
+                100.0 * gain.wrong(),
+                gain.flipped,
+                gain.counted
+            );
+        }
     }
 }
 

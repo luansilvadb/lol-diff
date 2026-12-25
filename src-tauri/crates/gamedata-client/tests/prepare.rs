@@ -25,7 +25,7 @@ fn files_already_there_are_reused_even_without_a_manifest() {
     let dir = folder("prepare-reuse");
     let out = dir.join("database");
     // As `npm run fetch-data` leaves it: meta.json and no manifest.
-    write(&out.join("meta.json"), br#"{"schema":6}"#);
+    write(&out.join("meta.json"), br#"{"schema":7}"#);
     write(&out.join("img/champion/Annie.png"), b"picture of Annie");
     write(&out.join("champions.json"), b"[]");
     write(&out.join("old.json"), b"{}");

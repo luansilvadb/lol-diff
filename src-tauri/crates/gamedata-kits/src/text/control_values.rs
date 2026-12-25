@@ -13,6 +13,7 @@ fn named_data(ctx: &Context, words: &[&str], endings: &[&str]) -> Option<Formula
     let names: Vec<&str> = ctx.family.iter().flat_map(|s| s.data_names()).collect();
     let matches = |name: &&&str| {
         let name = name.to_ascii_lowercase();
+        let name = name.trim_end_matches("tooltiponly").trim_end_matches("tooltip");
         words.iter().any(|w| name.contains(w)) && endings.iter().any(|e| name.ends_with(e))
     };
     let found = names.iter().find(matches)?;
@@ -28,7 +29,7 @@ fn data_words(kind: ControlKind) -> &'static [&'static str] {
         Pull => &["pull"],
         Slow => &["slow"],
         Silence => &["silence"],
-        Suppress => &["suppress"],
+        Suppress => &["suppress", "grab"],
         Charm => &["charm"],
         Fear => &["fear", "flee"],
         Taunt => &["taunt"],
@@ -69,13 +70,38 @@ pub fn duration(
             None => (Some(seconds), None),
         };
     }
-    let data = named_data(ctx, data_words(kind), &["duration", "durationmax", "time"]);
+    // "A 1.5-second Stun".
+    let worded = regex!(r"(?i)(@[^@]+@|\d+(?:\.\d+)?)[- ]seconds? $");
+    let before = sentence.text.get(..span.start).unwrap_or_default();
+    if let Some(seconds) = worded.captures(before).and_then(|c| number(ctx, c.get(1)?.as_str())) {
+        return (Some(seconds), None);
+    }
+    let endings = ["duration", "durationmax", "time", "length"];
+    let data = named_data(ctx, data_words(kind), &endings)
+        .or_else(|| named_data(ctx, &["ccduration"], &["ccduration"]))
+        .or_else(|| zone(ctx, kind, &sentence.text))
+        .or_else(|| {
+            let whole = kind == ControlKind::Slow && sentence.text.contains("over the duration");
+            whole.then(|| named_data(ctx, &["debuffduration"], &["debuffduration"])).flatten()
+        });
     // "The Stun duration increases, up to @Max@ seconds."
     let growing = tooltip.sentences.iter().map(|s| s.text.as_str());
     let mut growing = growing.filter(|s| s.to_lowercase().contains("duration increases"));
     let up_to = regex!(r"(?i)\bup to (@[^@]+@|\d+(?:\.\d+)?) seconds");
     let longest = growing.find_map(|s| number(ctx, up_to.captures(s)?.get(1)?.as_str()));
     (data, longest)
+}
+
+// A slow or a grounding that a placed area gives lasts as long as the area.
+fn zone(ctx: &Context, kind: ControlKind, sentence: &str) -> Option<Formula> {
+    let placed = regex!(r"(?i)\b(?:cloud|trail|pillar|crater|field|area|zone|puddle|adhesive|patch|fissure|wall)\b");
+    if !matches!(kind, ControlKind::Slow | ControlKind::Ground) || !placed.is_match(sentence) {
+        return None;
+    }
+    let areas =
+        ["cloudduration", "trailduration", "pillarduration", "craterduration", "fieldduration", "debuffduration"];
+    let slots = ["qduration", "wduration", "eduration", "rduration"];
+    named_data(ctx, &areas, &areas).or_else(|| named_data(ctx, &slots, &slots))
 }
 
 // The tooltip shows percentages; a data value may hold the fraction, and either may be negative.

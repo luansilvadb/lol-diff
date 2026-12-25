@@ -2,7 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Dash, Hit, State};
+use super::{Boost, Control, Dash, Hit, State, Trigger};
+use crate::gear::{Refund, Shred};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Slot {
@@ -44,6 +45,24 @@ pub struct Ability {
     pub boosts: Vec<Boost>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub states: Vec<State>,
+    /// Where the charges held grow with the rank; `charges.max` is the most of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub charges_by_rank: Vec<u8>,
+    /// The same unit cannot be affected again for this long, per rank.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub target_cooldown: Vec<f64>,
+    /// Set when bonus attack speed also shortens the cooldown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cooldown_by_attack_speed: Option<CooldownByAttackSpeed>,
+    /// The next attacks the ability changes: what waits for an attack lasts that many of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empowered: Option<Empowered>,
+    /// Armor and magic resist the target loses.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shreds: Vec<Shred>,
+    /// Cooldown given back, and what does it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refunds: Vec<CooldownRefund>,
     /// What could not be worked out. Nothing is left as a silent zero.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<Unresolved>,
@@ -74,6 +93,27 @@ pub enum Target {
 pub struct Charges {
     pub max: u8,
     pub recharge: Vec<f64>,
+}
+
+/// The cooldown loses `per_bonus` of itself for each 100% of bonus attack speed, `at_most` at most.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CooldownByAttackSpeed {
+    pub per_bonus: f64,
+    pub at_most: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Empowered {
+    pub attacks: u8,
+    /// How long the champion has to use them; None where the game says nothing.
+    pub seconds: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CooldownRefund {
+    pub on: Trigger,
+    /// `what` is `Itself` for the ability's own cooldown; `share` is of the time left.
+    pub refund: Refund,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

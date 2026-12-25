@@ -1,31 +1,41 @@
-//! What an earlier cast keeps doing: damage over time and channels.
+//! What an earlier cast keeps doing: what was delivered over time and channels.
 
+use super::deliver::{gifts, strikes, Dose};
 use super::events::Events;
 use super::ledger::Ledger;
+use super::release::dealt_by;
 use super::smooth::covered;
 use super::spread::spread;
 use super::status::mark;
 use super::step::Step;
 use crate::outcome::Source;
 
-/// Far enough to reach anyone: what is already on a target does not care about range.
-const ANYWHERE: f64 = 1.0e6;
-
-/// Burns of abilities keep going even while the caster is stunned or dying.
+/// Damage over time sticks to whom it landed on, wherever they go, and keeps going even while the
+/// caster is stunned or dying.
 pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
-        let memory = &mut step.board.memory[i].casts[c];
-        if memory.burning <= 0.0 {
+        if cast.payload.over_seconds <= 0.0 {
             continue;
         }
-        let part = memory.burning * (step.dt / memory.burn_left).min(1.0);
-        memory.burning -= part;
-        memory.burn_left = (memory.burn_left - step.dt).max(0.0);
-        let mut on = spread(&step.aim[i], ANYWHERE, cast.area);
-        on.iter_mut().for_each(|hit| *hit *= part);
-        let by = Source::Ability(usize::from(cast.source));
-        step.volley(i, &cast.over_time, &on, false, by);
+        let (dt, aim) = (step.dt, step.aim[i]);
+        let memory = &mut step.board.memory[i].casts[c];
+        let mut dose = Dose {
+            uses: memory.own.tick(dt),
+            on: memory.foes.each_mut().map(|burning| burning.tick(dt)),
+            dealt: 0.0,
+        };
+        // Nothing is left to burn on the dead.
+        for (k, on) in dose.on.iter_mut().enumerate().take(aim.count) {
+            if step.view[aim.first + k].health <= 0.0 {
+                *on = 0.0;
+            }
+        }
+        let by = cast.by;
+        let before = dealt_by(step, i);
+        strikes(step, i, &cast.payload.over, &dose.on, false, by);
+        dose.dealt = dealt_by(step, i) - before;
+        gifts(step, i, &cast.payload.over, cast.pick, by, dose);
     }
 }
 
@@ -48,8 +58,16 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         let range = cast.range + step.view[i].range;
         let mut on = spread(&step.aim[i], range, cast.area);
         on.iter_mut().for_each(|hit| *hit *= shots);
-        let by = Source::Ability(usize::from(cast.source));
-        step.volley(i, &cast.strikes, &on, false, by);
+        let by = cast.by;
+        let before = dealt_by(step, i);
+        strikes(step, i, &cast.payload.now, &on, false, by);
+        let dealt = dealt_by(step, i) - before;
+        let dose = Dose {
+            uses: shots,
+            on,
+            dealt,
+        };
+        gifts(step, i, &cast.payload.now, cast.pick, by, dose);
         if channel.on_hit > 0.0 {
             let shared = on.map(|hit| hit * channel.on_hit);
             for (source, hit) in &unit.offense.on_hit {

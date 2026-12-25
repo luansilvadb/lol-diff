@@ -150,6 +150,7 @@ impl World {
         let names = json!({ "Perks/E": { "mPerkId": 8112, "mPerkName": "E" },
             "Styles/Domination": { "mPerkStyleId": 8100, "mPerkStyleName": "Domination" } });
         files.push((format!("{HOST}/{patch}/game/perks.cdtb.bin.json"), names.to_string()));
+        files.push((format!("{HOST}/{patch}/game/shared.cdtb.bin.json"), "{}".into()));
         files.push((statistics_url(patch), format!("x=JSON.parse('{}')", self.game.rates)));
         files
     }

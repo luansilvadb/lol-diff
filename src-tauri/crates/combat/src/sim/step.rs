@@ -8,7 +8,7 @@ use super::inbox::{Grant, Inbox};
 use super::ledger::{Deed, Ledger};
 use super::roster::Roster;
 use super::view::View;
-use crate::model::cast::Hit;
+use crate::model::payload::Hit;
 use crate::outcome::Source;
 
 pub(crate) struct Step<'a, L: Ledger> {
@@ -21,6 +21,10 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub grants: &'a mut Vec<Grant>,
     /// Seconds of control each fighter applied.
     pub control: [f64; MAX_UNITS],
+    /// Times each fighter slowed or immobilized an enemy, immobilized one, and aided an ally.
+    pub impaired: [f64; MAX_UNITS],
+    pub immobilized: [f64; MAX_UNITS],
+    pub supported: [f64; MAX_UNITS],
     /// Distance each fighter dashes towards each enemy, applied once all have acted.
     pub dash: [[f64; MAX_SIDE]; MAX_UNITS],
     /// Whether each side has someone within the enemy's reach: what heals and shields wait for.
@@ -37,7 +41,15 @@ impl<L: Ledger> Step<'_, L> {
     pub fn strike(&mut self, i: usize, k: usize, kind: usize, raw: f64, attack: bool, by: Source) {
         let coef = &self.coef[i];
         let j = self.aim[i].first + k;
-        let cut = if attack { coef.attack[k] } else { 1.0 };
+        let mut cut = if attack { coef.attack[k] } else { 1.0 };
+        if let Source::Ability(index) = by {
+            cut *= self.roster.units[j].defense.take_abilities;
+            for &(mask, more) in &self.roster.units[i].offense.empower.masks {
+                if index < 16 && mask & (1 << index) != 0 {
+                    cut *= more;
+                }
+            }
+        }
         let dealt = raw * coef.all[k][kind] * cut;
         let blocked = (raw * coef.raised[k] - dealt).max(0.0);
         let local = self.roster.local(i);
@@ -97,16 +109,13 @@ impl<L: Ledger> Step<'_, L> {
     ) {
         let unit = &self.roster.units[i];
         let j = self.aim[i].first + k;
-        let them = &self.view[j];
         let mut own = dealt;
         let amp = self.coef[i].raised[k] * (1.0 - unit.offense.execute) / self.view[i].out;
+        let distance = self.aim[i].distance[k];
+        let state = &self.board.state;
+        let seen = super::coef::seen(self.roster, state, &self.view, (i, j), distance, self.time);
         for (source, share, when) in &unit.offense.amps {
-            let holds = super::coef::holds(
-                *when,
-                1.0 - them.missing,
-                self.aim[i].distance[k],
-                self.time,
-            );
+            let holds = super::coef::holds(*when, &seen);
             let part = dealt * share * holds / amp.max(1.0e-9);
             own -= part;
             let source = Source::Effect(usize::from(*source));

@@ -28,7 +28,8 @@ pub fn record_file(alias: &str) -> Value {
         "primaryAbilityResource": { "arBaseModifiable": modifiable(418.0), "arPerLevelModifiable": modifiable(25.0),
             "arBaseStaticRegenModifiable": modifiable(1.6), "arRegenPerLevelModifiable": modifiable(0.16) },
         "spells": (["Q", "W", "E", "R"].map(|key| format!("Characters/{alias}/Spells/{alias}{key}"))),
-        "passive1IconName": "ASSETS/Characters/Ahri/HUD/Icons2D/ahri_souleater2.dds" });
+        "passive1IconName": "ASSETS/Characters/Ahri/HUD/Icons2D/ahri_souleater2.dds",
+        "mCharacterPassiveSpell": format!("Characters/{alias}/Spells/{alias}P") });
     let stats = [
         ("baseHPModifiable", 590.0),
         ("hpPerLevelModifiable", 104.0),
@@ -49,9 +50,12 @@ pub fn record_file(alias: &str) -> Value {
     let mut file = json!({ format!("Characters/{alias}/CharacterRecords/Root"): root });
     for (key, levels) in [("Q", 5), ("W", 5), ("E", 5), ("R", 3)] {
         let level_up = json!({ "levelCount": levels, "Elements": [{ "type": "Cost" }] });
-        let spell = json!({ "mSpell": { "mClientData": { "mTooltipData": { "mLists": { "LevelUp": level_up } } } } });
+        let spell = json!({ "__type": "SpellObject",
+            "mSpell": { "mClientData": { "mTooltipData": { "mLists": { "LevelUp": level_up } } } } });
         file[format!("Characters/{alias}/Spells/{alias}{key}")] = spell;
     }
+    // What the combat sheet needs beside the four: the passive.
+    file[format!("Characters/{alias}/Spells/{alias}P")] = json!({ "__type": "SpellObject", "mSpell": {} });
     file
 }
 
@@ -63,6 +67,7 @@ pub fn parsed_champion(value: Value) -> ClientChampion {
 pub fn source_champion(edit: impl FnOnce(&mut Value)) -> SourceChampion {
     let mut file = record_file("Ahri");
     edit(&mut file);
-    let record = champion_record(file.to_string().as_bytes(), "Ahri").unwrap();
-    SourceChampion { id: "Ahri".into(), key: 103, record }
+    let bin = file.to_string().into_bytes();
+    let record = champion_record(&bin, "Ahri").unwrap();
+    SourceChampion { id: "Ahri".into(), key: 103, record, bin }
 }

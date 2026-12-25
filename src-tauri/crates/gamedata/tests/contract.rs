@@ -17,7 +17,7 @@ fn every_language_has_the_locale_of_the_app() {
 
 #[test]
 fn meta_keeps_the_field_names_and_order_of_the_app() {
-    let text = r#"{"schema":6,"version":"16.24.1","languages":["en"],"builtAt":"x","champions":1,"items":2,"failures":0}"#;
+    let text = r#"{"schema":7,"version":"16.24.1","languages":["en"],"builtAt":"x","champions":1,"items":2,"failures":0}"#;
     let meta: DbMeta = serde_json::from_str(text).unwrap();
     assert_eq!(serde_json::to_string(&meta).unwrap(), text);
 }

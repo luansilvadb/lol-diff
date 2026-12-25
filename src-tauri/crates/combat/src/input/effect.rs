@@ -1,4 +1,6 @@
-use super::{Against, Bonus, Condition, Counted, Crowd, DamageType, Formula, Strike};
+use super::{
+    Ability, Against, Bonus, Condition, Counted, Crowd, DamageType, Event, Formula, Rule, Strike,
+};
 
 /// A lasting rule of a fighter. Champion passives, items and runes all speak this vocabulary.
 /// Abilities are named by their position in `Fighter::abilities`.
@@ -183,4 +185,13 @@ pub enum Effect {
     Aura {
         each: Bonus,
     },
+    /// Something no key casts: `does` goes off `on` an event, while all of `when` hold. Item and
+    /// rune procs; `does.cooldown` is their internal cooldown, which haste does not shorten.
+    Triggered {
+        on: Event,
+        when: Vec<Condition>,
+        does: Box<Ability>,
+    },
+    /// A rule that changes how the fighter's own numbers work.
+    Rule(Rule),
 }

@@ -1,112 +1,132 @@
-//! Adds one packet of an ability to the compiled cast.
+//! Adds one packet to the compiled payload of an ability or of a triggered effect.
 
-use super::amount::Amount;
-use super::cast::{Aid, Cast, Hit, Mod, ModStat};
+use super::amount::{Amount, Live};
+use super::compile_give::Giving;
 use super::lower::Against;
+use super::modifier::Mod;
+use super::payload::{Bundle, Hit, Payload, Reach};
 use super::sanitize::number;
-use crate::input::{Aim, BoostStat, Delivery, Packet, PacketEffect, Resist};
+use crate::input::{Aim, AllyPick, DamageType, Delivery, Packet, PacketEffect, Stats};
 
-/// What packets need besides the cast: the user, the fight's modifiers and how many times they land.
+/// What packets need besides the payload: the user, the fight's modifiers and how many times they
+/// land.
 pub(crate) struct Adding<'a> {
     pub ctx: &'a Against<'a>,
     pub mods: &'a mut Vec<Mod>,
     pub times: f64,
+    /// Which allies the payload's friendly packets go to: the last one asked for.
+    pub pick: Option<AllyPick>,
 }
 
-impl Adding<'_> {
-    fn modifier(&mut self, stat: ModStat, value: Amount, seconds: f64) -> u16 {
-        self.mods.push(Mod {
-            stat,
-            value,
-            seconds: number(seconds, 0.05, 120.0),
-        });
-        (self.mods.len() - 1) as u16
+impl<'a> Adding<'a> {
+    pub fn new(ctx: &'a Against<'a>, mods: &'a mut Vec<Mod>) -> Self {
+        Self {
+            ctx,
+            mods,
+            times: 1.0,
+            pick: None,
+        }
     }
 
-    pub fn add(&mut self, cast: &mut Cast, packet: &Packet) {
+    pub fn add(&mut self, payload: &mut Payload, packet: &Packet) {
         let stats = self.ctx.own();
         let critical = if packet.crit {
             1.0 + stats.crit_chance * (stats.crit_damage - 1.0)
         } else {
             1.0
         };
-        let amount = self
-            .ctx
-            .amount(&packet.amount)
-            .scaled(self.times * critical);
-        match (packet.effect, packet.aim) {
-            (PacketEffect::Damage(kind), Aim::Enemy) => {
-                let hit = Hit {
-                    kind: kind as usize,
-                    amount,
-                };
-                match packet.delivery {
-                    Delivery::Instant => cast.strikes.push(hit),
-                    Delivery::OverTime { seconds } => {
-                        cast.over_time.push(hit);
-                        cast.over_seconds = cast.over_seconds.max(number(seconds, 0.25, 60.0));
-                    }
-                    Delivery::NextAttacks { attacks } => {
-                        cast.empowers.push(hit);
-                        cast.attacks = cast.attacks.max(number(attacks, 0.0, 100.0));
-                    }
-                }
+        let amount = self.ctx.amount(&packet.amount).scaled(critical);
+        let bundle = bundle(payload, packet.delivery);
+        let times = self.times;
+        if let PacketEffect::Crit { true_bonus } = packet.effect {
+            // Who the attacks hit takes it, whatever the packet is aimed at.
+            let true_bonus = number(true_bonus, 0.0, 10.0);
+            let share = amount.scaled(times);
+            bundle
+                .damage
+                .extend(critical_hits(stats, &share, true_bonus));
+            return;
+        }
+        let reach = match packet.aim {
+            Aim::Around { radius } => Some(Reach::Around(number(radius, 0.0, 5000.0))),
+            Aim::Splash { targets } => Some(Reach::Splash(number(targets, 0.0, 5.0))),
+            _ => None,
+        };
+        let mut giving = Giving {
+            mods: self.mods,
+            times,
+        };
+        if let Some(reach) = reach {
+            let wide = bundle.at(reach);
+            giving.on_foe(&mut wide.damage, &mut wide.parcel, packet.effect, amount);
+            return;
+        }
+        match packet.aim {
+            Aim::Caster => giving.give(&mut bundle.own, packet.effect, amount, 1.0),
+            Aim::Ally(pick) => {
+                self.pick = Some(pick);
+                giving.give(&mut bundle.ally, packet.effect, amount, 1.0);
             }
-            (PacketEffect::Reduction { stat, seconds }, Aim::Enemy) => {
-                let stat = match stat {
-                    Resist::Armor => ModStat::ArmorCut,
-                    Resist::MagicResist => ModStat::MagicCut,
-                };
-                let id = self.modifier(stat, amount, seconds);
-                cast.foe_mods.push(id);
-            }
-            // Damage on the caster's side and aid to the enemy are not part of the model.
-            (_, Aim::Enemy) => {}
-            (effect, Aim::Caster) => {
-                let mut aid = std::mem::take(&mut cast.self_aid);
-                self.give(&mut aid, effect, amount);
-                cast.self_aid = aid;
-            }
-            (effect, Aim::Ally(pick)) => {
-                let mut aid = std::mem::take(&mut cast.ally_aid);
-                self.give(&mut aid, effect, amount);
-                cast.ally_aid = aid;
-                cast.pick = Some(pick);
-            }
+            _ => giving.on_foe(&mut bundle.damage, &mut bundle.foe, packet.effect, amount),
         }
     }
+}
 
-    fn give(&mut self, aid: &mut Aid, effect: PacketEffect, amount: Amount) {
+/// A critical strike is the damage it adds to the average attack; `share` is how much of the
+/// critical multiplier it has.
+fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
+    let size = share.typical(&Live::default(), 0);
+    let attack = stats.base_attack_damage + stats.bonus_attack_damage;
+    let (chance, extra) = (stats.crit_chance, stats.crit_damage - 1.0);
+    let strike = |kind: DamageType, per_point: f64| Hit {
+        kind: kind as usize,
+        amount: Amount {
+            base: per_point * attack,
+            per_ad: per_point,
+            ..Amount::default()
+        },
+    };
+    let mut hits = vec![strike(DamageType::Physical, size * extra * (1.0 - chance))];
+    if true_bonus > 0.0 {
+        let landed = true_bonus * chance * stats.crit_damage;
+        hits.push(strike(DamageType::True, landed));
+    }
+    hits
+}
+
+/// Where a packet with this delivery waits.
+fn bundle(payload: &mut Payload, delivery: Delivery) -> &mut Bundle {
+    match delivery {
+        Delivery::Instant => &mut payload.now,
+        Delivery::OverTime { seconds } => {
+            payload.over_seconds = payload.over_seconds.max(number(seconds, 0.25, 60.0));
+            &mut payload.over
+        }
+        Delivery::NextAttacks { attacks } => {
+            payload.attacks = payload.attacks.max(number(attacks, 0.0, 100.0));
+            &mut payload.next
+        }
+        Delivery::OnAttacks { seconds } => {
+            payload.lasting_seconds = payload.lasting_seconds.max(number(seconds, 0.25, 60.0));
+            &mut payload.lasting
+        }
+    }
+}
+
+impl Giving<'_> {
+    fn on_foe(
+        &mut self,
+        damage: &mut Vec<Hit>,
+        parcel: &mut super::parcel::Parcel,
+        effect: PacketEffect,
+        amount: Amount,
+    ) {
         match effect {
-            PacketEffect::Heal => match &mut aid.heal {
-                Some(heal) => heal.add(&amount, 1.0),
-                None => aid.heal = Some(amount),
-            },
-            PacketEffect::Shield {
-                seconds,
-                magic_only,
-            } => aid
-                .shields
-                .push((amount, number(seconds, 0.25, 60.0), magic_only)),
-            PacketEffect::Boost { stat, seconds } => {
-                let stat = match stat {
-                    BoostStat::AttackDamage => ModStat::AttackDamage,
-                    BoostStat::AbilityPower => ModStat::AbilityPower,
-                    BoostStat::AttackSpeed => ModStat::AttackSpeed,
-                    BoostStat::MoveSpeed => ModStat::MoveSpeed,
-                    BoostStat::Armor => ModStat::Armor,
-                    BoostStat::MagicResist => ModStat::MagicResist,
-                    BoostStat::DamageReduction => ModStat::Reduction,
-                    BoostStat::Damage => ModStat::Damage,
-                    BoostStat::AttackRange => ModStat::Range,
-                };
-                let id = self.modifier(stat, amount, seconds);
-                aid.mods.push(id);
-            }
-            PacketEffect::State { kind, seconds } => {
-                aid.states.push((kind, number(seconds, 0.05, 60.0)));
-            }
-            PacketEffect::Damage(_) | PacketEffect::Reduction { .. } => {}
+            PacketEffect::Damage(kind) => damage.push(Hit {
+                kind: kind as usize,
+                amount: amount.scaled(self.times),
+            }),
+            effect => self.give(parcel, effect, amount, -1.0),
         }
     }
 }

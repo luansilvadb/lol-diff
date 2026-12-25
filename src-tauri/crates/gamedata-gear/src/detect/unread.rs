@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use gamedata::gear::Stats;
 
-use super::Finding;
+use super::{explained, Finding};
 use crate::calc::Calc;
 use crate::record::{hashed, Record};
 use crate::text::{markers, Block};
@@ -36,7 +36,8 @@ fn display_only(used: &BTreeSet<String>, name: &str) -> bool {
     paired || name.ends_with("split") || name.ends_with("tooltip") || name.ends_with("tooltiponly")
 }
 
-pub fn unread(subject: &str, blocks: &[Block], record: &Record, used: &BTreeSet<String>) -> Vec<Finding> {
+// What the text shows and no piece holds.
+fn unshown(blocks: &[Block], record: &Record, used: &BTreeSet<String>) -> Vec<String> {
     let shown: BTreeSet<String> = blocks.iter().flat_map(|b| markers(&b.body)).map(|m| m.name).collect();
     let lost = shown.into_iter().filter(|name| {
         !taken(used, name)
@@ -44,11 +45,11 @@ pub fn unread(subject: &str, blocks: &[Block], record: &Record, used: &BTreeSet<
             && !display_only(used, name)
             && !repeats(record, used, name)
     });
-    lost.map(|name| Finding::new(subject, format!("the text shows {name}, which nothing reads"))).collect()
+    lost.collect()
 }
 
-/// The record's values nothing asked for: a way an effect the text does not mention shows up.
-pub fn unused(subject: &str, stats: Option<&Stats>, record: &Record, used: &BTreeSet<String>) -> Vec<Finding> {
+// The record's values that reached no piece: a way an effect the text does not mention shows up.
+fn idle<'a>(stats: Option<&Stats>, record: &'a Record, used: &BTreeSet<String>) -> Vec<&'a str> {
     let stat = |value: f64| stats.into_iter().flat_map(Stats::values).any(|held| (held - value).abs() < 1e-6);
     let idle = record.value_names().filter(|name| {
         !taken(used, name)
@@ -58,9 +59,26 @@ pub fn unused(subject: &str, stats: Option<&Stats>, record: &Record, used: &BTre
             && !display_only(used, name)
             && !record.value(name).is_some_and(stat)
     });
-    let idle: Vec<&str> = idle.collect();
-    if idle.is_empty() {
-        return Vec::new();
+    idle.collect()
+}
+
+/// Every number with no piece and no explanation, and every explanation with no number.
+pub fn numbers(
+    subject: &str,
+    blocks: &[Block],
+    stats: Option<&Stats>,
+    record: &Record,
+    used: &BTreeSet<String>,
+) -> Vec<Finding> {
+    let (shown, held) = (unshown(blocks, record, used), idle(stats, record, used));
+    let every: Vec<&str> = shown.iter().map(String::as_str).chain(held.iter().copied()).collect();
+    let mut found = explained::stale(subject, &every);
+    let open = |name: &&str| !explained::explains(subject, record, used, name);
+    let text = shown.iter().map(String::as_str).filter(open);
+    found.extend(text.map(|name| Finding::new(subject, format!("the text shows {name}, which nothing reads"))));
+    let values: Vec<&str> = held.into_iter().filter(open).collect();
+    if !values.is_empty() {
+        found.push(Finding::new(subject, format!("values nothing reads: {}", values.join(", "))));
     }
-    vec![Finding::new(subject, format!("values nothing reads: {}", idle.join(", ")))]
+    found
 }

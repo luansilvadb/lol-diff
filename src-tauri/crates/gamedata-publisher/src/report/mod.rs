@@ -7,7 +7,7 @@ use gamedata::cdn::HeldReason;
 pub use render::{markdown, text};
 
 use crate::candidate::IconCount;
-use crate::validate::NumberChange;
+use crate::validate::{NumberChange, SheetNotes};
 
 /// The run that announces held data fails with this, so that GitHub mails the owner.
 pub const EXIT_HELD: u8 = 3;
@@ -62,6 +62,7 @@ pub struct Report {
     pub new_items: Vec<String>,
     pub numbers: Vec<NumberChange>,
     pub builds: Option<Builds>,
+    pub sheets: SheetNotes,
     /// Why data is held, and whether `approve` can publish it.
     pub reasons: Vec<HeldReason>,
     pub approvable: bool,

@@ -7,6 +7,7 @@ use lazy_regex::regex;
 
 use super::control_kind::{kind, mention};
 use super::control_values::{duration, strength};
+use super::subject;
 use super::tokens::{Sentence, Tag, Tooltip};
 use super::words::lower;
 use crate::formula::Context;
@@ -26,7 +27,8 @@ fn conditional(sentence: &Sentence, span: &Range<usize>) -> bool {
     let whole = lower(sentence, 0..sentence.text.len());
     let before = lower(sentence, 0..span.start);
     let lands = regex!(r"\bif (?:\S+ ){0,3}(?:hits?|strikes?|damages?)\b[^,]*\bchampion").is_match(&whole);
-    sentence.upgraded || (regex!(r"\bif\b").is_match(&before) && !lands)
+    let against = regex!(r"\b(?:hit|hits|collide with) (?:a )?(?:wall|terrain)\b").is_match(&before);
+    sentence.upgraded || against || (regex!(r"\bif\b").is_match(&before) && !lands)
 }
 
 impl Controls {
@@ -35,7 +37,9 @@ impl Controls {
         let Some(found) = kind(lower(sentence, span.start..end).trim_start()) else {
             return;
         };
-        if mention(sentence, span) {
+        // Said of others, or paid by the champion: no control on the one being fought.
+        let elsewhere = subject::bystanders(sentence, span) || subject::non_champions(sentence, span);
+        if mention(sentence, span) || elsewhere || subject::self_inflicted(sentence, span) {
             return;
         }
         let (length, longest) = duration(ctx, tooltip, sentence, span, found);

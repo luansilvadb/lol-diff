@@ -41,16 +41,21 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
             first,
             each,
             at_max,
-        } => offense.stored.push(Stored {
-            source,
-            counted: *counted,
-            max: f64::from((*max).max(1)),
-            release: *release,
-            while_held: ctx.hits(while_held),
-            first: ctx.hits(first),
-            each: ctx.hits(each),
-            at_max: *at_max,
-        }),
+        } => {
+            let (first, each) = (ctx.hits(first), ctx.hits(each));
+            let spends = first.iter().chain(&each).any(|h| !h.amount.is_nothing());
+            offense.stored.push(Stored {
+                source,
+                counted: *counted,
+                max: f64::from((*max).max(1)),
+                release: *release,
+                while_held: ctx.hits(while_held),
+                first,
+                each,
+                at_max: *at_max,
+                bursts: release.is_none() && spends,
+            });
+        }
         Effect::Mark {
             applied,
             spent,

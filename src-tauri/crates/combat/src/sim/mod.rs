@@ -5,6 +5,7 @@
 //! changes who stands between whom. Targets are shares of attention, abilities are tanks that
 //! refill and pour, and a death or a threshold inside a step is found by interpolation.
 
+mod absorb;
 mod act;
 mod aid;
 mod aim;
@@ -14,6 +15,7 @@ mod casting;
 mod coef;
 pub(crate) mod constants;
 mod counters;
+mod deliver;
 mod events;
 mod extras;
 mod grid;
@@ -25,6 +27,7 @@ mod mend;
 mod motion;
 mod periodic;
 mod procs;
+mod put;
 mod reflect;
 mod release;
 pub(crate) mod roster;
@@ -42,4 +45,6 @@ mod stored;
 mod surplus;
 mod tally;
 mod thresholds;
+mod trigger_events;
+mod triggers;
 mod view;

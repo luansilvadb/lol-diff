@@ -56,7 +56,7 @@ fn approve_publishes_the_held_build_without_the_network() {
     assert_eq!((report.outcome, report.release, report.outcome.exit_code()), (Outcome::Approved, Some(2), 0));
     assert_eq!(robot.index().held, None);
     assert!(robot.stored(2, "items.json").contains(r#""total":3000"#));
-    assert!(!robot.folder.join("site/robot/v6/held.json").exists());
+    assert!(!robot.folder.join("site/robot/v7/held.json").exists());
     assert!(matches!(robot.approve(), Err(Error::Refused(_))), "nothing left to approve");
     *robot.network.offline.lock().unwrap() = false;
     assert_eq!(robot.check(), Outcome::Unchanged);

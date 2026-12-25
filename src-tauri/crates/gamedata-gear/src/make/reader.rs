@@ -1,5 +1,5 @@
-//! What a recipe reads: the record's numbers, by name, remembering which ones it took so the
-//! ones nobody took can be reported.
+//! What a recipe reads: the record's numbers, by name, remembering which ones it asked for so
+//! `run` can find out which of them reached the sheet.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -18,13 +18,13 @@ pub struct Reader<'a> {
     pub name: &'a str,
     /// The effect's own tooltip, where the few numbers that only exist as text are read.
     pub text: &'a str,
-    /// Lower-case names of the values and calculations taken.
-    pub used: &'a RefCell<BTreeSet<String>>,
+    /// Lower-case names of the values and calculations asked for.
+    pub asked: &'a RefCell<BTreeSet<String>>,
 }
 
 impl Reader<'_> {
     fn note(&self, name: &str) {
-        self.used.borrow_mut().insert(name.to_lowercase());
+        self.asked.borrow_mut().insert(name.to_lowercase());
     }
 
     /// A data value. One the record lacks is an error, never a zero.

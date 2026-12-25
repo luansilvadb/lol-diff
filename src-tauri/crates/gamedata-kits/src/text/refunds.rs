@@ -1,0 +1,112 @@
+//! Cooldown given back: by how much, to which ability and what does it.
+
+use gamedata::kit::{CooldownRefund, Refund, Refunded, Slot, Trigger, Unresolved};
+use lazy_regex::regex;
+
+use super::tokens::{Sentence, Tooltip};
+use super::words::{lower, markers, Marker};
+use crate::formula::{self, algebra, Context};
+
+fn trigger(whole: &str, slot: Slot) -> Option<Trigger> {
+    let found = |pattern: &lazy_regex::Regex| pattern.is_match(whole);
+    // A critical strike, a marked target and "the next 2 Attacks" are not every attack.
+    if found(regex!(r"\bcritic\w+|\b(?:marked|gloomed)\b|\bnext \d+ attacks\b")) {
+        return None;
+    }
+    Some(if found(regex!(r"\btakedowns?\b|\bkill(?:s|ing|ed)?\b|\bdies\b")) {
+        Trigger::Takedown
+    } else if found(regex!(r"\b(?:is|are) (?:hit|attacked)\b|\bbeing (?:hit|attacked)\b|\btakes? damage\b")) {
+        Trigger::Attacked
+    } else if found(regex!(
+        r"\battacks\b[^,.]{0,40}\b(?:reduc|lower|refund)|\bon[- ]hit\b|\battacking\b|\b(?:basic )?attacks? (?:against|on)\b|\beach (?:basic )?attack\b|\bwith an attack\b|\bthe first (?:one )?to hit\b"
+    )) {
+        // Only the first of them: once for each cast.
+        if whole.contains("first") {
+            Trigger::Hit(slot)
+        } else {
+            Trigger::Attack
+        }
+    } else if found(regex!(r"\b(?:hits?|hitting|damag\w+|strik\w+|collid\w+|catch\w*|lands?|affects?)\b")) {
+        // The passive's own is fed by any ability.
+        if slot == Slot::P && whole.contains("abilit") {
+            Trigger::AbilityHit
+        } else {
+            Trigger::Hit(slot)
+        }
+    } else if found(regex!(r"\bcast\w*\b|\busing (?:an?|her|his) abilit")) {
+        Trigger::AnyCast
+    } else {
+        return None;
+    })
+}
+
+fn target(whole: &str) -> Option<Refunded> {
+    let found = |pattern: &lazy_regex::Regex| pattern.is_match(whole);
+    Some(if found(regex!(r"\bbasic abilit")) {
+        Refunded::BasicAbilities
+    } else if found(regex!(r"\bultimate\b[^.]{0,20}\bcooldown|\bcooldown of (?:his|her|their|its) ultimate")) {
+        Refunded::Ultimate
+    } else if found(regex!(
+        r"\b(?:this ability(?:'s)?|its|the) (?:remaining )?cooldown\b|\bcooldown of this ability\b|\bof (?:its|the) cooldown\b|^[^,.]*\bcooldown is (?:reduced|refunded)|\bthis (?:effect|passive)(?:'s)? (?:has[^.]*)?cooldown\b"
+    )) {
+        Refunded::Itself
+    } else if found(regex!(
+        r"\babilit(?:y|ies)(?:'s?)? (?:remaining )?cooldowns?\b|\bcooldowns? of (?:his|her|their|all|other)"
+    )) {
+        Refunded::Abilities
+    } else {
+        return None;
+    })
+}
+
+fn one(ctx: &Context, sentence: &Sentence, marker: &Marker, slot: Slot) -> Option<Result<CooldownRefund, String>> {
+    let before = lower(sentence, 0..marker.range.start);
+    let after = lower(sentence, marker.range.end..sentence.text.len());
+    let whole = lower(sentence, 0..sentence.text.len());
+    let seconds = regex!(r"^\s*(?:seconds?\b|s\b)").is_match(&after);
+    let by = regex!(r"\b(?:by|refunds?|refunding)\s+(?:up to |an additional )?$").is_match(&before);
+    let part = regex!(r"^\s*%?\s*(?:of (?:its|the|this|that) (?:ability's |remaining )?)?cooldown").is_match(&after);
+    if regex!(r"^\s*%?\s*(?:of (?:its |the )?)?mana\b").is_match(&after) {
+        return None;
+    }
+    let value = formula::shown(ctx, marker.name).ok()?;
+    let percent = value.percent || after.trim_start().starts_with('%');
+    if !(seconds && by || percent && (by || part)) {
+        return None;
+    }
+    let (Some(on), Some(what)) = (trigger(&whole, slot), target(&whole)) else {
+        return Some(Err("the words do not say what gives it back, or to which ability".to_string()));
+    };
+    let (seconds, share) = match percent {
+        true => (None, Some(algebra::scale(value.formula, 0.01))),
+        false => (Some(value.formula), None),
+    };
+    Some(Ok(CooldownRefund { on, refund: Refund { what, seconds, share } }))
+}
+
+pub fn read(ctx: &Context, tooltip: &Tooltip, slot: Slot) -> (Vec<CooldownRefund>, Vec<Unresolved>) {
+    let (mut refunds, mut unresolved) = (Vec::<CooldownRefund>::new(), Vec::new());
+    for sentence in tooltip.sentences.iter().filter(|s| !s.upgraded) {
+        let whole = lower(sentence, 0..sentence.text.len());
+        if !whole.contains("cooldown") || !regex!(r"reduc|lower|refund|refresh").is_match(&whole) {
+            continue;
+        }
+        let refreshed = regex!(r"\b(?:takedowns?|kills?)\b[^.]*\brefresh(?:es)? (?:this ability's |its )?cooldown");
+        if refreshed.is_match(&whole) {
+            let refund = Refund { what: Refunded::Itself, seconds: None, share: Some(algebra::constant(1.0)) };
+            refunds.push(CooldownRefund { on: Trigger::Takedown, refund });
+        }
+        for marker in markers(sentence) {
+            match one(ctx, sentence, &marker, slot) {
+                Some(Ok(found))
+                    if found.refund.seconds.iter().chain(&found.refund.share).all(|f| f.terms.is_empty()) => {}
+                Some(Ok(found)) if !refunds.iter().any(|r| r.on == found.on && r.refund.what == found.refund.what) => {
+                    refunds.push(found);
+                }
+                Some(Err(why)) => unresolved.push(Unresolved { what: format!("refund {}", marker.name), why }),
+                _ => {}
+            }
+        }
+    }
+    (refunds, unresolved)
+}

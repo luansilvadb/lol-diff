@@ -99,4 +99,9 @@ impl StringTable {
     pub fn get(&self, key: &str) -> Option<&str> {
         self.entries.get(&key.to_lowercase()).map(String::as_str)
     }
+
+    /// Every string by its key, in no order.
+    pub fn entries(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.entries.iter()
+    }
 }

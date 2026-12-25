@@ -1,0 +1,67 @@
+//! The one path chosen among those valued: ties are settled the same way every time, and boots
+//! are only left out, or put off to where they are not reached, when that is clearly better.
+
+use super::shape::Shape;
+use crate::catalog::Catalog;
+
+/// Paths this close to the best are as good as it: a share of the gain, and never less than this.
+const TIE_SHARE: f64 = 0.01;
+const TIE_SECONDS: f64 = 0.02;
+/// How much better a path without boots in time has to be: seconds, or this share of the gain.
+const BOOTS_SKIP_SECONDS: f64 = 0.5;
+const BOOTS_SKIP_SHARE: f64 = 0.12;
+/// A second path is only worth telling if it starts differently within this many targets.
+const START: usize = 3;
+
+/// Orders compare by their targets, cheapest first: it depends on nothing but the items.
+pub(crate) fn order_key(catalog: &Catalog, order: &[u32]) -> Vec<(u32, u32)> {
+    order
+        .iter()
+        .map(|&id| (catalog.price(id) as u32, id))
+        .collect()
+}
+
+type Valued = (Vec<u32>, f64);
+
+fn choose<'a>(
+    catalog: &Catalog,
+    list: &[&'a Valued],
+    idle: f64,
+    preferred: Option<&[u32]>,
+) -> Option<&'a Valued> {
+    let top = list.iter().map(|v| v.1).max_by(f64::total_cmp)?;
+    let tie = ((top - idle) * TIE_SHARE).max(TIE_SECONDS);
+    let close = || list.iter().copied().filter(|v| v.1 >= top - tie);
+    close()
+        .find(|v| preferred == Some(v.0.as_slice()))
+        .or_else(|| close().min_by_key(|v| order_key(catalog, &v.0)))
+}
+
+/// The chosen path with its value, and the best one that starts differently.
+pub(crate) fn pick(
+    catalog: &Catalog,
+    shape: &Shape,
+    valued: &[Valued],
+    idle: f64,
+    preferred: Option<&[u32]>,
+) -> (Option<Valued>, Option<Valued>) {
+    let (with, without): (Vec<&Valued>, Vec<&Valued>) =
+        valued.iter().partition(|v| shape.shod(catalog, &v.0));
+    let shod = choose(catalog, &with, idle, preferred);
+    let bare = choose(catalog, &without, idle, preferred);
+    let chosen = match (shod, bare) {
+        (Some(shod), Some(bare)) => {
+            let needed = BOOTS_SKIP_SECONDS.max((shod.1 - idle) * BOOTS_SKIP_SHARE);
+            Some(if bare.1 > shod.1 + needed { bare } else { shod })
+        }
+        (shod, bare) => shod.or(bare),
+    };
+    let start = |order: &[u32]| order.iter().take(START).copied().collect::<Vec<u32>>();
+    let second = chosen.and_then(|chosen| {
+        with.iter()
+            .copied()
+            .filter(|v| start(&v.0) != start(&chosen.0))
+            .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
+    });
+    (chosen.cloned(), second.cloned())
+}

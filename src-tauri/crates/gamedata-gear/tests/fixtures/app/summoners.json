@@ -2,5 +2,6 @@
 {"id":21,"key":"SummonerBarrier","nameEn":"Barrier"},
 {"id":14,"key":"SummonerDot","nameEn":"Ignite"},
 {"id":4,"key":"SummonerFlash","nameEn":"Flash"},
-{"id":11,"key":"SummonerSmite","nameEn":"Smite"}
+{"id":11,"key":"SummonerSmite","nameEn":"Smite"},
+{"id":12,"key":"SummonerTeleport","nameEn":"Teleport"}
 ]

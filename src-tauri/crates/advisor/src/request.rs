@@ -1,0 +1,50 @@
+//! What is asked and what is answered. The crate keeps nothing between two calls: whatever it
+//! needs from the last one comes back in the request.
+
+use crate::next::Shop;
+use crate::stage::Situation;
+use crate::timeline::Player;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Request {
+    pub player: Player,
+    pub situation: Situation,
+    /// Items the path may use; None for every finished item and pair of boots in the catalog.
+    /// Whoever knows the champion narrows this down.
+    pub candidates: Option<Vec<u32>>,
+    /// `Advice::previous` of the last answer, handed back as it came.
+    pub previous: Option<Previous>,
+    /// Minute of my last purchase.
+    pub last_purchase: Option<f64>,
+    /// In base now: the path's first trip is this minute.
+    pub in_base: bool,
+}
+
+/// The last recommendation and the state of the match it was weighed against.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Previous {
+    pub order: Vec<u32>,
+    pub minute: f64,
+    pub earned: f64,
+    pub owned: Vec<u32>,
+    pub situation: Situation,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Advice {
+    /// What is still to be completed, in order.
+    pub order: Vec<u32>,
+    /// The minute each target of `order` is expected to be ready, as far as the horizon goes.
+    pub ready: Vec<(u32, f64)>,
+    /// What to buy right now.
+    pub shop: Shop,
+    /// Seconds of fighting per fight, averaged over the rest of the match, over buying nothing.
+    pub gain: f64,
+    /// The best path that starts differently, and how far behind it is. Only after a search.
+    pub runner_up: Option<(Vec<u32>, f64)>,
+    /// The previous recommendation was kept.
+    pub kept: bool,
+    pub previous: Previous,
+    /// Judge calls this answer took.
+    pub calls: usize,
+}

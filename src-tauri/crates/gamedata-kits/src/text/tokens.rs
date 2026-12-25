@@ -41,8 +41,10 @@ pub struct Span {
 pub struct Sentence {
     pub text: String,
     pub spans: Vec<Span>,
-    /// In a part that only holds after an upgrade ("Upgraded:", "Evolved:").
+    /// In a part that only holds after an upgrade or in another state ("Evolved:", "Shadow Assassin:").
     pub upgraded: bool,
+    /// Under "Passive:": what it gives needs no cast and may well last for ever.
+    pub passive: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -56,6 +58,8 @@ struct Writer {
     done: Vec<Sentence>,
     open: Vec<(Tag, usize)>,
     now: Sentence,
+    /// A line break with nothing after it yet: a second one ends the paragraph.
+    broke: bool,
 }
 
 impl Writer {
@@ -68,8 +72,8 @@ impl Writer {
             span
         });
         self.now.spans.extend(open.filter(|s| !s.range.is_empty()));
-        let upgraded = self.now.upgraded;
-        let finished = std::mem::replace(&mut self.now, Sentence { upgraded, ..Default::default() });
+        let (upgraded, passive) = (self.now.upgraded, self.now.passive);
+        let finished = std::mem::replace(&mut self.now, Sentence { upgraded, passive, ..Default::default() });
         if !finished.text.trim().is_empty() {
             self.done.push(finished);
         }
@@ -86,14 +90,24 @@ impl Writer {
             rest = &rest[end..];
         }
         self.now.text.push_str(rest);
-        let upgraded = regex!(r"^\s*(?:Upgraded|Evolved|Empowered|Augmented|Augment)\b");
-        self.now.upgraded |= upgraded.is_match(&self.now.text);
+        self.broke &= text.trim().is_empty();
+        // The label of a part; "Empowered Attacks gain…" is a plain sentence, not one.
+        let variant = regex!(
+            r"^\s*(?:Upgraded|Evolved|Empowered|Augmented|Augment|Shadow Assassin|Darkin Slayer|Awaken|Fury Bonus|Max Ferocity|Danger Zone|Mortal Will Bonus|Best Friend Bonus|Fire at Will|Death's Daughter|Raise Morale|Power Chord|Transcendent State)(?:\s+[A-Z-]\w*){0,2}\s*:"
+        );
+        self.now.upgraded |= variant.is_match(&self.now.text);
+        if regex!(r"^\s*(?:Active|Toggle|Recast|Release)\b[^:.]{0,30}:").is_match(&self.now.text) {
+            self.now.passive = false;
+        }
+        self.now.passive |= regex!(r"^\s*Passive\b[^:.]{0,30}:").is_match(&self.now.text);
     }
 
     fn element(&mut self, closing: bool, name: &str) {
         if name.eq_ignore_ascii_case("br") || name.eq_ignore_ascii_case("li") {
             self.close();
             self.now.upgraded = false;
+            self.now.passive &= !self.broke;
+            self.broke = true;
         } else if let Some(tag) = tag(name) {
             if !closing {
                 self.open.push((tag, self.now.text.len()));
@@ -113,7 +127,7 @@ pub fn read(tooltip: &str) -> Tooltip {
     let rules = rules.collect::<Vec<_>>().join(" ");
     let body = small.replace_all(tooltip, "<br>");
     let body = regex!(r"%i:\w+%").replace_all(&body, "").replace("&nbsp;", " ");
-    let mut writer = Writer { done: Vec::new(), open: Vec::new(), now: Sentence::default() };
+    let mut writer = Writer { done: Vec::new(), open: Vec::new(), now: Sentence::default(), broke: false };
     let mut at = 0;
     for element in regex!(r"<\s*(/?)\s*([a-zA-Z][\w]*)[^>]*>").captures_iter(&body) {
         let (Some(whole), Some(slash), Some(name)) = (element.get(0), element.get(1), element.get(2)) else {

@@ -1,0 +1,94 @@
+//! Boots are always in the path; the sum decides which pair and when.
+
+mod common;
+
+use advisor::{advise, Held};
+use common::*;
+use gamedata::gear::ItemSheet;
+
+const PLAIN: u32 = 3001;
+const ARMOURED: u32 = 3002;
+
+fn shelf(items: u32) -> advisor::Catalog {
+    let mut sheets: Vec<ItemSheet> = vec![basic_boots(), boots(PLAIN), boots(ARMOURED)];
+    sheets.extend((1..=items).map(|id| item(id, 3000)));
+    catalog(sheets)
+}
+
+/// Where the finished boots stand among the finished targets.
+fn place(order: &[u32]) -> usize {
+    let finished: Vec<u32> = order.iter().copied().filter(|&id| id != BOOTS).collect();
+    finished
+        .iter()
+        .position(|&id| id >= 3000)
+        .unwrap_or(usize::MAX)
+}
+
+#[test]
+fn boots_move_when_the_judge_values_their_defence() {
+    let catalog = shelf(3);
+    let usual = sum(&[(1, 9.0), (2, 8.0), (3, 7.0), (PLAIN, 0.3), (ARMOURED, 0.2)]);
+    let armour = sum(&[(1, 9.0), (2, 8.0), (3, 7.0), (PLAIN, 0.3), (ARMOURED, 8.0)]);
+    let asked = request(3.0, 0.0, 1.0);
+    let before = advise(&catalog, &usual, &asked, &config()).order;
+    let after = advise(&catalog, &armour, &asked, &config()).order;
+    assert!(place(&before) > place(&after), "{before:?} {after:?}");
+    assert!(after.contains(&ARMOURED), "{after:?}");
+    assert_eq!(place(&after), 0, "{after:?}");
+}
+
+#[test]
+fn boots_never_leave_over_a_small_difference() {
+    let catalog = shelf(6);
+    // Every item beats a pair of boots, but not by much.
+    let judge = By(|held: &Held, _, _| {
+        held.items()
+            .iter()
+            .map(|i| if i.id < 100 { 1.0 } else { 0.05 })
+            .sum::<f64>()
+    });
+    for minute in [2.0, 10.0, 20.0, 30.0] {
+        let order = advise(&catalog, &judge, &request(minute, 0.0, 1.0), &config()).order;
+        assert!(
+            place(&order) < order.len(),
+            "no boots at {minute}: {order:?}"
+        );
+    }
+}
+
+#[test]
+fn boots_are_not_put_off_to_the_end_over_a_small_difference() {
+    let catalog = shelf(6);
+    // A pair is a little worse than nothing, even counting its speed.
+    let judge = By(|held: &Held, _, _| {
+        held.items()
+            .iter()
+            .map(|i| if i.id < 100 { 2.0 } else { -0.6 })
+            .sum::<f64>()
+    });
+    for minute in [2.0, 10.0, 20.0] {
+        let order = advise(&catalog, &judge, &request(minute, 0.0, 1.0), &config()).order;
+        // Left for the end of a path, boots are never bought: that is leaving them out.
+        let ahead = order
+            .iter()
+            .take_while(|&&id| id != BOOTS && id < 100)
+            .count();
+        assert!(ahead <= 2, "boots put off at {minute}: {order:?}");
+    }
+}
+
+#[test]
+fn boots_leave_when_they_are_clearly_a_bad_buy() {
+    let catalog = shelf(6);
+    // Boots that make me fight much worse, whichever pair.
+    let judge = By(|held: &Held, _, _| {
+        held.items()
+            .iter()
+            .map(|i| if i.id < 100 { 6.0 } else { -9.0 })
+            .sum::<f64>()
+    });
+    // Rich enough that any place in the path comes soon and the boots would hurt for long.
+    let asked = request(10.0, 12_000.0, 1.6);
+    let order = advise(&catalog, &judge, &asked, &config()).order;
+    assert!(order.iter().all(|&id| id < 100), "{order:?}");
+}

@@ -76,6 +76,14 @@ pub enum Trigger {
     Immobilized,
     /// The ally the piece is tied to damaging a champion.
     AllyDamage,
+    /// A basic attack that critically strikes. `Attack` pieces go off on it too.
+    CriticalStrike,
+    /// The first basic attack of a fight: what was built up walking into it is let go on it.
+    OpeningAttack,
+    /// Killing a minion or a monster, never a champion.
+    UnitKill,
+    /// Dealing damage or taking it, whichever comes first.
+    DamageDealtOrTaken,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -107,6 +115,20 @@ pub enum Condition {
     OncePerGame,
     /// The summoner spell just cast has at least this cooldown.
     SummonerCooldownAtLeast(f64),
+    /// The owner is a champion that has no mana.
+    Manaless,
+    /// The owner is a champion that has mana.
+    UsesMana,
+    /// The ability or damage that set the piece off is magic.
+    DamageIsMagic,
+    /// The target dies within this many seconds of the trigger.
+    TargetDiesWithin(f64),
+    /// That much damage lands within `window` seconds: `first` at level 1, `last` at level 18.
+    DamageWithin {
+        first: f64,
+        last: f64,
+        window: f64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

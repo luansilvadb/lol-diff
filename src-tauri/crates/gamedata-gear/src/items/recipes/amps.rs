@@ -23,7 +23,6 @@ pub fn magnification(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn arcane_aim(r: &Reader, out: &mut Out) -> Read<()> {
     let reach = boost(BoostStat::AttackRange, r.num("ExtraRange")?, Some(r.v("Duration")?));
     out.piece(r.name, Trigger::Takedown, On::Owner, vec![reach]);
-    r.opt("TakedownWindow");
     Ok(())
 }
 
@@ -69,17 +68,12 @@ pub fn dragonforce(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 pub fn focused_will(r: &Reader, out: &mut Out) -> Read<()> {
-    // The tooltip shows the figure in percent points; the record also has it as a fraction.
-    r.v("TooltipValue")?;
     let base = r.v("SpellDamageIncrease")?;
-    // The record also has a ranged figure, which the text no longer splits.
-    let share = base;
-    r.opt("RangedMod");
     let seconds = r.v("StackDuration")?;
-    let gain = vec![amplify(constant(share), DamageFilter::Abilities, Some(seconds), None)];
+    let gain = vec![amplify(constant(base), DamageFilter::Abilities, Some(seconds), None)];
     let stacks = stacking(r.v("StackCount")?, Some(seconds), gain, Vec::new());
-    out.piece(r.name, Trigger::AbilityHit, On::Owner, vec![stacks]);
-    r.opt("CastIDLockout");
+    // One cast that keeps hitting adds a stack only this often.
+    out.piece(r.name, Trigger::AbilityHit, On::Owner, vec![stacks]).per_cast = r.opt("CastIDLockout");
     Ok(())
 }
 
@@ -88,7 +82,6 @@ pub fn carve(r: &Reader, out: &mut Out) -> Read<()> {
     let cut = vec![shred(Some(r.v("ShredPerStack")?), None, true, seconds)];
     let stacks = stacking(r.v("MaxStacks")?, Some(seconds), cut, Vec::new());
     out.piece(r.name, Trigger::PhysicalDamage, On::Target, vec![stacks]);
-    r.opt("InternalCD");
     Ok(())
 }
 
@@ -110,24 +103,21 @@ pub fn lightshield_strike(r: &Reader, out: &mut Out) -> Read<()> {
     let heal = r.calc("{01099b16}")?;
     // The calculation halves the attack damage part for a ranged owner; the missing health is whole.
     let missing = r.of(Stat::MissingHealth, Scope::Total, r.v("MissingHealthHeal")?);
-    r.opt("RangedHealMod");
     let healed = crate::calc::add(heal, missing);
     let cooldown = r.cooldown()?;
     let effects = vec![crit, damage(hit(HitKind::Heal, healed, "HealBaseADRatio"))];
     out.piece(r.name, Trigger::Attack, On::Owner, effects).cooldown_each(cooldown);
+    out.unresolved(r.name, "healing past full health turns into maximum health for a while, by no number held");
     Ok(())
 }
 
 /// Cuts the shields the target holds or gets.
 pub fn shield_reaver(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("DebuffDuration")?;
-    let gained = r.v(if r.ranged { "ShieldShredRange" } else { "ShieldShred" })? / 100.0;
-    let held = r.v(if r.ranged { "ShieldWoundsRange" } else { "ShieldWounds" })? / 100.0;
-    let cut = |share| gamedata::gear::Effect::ShieldBreak { amount: constant(share), seconds };
-    out.piece(r.name, Trigger::Damage, On::Target, vec![cut(gained)]);
-    // The first hit also cuts the shields already on the target.
-    let first = out.piece(r.name, Trigger::Damage, On::Target, vec![cut(held)]);
-    first.cooldown_each(constant(seconds));
+    let share = r.v(if r.ranged { "ShieldShredRange" } else { "ShieldShred" })? / 100.0;
+    // One cut covers the shields already held and those gained while it lasts.
+    let cut = gamedata::gear::Effect::ShieldBreak { amount: constant(share), seconds };
+    out.piece(r.name, Trigger::Damage, On::Target, vec![cut]);
     Ok(())
 }
 
@@ -144,7 +134,10 @@ pub fn opening_barrage(r: &Reader, out: &mut Out) -> Read<()> {
         true_bonus: r.v("BonusTrueDamage")?,
         attacks: r.v("NumberOfAttacks")?.round() as u8,
     };
-    let effects = vec![boost(BoostStat::AttackSpeed, r.num("BonusAS")?, Some(seconds)), crit];
+    // The attack speed goes when the empowered attacks are spent.
+    let count = r.v("NumberOfAttacks")?.round() as u8;
+    let speed = boost(BoostStat::AttackSpeed, r.num("BonusAS")?, None);
+    let effects = vec![for_attacks(count, Some(seconds), vec![speed]), crit];
     out.piece(r.name, Trigger::UltimateCast, On::Owner, effects).cooldown(r.cooldown()?);
     Ok(())
 }

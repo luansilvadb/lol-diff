@@ -6,7 +6,8 @@ use super::roster::Roster;
 use super::smooth::ramp;
 use super::state::State;
 use super::view::View;
-use crate::input::Condition;
+use crate::input::{Condition, RampBy};
+use crate::model::aura::stacked;
 use crate::rules::mitigation::{effective, multiplier};
 
 /// What one attacker's damage is multiplied by on each enemy.
@@ -36,57 +37,127 @@ pub(crate) fn coefs(
     }
     for (i, unit) in roster.units.iter().enumerate() {
         let (view, aim) = (&views[i], &aims[i]);
-        let dealt = unit.damage_share + view.bonus.damage_share;
+        let (own, gained) = (&unit.stats, &view.bonus);
+        let dealt = unit.damage_share + gained.damage_share;
         // An execute is the same damage spread over the whole bar: that much less is needed.
         let finishing = view.out / (1.0 - unit.offense.execute);
+        let empower = &unit.offense.empower;
         for k in 0..aim.count {
             let j = aim.first + k;
             let target = &roster.units[j];
             let them = &views[j];
             let armor = effective(
                 target.stats.armor + them.bonus.armor,
-                0.0,
+                them.armor_strip,
                 1.0 - left[j].0,
-                unit.stats.armor_pen,
-                unit.stats.lethality,
+                stacked(own.armor_pen, gained.armor_pen),
+                own.lethality + gained.lethality,
             );
             let magic = effective(
                 target.stats.magic_resist + them.bonus.magic_resist,
-                0.0,
+                them.magic_strip,
                 1.0 - left[j].1,
-                unit.stats.magic_pen,
-                unit.stats.magic_pen_flat,
+                stacked(own.magic_pen, gained.magic_pen),
+                own.magic_pen_flat + gained.magic_pen_flat,
             );
             // Damage dealt modifiers add up (V26.09).
             // <https://wiki.leagueoflegends.com/en-us/Damage_modifier>
             let mut amp = 1.0 + dealt;
-            for (_, share, when) in &unit.offense.amps {
-                amp += share * holds(*when, 1.0 - them.missing, aim.distance[k], time);
+            if !unit.offense.amps.is_empty() {
+                let seen = seen(roster, state, views, (i, j), aim.distance[k], time);
+                for (_, share, when) in &unit.offense.amps {
+                    amp += share * holds(*when, &seen);
+                }
             }
             let raised = amp.max(0.0) * finishing;
             let through = (1.0 - them.bonus.damage_reduction.min(1.0)) * them.hit;
             let common = raised * target.defense.take_all * through;
+            let by_kind = [multiplier(armor), multiplier(magic), 1.0];
             let coef = &mut all[i];
-            coef.all[k] = [
-                common * multiplier(armor),
-                common * multiplier(magic),
-                common,
-            ];
-            coef.attack[k] = target.defense.take_attacks;
+            coef.all[k] = std::array::from_fn(|kind| {
+                common * by_kind[kind] * empower.kinds[kind] * target.defense.take_kind[kind]
+            });
+            coef.attack[k] = target.defense.take_attacks * empower.attacks * (1.0 - them.dodge);
             coef.raised[k] = raised;
         }
     }
     all
 }
 
-pub(crate) fn holds(when: Condition, share: f64, distance: f64, time: f64) -> f64 {
+/// What the conditions of `i`'s effects can tell about enemy `j`.
+pub(crate) fn seen(
+    roster: &Roster,
+    state: &[State; MAX_UNITS],
+    views: &[View; MAX_UNITS],
+    (i, j): (usize, usize),
+    distance: f64,
+    time: f64,
+) -> Seen {
+    let (mine, theirs) = (&roster.units[i], &roster.units[j]);
+    let them = &state[j];
+    let held = them.stun + them.root + them.slow_left;
+    Seen {
+        owner: 1.0 - views[i].missing,
+        target: 1.0 - views[j].missing,
+        distance,
+        time,
+        impaired: held.min(1.0),
+        full: views[i].full,
+        bonus_health: theirs.stats.health - theirs.stats.base_health,
+        health_difference: theirs.stats.health - mine.stats.health,
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Seen {
+    /// Shares of health.
+    pub owner: f64,
+    pub target: f64,
+    pub distance: f64,
+    pub time: f64,
+    /// How much the target is slowed or immobilized, and the holder's stacks are full.
+    pub impaired: f64,
+    pub full: f64,
+    pub bonus_health: f64,
+    pub health_difference: f64,
+}
+
+/// How much of a condition holds, 0..=1.
+pub(crate) fn holds(when: Condition, seen: &Seen) -> f64 {
     let band = CONDITION_BAND;
+    let below = |share: f64, line: f64| ramp(line + 0.5 * band - share, 0.0, band);
+    let above = |share: f64, line: f64| ramp(share - line + 0.5 * band, 0.0, band);
     match when {
         Condition::Always => 1.0,
-        Condition::TargetBelow(line) => ramp(line + 0.5 * band - share, 0.0, band),
-        Condition::TargetAbove(line) => ramp(share - line + 0.5 * band, 0.0, band),
-        Condition::FartherThan(units) => ramp(distance - units + 50.0, 0.0, 100.0),
-        Condition::AfterSeconds(seconds) => ramp(time - seconds + 0.5, 0.0, 1.0),
+        Condition::TargetBelow(line) => below(seen.target, line),
+        Condition::TargetAbove(line) => above(seen.target, line),
+        Condition::OwnerBelow(line) => below(seen.owner, line),
+        Condition::OwnerAbove(line) => above(seen.owner, line),
+        Condition::FartherThan(units) => ramp(seen.distance - units + 50.0, 0.0, 100.0),
+        Condition::CloserThan(units) => ramp(units + 50.0 - seen.distance, 0.0, 100.0),
+        Condition::AfterSeconds(seconds) => ramp(seen.time - seconds + 0.5, 0.0, 1.0),
+        Condition::TargetImpaired => seen.impaired,
+        Condition::StacksFull => seen.full,
+        Condition::Ramp {
+            by,
+            from,
+            to,
+            least,
+        } => {
+            let value = match by {
+                RampBy::OwnerHealth => seen.owner,
+                RampBy::TargetHealth => seen.target,
+                RampBy::TargetBonusHealth => seen.bonus_health,
+                RampBy::HealthDifference => seen.health_difference,
+                RampBy::Distance => seen.distance,
+                RampBy::CombatSeconds => seen.time,
+            };
+            // `to` may be below `from`: more the less there is.
+            let way = if to == from { 1.0e-9 } else { to - from };
+            let part = ((value - from) / way).clamp(0.0, 1.0);
+            let least = least.clamp(0.0, 1.0);
+            least + (1.0 - least) * part
+        }
     }
 }
 

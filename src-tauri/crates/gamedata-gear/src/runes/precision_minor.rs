@@ -7,9 +7,7 @@ use lazy_regex::regex_captures;
 
 use crate::calc::{add, scale};
 use crate::make::*;
-
-/// Legend's progress towards one stack.
-const POINTS_PER_STACK: f64 = 100.0;
+use crate::written;
 
 pub fn absorb_life(r: &Reader, out: &mut Out) -> Read<()> {
     let heal = r.hit(HitKind::Heal, "HealAmount")?;
@@ -22,12 +20,14 @@ pub fn triumph(r: &Reader, out: &mut Out) -> Read<()> {
     let missing = r.of(Stat::MissingHealth, Scope::Total, r.v("MissingHealthRestored")?);
     let amount = add(r.calc("MaxHealthCalc")?, missing);
     let heal = damage(hit(HitKind::Heal, amount, "Triumph"));
-    out.piece(r.name, Trigger::Takedown, On::Owner, vec![heal]);
+    let later = delayed(written::TRIUMPH_DELAY.value, vec![heal]);
+    out.piece(r.name, Trigger::Takedown, On::Owner, vec![later]);
     out.utility(UtilityKind::Gold, r.name, Some(r.num("BonusGold")?));
     Ok(())
 }
 
 pub fn presence_of_mind(r: &Reader, out: &mut Out) -> Read<()> {
+    let energy = Effect::RestoreEnergy { energy: r.v("EnergyRestore")? };
     let mut mana = r.calc("RegenAmount")?;
     if r.ranged {
         // Told only in the text.
@@ -35,7 +35,7 @@ pub fn presence_of_mind(r: &Reader, out: &mut Out) -> Read<()> {
         let percent: f64 = found.and_then(|(_, n)| n.parse().ok()).ok_or("no figure for ranged owners")?;
         mana = scale(mana, percent / 100.0);
     }
-    let on_damage = vec![Effect::Restore { mana }];
+    let on_damage = vec![Effect::Restore { mana }, energy];
     out.piece(r.name, Trigger::Damage, On::Owner, on_damage).cooldown(r.num("CooldownDuration")?);
     let share = r.of(Stat::Mana, Scope::Total, r.v("PercentManaRestore")?);
     out.piece(r.name, Trigger::Takedown, On::Owner, vec![Effect::Restore { mana: share }]);
@@ -44,10 +44,11 @@ pub fn presence_of_mind(r: &Reader, out: &mut Out) -> Read<()> {
 
 // Stacks of "Legend", earned by points from whatever dies.
 fn legend(r: &Reader, per_stack: Vec<Effect>, at_max: Vec<Effect>) -> Read<Growth> {
-    let champion = r.v("{3e1fdd4a}")? / POINTS_PER_STACK;
-    let epic = r.v("{8fb410e2}")? / POINTS_PER_STACK;
-    let large = r.v("LargeMonsterKillValue")? / POINTS_PER_STACK;
-    let minion = r.v("MinionKillValue")? / POINTS_PER_STACK;
+    let points = r.v("LegendPointsPerStack")?;
+    let champion = r.v("ChampionTakedownValue")? / points;
+    let epic = r.v("EpicMonsterTakedownValue")? / points;
+    let large = r.v("LargeMonsterKillValue")? / points;
+    let minion = r.v("MinionKillValue")? / points;
     let source = |event, units| Source { event, units };
     Ok(Growth {
         name: r.name.to_string(),
@@ -90,7 +91,6 @@ pub fn bloodline(r: &Reader, out: &mut Out) -> Read<()> {
     let full = grant(GearStat::Health, r.num("BonusHealth")?, None);
     let grown = legend(r, vec![step], vec![full])?;
     out.growth.push(grown);
-    r.opt("LifeStealBase");
     Ok(())
 }
 

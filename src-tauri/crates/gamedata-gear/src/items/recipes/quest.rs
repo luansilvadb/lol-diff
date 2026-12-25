@@ -1,10 +1,11 @@
 //! The support quest and what its finished items do.
 
-use gamedata::gear::{DamageFilter, GearStat, Growth, GrowthEvent, On, Source, Trigger, UtilityKind};
+use gamedata::gear::{DamageFilter, Effect, GearStat, Growth, GrowthEvent, On, Source, Trigger, UtilityKind};
 use gamedata::kit::{BoostStat, Charges, HitKind, Stat, Timing};
 
 use crate::calc::{add, constant};
 use crate::make::*;
+use crate::written;
 
 pub fn support_quest(r: &Reader, out: &mut Out) -> Read<()> {
     let needed = r.v("QuestGoldRequirement")?;
@@ -24,17 +25,6 @@ pub fn support_quest(r: &Reader, out: &mut Out) -> Read<()> {
         ..Default::default()
     });
     out.utility(UtilityKind::Gold, r.name, Some(constant(per_charge)));
-    for name in [
-        "AllyChampNearbyRadius",
-        "AllyChampNearbyRadiusMinion",
-        "ExecuteMinionGold",
-        "MeleeExecutePerc",
-        "RangedExecutePerc",
-        "ExecuteCannonGold",
-        "FirstChargeOffset",
-    ] {
-        r.opt(name);
-    }
     Ok(())
 }
 
@@ -50,12 +40,15 @@ pub fn upgrade(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn blessing_of_the_mountain(r: &Reader, out: &mut Out) -> Read<()> {
     let less = r.split_num("MeleeShieldDRPercentage", "RangedShieldDRPercentage")?;
-    let guard = vec![mitigate(DamageFilter::All, less, Some(r.v("ShieldLingerAfterInitiallyPopped")?))];
+    let linger = r.v("ShieldLingerAfterInitiallyPopped")?;
+    let guard = vec![mitigate(DamageFilter::All, less, Some(linger))];
     let cooldown = r.cooldown()?;
-    out.piece(r.name, Trigger::DamageTaken, On::Owner, guard).cooldown(cooldown.clone());
-    let chill = vec![slow(r.v("SlowAmount")?, r.v("SlowDuration")?)];
+    // Each hit from a champion starts the cooldown over, and the slow lands as the guard ends.
+    out.piece(r.name, Trigger::DamageTaken, On::Owner, guard).cooldown(cooldown.clone()).restarts_on_damage = true;
+    let chill = vec![delayed(linger, vec![slow(r.v("SlowAmount")?, r.v("SlowDuration")?)])];
     let reach = r.v("Radius")?;
-    out.piece(r.name, Trigger::DamageTaken, On::Around, chill).radius(reach).cooldown(cooldown);
+    let wave = out.piece(r.name, Trigger::DamageTaken, On::Around, chill);
+    wave.radius(reach).cooldown(cooldown).restarts_on_damage = true;
     Ok(())
 }
 
@@ -64,11 +57,9 @@ pub fn dream_maker(r: &Reader, out: &mut Out) -> Read<()> {
     let mut bubble = hit(HitKind::Magic, r.calc("ProcDmg")?, "ProcDmg");
     bubble.timing = Timing::NextAttack;
     let guard = block(DamageFilter::All, r.calc("FlatDR")?, Some(seconds), Some(1));
-    out.piece(r.name, Trigger::Support, On::Ally, vec![damage(bubble), guard]).cooldown(r.cooldown()?);
-    r.opt("RechargeTime");
-    r.opt("MaxBubbleStack");
-    r.opt("PurpleBubbleAoEMod");
-    r.opt("MinHealAmount");
+    let dream = Effect::Lasting { seconds, effects: vec![damage(bubble)] };
+    out.piece(r.name, Trigger::Support, On::Ally, vec![dream, guard]).cooldown(r.cooldown()?);
+    out.review(format!("{}: an ability spends the damage bubble as an attack does", r.name));
     Ok(())
 }
 
@@ -76,10 +67,8 @@ pub fn void_explosion(r: &Reader, out: &mut Out) -> Read<()> {
     let flat = r.calc("TooltipDamage")?;
     let share = r.of_target(Stat::Health, r.v("PercentHPDamage")?);
     let blast = damage(hit(HitKind::Magic, add(flat, share), "TooltipDamage"));
-    out.piece(r.name, Trigger::AbilityHit, On::Area, vec![blast]).cooldown(r.calc("Cooldown")?);
-    r.opt("MonsterDamageCap");
-    r.opt("BaseDamage");
-    r.opt("APRatio");
+    let late = delayed(written::EXPLOSION_DELAY.value, vec![blast]);
+    out.piece(r.name, Trigger::AbilityHit, On::Area, vec![late]).cooldown(r.calc("Cooldown")?);
     Ok(())
 }
 
@@ -92,6 +81,6 @@ pub fn going_sledding(r: &Reader, out: &mut Out) -> Read<()> {
     let reach = r.v("MoveSpeedRange")?;
     let cooldown = r.cooldown()?;
     out.piece(r.name, Trigger::Impair, On::OwnerAndAlly, vec![sturdier, run]).radius(reach).cooldown(cooldown);
-    r.opt("BonusHealthBuffRatio");
+    out.review(format!("{}: the move speed runs down over its duration", r.name));
     Ok(())
 }

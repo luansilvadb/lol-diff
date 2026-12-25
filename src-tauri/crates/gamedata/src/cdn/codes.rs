@@ -23,3 +23,11 @@ pub const BUILDS_CHANGED: &str = "builds-changed";
 pub const COVERAGE_LOST: &str = "coverage-lost";
 /// The owner went back to an older release: nothing newer goes out without approval.
 pub const ROLLED_BACK: &str = "rolled-back";
+/// More of the champions or items than usual came without a combat sheet.
+pub const SHEETS_MISSING: &str = "sheets-missing";
+/// A champion whose sheet dealt damage has a sheet that deals none.
+pub const DAMAGE_LOST: &str = "damage-lost";
+/// An ability lands, or hurts, several times as much or as little as before.
+pub const SHEET_JUMP: &str = "sheet-jump";
+/// A legendary item whose sheet had effects has a sheet with none.
+pub const PIECES_LOST: &str = "pieces-lost";

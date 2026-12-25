@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Amplify, Convert, DamageFilter, Grant, Mitigate, Multiply, Refund, Shred, Stacking};
+use super::{Amplify, Convert, DamageFilter, Grant, Mitigate, Multiply, Refund, Refunded, Shred, Stacking};
 use crate::kit::{Boost, Control, Dash, Formula, Hit, State};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -75,7 +75,8 @@ pub enum Effect {
         share: f64,
     },
     /// The next `attacks` critically strike, for this share of the usual multiplier; one that
-    /// would anyway also deals `true_bonus` of its damage as true damage.
+    /// would anyway also deals `true_bonus` of its damage as true damage. The attack that set
+    /// the piece off is the first of them.
     Crit {
         share: f64,
         true_bonus: f64,
@@ -86,8 +87,11 @@ pub enum Effect {
         hit: Hit,
         of: DamageFilter,
         seconds: Option<f64>,
+        /// Runs down over its life instead of holding and then falling at once.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        decays: bool,
     },
-    /// Healing past full health is kept as a shield, up to `cap`.
+    /// Healing past full health (life steal above all) is kept as a shield, up to `cap`.
     Overheal {
         cap: Formula,
     },
@@ -95,6 +99,11 @@ pub enum Effect {
     Chain {
         heal: f64,
         shield: f64,
+        /// What the same ally gets on top instead, when there is no other one to chain to.
+        #[serde(default)]
+        alone_heal: f64,
+        #[serde(default)]
+        alone_shield: f64,
     },
     /// Keeps this share of the damage dealt, up to `cap`, in the count `name`.
     Store {
@@ -117,5 +126,43 @@ pub enum Effect {
     Lasting {
         seconds: f64,
         effects: Vec<Effect>,
+    },
+    /// Effects that land once, this long after the trigger.
+    Delayed {
+        seconds: f64,
+        effects: Vec<Effect>,
+    },
+    /// Sets the count `name` to the size of what set the piece off (damage taken, mana spent,
+    /// shield gained), for the formulas of the effects after it.
+    Gauge {
+        name: String,
+    },
+    RestoreEnergy {
+        energy: f64,
+    },
+    /// The damage of this piece also draws life steal, at this share.
+    LifeStealApplies {
+        share: f64,
+    },
+    /// The owner's damage, and only theirs, to the unit it is on is raised.
+    Mark(Amplify),
+    /// The owner's basic attack timer starts over.
+    ResetAttack,
+    /// Effects that hold until the owner has made this many more basic attacks, or the time runs
+    /// out. With `Trigger::Always` they hold from the start of a fight.
+    ForAttacks {
+        attacks: u8,
+        seconds: Option<f64>,
+        effects: Vec<Effect>,
+    },
+    /// Sets the count `name` back to nothing: what it held has been spent.
+    Empty {
+        name: String,
+    },
+    /// Takes this share of the whole cooldown off what is left; `Refund::share` is a share of
+    /// what is left.
+    RefundTotal {
+        what: Refunded,
+        share: Formula,
     },
 }

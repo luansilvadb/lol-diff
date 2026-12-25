@@ -1,7 +1,7 @@
 //! An ability's plain numbers. The game's lists do not all start alike: cooldowns and data values
 //! begin at rank 0 (not learned), costs at rank 1.
 
-use gamedata::kit::{Charges, Resource};
+use gamedata::kit::{Charges, CooldownByAttackSpeed, Resource};
 use serde_json::Value as Json;
 
 use crate::formula::algebra::{collapse, round};
@@ -29,7 +29,7 @@ fn cooldown_list(spell: &Spell) -> Vec<f64> {
 }
 
 // What the game takes for a spell whose record names no cooldown (Lux Q, Morgana Q, Nami W).
-const UNSAID_COOLDOWN: f64 = 10.0;
+pub const UNSAID_COOLDOWN: f64 = 10.0;
 
 // Where the script keeps the cooldown of a record that says 0 (Tahm Kench R, Veigar W, Talon E).
 const SCRIPTED_COOLDOWNS: [&str; 4] = ["DataCooldown", "BaseCooldown", "DisplayCD", "Cooldown"];
@@ -69,7 +69,8 @@ pub fn cost(records: &Records, spell: Spell, ranks: u8, cost_text: &str) -> (Vec
 }
 
 pub fn cast_time(spell: Spell) -> f64 {
-    round(spell.number("mCastTime").or_else(|| spell.number("spellCastTime")).unwrap_or(0.0))
+    // Some records hold a negative time, which only offsets the animation.
+    round(spell.number("mCastTime").or_else(|| spell.number("spellCastTime")).unwrap_or(0.0).max(0.0))
 }
 
 pub fn range(spell: Spell) -> Option<f64> {
@@ -93,14 +94,42 @@ pub fn missile_speed(family: &[Spell]) -> Option<f64> {
     family.iter().find_map(|spell| flight(spell).filter(real)).or_else(declared).map(round)
 }
 
-pub fn charges(spell: Spell, ranks: u8) -> Option<Charges> {
+/// How an ability refills: what it waits, what it holds and how that grows with the rank.
+pub struct Ammunition {
+    pub cooldown: Vec<f64>,
+    pub charges: Option<Charges>,
+    pub by_rank: Vec<u8>,
+}
+
+pub fn ammunition(spell: Spell, ranks: u8, cooldown: Vec<f64>) -> Ammunition {
     let mut held = by_rank(&spell.list("mMaxAmmo"), 1, ranks);
     if held.is_empty() && spell.has_tag("Trait_Ammo") {
         // Some keep the count in a data value only (Taric Q).
         held = spell.data("MaxCharges").map(|raw| by_rank(&raw, 1, ranks)).unwrap_or_default();
     }
-    let max = held.into_iter().fold(0.0, f64::max);
+    let max = held.iter().copied().fold(0.0, f64::max);
     let recharge = by_rank(&spell.list("mAmmoRechargeTime"), 1, ranks);
+    // A counter the game hides holds nothing: its recharge is the real timer behind a token
+    // cooldown (Rengar's quarter of a second), where there is one.
+    if spell.field("mAmmoCountHiddenInUI").and_then(Json::as_bool).unwrap_or(false) && !recharge.is_empty() {
+        let token = cooldown.iter().all(|c| *c <= 1.0);
+        let cooldown = if token { recharge } else { cooldown };
+        return Ammunition { cooldown, charges: None, by_rank: Vec::new() };
+    }
     let stored = max > 1.0 || spell.has_tag("Trait_Ammo");
-    (stored && max >= 1.0 && !recharge.is_empty()).then_some(Charges { max: max as u8, recharge })
+    let charges = (stored && max >= 1.0 && !recharge.is_empty()).then_some(Charges { max: max as u8, recharge });
+    let by_rank = match charges.is_some() && held.len() > 1 {
+        true => held.iter().map(|h| *h as u8).collect(),
+        false => Vec::new(),
+    };
+    Ammunition { cooldown, charges, by_rank }
+}
+
+/// Where bonus attack speed also shortens the cooldown, the data says by how much.
+pub fn by_attack_speed(spell: Spell) -> Option<CooldownByAttackSpeed> {
+    let ends = |suffix: &str| {
+        let name = spell.data_names().find(|n| n.to_ascii_lowercase().ends_with(suffix))?;
+        spell.data(name)?.get(1).copied().map(round)
+    };
+    Some(CooldownByAttackSpeed { per_bonus: ends("attackspeedcdpercent")?, at_most: ends("attackspeedcdmax")? })
 }

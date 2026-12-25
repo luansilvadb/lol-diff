@@ -54,6 +54,7 @@ pub(crate) fn stats(raw: &Stats) -> Stats {
         mana_per_5: positive(raw.mana_per_5),
         health_per_5: positive(raw.health_per_5),
         heal_shield_power: positive(raw.heal_shield_power),
+        healing_received: number(raw.healing_received, -1.0, 10.0),
         base_health: positive(raw.base_health),
         base_armor: number(raw.base_armor, -HUGE, HUGE),
         base_magic_resist: number(raw.base_magic_resist, -HUGE, HUGE),

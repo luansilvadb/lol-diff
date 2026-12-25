@@ -70,6 +70,15 @@ mod tests {
     }
 
     #[test]
+    fn the_combat_sheets_stay_in_rust() {
+        let base = shown("sheets", &[
+            ("kits.json", "\"KITS\""), ("gear.json", "\"GEAR\""), ("texts/en.json", "\"en\""),
+        ]);
+        let answer = payload(&base, "en", &[]).unwrap();
+        assert!(!answer.contains("KITS") && !answer.contains("GEAR"), "{answer}");
+    }
+
+    #[test]
     fn english_stands_in_and_nothing_outside_the_manifest_is_read() {
         let base = shown("fallback", &[("texts/en.json", "\"en\"")]);
         fs::write(base.dir.join("secret.json"), "\"secret\"").unwrap();

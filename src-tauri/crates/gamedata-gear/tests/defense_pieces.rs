@@ -80,7 +80,7 @@ fn cooldowns_cut_by_attacking_and_by_taking_down() {
     assert!(matches!(&navori.effects[0], Effect::Refund(r) if r.what == Refunded::BasicAbilities));
     let flux = piece(&item(6696).pieces, "Flux");
     assert_eq!(flux.trigger, Trigger::Takedown);
-    assert!(matches!(&flux.effects[0], Effect::Refund(r) if r.what == Refunded::Ultimate));
+    assert!(matches!(&flux.effects[0], Effect::RefundTotal { what: Refunded::Ultimate, .. }));
 }
 
 #[test]

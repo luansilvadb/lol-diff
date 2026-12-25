@@ -1,0 +1,85 @@
+//! Every answer of the judge, kept, and new questions asked on several threads at once.
+//!
+//! Questions are collected first and asked in one batch, so which ones are asked, and how many,
+//! does not depend on the number of threads.
+
+use std::collections::HashMap;
+
+use super::clock::ANCHORS;
+use crate::judge::{Held, Judge, Scene};
+use crate::parallel;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) struct Key {
+    pub held: u32,
+    pub scene: Scene,
+    pub anchor: usize,
+}
+
+pub(crate) struct Evaluator<'j> {
+    judge: &'j dyn Judge,
+    threads: usize,
+    anchors: [f64; ANCHORS],
+    ids: HashMap<Vec<(u32, u64)>, u32>,
+    helds: Vec<Held>,
+    memo: HashMap<Key, f64>,
+}
+
+impl<'j> Evaluator<'j> {
+    pub fn new(judge: &'j dyn Judge, threads: usize, anchors: [f64; ANCHORS]) -> Self {
+        Evaluator {
+            judge,
+            threads: threads.max(1),
+            anchors,
+            ids: HashMap::new(),
+            helds: Vec::new(),
+            memo: HashMap::new(),
+        }
+    }
+
+    /// The number standing for this inventory in keys.
+    pub fn intern(&mut self, held: Held) -> u32 {
+        let content: Vec<(u32, u64)> = held
+            .items()
+            .iter()
+            .map(|item| (item.id, item.units.to_bits()))
+            .collect();
+        let next = self.helds.len() as u32;
+        let id = *self.ids.entry(content).or_insert(next);
+        if id == next {
+            self.helds.push(held);
+        }
+        id
+    }
+
+    pub fn calls(&self) -> usize {
+        self.memo.len()
+    }
+
+    pub fn get(&self, key: Key) -> f64 {
+        self.memo.get(&key).copied().unwrap_or(0.0)
+    }
+
+    fn ask(&self, key: Key) -> f64 {
+        let Some(held) = self.helds.get(key.held as usize) else {
+            return 0.0;
+        };
+        let margin = self.judge.margin(held, key.scene, self.anchors[key.anchor]);
+        // One broken answer must not turn every comparison into nonsense.
+        if margin.is_finite() {
+            margin
+        } else {
+            0.0
+        }
+    }
+
+    /// Asks everything in `keys` that has not been asked yet.
+    pub fn fill(&mut self, mut keys: Vec<Key>) {
+        keys.sort_unstable();
+        keys.dedup();
+        keys.retain(|key| !self.memo.contains_key(key));
+        let this = &*self;
+        let answers = parallel::map(self.threads, &keys, |&key| (key, this.ask(key)));
+        self.memo.extend(answers);
+    }
+}

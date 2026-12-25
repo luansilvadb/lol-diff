@@ -1,0 +1,83 @@
+//! The proof that nothing is accepted and ignored: a duel rich enough to read every stat, and a
+//! check that each field or variant moves its result.
+
+use combat::{Counted, Effect, Fighter, Packet, Shape};
+
+use super::margin;
+// Each test binary uses its own subset.
+#[allow(unused_imports)]
+pub use super::cases::{bruiser, duel, kite, pairs};
+
+pub type Case = (Vec<Fighter>, Vec<Fighter>);
+
+/// Two sides of a comparison, by name: what is being proved to matter, without it and with it.
+pub type Proof = (String, Case, Case);
+
+/// Seconds of margin below which a change counts as ignored.
+const NOTICED: f64 = 1.0e-3;
+
+/// Compile-time proof that every field of `$ty` has a case: a new field breaks the pattern.
+#[macro_export]
+macro_rules! fields {
+    ($ty:ident: $($field:ident => $case:expr),+ $(,)?) => {{
+        #[allow(unused_variables)]
+        let $ty { $($field),+ } = $ty::default();
+        vec![$((format!("{}.{}", stringify!($ty), stringify!($field)), $case)),+]
+    }};
+}
+
+/// The same for the variants of an enum: a new variant breaks the match.
+#[macro_export]
+macro_rules! variants {
+    ($ty:ident: $($variant:ident => $case:expr),+ $(,)?) => {{
+        #[allow(dead_code)]
+        fn exhaustive(value: &$ty) {
+            match value { $($ty::$variant { .. } => {}),+ }
+        }
+        vec![$((format!("{}::{}", stringify!($ty), stringify!($variant)), $case)),+]
+    }};
+}
+
+#[track_caller]
+pub fn all_matter(proofs: &[Proof]) {
+    let ignored: Vec<&str> = proofs
+        .iter()
+        .filter(|(_, without, with)| {
+            let before = margin(combat::Scene::TeamFight, &without.0, &without.1);
+            let after = margin(combat::Scene::TeamFight, &with.0, &with.1);
+            (after - before).abs() <= NOTICED
+        })
+        .map(|(name, ..)| name.as_str())
+        .collect();
+    assert!(ignored.is_empty(), "accepted and ignored: {ignored:#?}");
+}
+
+/// A change to my first fighter of `base`.
+pub fn mine(name: &str, base: &Case, change: impl Fn(&mut Fighter)) -> Proof {
+    let mut with = base.clone();
+    change(&mut with.0[0]);
+    (name.to_string(), base.clone(), with)
+}
+
+/// The effect given to my first fighter, against the duel without it.
+pub fn effect(name: &str, given: Effect) -> Proof {
+    mine(name, &duel(), |f| f.effects.push(given.clone()))
+}
+
+/// A packet put on my first ability in place of its damage, against that ability doing nothing.
+pub fn in_cast(name: &str, base: &Case, given: Packet) -> Proof {
+    let mut without = base.clone();
+    without.0[0].abilities[0].packets.clear();
+    without.0[0].abilities[0].range = 500.0;
+    let mut with = without.clone();
+    with.0[0].abilities[0].packets.push(given);
+    (name.to_string(), without, with)
+}
+
+pub fn attacks_and_casts() -> Counted {
+    Counted::ANY
+}
+
+pub fn wide() -> Shape {
+    Shape::Area { targets: 3.0 }
+}

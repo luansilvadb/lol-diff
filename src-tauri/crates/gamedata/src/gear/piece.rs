@@ -22,6 +22,13 @@ pub struct Piece {
     /// The cooldown runs apart for each unit hit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub per_target: bool,
+    /// The same cast sets it off again on the same unit only after this many seconds. It limits
+    /// abilities that hit many times; a new cast is not held back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_cast: Option<f64>,
+    /// Taking damage from a champion starts the cooldown over.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restarts_on_damage: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charges: Option<Charges>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

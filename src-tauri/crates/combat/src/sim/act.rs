@@ -3,7 +3,7 @@
 use super::events::Events;
 use super::ledger::Ledger;
 use super::step::Step;
-use super::{attacking, casting, counters, extras, periodic, procs, stacks, stored};
+use super::{attacking, casting, counters, extras, periodic, procs, stacks, stored, triggers};
 
 pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize) {
     let mut events = Events::default();
@@ -19,4 +19,5 @@ pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize) {
     stored::run(step, i, &events);
     counters::burns(step, i, &events);
     stacks::grow(step, i, &events);
+    triggers::run(step, i, &events);
 }

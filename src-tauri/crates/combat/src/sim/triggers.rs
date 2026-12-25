@@ -1,0 +1,128 @@
+//! What goes off on an event instead of a key: item and rune procs. Each one counts how much of
+//! its event the step held, lets as much of it through as its cooldown allows, and delivers its
+//! payload like any cast.
+
+use super::coef::{holds, seen};
+use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::events::Events;
+use super::ledger::Ledger;
+use super::release::deliver;
+use super::spread::spread;
+use super::step::Step;
+use super::trigger_events::happened;
+use crate::input::{Condition, Event};
+use crate::model::cast::{Cast, Trigger};
+
+pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
+    let roster = step.roster;
+    let casts = &roster.units[i].casts;
+    if step.board.state[i].health <= 0.0 {
+        return;
+    }
+    for (c, cast) in casts.iter().enumerate() {
+        let Some(trigger) = &cast.trigger else {
+            continue;
+        };
+        let (count, landed) = happened(step, i, c, (cast, trigger), events);
+        let mut gate = own_gate(step, i, trigger);
+        // What is aimed at enemies with none of them in reach is kept, not thrown away.
+        if cast.payload.harms() && landed.is_none() {
+            gate *= step.aim[i].open(cast.range + step.view[i].range);
+        }
+        let memory = &mut step.board.memory[i].casts[c];
+        let mut uses = count * gate;
+        if !trigger.uncapped {
+            memory.charge = (memory.charge + cast.recharge * step.dt).min(cast.stored);
+            uses = uses.min(memory.charge);
+        }
+        let state = &step.board.state[i];
+        if cast.mana_cost > 0.0 {
+            uses = uses.min(state.mana / cast.mana_cost);
+        }
+        if uses <= 0.0 {
+            continue;
+        }
+        let on = on_enemies(step, i, (cast, trigger), landed, uses);
+        if !trigger.uncapped {
+            step.board.memory[i].casts[c].charge -= uses;
+        }
+        let gauge = &mut step.board.memory[i].casts[c].gauge;
+        match trigger.event {
+            Event::Energized { .. } => *gauge -= 100.0 * uses,
+            Event::Start => *gauge += uses,
+            _ => {}
+        }
+        let state = &mut step.board.state[i];
+        state.mana = (state.mana - uses * cast.mana_cost).max(0.0);
+        // Its cast time and attack reset are paid and earned in the next step's attacking.
+        state.busy += uses * cast.cast_time;
+        if cast.resets_attack {
+            state.extra_swings += uses;
+        }
+        deliver(step, i, c, uses, on);
+    }
+}
+
+/// The part of the conditions that does not depend on whom it lands on.
+fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
+    let targeted = |when: &&Condition| !of_target(**when);
+    let mut gate = 1.0;
+    if let Some(j) = step.roster.foes(i).next() {
+        let seen = seen_by(step, i, j, 0);
+        for when in trigger.when.iter().filter(targeted) {
+            gate *= holds(*when, &seen);
+        }
+    }
+    gate
+}
+
+/// Whom it lands on: where the event landed, or by reach; then what the target conditions leave.
+fn on_enemies<L: Ledger>(
+    step: &Step<L>,
+    i: usize,
+    (cast, trigger): (&Cast, &Trigger),
+    landed: Option<[f64; MAX_SIDE]>,
+    uses: f64,
+) -> [f64; MAX_SIDE] {
+    let aim = step.aim[i];
+    let mut on = match landed {
+        Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
+            let total: f64 = landed.iter().sum();
+            landed.map(|hit| hit / total)
+        }
+        _ => spread(&aim, cast.range + step.view[i].range, cast.area),
+    };
+    for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
+        let seen = seen_by(step, i, aim.first + k, k);
+        for when in trigger.when.iter().filter(|w| of_target(**w)) {
+            *hit *= holds(*when, &seen);
+        }
+        *hit *= uses;
+    }
+    on
+}
+
+fn seen_by<L: Ledger>(step: &Step<L>, i: usize, j: usize, k: usize) -> super::coef::Seen {
+    let views: &[_; MAX_UNITS] = &step.view;
+    let distance = step.aim[i].distance[k];
+    seen(
+        step.roster,
+        &step.board.state,
+        views,
+        (i, j),
+        distance,
+        step.time,
+    )
+}
+
+/// Whether a condition reads whom something lands on.
+fn of_target(when: Condition) -> bool {
+    matches!(
+        when,
+        Condition::TargetBelow(_)
+            | Condition::TargetAbove(_)
+            | Condition::FartherThan(_)
+            | Condition::CloserThan(_)
+            | Condition::TargetImpaired
+    )
+}

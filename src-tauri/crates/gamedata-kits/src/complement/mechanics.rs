@@ -4,6 +4,7 @@
 use gamedata::kit::Mechanic;
 
 use super::find::Sheet;
+use super::growth;
 use super::parts::{boosts, controls, count, lasting, many, stacking};
 use super::piece::{Num, Piece};
 use crate::formula::algebra;
@@ -54,12 +55,13 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             }
             Mechanic::Recast { slot, times: count(sheet, times)?, seconds: lasting(sheet, seconds)?, hits: found }
         }
-        Piece::RapidFire { slot, per_second, seconds, on_hit_share, replaces } => Mechanic::RapidFire {
+        Piece::RapidFire { slot, per_second, seconds, on_hit_share, replaces, total } => Mechanic::RapidFire {
             slot,
             per_second: sheet.number(per_second)?,
             seconds: sheet.number(seconds)?,
             on_hit_share: on_hit_share.map(|n| sheet.number(n)).transpose()?.unwrap_or(0.0),
             replaces_attacks: replaces,
+            total: total.map(|(at, name)| sheet.formula(at, name)).transpose()?,
         },
         Piece::Execute { slot, below } => {
             Mechanic::Execute { slot, below: algebra::round(sheet.number(below)? / 100.0) }
@@ -73,9 +75,11 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 boosts: stacking(sheet, seconds, boosts_of, gains)?,
             }
         }
-        Piece::Proxy { slot, max, seconds, hits, replaces } => {
+        Piece::Proxy { slot, max, seconds, interval, hits, replaces } => {
             let (max, seconds) = (count(sheet, max)?, lasting(sheet, seconds)?);
-            Mechanic::Proxy { slot, max, seconds, hits: taken.take(sheet, hits)?, replaces_attacks: replaces }
+            let interval = lasting(sheet, interval)?;
+            let hits = taken.take(sheet, hits)?;
+            Mechanic::Proxy { slot, max, seconds, hits, replaces_attacks: replaces, interval }
         }
         // The copy leaves the ability's own hits alone.
         Piece::Echo { slot, copied, seconds, hits } => {
@@ -96,17 +100,21 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 Num::Of(at, name) => sheet.formula(at, name)?,
                 other => algebra::constant(sheet.number(other)?),
             };
-            Mechanic::OnCooldown { counted: counted.to_vec(), cooldown, hits: taken.take(sheet, hits)? }
+            let hits = taken.take(sheet, hits)?;
+            Mechanic::OnCooldown { counted: counted.to_vec(), cooldown, hits, controls: Vec::new() }
         }
         Piece::WhileReady { slot, hits } => Mechanic::WhileReady { slot, hits: taken.take(sheet, hits)? },
         Piece::Reset { applied, reset, seconds } => {
             Mechanic::Reset { applied: applied.to_vec(), reset, seconds: sheet.number(seconds)? }
         }
-        Piece::Counter { name, per, max, boosts_of } => Mechanic::Counter {
-            name: name.to_string(),
-            per: per.to_vec(),
-            max: many(sheet, max)?,
-            boosts: boosts(sheet, boosts_of)?,
-        },
+        Piece::Gate { slot, counted, count: needed } => {
+            Mechanic::Gate { slot, counted: counted.to_vec(), count: count(sheet, needed)? }
+        }
+        Piece::Empower { counted, every } => {
+            Mechanic::Empower { counted: counted.to_vec(), every: count(sheet, every)? }
+        }
+        other @ (Piece::Counter { .. } | Piece::CritRule { .. } | Piece::Transform { .. } | Piece::Steal { .. }) => {
+            growth::build(sheet, other)?
+        }
     })
 }

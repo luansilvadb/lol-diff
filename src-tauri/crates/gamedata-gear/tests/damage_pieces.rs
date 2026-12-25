@@ -3,7 +3,7 @@
 mod common;
 
 use common::{at, close, first_hit, item, piece};
-use gamedata::gear::{Condition, Effect, On, RampBy, Trigger};
+use gamedata::gear::{Effect, On, RampBy, Trigger};
 use gamedata::kit::{HitKind, Timing};
 
 #[test]
@@ -52,7 +52,7 @@ fn burning_a_share_of_the_targets_health() {
     let torment = piece(&item(6653).pieces, "Torment");
     let hit = first_hit(torment);
     assert_eq!(hit.kind, HitKind::Magic);
-    assert!(matches!(&hit.timing, Timing::Over(seconds) if (at(seconds, 1) - 3.0).abs() < 1e-9));
+    assert!(matches!(&hit.timing, Timing::Every { interval, .. } if *interval == 0.5));
 }
 
 #[test]
@@ -80,8 +80,7 @@ fn armor_reduced_by_stacks() {
 }
 
 #[test]
-fn condition_on_the_owner_and_time_in_combat() {
+fn a_charge_built_on_the_way_in_waits_on_no_time_in_combat() {
     let colossal = piece(&item(3084).pieces, "Colossal Consumption");
-    assert!(colossal.per_target);
-    assert!(colossal.conditions.contains(&Condition::InCombat(3.0)));
+    assert!(colossal.per_target && colossal.conditions.is_empty());
 }

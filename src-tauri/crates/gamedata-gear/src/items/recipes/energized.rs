@@ -1,7 +1,7 @@
 //! Energy built by moving and attacking, and what is built up to be let go on an attack.
 
 use gamedata::gear::{Effect, GearStat, GrowthEvent, On, Refund, Refunded, Source, Trigger, UtilityKind};
-use gamedata::kit::{BoostStat, HitKind, Stat, When};
+use gamedata::kit::{BoostStat, HitKind, Stat};
 
 use crate::calc::{clamp, constant};
 use crate::make::*;
@@ -10,8 +10,10 @@ pub fn sharpshooter(r: &Reader, out: &mut Out) -> Read<()> {
     let damage = hit(HitKind::Magic, r.num("BonusDamage")?, "BonusDamage");
     let reach = r.of(Stat::AttackRange, gamedata::kit::Scope::Total, r.v("RangePercentIncrease")?);
     let reach = clamp(reach, None, Some(r.v("MaxRangeIncrease")?));
-    let effects = vec![on_hit(damage), boost(BoostStat::AttackRange, reach, None)];
-    out.piece(r.name, Trigger::Energized, On::Target, effects);
+    out.piece(r.name, Trigger::Energized, On::Target, vec![on_hit(damage)]);
+    // The reach belongs to the energized attack alone.
+    let longer = for_attacks(1, None, vec![boost(BoostStat::AttackRange, reach, None)]);
+    out.piece(r.name, Trigger::Energized, On::Owner, vec![longer]);
     Ok(())
 }
 
@@ -44,9 +46,10 @@ pub fn firmament(r: &Reader, out: &mut Out) -> Read<()> {
     let damage = hit(HitKind::Physical, r.of_target(Stat::CurrentHealth, share), "PercentCurrentHPMelee");
     let lethality = r.split_num("LethalityBonusModMelee", "LethalityBonusModRanged")?;
     let seconds = r.v("LethalityBonusDuration")?;
-    out.piece(r.name, Trigger::EnergizedOrAbility, On::Target, vec![on_hit(damage)]);
+    // The lethality comes first: it already pierces for the strike that grants it.
     let pierce = vec![grant(GearStat::Lethality, lethality, Some(seconds))];
     out.piece(r.name, Trigger::EnergizedOrAbility, On::Owner, pierce);
+    out.piece(r.name, Trigger::EnergizedOrAbility, On::Target, vec![on_hit(damage)]);
     Ok(())
 }
 
@@ -59,7 +62,7 @@ pub fn practice_makes_lethal(r: &Reader, out: &mut Out) -> Read<()> {
     out.growth.push(gamedata::gear::Growth {
         name: r.name.to_string(),
         per_unit: vec![grant(GearStat::CritChance, constant(each), None)],
-        max: Some((most / each).ceil()),
+        max: Some(most / each),
         sources: vec![Source { event: GrowthEvent::Attack, units: 1.0 }],
         ..Default::default()
     });
@@ -69,25 +72,23 @@ pub fn practice_makes_lethal(r: &Reader, out: &mut Out) -> Read<()> {
 pub fn flurry(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = boost(BoostStat::AttackSpeed, r.num("ASMod")?, Some(r.v("ASDuration")?));
     out.piece(r.name, Trigger::Attack, On::Owner, vec![speed]).cooldown(r.cooldown()?);
-    let refund = Effect::Refund(Refund { what: Refunded::Itself, seconds: Some(r.num("AACDR")?), share: None });
-    out.piece(r.name, Trigger::Attack, On::Owner, vec![refund]);
-    // A critical strike gives back more, which the plain refund above leaves out.
-    out.review(format!("{}: critical strikes give back {} seconds instead", r.name, r.v("CritCDR")?));
+    let back = |seconds| Effect::Refund(Refund { what: Refunded::Itself, seconds: Some(constant(seconds)), share: None });
+    let plain = r.v("AACDR")?;
+    out.piece(r.name, Trigger::Attack, On::Owner, vec![back(plain)]);
+    // A critical strike is an attack too: only what it gives back beyond that is added.
+    out.piece(r.name, Trigger::CriticalStrike, On::Owner, vec![back(r.v("CritCDR")? - plain)]);
     Ok(())
 }
 
 pub fn shipwrecker(r: &Reader, out: &mut Out) -> Read<()> {
-    let mut damage = r.hit(HitKind::Physical, "MaxDamageCalc")?;
-    damage.when = When::IfCondition;
-    let rebuild = r.num("DurationToMaxStack")?;
-    out.piece(r.name, Trigger::Attack, On::Target, vec![on_hit(damage)]).cooldown(rebuild);
+    // Momentum builds while walking, so a fight opens with the whole of it and the first attack
+    // spends it. Walking between attacks builds some back, which is left out.
+    let damage = r.hit(HitKind::Physical, "MaxDamageCalc")?;
+    out.piece(r.name, Trigger::OpeningAttack, On::Target, vec![on_hit(damage)]);
     let speed = r.num("MaxMovementSpeed")?;
-    let moving = boost(BoostStat::FlatMoveSpeed, speed.clone(), None);
+    let moving = for_attacks(1, None, vec![boost(BoostStat::FlatMoveSpeed, speed.clone(), None)]);
     out.piece(r.name, Trigger::Always, On::Owner, vec![moving]);
+    out.review(format!("{}: momentum built again between attacks is left out", r.name));
     out.utility(UtilityKind::OutOfCombatSpeed, r.name, Some(speed));
-    // Full momentum is 100 units; the damage above is at that.
-    r.v("MaxStacks")?;
-    r.v("BonusDamagePerStack")?;
-    r.v("MaxStacksADRatio")?;
     Ok(())
 }

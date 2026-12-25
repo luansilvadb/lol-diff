@@ -114,7 +114,10 @@ pub(crate) fn dashes(
             }
             let distance = &mut board.distance[a][b];
             for (stance, length) in both {
-                if *distance > stance {
+                // A negative length is a blink away, as far as there is room to go.
+                if length < 0.0 {
+                    *distance = (*distance - length).min(distance.max(2.0 * LEASH));
+                } else if *distance > stance {
                     *distance = (*distance - length).max(stance);
                 }
             }

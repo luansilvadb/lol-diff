@@ -1,10 +1,10 @@
 //! One arm per `Effect` that hurts: each writes only into its own mechanic. Counting mechanics,
 //! extra attackers and protections are passed on.
 
-use super::cast::Hit;
 use super::defense::Defense;
 use super::lower::Against;
 use super::offense::{Offense, Proc, Stack};
+use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use super::{compile_counted, compile_defense, compile_extras};
 use crate::input::Effect;
@@ -107,6 +107,8 @@ pub(crate) fn lower(
             .push((number(*extra, 0.0, 5.0), positive(*seconds))),
         // Applied to the allies before compiling them (`aura`).
         Effect::Aura { .. } => {}
+        // Compiled after the abilities they change or sit beside (`compile`).
+        Effect::Rule(_) | Effect::Triggered { .. } => {}
         Effect::EveryNth { .. }
         | Effect::Stored { .. }
         | Effect::Mark { .. }

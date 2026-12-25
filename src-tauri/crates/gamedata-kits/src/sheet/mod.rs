@@ -5,7 +5,9 @@ mod aim;
 pub mod attack;
 pub mod ceiling;
 pub mod forms;
+mod internal;
 mod numbers;
 pub mod quotes;
 
-pub use ability::ability;
+pub use ability::{ability, passive_cooldown};
+pub use internal::limit_passive;

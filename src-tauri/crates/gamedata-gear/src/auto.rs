@@ -8,7 +8,7 @@ use gamedata::gear::{Effect, On, Trigger};
 use gamedata::kit::{BoostStat, HitKind};
 
 use crate::calc::constant;
-use crate::make::{boost, damage, hit, on_hit, shield, Out, PieceExt, Read, Reader, Subject};
+use crate::make::{boost, damage, hit, on_hit, run, shield, Out, PieceExt, Read, Reader, Subject};
 use crate::text::{markers, plain, Marker};
 
 fn kind_of(tag: &str) -> Option<HitKind> {
@@ -61,28 +61,35 @@ fn effect_of(reader: &Reader, marker: &Marker, trigger: Trigger) -> Option<Read<
     }))
 }
 
-pub fn read(subject: Subject, active: bool, used: &RefCell<BTreeSet<String>>, out: &mut Out) {
-    let reader = Reader { record: subject.record, ranged: false, name: subject.name, text: subject.text, used };
-    let trigger = trigger_of(subject.text, active);
+// The tags of the text as one piece.
+fn tagged(reader: &Reader, active: bool, out: &mut Out) {
+    let trigger = trigger_of(reader.text, active);
     let mut effects = Vec::new();
-    for marker in markers(subject.text) {
-        match effect_of(&reader, &marker, trigger) {
+    for marker in markers(reader.text) {
+        match effect_of(reader, &marker, trigger) {
             Some(Ok(effect)) => effects.push(effect),
-            Some(Err(why)) => out.unresolved(subject.name, &why),
+            Some(Err(why)) => out.unresolved(reader.name, &why),
             None => {}
         }
     }
     if effects.is_empty() {
-        out.unresolved(subject.name, "a new effect whose text says nothing the reader understands");
+        out.unresolved(reader.name, "a new effect whose text says nothing the reader understands");
         return;
     }
-    out.review(format!("{}: a new effect, read from the tags of its text", subject.name));
+    out.review(format!("{}: a new effect, read from the tags of its text", reader.name));
     let own = matches!(effects.first(), Some(Effect::Boost(_) | Effect::Shield { .. }));
     let on = if own { On::Owner } else { On::Target };
     let cooldown = reader.opt("Cooldown");
-    let piece = out.piece(subject.name, trigger, on, effects);
+    let piece = out.piece(reader.name, trigger, on, effects);
     if let Some(seconds) = cooldown {
         piece.cooldown(constant(seconds));
     }
     piece.active = active;
+}
+
+pub fn read(subject: Subject, active: bool, used: &RefCell<BTreeSet<String>>, out: &mut Out) {
+    run(subject, used, out, &move |reader, out| {
+        tagged(reader, active, out);
+        Ok(())
+    });
 }

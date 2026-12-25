@@ -13,7 +13,31 @@ pub fn damage(hit: Hit) -> Effect {
 
 pub fn shield(mut hit: Hit, of: DamageFilter, seconds: Option<f64>) -> Effect {
     hit.magic_only = of == DamageFilter::Magic;
-    Effect::Shield { hit, of, seconds }
+    Effect::Shield { hit, of, seconds, decays: false }
+}
+
+/// A shield that runs down over its life.
+pub fn decaying(hit: Hit, of: DamageFilter, seconds: f64) -> Effect {
+    let mut effect = shield(hit, of, Some(seconds));
+    if let Effect::Shield { decays, .. } = &mut effect {
+        *decays = true;
+    }
+    effect
+}
+
+/// Effects that land once, `seconds` after the trigger.
+pub fn delayed(seconds: f64, effects: Vec<Effect>) -> Effect {
+    Effect::Delayed { seconds, effects }
+}
+
+/// The count `name`, set to the size of what set the piece off.
+pub fn gauge(name: &str) -> Effect {
+    Effect::Gauge { name: name.to_string() }
+}
+
+/// Effects that hold until `attacks` more basic attacks are made, or `seconds` pass.
+pub fn for_attacks(attacks: u8, seconds: Option<f64>, effects: Vec<Effect>) -> Effect {
+    Effect::ForAttacks { attacks, seconds, effects }
 }
 
 /// A hit every attack carries, triggering what on-hit effects trigger.
@@ -79,19 +103,19 @@ pub fn state(kind: StateKind, seconds: f64) -> Effect {
 }
 
 pub fn amplify(amount: Formula, of: DamageFilter, seconds: Option<f64>, ramp: Option<Ramp>) -> Effect {
-    Effect::Amplify(Amplify { amount, of, seconds, ramp })
+    Effect::Amplify(Amplify { amount, of, seconds, ramp, area: None })
 }
 
 pub fn expose(amount: Formula, of: DamageFilter, seconds: Option<f64>) -> Effect {
-    Effect::Expose(Amplify { amount, of, seconds, ramp: None })
+    Effect::Expose(Amplify { amount, of, seconds, ramp: None, area: None })
 }
 
 pub fn mitigate(of: DamageFilter, amount: Formula, seconds: Option<f64>) -> Effect {
-    Effect::Mitigate(Mitigate { of, amount, flat: false, seconds, hits: None, at_most: None })
+    Effect::Mitigate(Mitigate { of, amount, flat: false, seconds, hits: None, at_most: None, over_time: None })
 }
 
 pub fn block(of: DamageFilter, amount: Formula, seconds: Option<f64>, hits: Option<u8>) -> Effect {
-    Effect::Mitigate(Mitigate { of, amount, flat: true, seconds, hits, at_most: None })
+    Effect::Mitigate(Mitigate { of, amount, flat: true, seconds, hits, at_most: None, over_time: None })
 }
 
 pub fn shred(armor: Option<f64>, magic_resist: Option<f64>, percent: bool, seconds: f64) -> Effect {

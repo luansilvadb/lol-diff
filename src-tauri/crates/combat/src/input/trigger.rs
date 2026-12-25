@@ -63,6 +63,51 @@ pub enum Condition {
     FartherThan(f64),
     /// The fight has lasted this many seconds.
     AfterSeconds(f64),
+    /// The holder's share of health is below this.
+    OwnerBelow(f64),
+    OwnerAbove(f64),
+    /// The target is closer than this many units.
+    CloserThan(f64),
+    /// The target is slowed or immobilized.
+    TargetImpaired,
+    /// The holder's stacks are at their most.
+    StacksFull,
+    /// Grows from `least` (0..1 of the whole) at `from` to all of it at `to`.
+    Ramp {
+        by: RampBy,
+        from: f64,
+        to: f64,
+        least: f64,
+    },
+}
+
+/// What a ramping condition reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
+pub enum RampBy {
+    /// Shares of maximum health.
+    OwnerHealth,
+    TargetHealth,
+    /// The target's maximum health minus its base health.
+    TargetBonusHealth,
+    /// The target's maximum health minus the holder's.
+    HealthDifference,
+    Distance,
+    CombatSeconds,
+}
+
+/// Which damage an `Effect::Empower` raises.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
+pub enum Filter {
+    Physical,
+    Magic,
+    /// Magic and true damage.
+    MagicAndTrue,
+    Attacks,
+    Abilities,
+    /// The abilities in the mask: the ultimate alone, or the basic ones.
+    Of(u16),
+    /// Critical strikes.
+    Crits,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
@@ -71,4 +116,8 @@ pub enum Against {
     Attacks,
     /// Only the extra damage of critical strikes and the base hit they replace.
     Criticals,
+    Physical,
+    Magic,
+    MagicAndTrue,
+    Abilities,
 }

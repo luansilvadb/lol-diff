@@ -3,7 +3,6 @@
 use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, Growth, GrowthEvent, On, Source, Trigger};
 use gamedata::kit::{Charges, HitKind};
 
-use crate::calc::by_level;
 use crate::make::*;
 
 pub fn grasp(r: &Reader, out: &mut Out) -> Read<()> {
@@ -22,7 +21,6 @@ pub fn grasp(r: &Reader, out: &mut Out) -> Read<()> {
         charges: Some(Charges { max: 1, recharge: vec![every] }),
         ..Growth::default()
     });
-    r.opt("MeleeFlatHeal");
     Ok(())
 }
 
@@ -33,10 +31,9 @@ pub fn aftershock(r: &Reader, out: &mut Out) -> Read<()> {
     let resist = capped(GearStat::MagicResist, r.calc("MagicResistBuff")?, cap, Some(lasts));
     let cooldown = r.cooldown()?;
     out.piece(r.name, Trigger::Immobilize, On::Owner, vec![armor, resist]).cooldown(cooldown.clone());
-    let burst = damage(r.hit(HitKind::Magic, "DamageCalc")?);
+    let burst = delayed(lasts, vec![damage(r.hit(HitKind::Magic, "DamageCalc")?)]);
     let area = out.piece(r.name, Trigger::Immobilize, On::Around, vec![burst]);
     area.cooldown(cooldown).radius(r.v("DamageRadius")?);
-    out.review(format!("{}: the burst lands {lasts} s after immobilizing", r.name));
     Ok(())
 }
 
@@ -44,16 +41,19 @@ pub fn guardian(r: &Reader, out: &mut Out) -> Read<()> {
     let shield = r.hit(HitKind::Shield, "ShieldCalc")?;
     let guard: Effect = crate::make::shield(shield, DamageFilter::All, Some(r.v("ShieldDuration")?));
     let cooldown = r.calc("CooldownCalc")?;
+    let reach = r.v("SnuggleRange")?;
+    // A lethal blow sets it off however small it is.
+    let last = out.piece(r.name, Trigger::Lethal, On::OwnerAndAlly, vec![guard.clone()]);
+    last.cooldown(cooldown.clone()).radius(reach);
     let piece = out.piece(r.name, Trigger::DamageTaken, On::OwnerAndAlly, vec![guard]);
-    piece.cooldown(cooldown).radius(r.v("SnuggleRange")?);
-    let threshold = by_level(r.v("ThresholdMin")?, r.v("ThresholdMax")?);
-    out.review(format!(
-        "{}: only once {:.0} to {:.0} damage lands within {} s",
-        r.name,
-        threshold.value(1, 1, &|_| 0.0),
-        threshold.value(1, 18, &|_| 0.0),
-        r.v("GuardDuration")?
-    ));
-    r.opt("ThresholdCalc");
+    piece.cooldown(cooldown).radius(reach);
+    let enough = Condition::DamageWithin {
+        first: r.v("ThresholdMin")?,
+        last: r.v("ThresholdMax")?,
+        window: r.v("GuardDuration")?,
+    };
+    piece.when(enough);
+    out.unresolved(r.name, "damage taken by the guarded ally sets it off too, which no trigger tells");
+    out.review(format!("{}: nothing goes off without an ally guarded", r.name));
     Ok(())
 }

@@ -1,10 +1,11 @@
 //! Untargetable, invulnerable, invisible and the like, and whether the ability resets the attack.
 
-use gamedata::kit::{Formula, State, StateKind};
+use gamedata::kit::{Formula, Slot, State, StateKind};
 use lazy_regex::{regex, Regex};
 
-use super::tokens::Tooltip;
+use super::tokens::{Sentence, Tooltip};
 use super::words::seconds_after;
+use super::{lasting, subject};
 use crate::formula::Context;
 use crate::game::Spell;
 
@@ -23,6 +24,13 @@ fn wording(kind: StateKind) -> Option<&'static Regex> {
             regex!(r"(?i)\b(?:unstoppable|immune to crowd control|immunity to crowd control)\b")
         }
         StateKind::SpellShield => regex!(r"(?i)\bspell shield\b"),
+        StateKind::SlowImmune => regex!(r"(?i)\b(?:immune to|immunity to|ignor(?:es|ing)) (?:all )?slows?\b"),
+        StateKind::Dodge => {
+            regex!(r"(?i)\b(?:dodg(?:es?|ing)|evad(?:es?|ing)) (?:all )?(?:incoming )?(?:basic )?attacks\b")
+        }
+        StateKind::Block => regex!(
+            r"(?i)\bblock(?:s|ing)? (?:all )?(?:incoming )?(?:enemy )?(?:basic )?(?:attacks|projectiles|missiles)\b"
+        ),
         StateKind::AttackReset => return None,
     })
 }
@@ -53,16 +61,44 @@ fn data_duration(ctx: &Context, kind: StateKind) -> Option<Formula> {
     ctx.data(name)
 }
 
-pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell) -> Vec<State> {
+// Where the words first give the champion itself the state.
+fn own<'a>(tooltip: &'a Tooltip, wording: &Regex) -> (bool, Option<&'a Sentence>) {
+    let mut others = false;
+    let said = tooltip.sentences.iter().filter(|s| !s.upgraded).find(|s| {
+        let Some(found) = wording.find(&s.text) else { return false };
+        let theirs = subject::someone_else(s, found.start());
+        others |= theirs;
+        !theirs
+    });
+    let upgraded = said.is_none() && tooltip.sentences.iter().any(|s| s.upgraded && wording.is_match(&s.text));
+    (said.is_none() && (others || upgraded), said)
+}
+
+pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Vec<State> {
     use StateKind::*;
-    let kinds = [Untargetable, Invulnerable, Invisible, CcImmune, SpellShield, Stasis, Undying, AttackReset];
+    let kinds = [
+        Untargetable,
+        Invulnerable,
+        Invisible,
+        CcImmune,
+        SpellShield,
+        Stasis,
+        Undying,
+        AttackReset,
+        SlowImmune,
+        Dodge,
+        Block,
+    ];
     let states = kinds.into_iter().filter_map(|kind| {
-        let said = wording(kind).and_then(|w| tooltip.sentences.iter().find(|s| w.is_match(&s.text)));
-        if said.is_none() && !tagged(spell, kind) {
+        let (others, said) = wording(kind).map_or((false, None), |w| own(tooltip, w));
+        let idle = said.is_some_and(|s| regex!(r"(?i)\bafter not taking damage\b").is_match(&s.text));
+        if others || idle || said.is_none() && !tagged(spell, kind) {
             return None;
         }
         let timed = said.and_then(|s| seconds_after(ctx, s, "for|lasting", 0)).map(|(_, s)| s);
-        let seconds = (kind != AttackReset).then(|| data_duration(ctx, kind).or(timed)).flatten();
+        // A shield's protection ends with the shield.
+        let shared = || matches!(kind, CcImmune | SpellShield).then(|| lasting::general(ctx, slot)).flatten();
+        let seconds = (kind != AttackReset).then(|| data_duration(ctx, kind).or(timed).or_else(shared)).flatten();
         Some(State { kind, seconds })
     });
     states.collect()

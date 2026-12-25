@@ -6,9 +6,7 @@ use gamedata::kit::{BoostStat, Control, ControlKind, Scope, Stat};
 
 use crate::calc::{add, constant};
 use crate::make::*;
-
-/// Jack of All Trades' thresholds, told only in its text.
-const JACK_STEPS: [f64; 2] = [5.0, 10.0];
+use crate::written;
 
 pub fn glacial_augment(r: &Reader, out: &mut Out) -> Read<()> {
     let lasts = r.v("SlowZoneDuration")?;
@@ -19,23 +17,18 @@ pub fn glacial_augment(r: &Reader, out: &mut Out) -> Read<()> {
         strength: Some(r.calc("SlowZoneCalc")?),
         conditional: false,
     });
-    let weaken = Effect::Weaken { amount: r.num("DmgReduction")?, seconds: Some(lasts) };
-    let zone = out.piece(r.name, Trigger::Immobilize, On::Area, vec![slow, weaken]);
+    let zone = out.piece(r.name, Trigger::Immobilize, On::Area, vec![slow]);
     zone.cooldown(r.cooldown()?).range(r.v("SlowZoneLength")?);
     out.review(format!("{}: the zones also last as long as the immobilizing did", r.name));
-    out.review(format!("{}: the enemies' damage drops only against the owner's allies", r.name));
-    for shape in ["SlowZoneWidth", "RayCount", "BeamPosIndent", "CCCarryOverRatio"] {
-        r.opt(shape);
-    }
+    // Never against the owner, so no `Weaken` can hold it.
+    let less = r.v("DmgReduction")? * 100.0;
+    out.unresolved(r.name, &format!("enemies in the zones deal {less:.0}% less damage to the owner's allies"));
     Ok(())
 }
 
 pub fn spellbook(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Other, r.name, None);
     out.review(format!("{}: swaps summoner spells out of combat, which adds no figure of its own", r.name));
-    r.opt("ShardFirstMinutes");
-    r.opt("ShardRechargeReductionSeconds");
-    r.opt("NumSummonersBeforeRepeat");
     Ok(())
 }
 
@@ -51,9 +44,6 @@ pub fn first_strike(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn hexflash(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Mobility, r.name, Some(r.num("CooldownTime")?));
-    r.opt("ChannelDuration");
-    r.opt("ChampionCombatCooldown");
-    r.opt("MinimumChannelDuration");
     Ok(())
 }
 
@@ -63,7 +53,6 @@ pub fn footwear(r: &Reader, out: &mut Out) -> Read<()> {
     out.piece(r.name, Trigger::Always, On::Owner, vec![speed]).when(arrived);
     out.utility(UtilityKind::Gold, r.name, Some(r.num("{c07791e4}")?));
     out.review(format!("{}: no boots can be bought before the free pair arrives", r.name));
-    r.opt("SecondsSoonerPerTakedown");
     Ok(())
 }
 
@@ -82,14 +71,13 @@ pub fn triple_tonic(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::Gold, "Elixir of Avarice", Some(r.num("GoldAmount")?));
     out.utility(UtilityKind::Waveclear, "Elixir of Avarice", Some(r.num("OnHitDamage")?));
     out.utility(UtilityKind::Other, "Elixir of Skill", None);
-    r.opt("FirstElixirLevel");
-    r.opt("ThirdElixirLevel");
+    let level = level("ThirdElixirLevel")?;
+    out.unresolved("Elixir of Skill", &format!("an extra ability rank from level {level}, which no effect gives"));
     Ok(())
 }
 
 pub fn time_warp_tonic(r: &Reader, out: &mut Out) -> Read<()> {
     out.utility(UtilityKind::LaneSustain, r.name, Some(r.num("RestorationPercentage")?));
-    r.opt("Cooldown");
     Ok(())
 }
 
@@ -106,8 +94,6 @@ pub fn biscuits(r: &Reader, out: &mut Out) -> Read<()> {
     });
     let share = r.of(Stat::Health, Scope::Total, r.v("HealthHealPercent")?);
     out.utility(UtilityKind::LaneSustain, r.name, Some(add(r.num("FlatHeal")?, share)));
-    r.opt("DurationOfEffect");
-    r.opt("MaximumHealIncrease");
     Ok(())
 }
 
@@ -136,10 +122,11 @@ pub fn jack_of_all_trades(r: &Reader, out: &mut Out) -> Read<()> {
     out.growth.push(Growth { name: r.name.to_string(), per_unit: vec![haste], ..Growth::default() });
     let first = r.v("{1b48f5ea}")?;
     let both = r.v("{55d14eea}")?;
-    for (stacks, force) in JACK_STEPS.into_iter().zip([first, both - first]) {
+    let steps = [written::JACK_FIRST.value, written::JACK_SECOND.value];
+    for (stacks, force) in steps.into_iter().zip([first, both - first]) {
         let more = grant(GearStat::AdaptiveForce, constant(force), None);
         out.piece(r.name, Trigger::Always, On::Owner, vec![more]).when(Condition::AtLeast(stacks));
     }
-    out.review(format!("{}: a stack for each different stat the items give", r.name));
+    out.unresolved(r.name, "the stacks are the different stats the items give, which no growth event counts");
     Ok(())
 }

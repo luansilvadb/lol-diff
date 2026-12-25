@@ -4,15 +4,15 @@
 
 pub mod cdn;
 mod champion;
-/// Items', runes', shards' and summoner spells' sheets, made by `gamedata-gear`; not part of the
-/// published database.
+/// Items', runes', shards' and summoner spells' sheets, made by `gamedata-gear` (`GEAR_FILE`).
 pub mod gear;
 mod item;
-/// Champions' combat sheets, made by `gamedata-kits`; not part of the published database.
+/// Champions' combat sheets, made by `gamedata-kits` (`KITS_FILE`).
 pub mod kit;
 mod locales;
 mod meta;
 mod runes;
+mod sheets;
 mod texts;
 #[cfg(test)]
 mod typescript;
@@ -22,10 +22,11 @@ pub use item::{GoldValue, Item, ItemEffectText, ItemFeatures};
 pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};
+pub use sheets::{kit_key, Kits, GEAR_FILE, KITS_FILE};
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
 /// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.
-pub const SCHEMA: u32 = 6;
+pub const SCHEMA: u32 = 7;
 
 /// A JSON object whose keys keep their order: the files are compared byte for byte.
 pub type OrderedMap<V> = indexmap::IndexMap<String, V>;

@@ -27,9 +27,10 @@ pub struct Contribution {
 }
 
 /// What part of a fighter's kit did something.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
     /// Plain attacks.
+    #[default]
     Attack,
     /// By position in `Fighter::abilities`.
     Ability(usize),
@@ -62,7 +63,7 @@ pub enum SimError {
     EmptySide,
     /// More than five fighters on a side.
     TooManyFighters,
-    /// More than twelve abilities and actives on a fighter.
+    /// More than twelve abilities and actives, or twelve triggered effects, on a fighter.
     TooManyAbilities,
 }
 

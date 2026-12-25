@@ -1,33 +1,34 @@
 //! Sorcery's keystones.
 
-use gamedata::gear::{DamageFilter, Effect, GearStat, On, Trigger};
-use gamedata::kit::{BoostStat, HitKind, When};
+use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, On, Trigger};
+use gamedata::kit::{BoostStat, HitKind};
 
-use crate::calc::scale;
+use crate::calc::{constant, scale};
 use crate::make::*;
+use crate::written;
 
 pub fn aery(r: &Reader, out: &mut Out) -> Read<()> {
+    let away = constant(written::AERY_AWAY.value);
     let pounce = Effect::Adaptive(r.hit(HitKind::Magic, "DamageCalc")?);
-    out.piece(r.name, Trigger::Hit, On::Target, vec![pounce]);
+    out.piece(r.name, Trigger::Hit, On::Target, vec![pounce]).cooldown(away.clone());
     let guard = r.hit(HitKind::Shield, "ShieldCalc")?;
     let guard = shield(guard, DamageFilter::All, Some(r.v("ShieldDuration")?));
-    out.piece(r.name, Trigger::Support, On::Ally, vec![guard]);
-    out.unresolved(r.name, "the time Aery takes to come back, its real cooldown, is not in the game files");
+    out.piece(r.name, Trigger::Support, On::Ally, vec![guard]).cooldown(away);
+    out.review(format!("{}: the time before it can be sent again is an estimate", r.name));
     Ok(())
 }
 
 pub fn comet(r: &Reader, out: &mut Out) -> Read<()> {
-    let near = r.hit(HitKind::Magic, "DamageCalc")?;
-    // Up to this much more the farther it flies.
-    let mut far = near.clone();
-    far.formula = scale(far.formula, 1.0 + r.v("MaxDamageAmp")?);
-    far.when = When::AtBest;
-    let effects = vec![Effect::Adaptive(near), Effect::Adaptive(far)];
-    let piece = out.piece(r.name, Trigger::AbilityHit, On::Target, effects);
-    piece.cooldown(r.calc("CooldownCalc")?).range(r.v("MaxRange")?);
-    // Older refunds on hitting abilities; the text no longer tells of them.
-    for stale in ["PercentRefund", "DotPercentRefund", "AoEPercentRefund"] {
-        r.opt(stale);
+    let base = r.hit(HitKind::Magic, "DamageCalc")?;
+    // It hits harder the farther it flies: the near and the far half of the way, each at its middle.
+    let (full, most) = (r.v("MaxRange")?, r.v("MaxDamageAmp")?);
+    let cooldown = r.calc("CooldownCalc")?;
+    let halves = [(1.0, Condition::TargetWithin(full / 2.0)), (3.0, Condition::TargetBeyond(full / 2.0))];
+    for (quarters, side) in halves {
+        let mut flown = base.clone();
+        flown.formula = scale(flown.formula, 1.0 + most * quarters / 4.0);
+        let piece = out.piece(r.name, Trigger::AbilityHit, On::Area, vec![Effect::Adaptive(flown)]);
+        piece.cooldown(cooldown.clone()).radius(written::COMET_RADIUS.value).when(side);
     }
     Ok(())
 }
@@ -38,7 +39,6 @@ pub fn phase_rush(r: &Reader, out: &mut Out) -> Read<()> {
     let speed = boost(BoostStat::MoveSpeed, r.calc("MoveSpeedCalc")?, lasts);
     let steady = grant(GearStat::SlowResist, r.num("SlowResist")?, lasts);
     out.piece(r.name, trigger, On::Owner, vec![speed, steady]).cooldown(r.calc("CooldownCalc")?);
-    r.opt("HasteMax");
     Ok(())
 }
 
@@ -49,16 +49,20 @@ pub fn deathfire_touch(r: &Reader, out: &mut Out) -> Read<()> {
     let mut tick = r.hit(HitKind::Magic, "DamageCalc")?;
     tick.formula = scale(tick.formula, interval);
     let mut late = tick.clone();
-    late.formula = scale(late.formula, 1.0 + r.v("DamageMultiplier")?);
-    late.when = When::AtBest;
-    let burn = vec![every(tick, interval, lasts), every(late, interval, lasts)];
-    out.piece(r.name, Trigger::AbilityHit, On::Target, burn);
-    out.review(format!(
-        "{}: the larger figure starts after {} s of burning; area abilities burn {} s",
+    late.formula = scale(late.formula, r.v("DamageMultiplier")?);
+    out.piece(r.name, Trigger::AbilityHit, On::Target, vec![every(tick, interval, lasts)]);
+    // On top once it has burnt long enough, which a fight that keeps casting reaches.
+    let after = r.v("TimeToAmp")?;
+    let burning = Condition::InCombat(after);
+    out.piece(r.name, Trigger::AbilityHit, On::Target, vec![every(late, interval, lasts)]).when(burning);
+    out.review(format!("{}: the {after} s of burning are taken as that long in combat", r.name));
+    out.unresolved(
         r.name,
-        r.v("TimeToAmp")?,
-        r.v("AoEDuration")?
-    ));
-    r.opt("DotDuration");
+        &format!(
+            "abilities that hit an area burn for {} s and damage over time for {} s",
+            r.v("AoEDuration")?,
+            r.v("DotDuration")?
+        ),
+    );
     Ok(())
 }

@@ -1,0 +1,91 @@
+//! A sheet as a person reads it, to check it against the game.
+
+mod mechanics;
+mod parts;
+
+use gamedata::kit::{Ability, Kit};
+
+use parts::{formula, number, ranks};
+
+fn headline(of: &Ability) -> String {
+    let form = of.form.as_ref().map_or(String::new(), |f| format!(" ({f})"));
+    let mut text = format!("{:?}{form} {}  ranks {}  {:?}", of.slot, of.spell, of.ranks, of.target);
+    let mut add = |label: &str, value: String| text += &format!("  {label} {value}");
+    if !of.cooldown.is_empty() {
+        add("cooldown", ranks(&of.cooldown));
+    }
+    if !of.target_cooldown.is_empty() {
+        add("per target", ranks(&of.target_cooldown));
+    }
+    if !of.cost.is_empty() {
+        add("cost", format!("{} {:?}", ranks(&of.cost), of.resource));
+    }
+    add("cast", number(of.cast_time));
+    if let Some(range) = of.range {
+        add("range", number(range));
+    }
+    if let Some(charges) = &of.charges {
+        add("charges", format!("{} recharging in {}", charges.max, ranks(&charges.recharge)));
+    }
+    text
+}
+
+fn ability(of: &Ability) -> Vec<String> {
+    let mut lines = vec![headline(of)];
+    let mut add = |text: String| lines.push(format!("  {text}"));
+    of.hits.iter().for_each(|h| add(parts::hit(h)));
+    of.controls.iter().for_each(|c| add(parts::control(c)));
+    of.boosts.iter().for_each(|b| add(parts::boost(b)));
+    for state in &of.states {
+        let time = state.seconds.as_ref().map_or(String::new(), |s| format!(" {}s", formula(s)));
+        add(format!("state {:?}{time}", state.kind));
+    }
+    if let Some(dash) = &of.dash {
+        add(format!("dash distance {:?} blink {}", dash.distance, dash.blink));
+    }
+    if let Some(empowered) = &of.empowered {
+        add(format!("empowers the next {} attacks, seconds {:?}", empowered.attacks, empowered.seconds));
+    }
+    if let Some(by) = &of.cooldown_by_attack_speed {
+        add(format!("cooldown loses {} per 100% bonus attack speed, {} at most", by.per_bonus, by.at_most));
+    }
+    for shred in &of.shreds {
+        let of_stat = |f: &Option<_>| f.as_ref().map_or("-".to_string(), formula);
+        let unit = if shred.percent { "share" } else { "points" };
+        add(format!(
+            "shred armor {} magic resist {} ({unit}) for {}s",
+            of_stat(&shred.armor),
+            of_stat(&shred.magic_resist),
+            number(shred.seconds)
+        ));
+    }
+    for back in &of.refunds {
+        let seconds = back.refund.seconds.as_ref().map_or(String::new(), |f| format!(" seconds {}", formula(f)));
+        let share = back.refund.share.as_ref().map_or(String::new(), |f| format!(" share {}", formula(f)));
+        add(format!("refund on {:?} of {:?}{seconds}{share}", back.on, back.refund.what));
+    }
+    of.unresolved.iter().for_each(|u| add(format!("UNRESOLVED {}: {}", u.what, u.why)));
+    lines
+}
+
+/// The whole sheet as text.
+pub fn readable(kit: &Kit) -> String {
+    let attack = &kit.attack;
+    let mut lines = vec![format!(
+        "== {} ==\nattack  range {} {}  windup {}  speed {} (ratio {}, +{} per level)",
+        kit.champion,
+        number(attack.range),
+        if attack.ranged { "ranged" } else { "melee" },
+        number(attack.windup),
+        number(attack.base_attack_speed),
+        number(attack.attack_speed_ratio),
+        number(attack.attack_speed_per_level),
+    )];
+    lines.extend(kit.abilities.iter().flat_map(ability));
+    if !kit.mechanics.is_empty() {
+        lines.push("mechanics".to_string());
+        lines.extend(kit.mechanics.iter().flat_map(mechanics::lines));
+    }
+    lines.extend(kit.review.iter().map(|why| format!("REVIEW {why}")));
+    lines.join("\n")
+}

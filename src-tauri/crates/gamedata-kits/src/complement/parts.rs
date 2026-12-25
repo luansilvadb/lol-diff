@@ -64,6 +64,16 @@ pub fn lasting(sheet: &Sheet, seconds: Option<Num>) -> Result<Option<f64>, Strin
 
 pub fn stacking(sheet: &mut Sheet, seconds: f64, boosts_of: Option<At>, gains: &[Gain]) -> Result<Vec<Boost>, String> {
     let mut found = boosts(sheet, boosts_of)?;
+    // Holding the stack is the condition and the time: the first figure of each stat is certain,
+    // and only another one for the same stat stays apart.
+    let plain: Vec<_> = found.iter().filter(|b| !b.conditional).map(|b| b.stat).collect();
+    let mut seen = plain;
+    for boost in &mut found {
+        if !seen.contains(&boost.stat) {
+            boost.conditional = false;
+            seen.push(boost.stat);
+        }
+    }
     for wanted in gains {
         sheet.covered(wanted.at);
         found.push(gain(sheet, *wanted, Some(seconds))?);

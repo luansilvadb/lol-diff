@@ -9,6 +9,9 @@ publish = false
 
 [dependencies]
 gamedata = { path = "../gamedata" }
+# The combat sheets written into the database (kits.json and gear.json).
+gamedata-kits = { path = "../gamedata-kits" }
+gamedata-gear = { path = "../gamedata-gear" }
 # Patterns are checked when the crate compiles, so building them cannot fail at run time.
 lazy-regex = "3"
 # rustls, not OpenSSL: the builder also runs on Linux without system packages. gzip cuts the

@@ -1,0 +1,136 @@
+//! A cheap valuing of a path still being built: targets complete on the trip that affords them,
+//! gold that fits in their parts counts as that share of the finished item, and gold past the
+//! last target counts at a typical rate, so that short paths and dear ones can be compared.
+
+use super::context::Context;
+use crate::catalog::Node;
+use crate::timeline::Bag;
+use crate::value::clock::{trimmed, Point, ANCHORS};
+use crate::value::memo::Evaluator;
+use crate::value::profile::{stock, Profile, Stock};
+
+/// The anchor each anchor is read at while screening.
+const SCREEN_ANCHOR: [usize; ANCHORS] = [0, 0, 2, 3];
+/// Only scenes that matter are asked about here.
+const SCENE_CUTOFF: f64 = 0.12;
+/// Unplanned gold past this counts no more.
+const TAIL_GOLD: f64 = 6000.0;
+
+/// The inventory after each completion, the gold it took in total and the minute it is ready.
+struct Stages {
+    bags: Vec<Bag>,
+    cost: Vec<f64>,
+    ready: Vec<f64>,
+    /// Each target's recipe as the bag stood when it was next in line.
+    recipes: Vec<Node>,
+}
+
+fn stages(ctx: &Context, order: &[u32]) -> Stages {
+    let catalog = ctx.catalog;
+    let ranged = ctx.player.ranged;
+    let mut bag = Bag::from_owned(catalog, &ctx.player.owned);
+    let mut out = Stages {
+        bags: vec![bag.clone()],
+        cost: Vec::new(),
+        ready: Vec::new(),
+        recipes: Vec::new(),
+    };
+    let mut total = 0.0;
+    let mut before = ctx.player.minute;
+    for &id in order {
+        let mut node = catalog.recipe(id, &bag.ids());
+        if !bag.fits(catalog, ctx.player.slots, &node.consumed(), id) {
+            if let Some((_, refund)) = bag.sell(catalog, &node.consumed()) {
+                total -= refund;
+                node = catalog.recipe(id, &bag.ids());
+            }
+        }
+        total += node.missing(catalog);
+        let done = ctx
+            .visits
+            .iter()
+            .zip(&ctx.money)
+            .find(|(_, &money)| money >= total)
+            .map_or(f64::INFINITY, |(&at, _)| at);
+        // A part that grows is bought first, so its stacks start with the previous target.
+        let name = |id: u32| Some(catalog.get(id)?.growth(ranged)?.name.as_str());
+        let grows_early = name(id).is_some()
+            && catalog
+                .get(id)
+                .is_some_and(|item| item.from.iter().any(|&part| name(part) == name(id)));
+        let since = if grows_early { before } else { done };
+        bag.take(catalog, ranged, id, &node.consumed(), since);
+        out.bags.push(bag.clone());
+        out.cost.push(total);
+        out.ready.push(done);
+        out.recipes.push(node);
+        before = done;
+    }
+    out
+}
+
+/// The profile of `order` and the minute its last target is ready.
+pub(crate) fn screen(
+    ctx: &Context,
+    eval: &mut Evaluator,
+    order: &[u32],
+    rate: f64,
+) -> (Profile, f64) {
+    let stages = stages(ctx, order);
+    let mut profile = Profile::default();
+    let player = &ctx.player;
+    let mut read: Vec<Option<Stock>> = vec![None; stages.bags.len()];
+    for point in &ctx.clock.points {
+        // Three of the anchors are enough here: fewer different questions.
+        let nearest = point.anchor + usize::from(point.blend >= 0.5);
+        let coarse = Point {
+            anchor: SCREEN_ANCHOR[nearest],
+            blend: 0.0,
+            scenes: trimmed(point.scenes, SCENE_CUTOFF),
+            ..*point
+        };
+        let visit = ctx.visits.iter().rposition(|&at| at <= point.minute);
+        let done = stages
+            .ready
+            .iter()
+            .take_while(|&&t| t <= point.minute)
+            .count();
+        let spent = if done == 0 {
+            0.0
+        } else {
+            stages.cost[done - 1]
+        };
+        let money = visit.map_or(0.0, |v| ctx.money[v]);
+        let mut towards = 0.0;
+        if let (Some(&next), Some(node), Some(_)) =
+            (stages.cost.get(done), stages.recipes.get(done), visit)
+        {
+            let span = next - spent;
+            if span > 0.0 {
+                towards = node.placeable(ctx.catalog, (money - spent).max(0.0)) / span;
+            }
+        }
+        for (step, share) in [(done, 1.0 - towards), (done + 1, towards)] {
+            let Some(bag) = stages.bags.get(step).filter(|_| share > 0.0) else {
+                continue;
+            };
+            let held = match read[step] {
+                Some(held) => held,
+                None => {
+                    let held = bag.held(ctx.catalog, player.lane, player.ranged, point.minute);
+                    let held = stock(ctx.catalog, eval, held);
+                    if !bag.grows(ctx.catalog, player.ranged) {
+                        read[step] = Some(held);
+                    }
+                    held
+                }
+            };
+            profile.add(held, &coarse, point.weight * share);
+        }
+        if done == order.len() && visit.is_some() {
+            profile.bonus += point.weight * rate * (money - spent).clamp(0.0, TAIL_GOLD);
+        }
+    }
+    let last = stages.ready.last().copied().unwrap_or(ctx.player.minute);
+    (profile, last)
+}

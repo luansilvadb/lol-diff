@@ -4,12 +4,16 @@
 use super::board::Board;
 use super::constants::MAX_UNITS;
 use super::roster::Roster;
+use super::smooth::ramp;
 use crate::model::amount::Live;
 use crate::rules::mitigation::{effective, multiplier};
 
-/// Up to here a surplus is exact; beyond it, it grows ever slower towards twice this. A lopsided
-/// scene must not drown the others when they are added up.
-const LINEAR: f64 = 12.0;
+/// A guard against endless numbers, far past any real fight: the margin itself is what gets
+/// compressed, once both sides are read, so that compression never reorders two purchases.
+const LINEAR: f64 = 60.0;
+
+/// Share of full health below which a fighter's barriers count less and less.
+const FADING: f64 = 0.1;
 
 /// `health` is each fighter's health at the moment the fight stopped.
 pub(crate) fn surplus(
@@ -27,7 +31,10 @@ pub(crate) fn surplus(
         let (state, memory) = (&board.state[i], &board.memory[i]);
         // Only what stays counts. Fading shields and heals waiting in reserve pile up the longer a
         // fight lasts, and counting them would make living longer help the enemy.
-        let mut left = health[i] + state.barrier + state.magic_barrier;
+        // A barrier goes as its holder does: a magic one survives a death by blades, and must not
+        // be worth seconds with a hair of health and none without it.
+        let standing = ramp(health[i], 0.0, FADING * unit.stats.health);
+        let mut left = health[i] + (state.barrier + state.magic_barrier) * standing;
         // Health that has not been given yet still counts, or giving it would be a jump.
         let power = 1.0 + unit.stats.heal_shield_power;
         for (unused, line) in memory.lifelines.iter().zip(&unit.defense.lifelines) {
@@ -72,8 +79,7 @@ fn incoming(roster: &Roster, i: usize) -> f64 {
     (through * target.defense.take_all).max(f64::MIN_POSITIVE)
 }
 
-/// Keeps a team nobody can hurt from being worth an endless number of seconds, without ever making
-/// more health worth nothing.
+/// Keeps a team nobody can hurt from being worth an endless number of seconds.
 fn saturated(seconds: f64) -> f64 {
     if seconds <= LINEAR {
         seconds

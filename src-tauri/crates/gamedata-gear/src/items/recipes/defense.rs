@@ -10,9 +10,6 @@ pub fn thorns(r: &Reader, out: &mut Out) -> Read<()> {
     let spikes = r.hit(HitKind::Magic, "TotalDamage")?;
     let cut = grievous(r.v("GrievousAmount")?, r.v("GrievousDuration")?);
     out.piece(r.name, Trigger::AttackTaken, On::Target, vec![damage(spikes), cut]);
-    r.opt("BaseDamage");
-    r.opt("BonusArmorDamageRatio");
-    r.opt("EnhancedGrievousAmount");
     Ok(())
 }
 
@@ -22,7 +19,6 @@ pub fn rock_solid(r: &Reader, out: &mut Out) -> Read<()> {
         flat.at_most = r.opt("WardenDamageMax");
     }
     out.piece(r.name, Trigger::Always, On::Owner, vec![off]);
-    r.opt("MaxHPRatio");
     Ok(())
 }
 
@@ -70,7 +66,9 @@ pub fn steadfast(r: &Reader, out: &mut Out) -> Read<()> {
     let max = r.v("MaxStacks")?;
     let apart = r.num("StackRefreshTimer")?;
     let gain = vec![stacking(max, Some(seconds), Vec::new(), full)];
-    out.piece(r.name, Trigger::MagicDamageTaken, On::Owner, gain).cooldown(apart);
+    // One cast that keeps hitting adds a stack only so often; other casts are not held back.
+    out.piece(r.name, Trigger::MagicDamageTaken, On::Owner, gain).per_cast = apart.value(1, 1, &|_| 0.0).into();
+    out.review(format!("{}: damaging the champion also keeps the stacks up", r.name));
     let jump = Effect::Stacking(gamedata::gear::Stacking {
         max: max as u16,
         seconds: Some(seconds),
@@ -79,7 +77,6 @@ pub fn steadfast(r: &Reader, out: &mut Out) -> Read<()> {
         at_max: Vec::new(),
     });
     out.piece(r.name, Trigger::Immobilized, On::Owner, vec![jump]);
-    r.opt("DamageReduction");
     Ok(())
 }
 
@@ -102,7 +99,8 @@ pub fn magebane(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn annul(r: &Reader, out: &mut Out) -> Read<()> {
     let veil = vec![Effect::State(gamedata::kit::State { kind: StateKind::SpellShield, seconds: None })];
-    out.piece(r.name, Trigger::Always, On::Owner, veil).cooldown(r.cooldown()?);
+    let piece = out.piece(r.name, Trigger::Always, On::Owner, veil);
+    piece.cooldown(r.cooldown()?).restarts_on_damage = true;
     Ok(())
 }
 

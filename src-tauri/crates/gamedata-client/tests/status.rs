@@ -26,7 +26,7 @@ fn active() -> Base {
 fn seen(release: u32, held: bool, after: u64) -> Seen {
     let held = held.then(|| Held { patch: "16.9.1".into(), since: "2026-12-20T00:00:00Z".into(), reasons: Vec::new() });
     let index = Index {
-        format: 6,
+        format: gamedata::SCHEMA,
         release,
         patch: "16.8.1".into(),
         published_at: "2026-12-20T00:00:00.000Z".into(),

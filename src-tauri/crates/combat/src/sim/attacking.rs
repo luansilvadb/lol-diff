@@ -1,13 +1,17 @@
 //! Basic attacks as a steady stream: attack speed times the time not spent casting.
 
 use super::constants::MAX_SIDE;
+use super::deliver::{gifts, strikes, Dose};
 use super::events::Events;
 use super::extras;
 use super::ledger::Ledger;
 use super::reflect::reflect;
+use super::release::dealt_by;
 use super::smooth::covered;
 use super::status::{mark, slow};
 use super::step::Step;
+use crate::input::AllyPick;
+use crate::model::payload::Bundle;
 use crate::outcome::Source;
 use crate::rules::pace;
 
@@ -29,7 +33,12 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         rate = magazine.shots / (magazine.shots / rate.max(1.0e-9) + magazine.reload);
     }
     let able = view.free * (1.0 - covered(step.board.state[i].disarm, step.dt));
-    let seconds = (step.dt * able - events.spent).max(0.0);
+    // Time and swings that what triggered during the last step took from this one.
+    let state = &mut step.board.state[i];
+    let busy = state.busy.min((step.dt * able - events.spent).max(0.0));
+    state.busy -= busy;
+    let owed = std::mem::take(&mut state.extra_swings);
+    let seconds = (step.dt * able - events.spent - busy).max(0.0);
     // An attack reset is one swing more.
     let resets: f64 = unit
         .casts
@@ -38,7 +47,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         .filter(|(_, cast)| cast.resets_attack)
         .map(|(c, cast)| events.used[c] / cast.casts)
         .sum();
-    let swings = (rate * seconds + resets * able) * (1.0 - replaced);
+    let swings = (rate * seconds + (resets + owed) * able) * (1.0 - replaced);
     if swings <= 0.0 {
         return;
     }
@@ -47,12 +56,15 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     events.attacks = counts;
     events.swings = counts.iter().sum();
 
+    // A flat block takes its cut of the plain attack, whatever replaces it.
+    let kept: [f64; MAX_SIDE] = std::array::from_fn(|k| 1.0 - blocked(step, i, k));
+    let landing: [f64; MAX_SIDE] = std::array::from_fn(|k| counts[k] * kept[k]);
     if unit.offense.attack_is.is_empty() {
-        basic(step, i, &counts);
+        basic(step, i, &landing);
     } else {
         for (source, hit) in &unit.offense.attack_is {
             let by = Source::Effect(usize::from(*source));
-            step.volley(i, std::slice::from_ref(hit), &counts, true, by);
+            step.volley(i, std::slice::from_ref(hit), &landing, true, by);
         }
     }
     for (source, hit) in &unit.offense.on_hit {
@@ -79,13 +91,40 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     }
 }
 
+/// Attack damage, chance to critically strike and its multiplier, with what was gained.
+fn sheet<L: Ledger>(step: &Step<L>, i: usize) -> (f64, f64, f64) {
+    let stats = &step.roster.units[i].stats;
+    let gained = &step.view[i].bonus;
+    let damage = stats.base_attack_damage + stats.bonus_attack_damage + gained.attack_damage;
+    let chance = (stats.crit_chance + gained.crit_chance).clamp(0.0, 1.0);
+    let critical = (stats.crit_damage + gained.crit_damage).max(1.0);
+    (damage, chance, critical)
+}
+
+/// Share of a plain attack on enemy `k` that a flat block takes off.
+fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
+    let aim = step.aim[i];
+    if k >= aim.count {
+        return 0.0;
+    }
+    let Some((flat, most)) = &step.roster.units[aim.first + k].defense.block else {
+        return 0.0;
+    };
+    let (damage, chance, critical) = sheet(step, i);
+    let coef = &step.coef[i];
+    let hit = damage * (1.0 - chance + chance * critical) * coef.all[k][0] * coef.attack[k];
+    if hit <= 0.0 {
+        return 0.0;
+    }
+    let j = aim.first + k;
+    let off = flat.on(flat.user(&step.view[j].live()), i, step.view[i].missing);
+    (off / hit).min(*most)
+}
+
 /// The attack damage itself, at the average of its critical strikes, with the defender's cut on
 /// the critical ones. <https://wiki.leagueoflegends.com/en-us/Critical_strike>
 fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
-    let stats = &step.roster.units[i].stats;
-    let damage =
-        stats.base_attack_damage + stats.bonus_attack_damage + step.view[i].bonus.attack_damage;
-    let (chance, critical) = (stats.crit_chance, stats.crit_damage);
+    let (damage, chance, critical) = sheet(step, i);
     let aim = step.aim[i];
     for (k, &count) in counts.iter().enumerate().take(aim.count) {
         if count <= 0.0 {
@@ -99,20 +138,49 @@ fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
     }
 }
 
-/// Attacks an earlier cast left loaded.
+/// Attacks an earlier cast left loaded, and those it keeps enhancing for a while.
 fn empowered<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
-        if cast.empowers.is_empty() {
-            continue;
+        let payload = &cast.payload;
+        let by = cast.by;
+        if !payload.next.is_empty() {
+            let waiting = &mut step.board.memory[i].casts[c].empowered;
+            let used = waiting.min(events.swings);
+            if used > 0.0 {
+                *waiting -= used;
+                carry(step, i, (&payload.next, cast.pick, by), events, used);
+            }
         }
-        let waiting = &mut step.board.memory[i].casts[c].empowered;
-        let used = waiting.min(events.swings);
-        if used > 0.0 {
-            *waiting -= used;
-            let on = events.attacks.map(|count| count * used / events.swings);
-            let by = Source::Ability(usize::from(cast.source));
-            step.volley(i, &cast.empowers, &on, true, by);
+        if !payload.lasting.is_empty() {
+            let dt = step.dt;
+            let left = &mut step.board.memory[i].casts[c].lasting;
+            let standing = covered(*left, dt);
+            *left = (*left - dt).max(0.0);
+            let used = events.swings * standing;
+            if used > 0.0 {
+                carry(step, i, (&payload.lasting, cast.pick, by), events, used);
+            }
         }
     }
+}
+
+/// `used` of the step's attacks carry `bundle`.
+fn carry<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    (bundle, pick, by): (&Bundle, Option<AllyPick>, Source),
+    events: &Events,
+    used: f64,
+) {
+    let on = events.attacks.map(|count| count * used / events.swings);
+    let before = dealt_by(step, i);
+    strikes(step, i, bundle, &on, true, by);
+    let dealt = dealt_by(step, i) - before;
+    let dose = Dose {
+        uses: used,
+        on,
+        dealt,
+    };
+    gifts(step, i, bundle, pick, by, dose);
 }

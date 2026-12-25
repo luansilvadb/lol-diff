@@ -107,7 +107,7 @@ fn the_database_is_whole_and_meta_says_what_it_holds() {
     let sample = Sample::new("hard-whole");
     let code = "database-incomplete";
     raises(&sample, code, |db| db.meta.champions = 9);
-    raises(&sample, code, |db| db.meta.schema = Some(5));
+    raises(&sample, code, |db| db.meta.schema = Some(6));
     raises(&sample, code, |db| db.summoners.clear());
     raises(&sample, code, |db| db.runes.trees.clear());
 }

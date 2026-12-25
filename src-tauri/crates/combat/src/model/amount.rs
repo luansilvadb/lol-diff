@@ -66,6 +66,25 @@ impl Amount {
         out
     }
 
+    /// Whether it can never be anything but zero.
+    pub fn is_nothing(&self) -> bool {
+        let scaling = [
+            self.base,
+            self.per_ad,
+            self.per_ap,
+            self.per_stack,
+            self.own_missing,
+            self.of_dealt,
+        ];
+        let floor = self.bounds.map_or(0.0, |(floor, _)| floor);
+        scaling
+            .iter()
+            .chain(&self.fixed)
+            .chain(&self.slope)
+            .all(|&part| part == 0.0)
+            && floor <= 0.0
+    }
+
     /// Sums two amounts. Their bounds are lost: a sum of bounded parts has no single bound.
     pub fn add(&mut self, other: &Amount, times: f64) {
         self.bounds = None;

@@ -26,7 +26,6 @@ fn percent(r: &Reader, name: &str) -> Read<gamedata::kit::Formula> {
 fn adaptive(r: &Reader, out: &mut Out) -> Read<()> {
     hold(r, out, &[(GearStat::AdaptiveForce, r.num("StatGain2")?)]);
     // The same force written as attack damage.
-    r.opt("StatGain1");
     Ok(())
 }
 

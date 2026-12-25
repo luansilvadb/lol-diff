@@ -41,6 +41,9 @@ pub struct ItemSheet {
     pub from: Vec<u32>,
     pub into: Vec<u32>,
     pub limits: Vec<Limit>,
+    /// Only a champion that attacks from range can buy it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ranged_only: bool,
     pub stats: Stats,
     pub pieces: Vec<Piece>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

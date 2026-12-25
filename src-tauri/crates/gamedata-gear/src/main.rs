@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use gamedata::gear::Gear;
-use gamedata_gear::{read_gear, Finding, GearError, Sources};
+use gamedata_gear::{read_gear, Finding, GearError, Sources, WRITTEN_BY_HAND};
 
 const DEFAULT_PATCH: &str = "16.24";
 
@@ -38,6 +38,10 @@ fn report(gear: &Gear, findings: &[Finding]) {
         println!("{line}");
     }
     println!("runes: {}, shards: {}, spells: {}", gear.runes.len(), gear.shards.len(), gear.spells.len());
+    println!("numbers written by hand:");
+    for written in WRITTEN_BY_HAND {
+        println!("  {} = {} ({})", written.effect, written.value, written.source);
+    }
     println!("findings: {}", findings.len());
     for finding in findings {
         println!("  {}: {}", finding.subject, finding.what);
