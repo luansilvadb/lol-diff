@@ -1,6 +1,6 @@
 // File access of the pure modules (settings, history, match cache, profiles), relative to the
 // app's data folder. The app implements it with Rust commands limited to that folder
-// (backend/native.ts); tests and scripts use Node's fs (test/helpers.ts).
+// (platform/TauriStorage.ts); tests and scripts use Node's fs (test/helpers.ts).
 export interface Storage {
   // The file's text, or null when it does not exist.
   read(path: string): Promise<string | null>;
@@ -8,6 +8,8 @@ export interface Storage {
   write(path: string, text: string): Promise<void>;
   exists(path: string): Promise<boolean>;
   rename(from: string, to: string): Promise<void>;
+  // Deletes a file; nothing happens when it does not exist.
+  remove(path: string): Promise<void>;
   // Names of the entries of a folder ([] when it does not exist).
   list(dir: string): Promise<string[]>;
   // Last modification time in ms, or null when the file does not exist.

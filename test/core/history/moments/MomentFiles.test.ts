@@ -26,8 +26,7 @@ function folder() {
   const files = new MomentFiles(storage);
   files.use('profiles/a');
   const all = async () => (await storage.list(DIR)).sort();
-  const used = async () => (await all()).filter((n) => !n.startsWith('free-'));
-  return { storage, files, all, used };
+  return { storage, files, all };
 }
 
 test('nothing is written before there is a profile', async () => {
@@ -38,64 +37,71 @@ test('nothing is written before there is a profile', async () => {
 });
 
 test('a file is named by when and what was played, and takes the history entry when there is one', async () => {
-  const { files, used } = folder();
+  const { files, all } = folder();
   const log = match(0);
   await files.save(log);
-  assert.strictEqual((await used())[0], '20261130T235000Z_Ahri.json');
+  assert.deepStrictEqual(await all(), ['20261130T235000Z_Ahri.json']);
 
   log.data.match.historyId = '991';
   await files.save(log);
-  assert.deepStrictEqual(await used(), ['20261130T235000Z_Ahri_991.json']);
+  assert.deepStrictEqual(await all(), ['20261130T235000Z_Ahri_991.json']);
 });
 
 test(`the latest ${LIMIT} matches stay, the oldest give their place`, async () => {
-  const { files, all, used } = folder();
+  const { files, all } = folder();
   for (let n = 0; n < LIMIT + 2; n++) await files.save(match(n));
 
   const names = await all();
   assert.strictEqual(names.length, LIMIT);
-  assert.deepStrictEqual(await used(), names);
   assert.strictEqual(names[0], '20261201T015000Z_Ahri.json');
 });
 
-test('deleting a history entry empties its file, which the next match takes', async () => {
-  const { storage, files, all, used } = folder();
+test('deleting a history entry deletes its file, and what a write cut short left of it', async () => {
+  const { storage, files, all } = folder();
   await files.save(match(0, '1'));
-  await files.save(match(1, '2'));
+  await files.save(match(1, '11'));
+  await storage.write(`${DIR}/20261130T235000Z_Ahri_1.tmp-write`, '{');
 
   await files.remove('1');
 
-  assert.deepStrictEqual(await used(), ['20261201T005000Z_Ahri_2.json']);
-  const freed = (await all()).find((n) => n.startsWith('free-'))!;
-  assert.strictEqual(await storage.read(`${DIR}/${freed}`), '');
-  await files.save(match(2));
-  assert.deepStrictEqual((await all()).length, 2);
-  assert.strictEqual((await used()).length, 2);
+  assert.deepStrictEqual(await all(), ['20261201T005000Z_Ahri_11.json']);
 });
 
 test('a deleted match is not written again by what is still in memory', async () => {
-  const { files, used } = folder();
+  const { files, all } = folder();
   const log = match(0, '1');
   await files.save(log);
 
   await files.remove('1');
   await files.save(log);
 
-  assert.deepStrictEqual(await used(), []);
+  assert.deepStrictEqual(await all(), []);
 });
 
-test('clearing the history empties every file but that of the match being played', async () => {
-  const { storage, files, all, used } = folder();
+test('clearing the history deletes every file but that of the match being played', async () => {
+  const { storage, files, all } = folder();
   await files.save(match(0, '1'));
   await files.save(match(1));
   const running = match(2);
   running.live = true;
   await files.save(running);
+  await storage.write(`${DIR}/20261130T235000Z_Ahri.tmp-write`, '{');
 
   await files.clear();
 
-  assert.deepStrictEqual(await used(), ['20261201T015000Z_Ahri.json']);
-  for (const name of (await all()).filter((n) => n.startsWith('free-'))) assert.strictEqual(await storage.read(`${DIR}/${name}`), '');
+  assert.deepStrictEqual(await all(), ['20261201T015000Z_Ahri.json']);
+});
+
+test('the emptied files an earlier build left are deleted when the profile is opened', async () => {
+  const storage = nodeStorage(tempDir());
+  await storage.write(`${DIR}/free-20261130T235000Z.json`, '');
+  await storage.write(`${DIR}/20261201T005000Z_Ahri.json`, '{}');
+  const files = new MomentFiles(storage);
+
+  files.use('profiles/a');
+  await files.remove('none');
+
+  assert.deepStrictEqual(await storage.list(DIR), ['20261201T005000Z_Ahri.json']);
 });
 
 test('a reader takes its own format only', () => {

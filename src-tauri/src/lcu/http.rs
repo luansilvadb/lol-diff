@@ -1,6 +1,6 @@
 //! HTTPS to the League client and the game on 127.0.0.1. Both use a self-signed certificate
 //! issued by Riot, so certificate checks are off for these local clients only; every other
-//! request of the app (Data Dragon, updates) uses the normal checks.
+//! request of the app (the published game data, updates) uses the normal checks.
 
 use std::time::Duration;
 

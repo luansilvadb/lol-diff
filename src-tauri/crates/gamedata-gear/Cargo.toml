@@ -1,0 +1,17 @@
+[package]
+name = "gamedata-gear"
+version = "0.0.0"
+description = "Turns the game's item, rune and summoner spell records into sheets a fight can be run with"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+gamedata = { path = "../gamedata" }
+# Only the game's string table and its inclusions.
+gamedata-kits = { path = "../gamedata-kits" }
+# Patterns are checked when the crate compiles, so building them cannot fail at run time.
+lazy-regex = "3"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"

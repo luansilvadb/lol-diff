@@ -1,10 +1,11 @@
 //! The abilities a drawn fighter can have.
 
 use combat::{
-    Ability, Aim, AllyPick, Control, ControlKind, DamageType, Delivery, Formula, Packet,
-    PacketEffect, Shape, Slow,
+    Ability, Aim, AllyPick, Channel, Control, ControlKind, DamageType, Delivery, Formula, Packet,
+    PacketEffect, Recast, Scope, Shape, Slow, Stat,
 };
 
+use super::raises::raise;
 use super::rng::Rng;
 
 pub fn kind(rng: &mut Rng) -> DamageType {
@@ -12,22 +13,38 @@ pub fn kind(rng: &mut Rng) -> DamageType {
 }
 
 pub fn formula(rng: &mut Rng) -> Formula {
-    Formula {
-        flat: rng.range(20.0, 250.0),
-        bonus_ad: rng.range(0.0, 0.8),
-        ability_power: rng.range(0.0, 0.7),
-        target_max_health: if rng.chance(0.2) { 0.05 } else { 0.0 },
-        ..Formula::default()
+    let flat = rng.range(20.0, 250.0);
+    let bonus_ad = rng.range(0.0, 0.8);
+    let ability_power = rng.range(0.0, 0.7);
+    let formula = Formula::flat(flat)
+        .plus(Stat::AttackDamage, Scope::Bonus, bonus_ad)
+        .plus(Stat::AbilityPower, Scope::Total, ability_power);
+    if rng.chance(0.2) {
+        formula.plus_target(Stat::Health, Scope::Total, 0.05)
+    } else {
+        formula
     }
 }
 
 fn packet(rng: &mut Rng) -> Packet {
+    if rng.chance(0.15) {
+        return raise(rng);
+    }
     let (effect, aim) = match rng.below(10) {
         0 => (PacketEffect::Heal, Aim::Caster),
-        1 => (PacketEffect::Shield { seconds: 2.5 }, Aim::Caster),
+        1 => (
+            PacketEffect::Shield {
+                seconds: 2.5,
+                magic_only: false,
+            },
+            Aim::Caster,
+        ),
         2 => (PacketEffect::Heal, Aim::Ally(AllyPick::Neediest)),
         3 => (
-            PacketEffect::Shield { seconds: 2.0 },
+            PacketEffect::Shield {
+                seconds: 2.0,
+                magic_only: false,
+            },
             Aim::Ally(AllyPick::Strongest),
         ),
         _ => (PacketEffect::Damage(kind(rng)), Aim::Enemy),
@@ -42,6 +59,17 @@ fn packet(rng: &mut Rng) -> Packet {
         amount: formula(rng),
         delivery,
         aim,
+        crit: rng.chance(0.1),
+    }
+}
+
+fn hurt(rng: &mut Rng) -> Packet {
+    Packet {
+        effect: PacketEffect::Damage(kind(rng)),
+        amount: formula(rng),
+        delivery: Delivery::Instant,
+        aim: Aim::Enemy,
+        crit: false,
     }
 }
 
@@ -57,7 +85,7 @@ pub fn ability(rng: &mut Rng) -> Ability {
     });
     Ability {
         cooldown: rng.range(4.0, 20.0),
-        charges: 1,
+        charges: 1 + u8::from(rng.chance(0.1)) * 2,
         mana_cost: rng.range(0.0, 90.0),
         cast_time: rng.range(0.0, 0.5),
         range: rng.range(300.0, 900.0),
@@ -68,15 +96,31 @@ pub fn ability(rng: &mut Rng) -> Ability {
             Shape::Single
         },
         packets: (0..1 + rng.below(2)).map(|_| packet(rng)).collect(),
-        control,
-        slow: rng.chance(0.2).then(|| Slow {
-            share: rng.range(0.2, 0.6),
-            seconds: 1.5,
-        }),
+        controls: control.into_iter().collect(),
+        slows: rng
+            .chance(0.2)
+            .then(|| Slow {
+                share: rng.range(0.2, 0.6),
+                seconds: 1.5,
+            })
+            .into_iter()
+            .collect(),
         dash: if rng.chance(0.2) {
             rng.range(200.0, 450.0)
         } else {
             0.0
         },
+        on_hit: if rng.chance(0.15) { 1.0 } else { 0.0 },
+        resets_attack: rng.chance(0.1),
+        recast: rng.chance(0.1).then(|| Recast {
+            times: 1,
+            packets: vec![hurt(rng)],
+        }),
+        channel: rng.chance(0.08).then_some(Channel {
+            seconds: 2.5,
+            per_second: 3.0,
+            on_hit: 0.3,
+            replaces_attacks: true,
+        }),
     }
 }

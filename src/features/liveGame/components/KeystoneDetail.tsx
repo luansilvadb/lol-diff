@@ -11,7 +11,7 @@ export function KeystoneDetail({ entry }: { entry: EnemyKeystone }) {
     <div className="ld-detail">
       <WatchLine entry={entry} withChampion />
       {entry.predicted ? <p className="muted small">{t('rune.typicalHint')}</p> : null}
-      {/* Sanitized Data Dragon markup, as in the rune tooltip. */}
+      {/* Sanitized game-data markup, as in the rune tooltip. */}
       {description ? <div className="item-desc" dangerouslySetInnerHTML={{ __html: description }} /> : null}
     </div>
   );

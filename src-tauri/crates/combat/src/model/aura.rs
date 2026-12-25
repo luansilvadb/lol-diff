@@ -27,6 +27,7 @@ pub(crate) fn add(total: &mut Bonus, bonus: &Bonus, times: f64) {
     total.damage_share += f(bonus.damage_share);
     total.move_speed += f(bonus.move_speed);
     total.heal_shield_power += f(bonus.heal_shield_power);
+    total.damage_reduction += f(bonus.damage_reduction);
 }
 
 /// The attributes once a lasting bonus is part of them.
@@ -35,6 +36,7 @@ pub(crate) fn boosted(stats: &Stats, bonus: &Bonus) -> Stats {
     out.bonus_attack_damage += bonus.attack_damage;
     out.ability_power += bonus.ability_power;
     out.attack_speed += bonus.attack_speed * out.attack_speed_ratio;
+    out.bonus_attack_speed += bonus.attack_speed;
     out.armor += bonus.armor;
     out.magic_resist += bonus.magic_resist;
     out.move_speed *= 1.0 + bonus.move_speed;

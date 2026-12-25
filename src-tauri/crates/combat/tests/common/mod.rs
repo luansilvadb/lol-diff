@@ -2,8 +2,13 @@
 
 #![allow(dead_code)] // Each test file uses its own subset.
 
+pub mod counting;
+pub mod criteria;
 pub mod deeds;
+pub mod dummy;
 pub mod effects;
+pub mod nudges;
+pub mod raises;
 pub mod random;
 pub mod rng;
 
@@ -55,6 +60,7 @@ pub fn hurt(kind: DamageType, damage: f64) -> Packet {
         amount: Formula::flat(damage),
         delivery: Delivery::Instant,
         aim: Aim::Enemy,
+        crit: false,
     }
 }
 

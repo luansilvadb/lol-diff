@@ -1,24 +1,35 @@
 //! The lasting effects a drawn fighter can have, every word of the vocabulary but auras.
 
-use combat::{Against, Bonus, Condition, DamageType, Effect, Formula};
+use combat::{Against, Bonus, Condition, Crowd, DamageType, Effect, Formula, Scope, Stat, Strike};
 
+use super::counting::counting;
 use super::deeds::{formula, kind};
 use super::rng::Rng;
 
 pub fn effect(rng: &mut Rng) -> Effect {
     let below = rng.range(0.2, 0.45);
-    match rng.below(14) {
+    if rng.chance(0.45) {
+        return counting(rng);
+    }
+    match rng.below(17) {
+        13 => Effect::Barrier {
+            amount: Formula::flat(rng.range(100.0, 400.0)),
+            magic_only: rng.chance(0.5),
+        },
+        14 => Effect::SpellShield,
+        15 => Effect::Undying { seconds: 2.0 },
         0 => Effect::OnHit {
             kind: kind(rng),
             damage: Formula::flat(rng.range(10.0, 60.0)),
         },
         1 => Effect::AfterCast {
-            kind: kind(rng),
-            damage: formula(rng),
+            hits: vec![Strike::new(kind(rng), formula(rng))],
             cooldown: 2.0,
+            crowd: Crowd::default(),
         },
         2 => Effect::Stacking {
             per_attack: 1.0,
+            per_cast: 0.0,
             per_second: 0.0,
             max: 6.0,
             each: Bonus {
@@ -40,6 +51,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
         },
         4 => Effect::Execute {
             below: rng.range(0.03, 0.1),
+            ability: None,
         },
         5 => Effect::Shred {
             armor: 0.06,
@@ -55,6 +67,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             shield: Formula::flat(rng.range(100.0, 500.0)),
             heal: Formula::default(),
             seconds: 4.0,
+            magic_only: false,
         },
         8 => Effect::Stasis {
             below,
@@ -75,11 +88,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
         },
         _ => Effect::Reflect {
             kind: DamageType::Magic,
-            damage: Formula {
-                flat: 20.0,
-                own_armor: 0.1,
-                ..Formula::default()
-            },
+            damage: Formula::flat(20.0).plus(Stat::Armor, Scope::Total, 0.1),
             anti_heal_seconds: 2.0,
         },
     }

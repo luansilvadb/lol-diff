@@ -1,0 +1,52 @@
+//! Everything that changes during a fight.
+
+use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::memory::Memory;
+use super::roster::Roster;
+use super::state::State;
+use crate::model::amount::Live;
+
+/// Where the fight starts from and how late each side reacts.
+pub(crate) struct Opening {
+    /// Distance between each pair, mine by theirs.
+    pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
+    pub delay: [f64; 2],
+}
+
+pub(crate) struct Board {
+    pub state: [State; MAX_UNITS],
+    pub memory: Vec<Memory>,
+    /// Distance between each pair, mine by theirs, and how far the pair's kiter has backed off.
+    pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
+    pub retreated: [[f64; MAX_SIDE]; MAX_SIDE],
+}
+
+impl Board {
+    pub fn new(roster: &Roster, opening: &Opening) -> Self {
+        let mut state = [State::default(); MAX_UNITS];
+        for (i, (state, unit)) in state.iter_mut().zip(&roster.units).enumerate() {
+            for (_, amount, magic_only) in &unit.defense.barriers {
+                let value = amount.typical(&Live::default(), i);
+                let power = 1.0 + unit.stats.heal_shield_power;
+                if *magic_only {
+                    state.magic_barrier += value * power;
+                } else {
+                    state.barrier += value * power;
+                }
+            }
+            state.health = unit.start_health;
+            state.mana = unit.start_mana;
+            state.spell_shield = unit.defense.spell_shields;
+        }
+        Self {
+            state,
+            memory: roster
+                .units
+                .iter()
+                .map(|unit| Memory::new(roster, unit))
+                .collect(),
+            distance: opening.distance,
+            retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
+        }
+    }
+}

@@ -22,10 +22,10 @@ export function advisedOf(answer: MatchAnswer, buildGold: number): Omit<Advised,
   };
 }
 
-// Two answers that tell the player the same thing: build order, boots and what to buy now. Gold
-// still missing moves every poll and is left out.
+// Two answers that tell the player the same thing. Gold still missing moves every poll and is left
+// out, and so is the gold of the question, which is not shown.
 export const adviceKey = ({ role, opponent, order, boots, starting, now, next }: Omit<Advised, 'context'>): string =>
-  JSON.stringify([role, opponent, order, boots?.id, boots?.upgrade, starting, now.state, now.main?.id, now.main?.buy, next?.id, next?.buy]);
+  JSON.stringify([role, opponent, order, boots, starting, now.state, now.main && [now.main.id, now.main.cost, now.main.buy], now.others, next]);
 
 export function learnedOf(history: LearningEntry[], championId: string | null): LearnedGame[] {
   return history.filter((g) => g.championId === championId).map((g) => ({

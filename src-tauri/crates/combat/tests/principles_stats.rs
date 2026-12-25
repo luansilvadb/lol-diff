@@ -14,6 +14,7 @@ fn who_must_stack_and_dies_first_gains_more_from_health_than_from_damage() {
     let mut mine = melee(900.0, 60.0, 1.0);
     mine.effects = vec![Effect::Stacking {
         per_attack: 1.0,
+        per_cast: 0.0,
         per_second: 0.0,
         max: 8.0,
         each: Bonus {

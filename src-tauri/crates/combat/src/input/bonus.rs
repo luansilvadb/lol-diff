@@ -13,4 +13,6 @@ pub struct Bonus {
     /// Share of extra movement speed.
     pub move_speed: f64,
     pub heal_shield_power: f64,
+    /// Share of damage taken away.
+    pub damage_reduction: f64,
 }

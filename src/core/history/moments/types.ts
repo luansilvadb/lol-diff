@@ -1,6 +1,6 @@
 // The moments of one match, as saved (one file per match): all it takes to ask the engine again
 // what was asked at each of them, and what it answered. Champions, lanes and sides only — never a
-// name, tag or puuid of anyone.
+// name, tag or puuid of anyone. The text of a file leaves out repeated states (writeMoments).
 import type { Role } from '../../data/types.ts';
 import type { HiddenBoots, Objectives, Scores } from '../../live/types.ts';
 import type { MatchAnswer, MatchRequest } from '../../recommendation/generatedTypes.ts';
@@ -73,6 +73,8 @@ export interface Moment extends MomentState {
   why: MomentReason[];
   // Absent when nothing was asked for this state: the last recommendation before it stayed.
   advice?: Advised;
+  // Without advice: the gold of a question asked since that recommendation, which told the same.
+  buildGold?: number;
 }
 
 export interface MomentsFile {

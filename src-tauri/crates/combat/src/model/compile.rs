@@ -1,59 +1,97 @@
-use super::amount::Amount;
-use super::cast::Cast;
-use super::perks::Perks;
-use super::unit::Unit;
-use super::{aura, compile_cast, compile_effects, sanitize, threat};
-use crate::input::{Bonus, Fighter};
+//! Builds every unit of a fight. Attributes come first, since formulas may read the others'.
 
-/// Attack damage per second from which a fighter stands at attack range instead of spell range.
-const ATTACKER_DPS: f64 = 30.0;
+use super::cast::Mod;
+use super::cast::Waits;
+use super::defense::Defense;
+use super::lower::Against;
+use super::offense::Offense;
+use super::unit::{Built, Unit};
+use super::{aura, compile_cast, compile_effects, geometry, sanitize, threat};
+use crate::input::{Effect, Fighter, Stats};
 
-pub(crate) fn unit(fighter: &Fighter, granted: &Bonus) -> Unit {
-    let own = sanitize::stats(&fighter.stats);
-    let stats = sanitize::stats(&aura::boosted(&own, granted));
-    let level = fighter.level.max(1);
-    let mut perks = Perks::default();
-    for effect in &fighter.effects {
-        compile_effects::lower(effect, &stats, level, &mut perks);
+/// `teams` are already in the order the simulation uses, mine first.
+pub(crate) fn roster(teams: [&[&Fighter]; 2]) -> Built {
+    let count = teams[0].len() + teams[1].len();
+    let mut stats: Vec<Stats> = Vec::with_capacity(count);
+    let mut shares = Vec::with_capacity(count);
+    for team in teams {
+        for (k, fighter) in team.iter().enumerate() {
+            let granted = aura::received(team, k);
+            let own = sanitize::stats(&fighter.stats);
+            stats.push(sanitize::stats(&aura::boosted(&own, &granted)));
+            shares.push(sanitize::number(granted.damage_share, -0.95, 10.0));
+        }
     }
-    let casts: Vec<Cast> = fighter
+    let mut mods: Vec<Mod> = Vec::new();
+    let split = teams[0].len();
+    let units = teams[0]
+        .iter()
+        .chain(teams[1])
+        .enumerate()
+        .map(|(i, fighter)| {
+            let ctx = Against {
+                user: i,
+                level: fighter.level.max(1),
+                stats: &stats,
+            };
+            let victim = if i < split { split } else { 0 };
+            unit(fighter, &ctx, shares[i], &mut mods, victim)
+        })
+        .collect();
+    Built { units, mods }
+}
+
+fn unit(
+    fighter: &Fighter,
+    ctx: &Against,
+    damage_share: f64,
+    mods: &mut Vec<Mod>,
+    victim: usize,
+) -> Unit {
+    let stats = *ctx.own();
+    let stance = geometry::stance(&stats);
+    let mut casts: Vec<_> = fighter
         .abilities
         .iter()
-        .map(|ability| compile_cast::lower(ability, &stats, level))
+        .enumerate()
+        .map(|(index, ability)| compile_cast::lower(ability, index, ctx, mods, stance))
         .collect();
-    let total_ad = stats.base_attack_damage + stats.bonus_attack_damage;
-    let attack = Amount {
-        base: total_ad,
-        per_ad: 1.0,
-        ..Amount::default()
-    };
-
-    let critical = 1.0 + stats.crit_chance * (stats.crit_damage - 1.0);
-    let threat = threat::by_type(&stats, &perks, &casts);
-    let attack_dps = stats.attack_speed * (total_ad * critical + threat::typical(&perks.on_hit));
-    // Whoever attacks stands at attack range; a pure caster, at its shortest damaging spell.
-    let spell_range = casts
+    let mut offense = Offense::default();
+    let mut defense = Defense::default();
+    for (source, effect) in fighter.effects.iter().enumerate() {
+        let source = source.min(usize::from(u8::MAX)) as u8;
+        compile_effects::lower(effect, source, ctx, &mut offense, &mut defense);
+    }
+    // Needing that much less health is the same as that ability hitting harder.
+    for effect in &fighter.effects {
+        if let Effect::Execute {
+            below,
+            ability: Some(index),
+        } = effect
+        {
+            if let Some(cast) = casts.get_mut(usize::from(*index)) {
+                cast.finish(1.0 / (1.0 - sanitize::number(*below, 0.0, 0.9)));
+            }
+        }
+    }
+    let start =
+        |given: Option<f64>, full: f64| given.map_or(full, |v| sanitize::number(v, 0.0, full));
+    let reach = casts
         .iter()
-        .filter(|c| threat::typical(&c.damage) + threat::typical(&c.over_time) > 0.0)
-        .map(|c| c.range - c.dash)
-        .reduce(f64::min)
-        .unwrap_or(stats.attack_range);
-    let attacker = (attack_dps / ATTACKER_DPS).clamp(0.0, 1.0);
-    let range = stats.attack_range * attacker + spell_range * (1.0 - attacker);
-
+        .filter(|cast| cast.waits == Waits::Foe)
+        .map(|cast| cast.range)
+        .fold(stats.attack_range, f64::max);
     Unit {
-        start_health: fighter
-            .current_health
-            .map_or(stats.health, |h| sanitize::number(h, 0.0, stats.health)),
-        start_mana: fighter
-            .current_mana
-            .map_or(stats.mana, |m| sanitize::number(m, 0.0, stats.mana)),
-        range,
-        threat,
-        attack,
-        damage_share: sanitize::number(granted.damage_share, -0.95, 10.0),
+        reach,
+        start_health: start(fighter.current_health, stats.health),
+        start_mana: start(fighter.current_mana, stats.mana),
+        stance,
+        front: geometry::front(&stats),
+        threat: threat::by_type(&stats, &offense, &casts, victim),
+        damage_share,
         stats,
         casts,
-        perks,
+        offense,
+        defense,
     }
 }

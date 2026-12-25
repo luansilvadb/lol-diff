@@ -1,80 +1,130 @@
-//! Everything aimed at one team during the step lands at once.
+//! Everything aimed at one team during the step lands at once: shields, then health and healing
+//! netted over the same seconds, then whatever happens as health gets low.
 
 use super::constants::{MAX_SIDE, MAX_UNITS};
-use super::smooth::covered;
+use super::ledger::Ledger;
+use super::mend::mend;
 use super::spill::spill;
 use super::statuses;
+use super::step::Step;
 use super::tally::Tally;
-use super::triggers::before_damage;
-use super::turn::Step;
-use crate::rules::sustain::wounded;
+use super::thresholds::cross;
 
-pub(crate) fn settle(step: &mut Step, side: usize, dt: f64, tally: &mut Tally) {
-    let team = step.roster.team(side);
-    let mut left = [0.0; MAX_UNITS];
+/// Returns the damage that went past the team's last point of health.
+pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tally) -> f64 {
+    let roster = step.roster;
+    let team = roster.team(side);
+    let first = team.start;
+    let dt = step.dt;
+    let mut reached = [0.0; MAX_UNITS];
+    let mut through = [0.0; MAX_UNITS];
     for j in team.clone() {
+        statuses::pass(step, j);
+        let inbox = step.inbox[j];
         let state = &mut step.board.state[j];
-        statuses::pass(state, dt);
         // A shield cast during the step already stands against its damage.
-        let inbox = &step.inbox[j];
         let new: f64 = inbox.shield.iter().sum();
         if new > 0.0 {
-            statuses::shield(state, &inbox.shield, inbox.shield_weight / new);
+            state.shields.add(&inbox.shield, inbox.shield_weight / new);
         }
-        statuses::fade(state, 0.5 * dt);
-        let standing = state.health + state.shield.iter().sum::<f64>() + state.healing * dt;
-        left[j] = standing.max(0.0);
+        let ward: f64 = inbox.ward.iter().sum();
+        if ward > 0.0 {
+            state.wards.add(&inbox.ward, inbox.ward_weight / ward);
+        }
+        let incoming: f64 = inbox.damage.iter().sum();
+        debug_assert!(incoming.is_finite(), "damage must stay finite");
+        let mut credit = [0.0; MAX_SIDE];
+        let magic = inbox.magic.min(incoming);
+        let stood = magic.min(state.magic_barrier);
+        state.magic_barrier -= stood;
+        let warded = stood + state.wards.absorb(magic - stood, &mut credit);
+        let barred = (incoming - warded).min(state.barrier);
+        state.barrier -= barred;
+        let shielded = state
+            .shields
+            .absorb(incoming - warded - barred, &mut credit);
+        let absorbed = warded + barred + shielded;
+        tally.prevented[j] += stood + barred;
+        // Used before it fades: a shield under fire is spent as fast as it arrives.
+        state.shields.fade(dt);
+        state.wards.fade(dt);
+        for (slot, part) in credit.iter().take(team.len()).enumerate() {
+            tally.prevented[first + slot] += part;
+        }
+        through[j] = (incoming - absorbed).max(0.0);
+        tally.taken[j] += absorbed;
+
+        mend(step, j, &inbox, through[j], tally, &mut reached[j]);
     }
-    spill(step.inbox, team.clone(), &left);
+    let excess = land(step, side, &through, &mut reached);
     for j in team {
-        land(step, j, dt, left[j], tally);
+        let inbox = step.inbox[j];
+        let state = &mut step.board.state[j];
+        let lost = through[j].min(state.health);
+        state.health = reached[j].max(0.0);
+        tally.taken[j] += lost;
+        tally.prevented[j] += inbox.blocked;
+        let incoming: f64 = inbox.damage.iter().sum();
+        let applied = if incoming > 0.0 {
+            ((incoming - through[j] + lost) / incoming).min(1.0)
+        } else {
+            0.0
+        };
+        let mut caps = [0.0; MAX_SIDE];
+        for (a, i) in roster.foes(j).enumerate() {
+            caps[a] = roster.units[i].offense.shred.2;
+            tally.dealt[i] += inbox.damage[a] * applied;
+        }
+        statuses::receive(step, j, &inbox, &caps);
     }
+    excess
 }
 
-fn land(step: &mut Step, j: usize, dt: f64, left: f64, tally: &mut Tally) {
-    let inbox = step.inbox[j];
-    let side = step.roster.side(j);
-    let incoming: f64 = inbox.damage.iter().sum();
-    debug_assert!(incoming.is_finite(), "damage must stay finite");
-    let (heal, avoided) = before_damage(step, j, incoming);
-
-    let allies = step.roster.team(side).start;
-    let state = &mut step.board.state[j];
-    let shields: f64 = state.shield.iter().sum();
-    let absorbed = incoming.min(shields);
-    if absorbed > 0.0 {
-        for (g, shield) in state.shield.iter_mut().enumerate() {
-            let part = absorbed * *shield / shields;
-            if part > 0.0 {
-                *shield = (*shield - part).max(0.0);
-                tally.prevented[allies + g] += part;
+/// Thresholds and overkill feed each other: damage past a line or past death moves to others,
+/// who may cross a line of their own. Returns what found no one to land on.
+fn land<L: Ledger>(
+    step: &mut Step<L>,
+    side: usize,
+    through: &[f64; MAX_UNITS],
+    reached: &mut [f64; MAX_UNITS],
+) -> f64 {
+    let team = step.roster.team(side);
+    // What each one was still there to be hit with.
+    let mut within = *through;
+    let mut excess = 0.0;
+    for _ in 0..3 {
+        let mut passed = excess;
+        for j in team.clone() {
+            let before = step.board.state[j].health;
+            let past = cross(step, j, before, &mut reached[j]);
+            if past > 0.0 {
+                within[j] = 0.0;
+                passed += past;
             }
         }
+        excess = 0.0;
+        if passed <= 0.0 && team.clone().all(|j| reached[j] >= 0.0) {
+            break;
+        }
+        excess = spill(team.clone(), &within, reached, passed);
     }
-    statuses::fade(state, 0.5 * dt);
-    let through = (incoming - absorbed - avoided).max(0.0);
-    // Healing is netted against this later, so the health may dip below zero for now.
-    tally.reached[j] = state.health + heal * wounded(covered(state.wounded_left, dt)) - through;
+    excess
+}
 
-    let applied = absorbed + through.min((left - shields).max(0.0) + heal);
-    let ratio = if incoming > 0.0 {
-        applied / incoming
-    } else {
-        0.0
-    };
-    tally.taken[j] += applied;
-    tally.prevented[j] += (inbox.blocked + avoided) * ratio;
-    let mut caps = [0.0; MAX_SIDE];
-    for (a, i) in step.roster.foes(j).enumerate() {
-        let attacker = &step.roster.units[i];
-        caps[a] = attacker.perks.shred_stacks;
-        tally.dealt[i] += inbox.damage[a] * ratio;
-        // Both are taken after mitigation: life steal from basic attacks, omnivamp from all.
-        // <https://wiki.leagueoflegends.com/en-us/Life_steal>
-        // <https://wiki.leagueoflegends.com/en-us/Vamp>
-        tally.leech[i] += ratio
-            * (attacker.stats.life_steal * inbox.attack_damage[a]
-                + attacker.stats.omnivamp * inbox.damage[a]);
+/// Life steal is taken off basic attacks and omnivamp off everything, both after mitigation.
+/// <https://wiki.leagueoflegends.com/en-us/Life_steal>
+/// <https://wiki.leagueoflegends.com/en-us/Vamp>
+pub(crate) fn leech<L: Ledger>(step: &Step<L>, tally: &mut Tally) {
+    let roster = step.roster;
+    for (i, unit) in roster.units.iter().enumerate() {
+        let (steal, vamp) = (unit.stats.life_steal, unit.stats.omnivamp);
+        if steal <= 0.0 && vamp <= 0.0 {
+            continue;
+        }
+        let a = roster.local(i);
+        tally.leech[i] = roster
+            .foes(i)
+            .map(|j| steal * step.inbox[j].attack_damage[a] + vamp * step.inbox[j].damage[a])
+            .sum();
     }
-    statuses::receive(&mut step.board.state[j], &inbox, &caps);
 }

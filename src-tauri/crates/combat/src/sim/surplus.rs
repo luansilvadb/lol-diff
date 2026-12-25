@@ -1,22 +1,44 @@
 //! What is left when the fight stops: how long a team's remaining health would last against the
 //! other team's whole damage. It is what turns "who is left, and with how much" into seconds.
 
-use super::roster::{Board, Roster};
+use super::board::Board;
+use super::constants::MAX_UNITS;
+use super::roster::Roster;
+use crate::model::amount::Live;
 use crate::rules::mitigation::{effective, multiplier};
 
-/// Up to here a surplus is exact; beyond it, it grows ever slower towards twice this.
-const LINEAR: f64 = 20.0;
+/// Up to here a surplus is exact; beyond it, it grows ever slower towards twice this. A lopsided
+/// scene must not drown the others when they are added up.
+const LINEAR: f64 = 12.0;
 
-pub(crate) fn surplus(roster: &Roster, board: &Board, side: usize) -> f64 {
+/// `health` is each fighter's health at the moment the fight stopped.
+pub(crate) fn surplus(
+    roster: &Roster,
+    board: &Board,
+    health: &[f64; MAX_UNITS],
+    side: usize,
+) -> f64 {
     let mut seconds = 0.0;
     for i in roster.team(side) {
-        let state = &board.state[i];
-        let health = state.health + state.revive_health + state.shield.iter().sum::<f64>();
-        if health <= 0.0 {
+        if health[i] <= 0.0 {
             continue;
         }
+        let unit = &roster.units[i];
+        let (state, memory) = (&board.state[i], &board.memory[i]);
+        // Only what stays counts. Fading shields and heals waiting in reserve pile up the longer a
+        // fight lasts, and counting them would make living longer help the enemy.
+        let mut left = health[i] + state.barrier + state.magic_barrier;
+        // Health that has not been given yet still counts, or giving it would be a jump.
+        let power = 1.0 + unit.stats.heal_shield_power;
+        for (unused, line) in memory.lifelines.iter().zip(&unit.defense.lifelines) {
+            let heal = &line.heal;
+            left += unused * heal.on(heal.user(&Live::default()), i, 1.0 - line.below) * power;
+        }
+        if let Some((_, share, _)) = unit.defense.revive {
+            left += memory.revive * share * unit.stats.health;
+        }
         // The enemy takes them one after another, so their times add up.
-        seconds += health / incoming(roster, i);
+        seconds += left / incoming(roster, i);
     }
     saturated(seconds)
 }
@@ -47,7 +69,7 @@ fn incoming(roster: &Roster, i: usize) -> f64 {
             physical * multiplier(armor) + spell * multiplier(magic) + pure
         })
         .sum();
-    (through * target.perks.take_all).max(f64::MIN_POSITIVE)
+    (through * target.defense.take_all).max(f64::MIN_POSITIVE)
 }
 
 /// Keeps a team nobody can hurt from being worth an endless number of seconds, without ever making

@@ -41,7 +41,7 @@ windows-version = "0.1"
 # The database contract, its builder, the robot that publishes it and the client that downloads it (no Tauri, no Windows).
 # The app stays the root package, so a plain `cargo build` or `tauri build` here still builds only the app.
 [workspace]
-members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat"]
+members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat", "crates/gamedata-gear"]
 
 [profile.release]
 codegen-units = 1
@@ -50,8 +50,15 @@ opt-level = "s"
 panic = "abort"
 strip = true
 
+# The fight simulator runs tens of thousands of times per recommendation: speed over size.
+[profile.release.package.combat]
+opt-level = 3
+
 # The data robot catches a panic of the engine and holds the data it happened on; the app's
 # release profile aborts instead: `cargo build --profile robot -p gamedata-publisher`.
 [profile.robot]
 inherits = "release"
 panic = "unwind"
+
+[profile.robot.package.combat]
+opt-level = 3

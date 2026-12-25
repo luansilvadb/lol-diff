@@ -4,6 +4,9 @@
 
 pub mod cdn;
 mod champion;
+/// Items', runes', shards' and summoner spells' sheets, made by `gamedata-gear`; not part of the
+/// published database.
+pub mod gear;
 mod item;
 /// Champions' combat sheets, made by `gamedata-kits`; not part of the published database.
 pub mod kit;

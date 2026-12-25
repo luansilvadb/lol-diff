@@ -1,9 +1,9 @@
-//! Where everyone stands when the scene begins. My side starts at negative positions.
+//! How far apart everyone is when the scene begins.
 
 use super::Scene;
-use crate::sim::constants::MAX_UNITS;
+use crate::sim::board::Opening;
+use crate::sim::constants::MAX_SIDE;
 use crate::sim::roster::Roster;
-use crate::sim::run::Opening;
 
 /// Gap between the two front lines.
 const LANE_GAP: f64 = 700.0;
@@ -18,36 +18,26 @@ pub(crate) fn opening(scene: Scene, roster: &Roster) -> Opening {
         // Whoever finds my player starts where it can already hit.
         Scene::Encounter => (ambush_gap(roster), 0.0, [SURPRISE, 0.0]),
     };
-    let mut x = [0.0; MAX_UNITS];
-    for (i, unit) in roster.units.iter().enumerate() {
-        // Longer range stands further back, but by less than the range it gained.
-        let behind = if roster.team(roster.side(i)).len() > 1 {
-            ((unit.range - 125.0) * depth).clamp(0.0, 500.0 * depth)
+    // Longer range stands further back, but by less than the range it gained.
+    let behind = |i: usize| {
+        if roster.team(roster.side(i)).len() > 1 {
+            let range = roster.units[i].stats.attack_range;
+            ((range - 125.0) * depth).clamp(0.0, 500.0 * depth)
         } else {
             0.0
-        };
-        let from_middle = 0.5 * gap + behind;
-        x[i] = if roster.side(i) == 0 {
-            -from_middle
-        } else {
-            from_middle
-        };
+        }
+    };
+    let mut distance = [[0.0; MAX_SIDE]; MAX_SIDE];
+    for (a, i) in roster.team(0).enumerate() {
+        for (b, j) in roster.team(1).enumerate() {
+            distance[a][b] = gap + behind(i) + behind(j);
+        }
     }
-    Opening { x, delay }
+    Opening { distance, delay }
 }
 
 /// The farthest any enemy can open from.
 fn ambush_gap(roster: &Roster) -> f64 {
-    roster
-        .team(1)
-        .map(|i| {
-            let unit = &roster.units[i];
-            unit.casts
-                .iter()
-                .filter(|cast| cast.offensive)
-                .map(|cast| cast.range)
-                .fold(unit.stats.attack_range, f64::max)
-        })
-        .fold(125.0, f64::max)
-        .min(900.0)
+    let farthest = roster.team(1).map(|i| roster.units[i].reach);
+    farthest.fold(125.0, f64::max).min(900.0)
 }

@@ -1,85 +1,147 @@
-//! The loop: picture, everyone acts, everything lands, heals, measure.
+//! The loop: picture, everyone acts, everything lands, measure, until one team is down.
 
 use super::act::act;
-use super::constants::{MAX_UNITS, TOP_PACE};
+use super::aim::{aims, Aim};
+use super::board::{Board, Opening};
+use super::coef::coefs;
+use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::grid::steps;
 use super::inbox::Inbox;
+use super::ledger::Ledger;
 use super::measure::Measure;
-use super::recover::recover;
-use super::roster::{Board, Roster};
-use super::settle::settle;
+use super::motion::{advance, dashes};
+use super::roster::Roster;
+use super::settle::{leech, settle};
 use super::smooth::ramp;
-use super::state::State;
+use super::statuses;
+use super::step::Step;
+use super::surplus::surplus;
 use super::tally::Tally;
-use super::turn::Step;
-use super::view::look;
-use crate::model::memory::Memory;
+use super::view::{look, View};
 
-/// Where each fighter starts and how late each side reacts.
-pub(crate) struct Opening {
-    pub x: [f64; MAX_UNITS],
-    pub delay: [f64; 2],
-}
-
-pub(crate) fn run(roster: &Roster, opening: &Opening, scale: f64) -> Measure {
-    let mut board = Board {
-        state: [State::default(); MAX_UNITS],
-        memory: roster.units.iter().map(Memory::new).collect(),
-    };
-    let mut health = [0.0; 2];
-    for (i, unit) in roster.units.iter().enumerate() {
-        let state = &mut board.state[i];
-        state.health = unit.start_health;
-        state.mana = unit.start_mana;
-        state.x = opening.x[i];
-        state.start_x = opening.x[i];
-        health[roster.side(i)] += unit.start_health;
-    }
-    let mut measure = Measure::new(health);
-    // How much of the fight is still going on: the weaker team's last bit of life.
-    let mut ongoing = 1.0_f64;
-
-    for (time, dt) in steps(scale) {
-        let picture = look(roster, &board, dt);
-        let now = ongoing
-            .min(picture.team_alive[0])
-            .min(picture.team_alive[1]);
-        measure.close(roster, &board, ongoing - now);
-        ongoing = now;
-        if ongoing <= 0.0 {
+pub(crate) fn run<L: Ledger>(
+    roster: &Roster,
+    opening: &Opening,
+    scale: f64,
+    ledger: &mut L,
+) -> Measure {
+    let mut board = Board::new(roster, opening);
+    let mut grants = Vec::new();
+    // Who is within reach, as of the latest step: nobody yet.
+    let mut aim = [Aim::default(); MAX_UNITS];
+    let mut measure = Measure::new(totals(roster, &health(roster, &board)));
+    let mut end = health(roster, &board);
+    // Second half of the previous step, still to be walked.
+    let mut walked = 0.0;
+    for (from, dt) in steps(scale) {
+        let before = end;
+        let alive = totals(roster, &before);
+        if alive[0] <= 0.0 || alive[1] <= 0.0 {
             break;
         }
-        let mut before = [0.0; MAX_UNITS];
-        for (before, state) in before.iter_mut().zip(&board.state) {
-            *before = state.health + state.revive_health;
-        }
-        let mut inbox = [Inbox::default(); MAX_UNITS];
-        let mut control = [0.0; MAX_UNITS];
+        let ready = opening.delay.map(|delay| ramp(from + dt - delay, 0.0, dt));
+        let time = from + 0.5 * dt;
+        let view = look(roster, &board, time, dt, ready);
+        // Everyone walks to where they stand in the middle of this step, so reach is judged there.
+        advance(roster, &mut board, &view, &aim, walked + 0.5 * dt);
+        walked = 0.5 * dt;
+        aim = aims(roster, &board, &view);
+        let coef = coefs(roster, &board.state, &view, &aim, time);
         let mut step = Step {
             roster,
             board: &mut board,
-            picture: &picture,
-            inbox: &mut inbox,
-            control: &mut control,
+            view,
+            aim,
+            coef,
+            inbox: [Inbox::default(); MAX_UNITS],
+            grants: &mut grants,
+            control: [0.0; MAX_UNITS],
+            dash: [[0.0; MAX_SIDE]; MAX_UNITS],
+            under_fire: under_fire(roster, &view, &aim),
+            ledger: &mut *ledger,
+            dt,
+            time,
         };
-        let ready = opening.delay.map(|delay| ramp(time + dt - delay, 0.0, dt));
-        let mut x = [0.0; MAX_UNITS];
-        for (i, x) in x.iter_mut().enumerate().take(roster.units.len()) {
-            *x = act(&mut step, i, time, dt, ready[roster.side(i)]);
+        for i in 0..roster.units.len() {
+            act(&mut step, i);
         }
         let mut tally = Tally::default();
-        settle(&mut step, 0, dt, &mut tally);
-        settle(&mut step, 1, dt, &mut tally);
-        recover(&mut step, dt, &mut tally);
-        for (state, x) in step.board.state.iter_mut().zip(x).take(roster.units.len()) {
-            // A dash is not a pace to be kept up.
-            let pace = ((x - state.x) / dt).clamp(-TOP_PACE, TOP_PACE);
-            // Averaged with the last one, or two fighters can take turns stepping back and forth.
-            state.velocity = 0.5 * (state.velocity + pace);
-            state.x = x;
+        leech(&step, &mut tally);
+        let excess = [0, 1].map(|side| settle(&mut step, side, &mut tally));
+        statuses::granted(&mut step);
+        let (control, lengths) = (step.control, step.dash);
+        let contact = step.under_fire[0].max(step.under_fire[1]);
+        dashes(roster, &mut board, &view, &lengths);
+
+        end = health(roster, &board);
+        let share = cut_at_death(roster, &before, &mut end, &excess);
+        let left = totals(roster, &end);
+        measure.add(roster, &tally, &control, left, contact, (dt, share));
+        ledger.commit(share, &tally.dealt);
+        let done = totals(roster, &end);
+        if done[0] <= 0.0 || done[1] <= 0.0 {
+            break;
         }
-        measure.add(&step, &tally, &before, dt);
     }
-    measure.close(roster, &board, ongoing);
+    measure.surplus = [0, 1].map(|side| surplus(roster, &board, &end, side));
     measure
+}
+
+/// A team that fell did so part of the way through the step: everything stops at that moment.
+/// Returns that part, and puts `end` as it stood then.
+fn cut_at_death(
+    roster: &Roster,
+    before: &[f64; MAX_UNITS],
+    end: &mut [f64; MAX_UNITS],
+    excess: &[f64; 2],
+) -> f64 {
+    let (alive, after) = (totals(roster, before), totals(roster, end));
+    // The share of the step each team lasted.
+    let lasted = [0, 1].map(|side| {
+        if after[side] > 0.0 {
+            1.0
+        } else {
+            alive[side] / (alive[side] + excess[side])
+        }
+    });
+    let share = lasted[0].min(lasted[1]);
+    if share < 1.0 {
+        for side in 0..2 {
+            // A fallen team's end is clamped to zero, so its own death is the measure of time.
+            let part = if after[side] > 0.0 {
+                share
+            } else {
+                (share / lasted[side]).min(1.0)
+            };
+            // Health that was given (a revival) is kept whole: it was owed either way.
+            for i in roster.team(side) {
+                if end[i] < before[i] {
+                    end[i] = before[i] + (end[i] - before[i]) * part;
+                }
+            }
+        }
+    }
+    share
+}
+
+/// How much of each side some enemy can hurt right now.
+fn under_fire(roster: &Roster, view: &[View; MAX_UNITS], aim: &[Aim; MAX_UNITS]) -> [f64; 2] {
+    [0, 1].map(|side| {
+        roster
+            .team(1 - side)
+            .map(|i| aim[i].open(roster.units[i].reach + view[i].range))
+            .fold(0.0, f64::max)
+    })
+}
+
+fn health(roster: &Roster, board: &Board) -> [f64; MAX_UNITS] {
+    let mut health = [0.0; MAX_UNITS];
+    for (health, state) in health.iter_mut().zip(&board.state).take(roster.units.len()) {
+        *health = state.health;
+    }
+    health
+}
+
+fn totals(roster: &Roster, health: &[f64; MAX_UNITS]) -> [f64; 2] {
+    [0, 1].map(|side| roster.team(side).map(|i| health[i]).sum())
 }

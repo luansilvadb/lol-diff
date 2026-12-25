@@ -1,7 +1,7 @@
 // Which polls and answers of a match become a moment.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { advisedOf } from '../../../../src/core/history/moments/advised.ts';
+import { adviceKey, advisedOf } from '../../../../src/core/history/moments/advised.ts';
 import { MomentLog } from '../../../../src/core/history/moments/MomentLog.ts';
 import type { MomentContext } from '../../../../src/core/history/moments/types.ts';
 import type { PlayingGame } from '../../../../src/core/live/types.ts';
@@ -48,10 +48,13 @@ test('two quiet minutes make a moment', () => {
   assert.strictEqual(poll(held(723, [phage])), null);
 });
 
+const teller = (log: MomentLog) =>
+  (game: PlayingGame, moment: ReturnType<MomentLog['poll']>, order: number[], missing?: number, buildGold = 500) =>
+    log.advise(game, moment, advisedOf(answer(order, order[0], missing), buildGold), context);
+
 test('an answer joins the moment of its poll; a changed recommendation makes one, a repeated one does not', () => {
   const { log, poll } = started();
-  const advise = (game: PlayingGame, moment: ReturnType<MomentLog['poll']>, order: number[], missing?: number) =>
-    log.advise(game, moment, advisedOf(answer(order, order[0], missing), 500), context);
+  const advise = teller(log);
 
   advise(held(600, [phage]), log.data.moments[0], [cleaver]);
   assert.deepStrictEqual([log.data.moments.length, log.data.moments[0].why], [1, ['start', 'advice']]);
@@ -60,16 +63,44 @@ test('an answer joins the moment of its poll; a changed recommendation makes one
   poll(later);
   assert.strictEqual(advise(later, null, [cleaver], 40), null);
   assert.deepStrictEqual(advise(later, null, [boots])?.why, ['advice']);
-  // Back and forth between two answers with the same items is not news.
+  // Back to the first answer: the screen changed again, and the file says so.
+  assert.deepStrictEqual(advise(later, null, [cleaver])?.why, ['advice']);
   assert.strictEqual(advise(later, null, [cleaver]), null);
-  assert.strictEqual(log.data.moments.length, 2);
+  assert.deepStrictEqual(log.data.moments.map((m) => m.advice?.order), [[cleaver], [boots], [cleaver]]);
 
   // After a purchase the answer is kept, changed or not.
   const bought = held(606, [phage, boots]);
   const moment = log.poll(db, bought, ranked);
-  advise(bought, moment, [boots]);
-  assert.deepStrictEqual([moment!.why, moment!.advice?.order], [['items'], [boots]]);
+  advise(bought, moment, [cleaver]);
+  assert.deepStrictEqual([moment!.why, moment!.advice?.order], [['items'], [cleaver]]);
   assert.strictEqual(log.data.contexts.length, 1);
+});
+
+test('the same answer asked with other gold is not recorded again, but the next moment keeps that gold', () => {
+  const { log, poll } = started();
+  const advise = teller(log);
+  advise(held(600, [phage]), log.data.moments[0], [cleaver]);
+
+  poll(held(603, [phage]));
+  assert.strictEqual(advise(held(603, [phage]), null, [cleaver], 40, 800), null);
+  const bought = held(606, [phage, boots]);
+  const moment = log.poll(db, bought, ranked)!;
+  assert.deepStrictEqual([moment.advice, moment.buildGold], [undefined, 800]);
+
+  // Its own answer takes the place of that note.
+  advise(bought, moment, [cleaver], 40, 900);
+  assert.deepStrictEqual([moment.buildGold, moment.advice?.buildGold], [undefined, 900]);
+});
+
+test('every part of a recommendation but the gold missing makes it another one', () => {
+  const told = advisedOf(answer([cleaver], cleaver), 500);
+  const { main } = told.now;
+
+  assert.strictEqual(adviceKey({ ...told, buildGold: 900, now: { ...told.now, main: { ...main!, missing: 1 } } }), adviceKey(told));
+  for (const other of [
+    { ...told, now: { ...told.now, others: [boots] } }, { ...told, now: { ...told.now, main: { ...main!, cost: 1 } } },
+    { ...told, boots: { ...told.boots!, reason: 'other' } },
+  ]) assert.notStrictEqual(adviceKey(other), adviceKey(told));
 });
 
 test('the file says which match it is and nothing of who played it', () => {

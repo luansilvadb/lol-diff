@@ -16,6 +16,7 @@ export const commands = {
   dataWriteText: (path: string, text: string) => invoke<void>('data_write_text', { path, text }),
   dataExists: (path: string) => invoke<boolean>('data_exists', { path }),
   dataRename: (from: string, to: string) => invoke<void>('data_rename', { from, to }),
+  dataRemove: (path: string) => invoke<void>('data_remove', { path }),
   dataList: (path: string) => invoke<string[]>('data_list', { path }),
   dataModified: (path: string) => invoke<number | null>('data_modified', { path }),
 

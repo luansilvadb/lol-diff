@@ -2,45 +2,20 @@
 // the app.
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert';
-import { MomentFiles } from '../../../src/core/history/moments/MomentFiles.ts';
-import { readMoments } from '../../../src/core/history/moments/readMoments.ts';
 import type { GameMode } from '../../../src/core/lcu/types.ts';
 import type { PlayingGame } from '../../../src/core/live/types.ts';
 import { matchInput } from '../../../src/features/liveGame/gameModel.ts';
 import { momentRequest } from '../../../src/features/liveGame/momentRequest.ts';
-import { MomentRecorder, SAVE_EVERY_MS } from '../../../src/features/liveGame/MomentRecorder.ts';
-import { fixture, nodeStorage, tempDir } from '../../helpers.ts';
-import { answer, db, held, item, ranked } from '../../core/history/moments/games.ts';
+import { SAVE_EVERY_MS } from '../../../src/features/liveGame/MomentRecorder.ts';
+import { fixture } from '../../helpers.ts';
+import { answer, held, item, ranked } from '../../core/history/moments/games.ts';
+import { app, data, START } from './recorderApp.ts';
 
-const DIR = 'profiles/a/moments';
-const data = { db };
 const [phage, boots] = [item('Phage'), item("Sorcerer's Shoes")];
 const mode = (key: string) => fixture<GameMode>({ key, queueId: -1, recorded: false });
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.parse('2026-12-24T21:00:00Z')); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(START); });
 afterEach(() => { vi.useRealTimers(); });
-
-function app(storage = nodeStorage(tempDir())) {
-  const write = vi.spyOn(storage, 'write');
-  const files = new MomentFiles(storage);
-  files.use('profiles/a');
-  const recorder = new MomentRecorder(files);
-  // Operations on the folder queue up: one that deletes nothing ends after all of them.
-  const settle = () => files.remove('none');
-  const saved = async () => {
-    await settle();
-    const names = (await storage.list(DIR)).sort();
-    return Promise.all(names.map(async (name) => ({ name, file: readMoments(await storage.read(`${DIR}/${name}`))! })));
-  };
-  // A poll at game time `t`, the wall clock moving with the game.
-  const play = (t: number, items: number[], gameMode = ranked, result: string | null = null) => {
-    vi.setSystemTime(Date.parse('2026-12-24T21:00:00Z') + t * 1000);
-    const game: PlayingGame = { ...held(t, items), result };
-    recorder.update(game, gameMode, data);
-    return game;
-  };
-  return { storage, write, files, recorder, saved, play };
-}
 
 test('the file is written at the start and then no more often than every few seconds', async () => {
   const { write, play, saved } = app();
@@ -127,13 +102,13 @@ test('the next match gets its own file, in the same run or after a restart', asy
   const first = app();
   first.play(600, []);
   // The game clock went back: another match.
-  vi.setSystemTime(Date.parse('2026-12-24T22:00:00Z'));
+  vi.setSystemTime(START + 3_600_000);
   first.recorder.update(held(5, []), ranked, data);
   first.recorder.pause();
   assert.strictEqual((await first.saved()).length, 2);
 
   const after = app(first.storage);
-  vi.setSystemTime(Date.parse('2026-12-24T23:00:00Z'));
+  vi.setSystemTime(START + 7_200_000);
   after.recorder.update(held(900, []), ranked, data);
   assert.strictEqual((await after.saved()).length, 3);
 });

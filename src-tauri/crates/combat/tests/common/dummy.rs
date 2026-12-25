@@ -1,0 +1,85 @@
+//! A target that only takes it, so that the whole 30 seconds of a fight add up to a sum that can be
+//! done by hand: everyone is in reach from the start and nobody falls.
+
+use combat::{
+    Ability, Aim, DamageType, Delivery, Effect, Fighter, Formula, Outcome, Packet, PacketEffect,
+    Scene, Strike,
+};
+
+use super::{body, bolt, fight, ranged};
+
+/// Seconds a fight lasts when nobody falls.
+pub const FIGHT: f64 = 30.0;
+
+pub fn dummy() -> Fighter {
+    let mut fighter = body(1.0e6);
+    // It holds everyone "under fire" from the start, so protective casts are not held back.
+    fighter.stats.attack_range = 5000.0;
+    fighter
+}
+
+/// 100 attack damage once a second, from anywhere.
+pub fn turret() -> Fighter {
+    ranged(5000.0, 100.0, 1.0, 1000.0)
+}
+
+/// A turret with one bolt of 100 true damage every `cooldown` seconds, cast in no time: one use
+/// at once, then one per cooldown.
+pub fn gunner(cooldown: f64) -> Fighter {
+    let mut fighter = turret();
+    fighter.abilities = vec![instant_bolt(100.0, cooldown)];
+    fighter
+}
+
+pub fn instant_bolt(damage: f64, cooldown: f64) -> Ability {
+    let mut ability = bolt(DamageType::True, damage, cooldown, 1000.0);
+    ability.cast_time = 0.0;
+    ability
+}
+
+pub fn flat(damage: f64) -> Vec<Strike> {
+    vec![Strike::new(DamageType::True, Formula::flat(damage))]
+}
+
+pub fn with(mut fighter: Fighter, effect: Effect) -> Fighter {
+    fighter.effects.push(effect);
+    fighter
+}
+
+pub fn versus(mine: &Fighter, theirs: &Fighter) -> Outcome {
+    fight(
+        Scene::TeamFight,
+        std::slice::from_ref(mine),
+        std::slice::from_ref(theirs),
+    )
+}
+
+/// Damage `mine` does to a dummy in a whole fight.
+pub fn dealt(mine: &Fighter) -> f64 {
+    versus(mine, &dummy()).mine[0].damage_dealt
+}
+
+#[track_caller]
+pub fn near(found: f64, by_hand: f64, tolerance: f64) {
+    assert!(
+        (found - by_hand).abs() <= tolerance,
+        "by hand {by_hand:.1}, simulated {found:.1}"
+    );
+}
+
+/// A gunner whose ability does `packets` instead of its bolt.
+pub fn caster(cooldown: f64, packets: Vec<Packet>) -> Fighter {
+    let mut fighter = gunner(cooldown);
+    fighter.abilities[0].packets = packets;
+    fighter
+}
+
+pub fn packet(effect: PacketEffect, amount: f64, aim: Aim) -> Packet {
+    Packet {
+        effect,
+        amount: Formula::flat(amount),
+        delivery: Delivery::Instant,
+        aim,
+        crit: false,
+    }
+}

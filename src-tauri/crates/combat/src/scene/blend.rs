@@ -1,7 +1,7 @@
 //! Turns what was measured into the two times of a scene.
 
 use super::Scene;
-use crate::sim::Measure;
+use crate::sim::measure::Measure;
 
 /// Seconds that losing a whole health bar in a trade is worth.
 const BAR_SECONDS: f64 = 10.0;

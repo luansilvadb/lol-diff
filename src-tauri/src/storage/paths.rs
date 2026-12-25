@@ -31,6 +31,18 @@ impl DataPaths {
         join_relative(&self.root, rel)
     }
 
+    /// `data` for what deletes: also refused when a link (a symlink or a junction) is met below
+    /// the data folder, because deleting through it would reach files outside.
+    pub fn unlinked(&self, rel: &str) -> Result<PathBuf> {
+        let path = self.data(rel)?;
+        let linked = path.ancestors().take_while(|step| *step != self.root)
+            .any(|step| std::fs::symlink_metadata(step).is_ok_and(|found| found.is_symlink()));
+        if linked {
+            return Err(Error::Path(rel.to_string()));
+        }
+        Ok(path)
+    }
+
     /// The WebView2 profile (cache, local storage) of both windows.
     pub fn webview(&self) -> PathBuf {
         self.root.join("webview")

@@ -2,17 +2,15 @@
 //!
 //! Both fighters can hit from where they start (range 1000), so there is no approach. With the
 //! loser dying at `T = health / damage per second`, the margin is how long the winner would still
-//! last: `winner health / loser dps - 0.967 T`. The 0.967 is the dying band: over its last 5 % of
-//! health the loser fades out, which spares the winner a third of 0.05 T.
+//! last: `winner health / loser dps - T`. A fighter deals all its damage until the moment it dies,
+//! as in the game, and that moment is found inside the step: the sums come out exact.
 
 mod common;
 
 use combat::{Bonus, DamageType, Effect, Fighter, Formula, Scene};
 use common::{bolt, margin, melee, ranged};
 
-const SPARED: f64 = 0.967;
-/// One step of the grid around ten seconds in.
-const STEP: f64 = 0.5;
+const EXACT: f64 = 1.0e-6;
 
 /// 100 attack damage once a second.
 fn shooter(health: f64) -> Fighter {
@@ -35,7 +33,7 @@ fn equals_end_even() {
 #[test]
 fn more_health_wins_by_the_time_it_buys() {
     // They die at 1000 / 100 = 10 s; I still had 1500 / 100 = 15 s of life in me.
-    expect(shooter(1500.0), shooter(1000.0), 15.0 - SPARED * 10.0, STEP);
+    expect(shooter(1500.0), shooter(1000.0), 15.0 - 10.0, EXACT);
 }
 
 #[test]
@@ -44,7 +42,7 @@ fn armor_divides_attack_damage() {
     let mut armored = shooter(1000.0);
     armored.stats.armor = 100.0;
     // Their 1000 health against my 50 per second is 20 s; I die at 10 s.
-    expect(shooter(1000.0), armored, -(20.0 - SPARED * 10.0), STEP);
+    expect(shooter(1000.0), armored, -(20.0 - 10.0), EXACT);
 }
 
 #[test]
@@ -56,7 +54,7 @@ fn percent_penetration_then_lethality() {
     mine.stats.lethality = 20.0;
     let mut armored = shooter(1000.0);
     armored.stats.armor = 100.0;
-    expect(mine, armored, 0.0, STEP);
+    expect(mine, armored, 0.0, EXACT);
 }
 
 #[test]
@@ -69,7 +67,7 @@ fn magic_resist_divides_magic_damage() {
     }];
     let mut resistant = shooter(1000.0);
     resistant.stats.magic_resist = 50.0;
-    expect(mine, resistant, 15.0 - SPARED * 10.0, STEP);
+    expect(mine, resistant, 15.0 - 10.0, EXACT);
 }
 
 #[test]
@@ -78,7 +76,7 @@ fn criticals_count_at_their_average() {
     let mut mine = shooter(1000.0);
     mine.stats.crit_chance = 0.5;
     mine.stats.crit_damage = 2.0;
-    expect(mine, shooter(1000.0), 10.0 - SPARED * 1000.0 / 150.0, STEP);
+    expect(mine, shooter(1000.0), 10.0 - 1000.0 / 150.0, EXACT);
 }
 
 #[test]
@@ -89,7 +87,7 @@ fn haste_shortens_the_wait_between_casts() {
     mine.stats.attack_range = 1000.0;
     mine.stats.ability_haste = 100.0;
     mine.abilities = vec![bolt(DamageType::True, 200.0, 5.0, 1000.0)];
-    expect(mine, shooter(1000.0), 20.0 - SPARED * 10.0, STEP);
+    expect(mine, shooter(1000.0), 20.0 - 10.0, EXACT);
 }
 
 #[test]
@@ -99,6 +97,7 @@ fn stacks_that_give_damage_ramp_up() {
     let mut mine = shooter(2000.0);
     mine.effects = vec![Effect::Stacking {
         per_attack: 0.0,
+        per_cast: 0.0,
         per_second: 1.0,
         max: 10.0,
         each: Bonus {
@@ -106,7 +105,7 @@ fn stacks_that_give_damage_ramp_up() {
             ..Bonus::default()
         },
     }];
-    expect(mine, shooter(1500.0), 20.0 - SPARED * 10.0, STEP);
+    expect(mine, shooter(1500.0), 20.0 - 10.0, EXACT);
 }
 
 #[test]
@@ -117,5 +116,5 @@ fn the_longer_range_shoots_first() {
     let mine = ranged(1000.0, 100.0, 1.0, 550.0);
     let theirs = melee(1000.0, 100.0, 1.0);
     let head_start = 2.5;
-    expect(mine, theirs, 10.0 - SPARED * (10.0 - head_start), STEP);
+    expect(mine, theirs, head_start, 0.5);
 }

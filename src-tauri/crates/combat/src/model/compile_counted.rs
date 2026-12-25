@@ -1,0 +1,92 @@
+//! The effects that count something: cycles, stacks on a target, marks, burns and magazines.
+
+use super::lower::Against;
+use super::offense::{Burn, Cycle, Magazine, Mark, Offense, Stored};
+use super::sanitize::number;
+use crate::input::Effect;
+
+pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Offense) {
+    let lasting = |seconds: f64| number(seconds, 0.25, 120.0);
+    match effect {
+        Effect::EveryNth {
+            counted,
+            every,
+            per_target,
+            hits,
+            per_stack,
+            crowd,
+        } => {
+            let n = f64::from((*every).max(1));
+            // The k-th event of a cycle deals `per_stack` k-1 times: this is the mean per event.
+            let mean = (n - 1.0) * (n - 2.0).max(0.0) / (2.0 * n);
+            let mut before = ctx.hits(per_stack);
+            for hit in &mut before {
+                hit.amount = hit.amount.scaled(mean);
+            }
+            offense.cycles.push(Cycle {
+                source,
+                counted: *counted,
+                every: n,
+                per_target: *per_target,
+                hits: ctx.hits(hits),
+                per_stack: before,
+                crowd: ctx.snare(crowd),
+            });
+        }
+        Effect::Stored {
+            counted,
+            max,
+            release,
+            while_held,
+            first,
+            each,
+            at_max,
+        } => offense.stored.push(Stored {
+            source,
+            counted: *counted,
+            max: f64::from((*max).max(1)),
+            release: *release,
+            while_held: ctx.hits(while_held),
+            first: ctx.hits(first),
+            each: ctx.hits(each),
+            at_max: *at_max,
+        }),
+        Effect::Mark {
+            applied,
+            spent,
+            seconds,
+            hits,
+            crowd,
+        } => offense.marks.push(Mark {
+            source,
+            applied: *applied,
+            spent: *spent,
+            seconds: lasting(*seconds),
+            hits: ctx.hits(hits),
+            crowd: ctx.snare(crowd),
+        }),
+        Effect::Burn {
+            applied,
+            seconds,
+            hits,
+        } => offense.burns.push(Burn {
+            source,
+            applied: *applied,
+            seconds: lasting(*seconds),
+            hits: ctx.hits(hits),
+        }),
+        Effect::Magazine {
+            shots,
+            reload_seconds,
+            last,
+        } => {
+            offense.magazine = Some(Magazine {
+                source,
+                shots: f64::from((*shots).max(1)),
+                reload: number(*reload_seconds, 0.0, 30.0),
+                last: ctx.hits(last),
+            });
+        }
+        _ => {}
+    }
+}

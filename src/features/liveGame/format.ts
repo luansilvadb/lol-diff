@@ -22,7 +22,7 @@ export const csPerMinute = (cs: number, seconds: number) => cs / Math.max(1, sec
 // "Name#TAG" without the tag, which tells players nothing during a match.
 export const gameName = (riotId: string) => riotId.split('#')[0];
 
-// Data Dragon short descriptions as one plain line: what comes before the first blank line.
+// The game's short descriptions as one plain line: what comes before the first blank line.
 export const firstParagraph = (html: string) => plainText(html.split(/<br\s*\/?>\s*<br\s*\/?>/i)[0]);
 
 export const plainText = (html: string) => html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();

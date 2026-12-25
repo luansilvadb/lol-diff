@@ -1,0 +1,140 @@
+//! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
+//! `source` is the position in `Fighter::effects`, for the explanation of a fight.
+
+use super::cast::Hit;
+use crate::input::{Bonus, Condition, ControlKind, Counted};
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Offense {
+    pub on_hit: Vec<(u8, Hit)>,
+    /// Replaces the attack damage when not empty.
+    pub attack_is: Vec<(u8, Hit)>,
+    pub amps: Vec<(u8, f64, Condition)>,
+    pub procs: Vec<Proc>,
+    pub cycles: Vec<Cycle>,
+    pub stored: Vec<Stored>,
+    pub marks: Vec<Mark>,
+    pub burns: Vec<Burn>,
+    pub extras: Vec<Extra>,
+    pub stacks: Vec<Stack>,
+    pub resets: Vec<(u8, u8)>,
+    pub magazine: Option<Magazine>,
+    /// Shares of armor and magic resistance removed per stack, and the most stacks.
+    pub shred: (f64, f64, f64),
+    pub shred_source: u8,
+    pub execute: f64,
+    pub execute_source: u8,
+    pub anti_heal: f64,
+    pub slow_on_hit: Option<(f64, f64)>,
+    /// Share of extra speed and the seconds from the start it lasts.
+    pub speed: Vec<(f64, f64)>,
+}
+
+/// Damage limited by its own cooldown: on the next attack after a cast, or on a counted event.
+#[derive(Clone, Debug)]
+pub(crate) struct Proc {
+    pub source: u8,
+    /// `None` waits for a cast and lands on the next attack.
+    pub counted: Option<Counted>,
+    pub recharge: f64,
+    pub hits: Vec<Hit>,
+    pub crowd: Snare,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Cycle {
+    pub source: u8,
+    pub counted: Counted,
+    pub every: f64,
+    pub per_target: bool,
+    pub hits: Vec<Hit>,
+    pub per_stack: Vec<Hit>,
+    pub crowd: Snare,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Stored {
+    pub source: u8,
+    pub counted: Counted,
+    pub max: f64,
+    pub release: Option<u8>,
+    pub while_held: Vec<Hit>,
+    pub first: Vec<Hit>,
+    pub each: Vec<Hit>,
+    pub at_max: Bonus,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Mark {
+    pub source: u8,
+    pub applied: Counted,
+    pub spent: Counted,
+    pub seconds: f64,
+    pub hits: Vec<Hit>,
+    pub crowd: Snare,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Burn {
+    pub source: u8,
+    pub applied: Counted,
+    pub seconds: f64,
+    pub hits: Vec<Hit>,
+}
+
+/// What adds attacks or hits around the basic attack or a cast.
+#[derive(Clone, Debug)]
+pub(crate) enum Extra {
+    WhileReady {
+        source: u8,
+        ability: u8,
+        hits: Vec<Hit>,
+    },
+    Armed {
+        source: u8,
+        ability: u8,
+        held: f64,
+        flight: f64,
+        hits: Vec<Hit>,
+    },
+    Proxy {
+        source: u8,
+        ability: Option<u8>,
+        max: f64,
+        seconds: f64,
+        hits: Vec<Hit>,
+        replaces: bool,
+    },
+    Echo {
+        source: u8,
+        ability: u8,
+        copied: u16,
+        seconds: f64,
+        hits: Vec<Hit>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Magazine {
+    pub source: u8,
+    pub shots: f64,
+    pub reload: f64,
+    pub last: Vec<Hit>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Stack {
+    pub per_attack: f64,
+    pub per_cast: f64,
+    pub per_second: f64,
+    pub max: f64,
+    pub each: Bonus,
+}
+
+/// Controls and slows, sanitized.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Snare {
+    pub controls: Vec<(ControlKind, f64)>,
+    /// Share and seconds.
+    pub slows: Vec<(f64, f64)>,
+}

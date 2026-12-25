@@ -1,15 +1,23 @@
-//! Lowers each `Fighter` into the numbers the simulation reads.
+//! Lowers each `Fighter` into the numbers the simulation reads. Everything that does not change
+//! during a fight is worked out here, so that no step walks a formula or allocates.
 
 pub(crate) mod amount;
 pub(crate) mod aura;
 pub(crate) mod cast;
 mod compile;
 mod compile_cast;
+mod compile_counted;
+mod compile_defense;
 mod compile_effects;
-pub(crate) mod memory;
-pub(crate) mod perks;
+mod compile_extras;
+mod compile_packet;
+pub(crate) mod defense;
+mod geometry;
+mod lower;
+pub(crate) mod offense;
 pub(crate) mod sanitize;
+mod stat_value;
 mod threat;
 pub(crate) mod unit;
 
-pub(crate) use compile::unit as compile;
+pub(crate) use compile::roster;

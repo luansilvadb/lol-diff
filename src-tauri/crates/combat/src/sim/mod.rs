@@ -1,36 +1,45 @@
 //! The fight itself, as continuous quantities on a time grid: no event is ever "just before" or
 //! "just after" another, so the result moves smoothly with every attribute.
+//!
+//! Distance is kept per pair of enemies rather than as places on a line, so one unit's step never
+//! changes who stands between whom. Targets are shares of attention, abilities are tanks that
+//! refill and pour, and a death or a threshold inside a step is found by interpolation.
 
 mod act;
 mod aid;
+mod aim;
 mod attacking;
+pub(crate) mod board;
 mod casting;
+mod coef;
 pub(crate) mod constants;
-mod foes;
+mod counters;
+mod events;
+mod extras;
 mod grid;
 mod inbox;
-mod lingering;
-mod marks;
-mod measure;
-mod movement;
-mod odds;
-mod recover;
+pub(crate) mod ledger;
+pub(crate) mod measure;
+mod memory;
+mod mend;
+mod motion;
+mod periodic;
+mod procs;
 mod reflect;
 mod release;
 pub(crate) mod roster;
 pub(crate) mod run;
 mod settle;
-pub(crate) mod smooth;
+mod smooth;
 mod spill;
 mod spread;
+mod stacks;
 mod state;
+mod status;
 mod statuses;
-mod strike;
+mod step;
+mod stored;
 mod surplus;
 mod tally;
-mod triggers;
-mod turn;
+mod thresholds;
 mod view;
-
-pub(crate) use casting::MAX_CASTS;
-pub(crate) use measure::Measure;

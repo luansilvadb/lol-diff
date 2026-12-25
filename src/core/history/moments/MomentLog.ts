@@ -17,10 +17,11 @@ export class MomentLog {
   // While the match is on screen: clearing the history leaves such a one alone.
   live = true;
   private last: (Signature & { t: number }) | null = null;
-  // Recommendations recorded since the items last changed: the view and the widget may answer
-  // with different gold, and going back and forth between the two is not news.
-  private readonly seen = new Set<string>();
+  // What the file says the screens were last told: only a change of it is recorded.
   private lastKey = '';
+  // The gold of the latest question, and of the one behind that recommendation.
+  private askedGold: number | undefined;
+  private toldGold: number | undefined;
 
   constructor(game: PlayingGame, { app, patch }: { app: string | null; patch: string | null }, now = Date.now()) {
     const clock = now - game.gameTime * 1000;
@@ -49,22 +50,27 @@ export class MomentLog {
     const signature = signatureOf(db, game);
     const why = reasonsFor(signature, t, this.last);
     if (!why.length) return null;
-    if (why.includes('items') || why.includes('finished')) this.seen.clear();
     this.last = { ...signature, t };
-    return this.add({ why, ...momentState(game) });
+    const moment: Moment = { why, ...momentState(game) };
+    // Unless an answer joins it, asking it again takes the gold of the latest question.
+    if (this.askedGold !== this.toldGold) moment.buildGold = this.askedGold;
+    this.data.moments.push(moment);
+    return moment;
   }
 
   // An answer for the state of `game`, whose moment (if it got one) is `moment`. Null when it
   // tells nothing new.
   advise(game: PlayingGame, moment: Moment | null, advice: Omit<Advised, 'context'>, context: MomentContext): Moment | null {
-    const key = adviceKey(advice);
-    const target = moment && !moment.advice ? moment : null;
-    if (!target && this.seen.has(key)) return null;
-    const changed = key !== this.lastKey;
-    this.lastKey = key;
-    this.seen.add(key);
+    this.askedGold = advice.buildGold;
     const stored = { ...advice, context: this.contextOf(context) };
-    if (!target) return this.add({ why: ['advice'], ...momentState(game), advice: stored });
+    const key = `${stored.context} ${adviceKey(advice)}`;
+    const target = moment && !moment.advice ? moment : null;
+    const changed = key !== this.lastKey;
+    if (!target && !changed) return null;
+    this.lastKey = key;
+    this.toldGold = advice.buildGold;
+    if (!target) return this.insert({ why: ['advice'], ...momentState(game), advice: stored });
+    delete target.buildGold;
     target.advice = stored;
     if (changed) target.why.push('advice');
     return target;
@@ -83,8 +89,10 @@ export class MomentLog {
     this.data.match.startedAt = saved.match.startedAt;
   }
 
-  private add(moment: Moment): Moment {
-    this.data.moments.push(moment);
+  // In its place by game time: an answer may come after a later poll made its moment.
+  private insert(moment: Moment): Moment {
+    const before = this.data.moments.findLastIndex((m) => m.t <= moment.t);
+    this.data.moments.splice(before + 1, 0, moment);
     return moment;
   }
 

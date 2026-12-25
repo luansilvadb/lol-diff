@@ -1,6 +1,6 @@
-use super::amount::Amount;
-use super::cast::Cast;
-use super::perks::Perks;
+use super::cast::{Cast, Mod};
+use super::defense::Defense;
+use super::offense::Offense;
 use crate::input::Stats;
 
 /// A fighter as the simulation reads it. Built once, so that no step allocates.
@@ -11,13 +11,21 @@ pub(crate) struct Unit {
     pub start_health: f64,
     pub start_mana: f64,
     /// Distance the fighter tries to hold from whom it hits.
-    pub range: f64,
-    /// Rough damage per second by type: what makes someone worth focusing.
+    pub stance: f64,
+    /// Farthest it can hurt from, with attacks or abilities.
+    pub reach: f64,
+    /// 1 for who fights in the front line, 0 for who stands behind it.
+    pub front: f64,
+    /// Rough damage per second by type if left to work.
     pub threat: [f64; 3],
-    /// The basic attack before critical strikes.
-    pub attack: Amount,
     /// Extra share of damage granted by allies.
     pub damage_share: f64,
     pub casts: Vec<Cast>,
-    pub perks: Perks,
+    pub offense: Offense,
+    pub defense: Defense,
+}
+
+pub(crate) struct Built {
+    pub units: Vec<Unit>,
+    pub mods: Vec<Mod>,
 }

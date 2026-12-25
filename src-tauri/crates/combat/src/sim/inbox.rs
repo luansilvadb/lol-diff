@@ -1,18 +1,21 @@
 use super::constants::MAX_SIDE;
 
 /// Everything aimed at one fighter during a step. All fighters act on the same picture of the
-/// world and then receive at once, so no one moves first.
+/// world and then receive at once.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Inbox {
     /// Damage after mitigation, by enemy.
     pub damage: [f64; MAX_SIDE],
     /// The part of `damage` that came from basic attacks, which life steal reads.
     pub attack_damage: [f64; MAX_SIDE],
+    /// The magic part of `damage`, which magic-only shields take.
+    pub magic: f64,
     /// Damage that resistances and reductions took away.
     pub blocked: f64,
     pub stun: f64,
     pub root: f64,
     pub silence: f64,
+    pub disarm: f64,
     pub slow_seconds: f64,
     /// Sum of `share * seconds` of the slows.
     pub slow_weight: f64,
@@ -23,6 +26,27 @@ pub(crate) struct Inbox {
     /// By the ally that gave them.
     pub heal: [f64; MAX_SIDE],
     pub shield: [f64; MAX_SIDE],
-    /// Sum of `amount * seconds` of the shields.
+    pub ward: [f64; MAX_SIDE],
+    /// Sum of `amount * seconds` of the shields and of the wards.
     pub shield_weight: f64,
+    pub ward_weight: f64,
+}
+
+/// A modifier or a state someone puts on a fighter, applied when everyone has acted.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Grant {
+    Mod {
+        to: usize,
+        id: u16,
+        size: f64,
+        times: f64,
+    },
+    State {
+        to: usize,
+        kind: usize,
+        seconds: f64,
+        times: f64,
+    },
+    /// A spell shield used up against an ability.
+    Blocked { to: usize, times: f64 },
 }

@@ -1,7 +1,7 @@
-use crate::input::Formula;
+use crate::sim::constants::MAX_UNITS;
 
-/// A formula with the owner's side already resolved. What can change during the fight stays as a
-/// coefficient, so no step has to walk the formula again.
+/// A formula with everything that cannot change already multiplied in. What is left depends on
+/// who receives it and on how the two are doing at that moment.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Amount {
     pub base: f64,
@@ -9,84 +9,75 @@ pub(crate) struct Amount {
     pub per_ad: f64,
     pub per_ap: f64,
     pub per_stack: f64,
-    /// Share of the receiver's maximum health.
-    pub of_max: f64,
-    /// Share of the receiver's current health.
-    pub of_current: f64,
+    /// Times the share of health the user is missing.
+    pub own_missing: f64,
+    /// Added by receiver: what reads the receiver's unchanging attributes.
+    pub fixed: [f64; MAX_UNITS],
+    /// Times the share of health the receiver is missing, by receiver.
+    pub slope: [f64; MAX_UNITS],
+    /// Share of what the same use of the ability dealt.
+    pub of_dealt: f64,
+    /// Floor and ceiling of an amount that came from a bounded formula.
+    pub bounds: Option<(f64, f64)>,
 }
 
-/// What a fighter gained during the fight that formulas react to.
+/// What the user gained or lost during the fight that formulas react to.
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Gained {
+pub(crate) struct Live {
     pub ad: f64,
     pub ap: f64,
     pub stacks: f64,
-}
-
-/// An amount ready to land: only the receiver is still unknown.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Hit {
-    pub flat: f64,
-    pub of_max: f64,
-    pub of_current: f64,
+    pub missing: f64,
 }
 
 impl Amount {
+    /// The part that is the same for every receiver.
     #[inline]
-    pub fn resolve(&self, gained: &Gained) -> Hit {
-        Hit {
-            flat: self.base
-                + self.per_ad * gained.ad
-                + self.per_ap * gained.ap
-                + self.per_stack * gained.stacks,
-            of_max: self.of_max,
-            of_current: self.of_current,
+    pub fn user(&self, live: &Live) -> f64 {
+        self.base
+            + self.per_ad * live.ad
+            + self.per_ap * live.ap
+            + self.per_stack * live.stacks
+            + self.own_missing * live.missing
+    }
+
+    /// The amount on `to`, who is missing `missing` of its health; `user` comes from `user()`.
+    #[inline]
+    pub fn on(&self, user: f64, to: usize, missing: f64) -> f64 {
+        let sum = (user + self.fixed[to] + self.slope[to] * missing).max(0.0);
+        match self.bounds {
+            Some((floor, ceiling)) => sum.max(floor).min(ceiling),
+            None => sum,
         }
     }
 
-    pub fn add(&mut self, other: &Amount) {
-        self.base += other.base;
-        self.per_ad += other.per_ad;
-        self.per_ap += other.per_ap;
-        self.per_stack += other.per_stack;
-        self.of_max += other.of_max;
-        self.of_current += other.of_current;
+    /// One receiver-independent value, for the rough figures made before the fight.
+    pub fn typical(&self, live: &Live, to: usize) -> f64 {
+        self.on(self.user(live), to, 0.25)
     }
 
-    pub fn is_zero(&self) -> bool {
-        self.base == 0.0
-            && self.per_ad == 0.0
-            && self.per_ap == 0.0
-            && self.per_stack == 0.0
-            && self.of_max == 0.0
-            && self.of_current == 0.0
+    /// The same amount `times` over, bounds included.
+    pub fn scaled(&self, times: f64) -> Amount {
+        let mut out = Amount::default();
+        out.add(self, times);
+        out.bounds = self
+            .bounds
+            .map(|(floor, ceiling)| (floor * times, ceiling * times));
+        out
     }
 
-    /// Missing health is folded into the other two: `missing = max - current`.
-    pub fn from_formula(formula: &Formula, owner: &crate::input::Stats, level: u8) -> Self {
-        let f = |value: f64| if value.is_finite() { value } else { 0.0 };
-        let total_ad = owner.base_attack_damage + owner.bonus_attack_damage;
-        Self {
-            base: f(formula.flat)
-                + f(formula.per_level) * f64::from(level.max(1) - 1)
-                + f(formula.total_ad) * total_ad
-                + f(formula.bonus_ad) * owner.bonus_attack_damage
-                + f(formula.ability_power) * owner.ability_power
-                + f(formula.own_health) * owner.health
-                + f(formula.own_armor) * owner.armor
-                + f(formula.own_magic_resist) * owner.magic_resist,
-            per_ad: f(formula.total_ad) + f(formula.bonus_ad),
-            per_ap: f(formula.ability_power),
-            per_stack: f(formula.per_stack),
-            of_max: f(formula.target_max_health) + f(formula.target_missing_health),
-            of_current: f(formula.target_current_health) - f(formula.target_missing_health),
+    /// Sums two amounts. Their bounds are lost: a sum of bounded parts has no single bound.
+    pub fn add(&mut self, other: &Amount, times: f64) {
+        self.bounds = None;
+        self.base += other.base * times;
+        self.per_ad += other.per_ad * times;
+        self.per_ap += other.per_ap * times;
+        self.per_stack += other.per_stack * times;
+        self.own_missing += other.own_missing * times;
+        for i in 0..MAX_UNITS {
+            self.fixed[i] += other.fixed[i] * times;
+            self.slope[i] += other.slope[i] * times;
         }
-    }
-}
-
-impl Hit {
-    #[inline]
-    pub fn on(&self, max_health: f64, health: f64) -> f64 {
-        (self.flat + self.of_max * max_health + self.of_current * health).max(0.0)
+        self.of_dealt += other.of_dealt * times;
     }
 }

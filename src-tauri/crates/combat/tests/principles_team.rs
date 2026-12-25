@@ -42,19 +42,19 @@ fn an_allys_slow_lets_the_melee_control_land_more() {
     brawler.abilities = vec![Ability {
         cooldown: 6.0,
         range: 150.0,
-        control: Some(Control {
+        controls: vec![Control {
             kind: ControlKind::Stun,
             seconds: 1.0,
-        }),
+        }],
         ..Ability::default()
     }];
     let mut peel = ranged(1200.0, 40.0, 1.0, 600.0);
     peel.abilities = vec![bolt(DamageType::Magic, 50.0, 4.0, 900.0)];
     let mut slowing = peel.clone();
-    slowing.abilities[0].slow = Some(Slow {
+    slowing.abilities[0].slows = vec![Slow {
         share: 0.5,
         seconds: 2.0,
-    });
+    }];
     let theirs = [
         ranged(1500.0, 90.0, 1.0, 600.0),
         ranged(1500.0, 90.0, 1.0, 600.0),
@@ -74,10 +74,14 @@ fn support(pick: AllyPick) -> Fighter {
         cooldown: 4.0,
         range: 800.0,
         packets: vec![Packet {
-            effect: PacketEffect::Shield { seconds: 3.0 },
+            effect: PacketEffect::Shield {
+                seconds: 3.0,
+                magic_only: false,
+            },
             amount: Formula::flat(250.0),
             delivery: combat::Delivery::Instant,
             aim: Aim::Ally(pick),
+            crit: false,
         }],
         ..Ability::default()
     }];

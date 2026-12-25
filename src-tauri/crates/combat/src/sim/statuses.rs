@@ -1,72 +1,83 @@
 //! Time passing over one fighter, then what was just put on it.
 
 use super::constants::MAX_SIDE;
-use super::inbox::Inbox;
-use super::smooth::ramp;
-use super::state::State;
+use super::inbox::{Grant, Inbox};
+use super::ledger::Ledger;
+use super::smooth::refreshed;
+use super::step::Step;
 
-pub(crate) fn pass(state: &mut State, dt: f64) {
+pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
+    let dt = step.dt;
     let less = |left: &mut f64| *left = (*left - dt).max(0.0);
+    let state = &mut step.board.state[j];
     less(&mut state.stun);
     less(&mut state.root);
     less(&mut state.silence);
+    less(&mut state.disarm);
     less(&mut state.slow_left);
     less(&mut state.wounded_left);
-    less(&mut state.stasis_left);
-    if state.revive_health > 0.0 {
-        let back = state.revive_health * ramp(dt - state.revive_left, 0.0, dt);
-        state.health += back;
-        state.revive_health -= back;
+    state.kinds.iter_mut().for_each(less);
+    for (left, _) in &mut step.board.memory[j].mods {
+        less(left);
     }
-    less(&mut state.revive_left);
-}
-
-/// Shields fade evenly and are gone when their time ends. Called with half a step before they
-/// absorb and half after, so they stand at their average over the step.
-pub(crate) fn fade(state: &mut State, dt: f64) {
-    let kept = if state.shield_left > dt {
-        1.0 - dt / state.shield_left
-    } else {
-        0.0
-    };
-    state.shield.iter_mut().for_each(|shield| *shield *= kept);
-    state.shield_left = (state.shield_left - dt).max(0.0);
 }
 
 /// `shred_caps` is the most stacks each enemy can put here.
-pub(crate) fn receive(state: &mut State, inbox: &Inbox, shred_caps: &[f64; MAX_SIDE]) {
+pub(crate) fn receive<L: Ledger>(
+    step: &mut Step<L>,
+    j: usize,
+    inbox: &Inbox,
+    shred_caps: &[f64; MAX_SIDE],
+) {
+    let state = &mut step.board.state[j];
     state.stun += inbox.stun;
     state.root += inbox.root;
     state.silence += inbox.silence;
+    state.disarm += inbox.disarm;
     if inbox.slow_seconds > 0.0 {
         state.slow_share = (state.slow_share * state.slow_left + inbox.slow_weight)
             / (state.slow_left + inbox.slow_seconds);
-        refresh(&mut state.slow_left, inbox.slow_seconds, inbox.slow_longest);
+        state.slow_left =
+            (state.slow_left + inbox.slow_seconds).min(state.slow_left.max(inbox.slow_longest));
     }
-    refresh(
-        &mut state.wounded_left,
-        inbox.wound_seconds,
-        inbox.wound_longest,
-    );
+    state.wounded_left =
+        (state.wounded_left + inbox.wound_seconds).min(state.wounded_left.max(inbox.wound_longest));
     for ((stacks, hits), cap) in state.shred.iter_mut().zip(inbox.shred).zip(shred_caps) {
         *stacks = (*stacks + hits).min(*cap);
     }
 }
 
-/// Adds shields that last `seconds`, by giver.
-pub(crate) fn shield(state: &mut State, amounts: &[f64; MAX_SIDE], seconds: f64) {
-    let held: f64 = state.shield.iter().sum();
-    let new: f64 = amounts.iter().sum();
-    if new <= 0.0 {
-        return;
+/// Modifiers and states granted during the step, once everyone has acted.
+pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
+    for n in 0..step.grants.len() {
+        match step.grants[n] {
+            Grant::Mod {
+                to,
+                id,
+                size,
+                times,
+            } => {
+                let id = usize::from(id);
+                let seconds = step.roster.mods[id].seconds;
+                let held = &mut step.board.memory[to].mods[id];
+                held.0 = refreshed(held.0, seconds, times);
+                held.1 = size;
+            }
+            Grant::State {
+                to,
+                kind,
+                seconds,
+                times,
+            } => {
+                // Casts come in fractions, so the time of each must add up.
+                let left = &mut step.board.state[to].kinds[kind];
+                *left = refreshed(*left, seconds, times);
+            }
+            Grant::Blocked { to, times } => {
+                let shield = &mut step.board.state[to].spell_shield;
+                *shield = (*shield - times).max(0.0);
+            }
+        }
     }
-    state.shield_left = (state.shield_left * held + seconds * new) / (held + new);
-    for (shield, amount) in state.shield.iter_mut().zip(amounts) {
-        *shield += amount;
-    }
-}
-
-/// Applying again refreshes a duration instead of piling it up.
-fn refresh(left: &mut f64, added: f64, longest: f64) {
-    *left = (*left + added).min(left.max(longest));
+    step.grants.clear();
 }

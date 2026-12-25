@@ -1,35 +1,124 @@
-use super::{Bonus, DamageType, Formula};
+use super::{Against, Bonus, Condition, Counted, Crowd, DamageType, Formula, Strike};
 
 /// A lasting rule of a fighter. Champion passives, items and runes all speak this vocabulary.
-/// A new piece is one variant here plus one arm in `model::compile_effects`.
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+/// Abilities are named by their position in `Fighter::abilities`.
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Effect {
     /// Extra damage on every basic attack.
     OnHit {
         kind: DamageType,
         damage: Formula,
     },
-    /// Extra damage after casting, no more often than every `cooldown` seconds.
+    /// The next basic attack after a cast deals extra, at most once every `cooldown` seconds.
     AfterCast {
-        kind: DamageType,
-        damage: Formula,
+        hits: Vec<Strike>,
         cooldown: f64,
+        crowd: Crowd,
     },
-    /// Stacks gained per basic attack and per second, up to `max`, each granting `each`.
+    /// One of the counted events also deals `hits`, at most once every `cooldown` seconds.
+    OnCooldown {
+        counted: Counted,
+        cooldown: f64,
+        hits: Vec<Strike>,
+    },
+    /// Every `every`th counted event also deals `hits` and `crowd`; the k-th event of a cycle
+    /// before it deals `per_stack` k-1 times. `per_target` keeps one count per enemy.
+    EveryNth {
+        counted: Counted,
+        every: u8,
+        per_target: bool,
+        hits: Vec<Strike>,
+        per_stack: Vec<Strike>,
+        crowd: Crowd,
+    },
+    /// Counted events leave up to `max` stacks on the target, each dealing `while_held` per
+    /// second. Casting `release` spends them all: `first` once, `each` for every stack after it.
+    Stored {
+        counted: Counted,
+        max: u16,
+        release: Option<u8>,
+        while_held: Vec<Strike>,
+        first: Vec<Strike>,
+        each: Vec<Strike>,
+        /// The holder's while `max` stacks are reached.
+        at_max: Bonus,
+    },
+    /// `applied` mark the target; `spent` on a marked one also deals `hits` and `crowd`.
+    Mark {
+        applied: Counted,
+        spent: Counted,
+        seconds: f64,
+        hits: Vec<Strike>,
+        crowd: Crowd,
+    },
+    /// Damage over time that counted events start and refresh; `hits` are per second.
+    Burn {
+        applied: Counted,
+        seconds: f64,
+        hits: Vec<Strike>,
+    },
+    /// Stacks gained per basic attack, cast and second, up to `max`, each granting `each`.
     Stacking {
         per_attack: f64,
+        per_cast: f64,
         per_second: f64,
         max: f64,
         each: Bonus,
+    },
+    /// Attacks also deal `hits` while ability `ability` is off cooldown.
+    WhileReady {
+        ability: u8,
+        hits: Vec<Strike>,
+    },
+    /// Each cast of `by` gives back one use of `reset`.
+    Reset {
+        by: u8,
+        reset: u8,
+    },
+    /// Attacks come in `shots`, then a reload; the last shot also deals `last`.
+    Magazine {
+        shots: u8,
+        reload_seconds: f64,
+        last: Vec<Strike>,
+    },
+    /// Attacks deal these in place of the attack damage.
+    AttackIs {
+        hits: Vec<Strike>,
+    },
+    /// Casting `ability` arms up to `held` weapons; each one empowers an attack with `hits` and
+    /// comes back after `flight_seconds`.
+    Armed {
+        ability: u8,
+        held: u8,
+        flight_seconds: f64,
+        hits: Vec<Strike>,
+    },
+    /// Units that attack with `hits` at the holder's attack speed, within the ability's range.
+    /// Without an `ability` they are there from the start.
+    Proxy {
+        ability: Option<u8>,
+        max: u8,
+        seconds: f64,
+        hits: Vec<Strike>,
+        replaces_attacks: bool,
+    },
+    /// For `seconds` after a cast of `ability`, casts of those in `copied` also deal `hits`.
+    Echo {
+        ability: u8,
+        copied: u16,
+        seconds: f64,
+        hits: Vec<Strike>,
     },
     /// Deals `share` more damage while the condition holds.
     Amplify {
         share: f64,
         when: Condition,
     },
-    /// Finishes off a target hit while below this share of its health.
+    /// Finishes off a target hit while below this share of its health: with all damage, or with
+    /// that of one ability.
     Execute {
         below: f64,
+        ability: Option<u8>,
     },
     /// Each hit removes this share of the target's resistances, up to `max_stacks` hits.
     Shred {
@@ -48,10 +137,22 @@ pub enum Effect {
         shield: Formula,
         heal: Formula,
         seconds: f64,
+        magic_only: bool,
     },
+    /// A shield already up when the fight starts (it recharges out of combat).
+    Barrier {
+        amount: Formula,
+        magic_only: bool,
+    },
+    /// Cancels the first enemy ability that lands.
+    SpellShield,
     /// Leaves the fight, untouchable, the first time health reaches `below`.
     Stasis {
         below: f64,
+        seconds: f64,
+    },
+    /// Cannot die for `seconds` once health runs out.
+    Undying {
         seconds: f64,
     },
     /// Damaged targets heal less for `seconds`.
@@ -82,25 +183,4 @@ pub enum Effect {
     Aura {
         each: Bonus,
     },
-}
-
-/// When an `Amplify` counts. Each one ramps in over a short band instead of switching on.
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
-pub enum Condition {
-    Always,
-    /// The target's share of health is below this.
-    TargetBelow(f64),
-    TargetAbove(f64),
-    /// The target is farther than this many units.
-    FartherThan(f64),
-    /// The fight has lasted this many seconds.
-    AfterSeconds(f64),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
-pub enum Against {
-    All,
-    Attacks,
-    /// Only the extra damage of critical strikes and the base hit they replace.
-    Criticals,
 }

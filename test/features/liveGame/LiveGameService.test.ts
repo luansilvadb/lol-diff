@@ -84,7 +84,7 @@ for (const [how, erase] of [
   ['deleting its entry', (history: MatchHistoryService) => history.remove('555')],
   ['clearing the history', (history: MatchHistoryService) => history.clear()],
 ] as const) {
-  test(`the file goes with its history entry, and ${how} empties it`, async () => {
+  test(`the file goes with its history entry, and ${how} deletes it`, async () => {
     const { file, name, history, storage } = await playWholeMatch();
     assert.strictEqual(name, '20261224T210000Z_Ahri_555.json');
     assert.deepStrictEqual([file.match.historyId, file.match.mode, file.match.short], ['555', 'rankedSolo', false]);
@@ -93,8 +93,7 @@ for (const [how, erase] of [
     erase(history);
     await history.moments.remove('none');
 
-    const [freed] = await storage.list(DIR);
-    assert.deepStrictEqual([freed, await storage.read(`${DIR}/${freed}`)], ['free-20261224T210000Z.json', '']);
+    assert.deepStrictEqual(await storage.list(DIR), []);
   });
 }
 

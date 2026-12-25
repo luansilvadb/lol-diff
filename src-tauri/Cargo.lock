@@ -1358,6 +1358,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "gamedata-gear"
+version = "0.0.0"
+dependencies = [
+ "gamedata",
+ "gamedata-kits",
+ "lazy-regex",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "gamedata-kits"
 version = "0.0.0"
 dependencies = [

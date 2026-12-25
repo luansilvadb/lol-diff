@@ -15,12 +15,15 @@ export interface MomentRequest {
   history: LearningEntry[];
 }
 
-// `index`: the moment's place in the file. A moment nobody asked about takes the gold the build was
-// worked out with, the pages and the history from the recommendation before it.
+// `index`: the moment's place in the file. A moment nobody asked about takes the pages and the
+// history from the recommendation before it, and the gold from the latest question.
 export function momentRequest({ match, contexts, moments }: MomentsFile, index: number): MomentRequest {
   const moment = moments[index];
-  const advice = moments.slice(0, index + 1).reverse().find((m) => m.advice)?.advice;
+  const upTo = moments.slice(0, index + 1).reverse();
+  const advice = upTo.find((m) => m.advice)?.advice;
   const context = advice && contexts[advice.context];
+  // The latest question asked by then: the one answered, or a later one that was told the same.
+  const asked = upTo.find((m) => m.advice || m.buildGold !== undefined);
   const { slot, ...me } = moment.me;
   const named = (name: string) => (player: MomentPlayer, i: number) => ({ ...player, name: `${name}${i + 1}` });
   const allies = moment.allies.map(named('ally'));
@@ -29,7 +32,7 @@ export function momentRequest({ match, contexts, moments }: MomentsFile, index: 
     me: self, allies: [...allies.slice(0, slot), self, ...allies.slice(slot)], enemies: moment.enemies.map(named('enemy')),
   } as unknown as PlayingGame;
   return {
-    input: matchInput(game, advice?.buildGold ?? me.gold),
+    input: matchInput(game, asked?.advice?.buildGold ?? asked?.buildGold ?? me.gold),
     pages: context?.pages ?? null,
     history: (context?.learned ?? []).map((g, i) => ({
       id: String(i), championId: match.championId ?? '', opponentId: g.opponentId,

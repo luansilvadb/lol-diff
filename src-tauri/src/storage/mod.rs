@@ -2,3 +2,6 @@
 
 pub mod files;
 pub mod paths;
+
+#[cfg(test)]
+mod tests;

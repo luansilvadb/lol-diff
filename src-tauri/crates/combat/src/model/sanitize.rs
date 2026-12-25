@@ -22,6 +22,11 @@ pub(crate) fn share(value: f64) -> f64 {
     number(value, 0.0, 1.0)
 }
 
+/// Coefficients may be negative; they only have to be finite and small enough to multiply.
+pub(crate) fn coef(value: f64) -> f64 {
+    number(value, -HUGE, HUGE)
+}
+
 pub(crate) fn stats(raw: &Stats) -> Stats {
     Stats {
         health: number(raw.health, 1.0, HUGE),
@@ -49,5 +54,11 @@ pub(crate) fn stats(raw: &Stats) -> Stats {
         mana_per_5: positive(raw.mana_per_5),
         health_per_5: positive(raw.health_per_5),
         heal_shield_power: positive(raw.heal_shield_power),
+        base_health: positive(raw.base_health),
+        base_armor: number(raw.base_armor, -HUGE, HUGE),
+        base_magic_resist: number(raw.base_magic_resist, -HUGE, HUGE),
+        base_mana: positive(raw.base_mana),
+        base_move_speed: positive(raw.base_move_speed),
+        bonus_attack_speed: positive(raw.bonus_attack_speed),
     }
 }

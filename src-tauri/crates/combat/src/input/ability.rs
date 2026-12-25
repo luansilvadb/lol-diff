@@ -1,4 +1,4 @@
-use super::Packet;
+use super::{Control, Packet, Slow};
 
 /// Something a fighter casts: a champion ability or an item active.
 #[derive(Clone, Debug, Default, PartialEq, PartialOrd)]
@@ -14,10 +14,34 @@ pub struct Ability {
     pub projectile_speed: f64,
     pub shape: Shape,
     pub packets: Vec<Packet>,
-    pub control: Option<Control>,
-    pub slow: Option<Slow>,
-    /// Distance the caster moves toward where it wants to be.
+    pub controls: Vec<Control>,
+    pub slows: Vec<Slow>,
+    /// Distance the caster closes on whom it wants to reach.
     pub dash: f64,
+    /// Share of on-hit effects applied to whom it hits.
+    pub on_hit: f64,
+    /// The next basic attack comes at once.
+    pub resets_attack: bool,
+    /// The further casts of the same key.
+    pub recast: Option<Recast>,
+    /// Makes `packets` one shot of a stream that lasts after the cast.
+    pub channel: Option<Channel>,
+}
+
+/// `times` more casts follow each use, each one doing `packets`.
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
+pub struct Recast {
+    pub times: u8,
+    pub packets: Vec<Packet>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct Channel {
+    pub seconds: f64,
+    pub per_second: f64,
+    /// Share of on-hit effects each shot applies.
+    pub on_hit: f64,
+    pub replaces_attacks: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
@@ -26,27 +50,4 @@ pub enum Shape {
     Single,
     /// Hits about `targets` enemies when that many are close enough.
     Area { targets: f64 },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
-pub struct Control {
-    pub kind: ControlKind,
-    pub seconds: f64,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
-pub enum ControlKind {
-    /// No movement, attacks or casts; tenacity shortens it.
-    Stun,
-    /// The same, but tenacity does nothing (knock-ups, suppression).
-    Airborne,
-    Root,
-    Silence,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
-pub struct Slow {
-    /// Share of movement speed removed.
-    pub share: f64,
-    pub seconds: f64,
 }

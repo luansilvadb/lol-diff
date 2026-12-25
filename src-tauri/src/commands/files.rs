@@ -27,6 +27,11 @@ pub fn data_rename(paths: State<'_, DataPaths>, from: String, to: String) -> Res
 }
 
 #[tauri::command]
+pub fn data_remove(paths: State<'_, DataPaths>, path: String) -> Result<()> {
+    files::remove(&paths.unlinked(&path)?)
+}
+
+#[tauri::command]
 pub fn data_list(paths: State<'_, DataPaths>, path: String) -> Result<Vec<String>> {
     files::list(&paths.data(&path)?)
 }

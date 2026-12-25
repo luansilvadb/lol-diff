@@ -1,57 +1,49 @@
-//! Rough damage per second of one fighter if it were left to work: what makes it worth focusing,
-//! and what turns leftover health into seconds. Stacks count as full, since whoever keeps
-//! fighting keeps stacking.
+//! Rough damage per second of one fighter if it were left to work: what an ally who shields the
+//! strongest looks at, and what turns leftover health into seconds.
 
-use super::amount::{Amount, Gained, Hit};
-use super::aura;
-use super::cast::{Cast, Damage};
-use super::perks::Perks;
-use crate::input::{Bonus, Stats};
+use super::amount::Live;
+use super::cast::{Cast, Hit};
+use super::offense::Offense;
+use crate::input::Stats;
 use crate::rules::pace;
 
-/// A typical victim, used only to weigh formulas that read the target.
-const TYPICAL_HEALTH: (f64, f64) = (2000.0, 1500.0);
-
-/// Damage per second of each damage type.
-pub(super) fn by_type(stats: &Stats, perks: &Perks, casts: &[Cast]) -> [f64; 3] {
-    let mut full = Bonus::default();
+pub(crate) fn by_type(stats: &Stats, offense: &Offense, casts: &[Cast], victim: usize) -> [f64; 3] {
+    let mut bonus_ad = 0.0;
+    let mut bonus_ap = 0.0;
+    let mut bonus_speed = 0.0;
     let mut stacks = 0.0;
-    for stack in &perks.stacks {
-        aura::add(&mut full, &stack.each, stack.max);
+    for stack in &offense.stacks {
+        bonus_ad += stack.each.attack_damage * stack.max;
+        bonus_ap += stack.each.ability_power * stack.max;
+        bonus_speed += stack.each.attack_speed * stack.max;
         stacks += stack.max;
     }
-    let gained = Gained {
-        ad: full.attack_damage,
-        ap: full.ability_power,
+    let live = Live {
+        ad: bonus_ad,
+        ap: bonus_ap,
         stacks,
+        missing: 0.0,
     };
-    let total_ad = stats.base_attack_damage + stats.bonus_attack_damage + gained.ad;
+    let total_ad = stats.base_attack_damage + stats.bonus_attack_damage + bonus_ad;
     let swing = total_ad * (1.0 + stats.crit_chance * (stats.crit_damage - 1.0));
-    let speed = pace::attack_speed(
-        stats.attack_speed,
-        stats.attack_speed_ratio,
-        full.attack_speed,
-    );
-    let mut threat = [0, 1, 2].map(|kind| speed * worth(&perks.on_hit[kind], &gained));
-    threat[0] += speed * swing;
+    let speed = pace::attack_speed(stats.attack_speed, stats.attack_speed_ratio, bonus_speed);
+    let mut threat = [0.0; 3];
+    let mut add = |hit: &Hit, times: f64| {
+        threat[hit.kind] += hit.amount.typical(&live, victim) * times;
+    };
+    for (_, hit) in offense.on_hit.iter().chain(&offense.attack_is) {
+        add(hit, speed);
+    }
     for cast in casts {
-        for (kind, sum) in threat.iter_mut().enumerate() {
-            *sum += (worth(&cast.damage[kind], &gained)
-                + worth(&cast.over_time[kind], &gained)
-                + cast.attacks * worth(&cast.on_attacks[kind], &gained))
-                * cast.recharge;
+        for hit in cast.strikes.iter().chain(&cast.over_time) {
+            add(hit, cast.recharge);
+        }
+        for hit in &cast.empowers {
+            add(hit, cast.attacks * cast.recharge);
         }
     }
+    if offense.attack_is.is_empty() {
+        threat[0] += speed * swing;
+    }
     threat
-}
-
-/// One use of each type of `damage`, added up.
-pub(super) fn typical(damage: &Damage) -> f64 {
-    let none = Gained::default();
-    damage.iter().map(|amount| worth(amount, &none)).sum()
-}
-
-fn worth(amount: &Amount, gained: &Gained) -> f64 {
-    let hit: Hit = amount.resolve(gained);
-    hit.on(TYPICAL_HEALTH.0, TYPICAL_HEALTH.1)
 }

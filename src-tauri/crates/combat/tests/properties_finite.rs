@@ -7,6 +7,9 @@ use common::random::{fighter, team};
 use common::rng::Rng;
 use common::{body, fight};
 
+/// The asymptote of the margin.
+const BOUND: f64 = 24.0;
+
 const SCENES: [Scene; 3] = [Scene::Lane, Scene::Encounter, Scene::TeamFight];
 
 fn finite(outcome: &Outcome) -> bool {
@@ -31,7 +34,10 @@ fn every_answer_is_finite() {
         let sizes = (1 + rng.below(5), 1 + rng.below(5));
         let (mine, theirs) = (team(&mut rng, sizes.0), team(&mut rng, sizes.1));
         for scene in SCENES {
-            assert!(finite(&fight(scene, &mine, &theirs)));
+            let outcome = fight(scene, &mine, &theirs);
+            assert!(finite(&outcome));
+            // A rout must not drown the other scenes when they are weighed together.
+            assert!(outcome.margin.abs() <= BOUND, "{}", outcome.margin);
         }
     }
 }
@@ -70,7 +76,9 @@ fn broken(rng: &mut Rng) -> Fighter {
         pick(&mut ability.dash);
         for packet in &mut ability.packets {
             pick(&mut packet.amount.flat);
-            pick(&mut packet.amount.target_max_health);
+            for term in &mut packet.amount.terms {
+                pick(&mut term.coef);
+            }
         }
     }
     odd.current_health = rng.chance(0.3).then(|| values[rng.below(values.len())]);
@@ -98,5 +106,24 @@ fn nobody_able_to_hurt_is_a_finite_draw() {
         assert!(finite(&outcome));
         assert_eq!(outcome.margin, 0.0);
         assert!(outcome.time_to_kill < 200.0);
+    }
+}
+
+#[test]
+fn the_most_one_sided_fights_stay_within_bounds() {
+    let mut giant = body(1.0e6);
+    giant.stats.base_attack_damage = 1.0e5;
+    giant.stats.attack_speed = 2.5;
+    giant.stats.attack_range = 650.0;
+    let giants = vec![giant; 5];
+    let crumbs = [body(1.0)];
+    for scene in SCENES {
+        for (mine, theirs, sign) in [(&giants[..], &crumbs[..], 1.0), (&crumbs, &giants, -1.0)] {
+            let margin = fight(scene, mine, theirs).margin;
+            assert!(
+                (0.0..=BOUND).contains(&(sign * margin)),
+                "{scene:?}: {margin}"
+            );
+        }
     }
 }

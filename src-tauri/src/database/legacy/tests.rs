@@ -36,7 +36,7 @@ const HALF_BUILT: [&[&str]; 4] = [
     &[
         "texts/pl.json", "img/spell/AnnieQ.png", "img/item/1001.png", "img/summoner/SummonerFlash.png",
         "img/perk-images/Styles/7200_Domination.png", "img/perk-images/Styles/Domination/Electrocute/Electrocute.png",
-        // Data Dragon keeps a few runes' icons right in their tree's folder.
+        // A few runes' icons sit right in their tree's folder.
         "img/perk-images/Styles/Precision/Triumph.png",
         "img/perk-images/StatMods/StatModsAdaptiveForceIcon.png", "champions.json", "runes.tmp-write",
     ],

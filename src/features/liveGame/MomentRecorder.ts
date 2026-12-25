@@ -24,11 +24,15 @@ export interface AskedWith {
   revision: number | null;
 }
 
+interface Polled { game: PlayingGame; moment: Moment | null }
+
 export class MomentRecorder {
   // The app's version, known a moment after start.
   app: string | null = null;
   private log: MomentLog | null = null;
-  private recent: { game: PlayingGame; moment: Moment | null }[] = [];
+  private recent: Polled[] = [];
+  // The latest of them an answer came for.
+  private answered: Polled | null = null;
   private savedAt = 0;
   private dirty = false;
 
@@ -55,6 +59,10 @@ export class MomentRecorder {
     const asked = JSON.stringify(input);
     const entry = [...this.recent].reverse().find((r) => JSON.stringify(matchInput(r.game, input.buildGold)) === asked);
     if (!entry || !this.log) return;
+    // A screen only shows the answer to its latest question: one about an earlier poll than the
+    // last answered came too late to be shown.
+    if (this.answered && this.recent.indexOf(entry) < this.recent.indexOf(this.answered)) return;
+    this.answered = entry;
     const context = { release, revision, pages, learned: learnedOf(history, input.me.championId) };
     const moment = this.log.advise(entry.game, entry.moment, advisedOf(answer, input.buildGold), context);
     if (!moment) return;

@@ -30,6 +30,7 @@ export function nodeStorage(root: string): Storage {
     async write(p, text) { fs.mkdirSync(path.dirname(abs(p)), { recursive: true }); fs.writeFileSync(abs(p), text); },
     async exists(p) { return fs.existsSync(abs(p)); },
     async rename(from, to) { fs.mkdirSync(path.dirname(abs(to)), { recursive: true }); fs.renameSync(abs(from), abs(to)); },
+    async remove(p) { fs.rmSync(abs(p), { force: true }); },
     async list(dir) { try { return fs.readdirSync(abs(dir)); } catch { return []; } },
     async modified(p) { try { return fs.statSync(abs(p)).mtimeMs; } catch { return null; } },
   };

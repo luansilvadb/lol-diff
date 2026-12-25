@@ -7,6 +7,7 @@ export class TauriStorage implements Storage {
   write(path: string, text: string) { return commands.dataWriteText(path, text); }
   exists(path: string) { return commands.dataExists(path); }
   rename(from: string, to: string) { return commands.dataRename(from, to); }
+  remove(path: string) { return commands.dataRemove(path); }
   list(dir: string) { return commands.dataList(dir); }
   modified(path: string) { return commands.dataModified(path); }
 }

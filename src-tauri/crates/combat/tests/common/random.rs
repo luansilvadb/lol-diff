@@ -55,5 +55,6 @@ fn stats(rng: &mut Rng, ranged: bool) -> Stats {
         mana_per_5: rng.range(10.0, 60.0),
         health_per_5: rng.range(10.0, 50.0),
         heal_shield_power: rng.range(0.0, 0.2),
+        ..Stats::default()
     }
 }

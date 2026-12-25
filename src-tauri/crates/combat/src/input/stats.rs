@@ -31,6 +31,14 @@ pub struct Stats {
     pub mana_per_5: f64,
     pub health_per_5: f64,
     pub heal_shield_power: f64,
+    // The five below are read only by formulas that ask for the base or bonus part of a stat.
+    pub base_health: f64,
+    pub base_armor: f64,
+    pub base_magic_resist: f64,
+    pub base_mana: f64,
+    pub base_move_speed: f64,
+    /// Share of attack speed added by items, levels and buffs.
+    pub bonus_attack_speed: f64,
 }
 
 impl Default for Stats {
@@ -62,6 +70,12 @@ impl Default for Stats {
             mana_per_5: 0.0,
             health_per_5: 0.0,
             heal_shield_power: 0.0,
+            base_health: 0.0,
+            base_armor: 0.0,
+            base_magic_resist: 0.0,
+            base_mana: 0.0,
+            base_move_speed: 0.0,
+            bonus_attack_speed: 0.0,
         }
     }
 }

@@ -22,7 +22,38 @@ pub struct Contribution {
     pub damage_absorbed: f64,
     /// Damage its resistances removed, plus what its shields and heals gave back, to anyone.
     pub damage_prevented: f64,
-    /// Seconds of stun, root and silence it put on enemies.
+    /// Seconds of stun, root, silence and disarm it put on enemies.
+    pub control_seconds: f64,
+}
+
+/// What part of a fighter's kit did something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    /// Plain attacks.
+    Attack,
+    /// By position in `Fighter::abilities`.
+    Ability(usize),
+    /// By position in `Fighter::effects`.
+    Effect(usize),
+    /// Armor, magic resistance, and states that let no damage through.
+    Defense,
+    /// Regeneration, life steal and omnivamp.
+    Sustain,
+}
+
+/// What one source of one fighter did in a scene, for finding out why something was worth more.
+/// Damage is counted as sent, before overkill.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Part {
+    pub mine: bool,
+    /// Position in the list the fighter came in.
+    pub fighter: usize,
+    pub source: Source,
+    pub damage: f64,
+    /// Heals and shields given.
+    pub aid: f64,
+    /// Damage it kept from landing on its own fighter.
+    pub mitigated: f64,
     pub control_seconds: f64,
 }
 
