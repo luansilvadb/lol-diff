@@ -42,7 +42,7 @@ impl TextKey {
     }
 }
 
-pub(crate) fn params_of<const N: usize>(params: [(&str, ParamValue); N]) -> Params {
+fn params_of<const N: usize>(params: [(&str, ParamValue); N]) -> Params {
     params.into_iter().map(|(name, value)| (name.to_string(), value)).collect()
 }
 

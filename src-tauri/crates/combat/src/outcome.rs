@@ -16,6 +16,27 @@ pub struct Outcome {
     pub theirs: Vec<Contribution>,
 }
 
+impl Outcome {
+    /// Whether everything in it is a number.
+    pub(crate) fn in_numbers(&self) -> bool {
+        let each = |c: &Contribution| {
+            [
+                c.damage_dealt,
+                c.damage_absorbed,
+                c.damage_prevented,
+                c.control_seconds,
+                c.deaths,
+                c.attacks,
+                c.casts,
+                c.seconds,
+            ]
+        };
+        let all = self.mine.iter().chain(&self.theirs).flat_map(each);
+        let mut all = all.chain([self.margin, self.time_to_kill, self.time_to_die]);
+        all.all(f64::is_finite)
+    }
+}
+
 /// What one fighter did while both teams were standing, each part counted by the chance of the
 /// fight having lasted that long.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,6 +50,12 @@ pub struct Contribution {
     pub control_seconds: f64,
     /// Chance of having died before the fight was over, 0..=1.
     pub deaths: f64,
+    /// Basic attacks it made and abilities it used by key, while alive.
+    pub attacks: f64,
+    pub casts: f64,
+    /// Seconds it was in the fight and alive, counted from the first blow it gave or took: what the
+    /// two above are to be divided by to be held against real fights.
+    pub seconds: f64,
 }
 
 /// What part of a fighter's kit did something.
@@ -71,6 +98,8 @@ pub enum SimError {
     /// More than `MAX_CASTS` abilities and actives, or `MAX_TRIGGERED` triggered effects, on a
     /// fighter.
     TooManyAbilities,
+    /// What came in was so far from any fight that no number came out.
+    NotANumber,
 }
 
 impl fmt::Display for SimError {
@@ -79,6 +108,7 @@ impl fmt::Display for SimError {
             Self::EmptySide => "a side has no fighters",
             Self::TooManyFighters => "a side has more than five fighters",
             Self::TooManyAbilities => "a fighter has more abilities or triggered effects than fit",
+            Self::NotANumber => "the fight has no answer in numbers",
         })
     }
 }

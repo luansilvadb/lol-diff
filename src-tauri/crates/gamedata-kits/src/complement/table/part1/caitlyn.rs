@@ -3,7 +3,7 @@ use gamedata::kit::Trigger::{Attack, Cast};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Past};
+use Num::{Hundredths, Past, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Mark {
@@ -22,4 +22,8 @@ pub const PIECES: &[Piece] = &[
     },
     // She aims for a second after the cast the records hold.
     Piece::Fix(Fix::CastTime("R", Hundredths(138))),
+    // The trap arms a second after it is set, and who sprang one springs no other for three: neither is
+    // in the files.
+    Piece::Fix(Fix::LandsAfter("W", Said(1))),
+    Piece::Fix(Fix::TargetCooldown("W", "3")),
 ];

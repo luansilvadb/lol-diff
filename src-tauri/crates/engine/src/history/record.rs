@@ -25,7 +25,7 @@ pub struct Nudge {
     pub record: Record,
 }
 
-pub(crate) fn entries(history: Option<&[Option<LearningEntry>]>) -> impl Iterator<Item = Result<&LearningEntry, EngineError>> {
+fn entries(history: Option<&[Option<LearningEntry>]>) -> impl Iterator<Item = Result<&LearningEntry, EngineError>> {
     history.unwrap_or_default().iter().map(|g| g.as_ref().ok_or(EngineError::MissingValue("a history entry")))
 }
 

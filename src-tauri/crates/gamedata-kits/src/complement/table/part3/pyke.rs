@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::AttackDamage;
 use gamedata::kit::ControlKind::Pull;
+use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::R;
-use gamedata::kit::Target;
 use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::{Stat, Target};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::HealthBecomes { at: "P", to: AttackDamage, per: Num::Of("P", "HPPerBAD") }),
@@ -21,4 +22,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("E", Num::Of("E", "StunDelay"))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // The grey health comes back while nobody sees him: what he keeps of the damage taken is little from one
+    // enemy and four times as much from several, so halfway between the two.
+    Piece::Fix(Fix::AddShareOf {
+        at: "W",
+        kind: Heal,
+        value: "spell.PykePassive:OneEnemy*50+spell.PykePassive:AdditionalBonus*50",
+        of: Stat::MissingHealth,
+        target: false,
+    }),
+    // How wide the cross is is in no file.
+    Piece::Goes(Goes::Width("R", Num::Of("R", "125"))),
 ];

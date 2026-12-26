@@ -1,9 +1,11 @@
 //! What a recommendation says.
 
 use advisor::{Explanation, Previous, Shop};
+use serde::{Deserialize, Serialize};
 
 /// The recommendation for one moment of a match.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Answer {
     /// What is still to be completed, in order, boots included.
     pub order: Vec<u32>,

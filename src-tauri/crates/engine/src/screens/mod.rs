@@ -20,12 +20,13 @@ mod progress;
 mod roles;
 #[cfg(test)]
 mod typescript;
+mod why_card;
 
 pub use advice::{advice, Advice, AdviceState};
 pub use answered::Answered;
 pub use buy_list::{buy_steps, BuyStep, StepPart, StepState};
 pub use champion_page::{champion_page, ChampionAnswer, ChampionRequest};
-pub use client_pages::{ReadPages, WantedPages};
+pub use client_pages::{ClientPage, ReadPages};
 pub use draft::{draft_board, draft_focus, DraftBoard, DraftFocus, DraftFocusRequest};
 pub use draft_request::{DraftRequest, DraftSeat};
 pub use history::{History, HistoryRequest};
@@ -38,3 +39,4 @@ pub(crate) use options::named_stats;
 pub use options::{option_for, reasons_for, ItemOption, Why};
 pub use progress::{Asker, Progress, Worked};
 pub use roles::{roles, RolesAnswer, RolesRequest};
+pub use why_card::{FactorKind, WhyCard, WhyFactor, WhyPart, WhyRequest, WhySecond};

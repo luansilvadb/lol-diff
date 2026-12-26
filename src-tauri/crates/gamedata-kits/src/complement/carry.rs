@@ -73,6 +73,8 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         Fix::Points(at, ranks) => ability(sheet, at)?.ranks = ranks,
         Fix::DropRefunds(at) => ability(sheet, at)?.refunds.clear(),
         own @ (Fix::AimedAs(..)
+        | Fix::Reaches(..)
+        | Fix::Ground(..)
         | Fix::LandsOn(..)
         | Fix::AddShareOf { .. }
         | Fix::SureCrit { .. }

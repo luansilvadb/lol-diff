@@ -43,15 +43,15 @@ fn cooldown(me: &Actor, minute: f64) -> f64 {
 
 /// Team fights of my team a minute that I am not in.
 fn missed(lane: Lane, situation: &Situation, now: f64, minute: f64) -> f64 {
-    let team = Scene::Teamfight.index();
-    let often = |lane: Lane| scene_weights(lane, now, situation, minute)[team];
+    let often = |lane: Lane| *Scene::Teamfight.of(&scene_weights(lane, now, situation, minute));
     let all: f64 = LANES.into_iter().map(often).sum();
     (all / people(minute).max(1.0) - often(lane)).max(0.0)
 }
 
 /// Gold of the lane that comes in while walking back to it.
 fn walk(lane: Lane, minute: f64, speed: f64) -> f64 {
-    let way = WAY[usize::from(lane == Lane::Middle)];
+    let [side, middle] = WAY;
+    let way = if lane == Lane::Middle { middle } else { side };
     let saved = (way / speed.max(1.0) - CHANNEL).max(0.0) / 60.0;
     let income = gold_at(lane, minute + 0.5) - gold_at(lane, minute - 0.5) - PASSIVE;
     saved * income.max(0.0)

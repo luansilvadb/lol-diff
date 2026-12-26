@@ -1,13 +1,15 @@
 //! Keys that have to be earned: they open with so many attacks or hits, and none of those has been
 //! made when a fight starts.
 
-use combat::Effect;
+use combat::{Effect, Event};
 use gamedata::kit::{Kit, Mechanic, Slot, Trigger};
 
+use super::boost;
 use super::cooldown::rate;
-use super::hits::Way;
+use super::hits::{self, Way};
 use super::keys::Key;
 use crate::context::Ctx;
+use crate::left_out::{LeftOut, Why};
 use crate::words;
 
 /// Times a key's own cooldown is longer than what earns it, from which the cooldown is the wait and
@@ -39,6 +41,21 @@ fn price(kit: &Kit, slot: Slot) -> Option<Price<'_>> {
     Some(Price { counted, count: f64::from(count) / at_once as f64, unlike })
 }
 
+/// A form with no keys of its own that a takedown opens the way to: from then on the champion has
+/// what it gives.
+pub(super) fn form(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Option<Effect> {
+    let Mechanic::Transform { slot: None, forms, seconds, boosts, .. } = mechanic else { return None };
+    let opens = |slot: &Slot| price(kit, *slot).is_some_and(|price| price.counted == [Trigger::Takedown]);
+    let key = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().find(opens).filter(|_| forms.is_empty());
+    let (Some(slot), Some(seconds)) = (key, seconds) else {
+        ctx.note(|| LeftOut::new("passive", "the second form", Why::OtherForm, 0.0));
+        return None;
+    };
+    let rank = ctx.who.rank(slot);
+    let given = boosts.iter().filter_map(|raised| boost::own(ctx, "passive", raised, rank, *seconds)).collect();
+    (rank > 0).then(|| hits::whenever(Event::Takedown, *seconds, given)).flatten()
+}
+
 /// Seconds to earn it.
 fn earning(ctx: &Ctx, price: &Price) -> f64 {
     let mut distinct = price.counted.to_vec();
@@ -66,7 +83,7 @@ pub(super) fn cooldown(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, (own, cast_ti
     own.max(cycle * (1.0 + haste(ctx, key.slot) / 100.0))
 }
 
-fn haste(ctx: &Ctx, slot: Slot) -> f64 {
+pub(super) fn haste(ctx: &Ctx, slot: Slot) -> f64 {
     let known = ctx.known();
     let more = if slot == Slot::R { known.ultimate_haste } else { known.basic_haste };
     (known.stats.ability_haste + more).clamp(0.0, combat::pace::MAX_HASTE)

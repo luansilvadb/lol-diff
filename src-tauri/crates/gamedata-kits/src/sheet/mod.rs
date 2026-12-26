@@ -16,5 +16,6 @@ mod stops;
 
 pub use ability::{ability, passive_cooldown};
 pub use aim::{settle, Aim};
+pub use given::OF_THE_ENEMY;
 pub use internal::limit_passive;
 pub use numbers::range;

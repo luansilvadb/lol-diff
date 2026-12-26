@@ -2,13 +2,12 @@
 
 use super::board::Board;
 use super::constants::{FOCUS_FADE, LAST_BREATH, LOST_OUTPUT, MAX_UNITS};
-use super::lasting::{lasting, pooled};
+use super::lasting::lasting;
+use super::raise::raise;
 use super::roster::Roster;
-use super::smooth::{covered, ramp};
-use crate::input::{Bonus, BoostStat, StateKind};
+use super::smooth::{covered, ramp, Bounds};
+use crate::input::{Bonus, StateKind};
 use crate::model::amount::Live;
-use crate::model::aura;
-use crate::model::modifier::{apply, ModStat};
 use crate::rules::movement::soft_capped;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -35,7 +34,10 @@ pub(crate) struct View {
     pub weight: f64,
     /// Share of the step in which there is someone to aim at: 0 when dead or out of reach.
     pub there: f64,
+    /// Share of the damage aimed at it that is not ignored.
     pub hit: f64,
+    /// Share of the step in which it can be hit, by what does not wait for it to be back.
+    pub caught: f64,
     /// Share of controls that take hold.
     pub controllable: f64,
     /// Gained from stacks and temporary changes.
@@ -81,8 +83,10 @@ pub(crate) fn look(
         let (state, memory) = (&board.state[i], &board.memory[i]);
         // In the fights in which it still stands: what the others see and what it acts on.
         let up = state.up;
+        // Halfway through the step, at the pace it has been going.
+        let ahead = (0.5 * dt * state.losing).at_most(0.5 * (state.health - state.shelter));
         let share = state
-            .standing_share(unit.stats.health + state.extra)
+            .standing_share(state.health - ahead, unit.stats.health + state.extra)
             .clamp(0.0, 1.0);
         let missing = 1.0 - share;
         let team = roster.team(roster.side(i)).len() as f64;
@@ -93,54 +97,13 @@ pub(crate) fn look(
         // Whoever fell for want of something not ready is as good as one with nothing left.
         let spent = up * missing * missing + 1.0 - up;
         view.out = 1.0 - LOST_OUTPUT * (1.0 - 1.0 / team) * spent;
-        let mut bonus = Bonus::default();
-        let (mut held, mut most) = (0.0, 0.0);
-        for (stack, now) in unit.offense.stacks.iter().zip(&memory.stacks) {
-            // What time alone will add counts from the middle of the step, not from the next one.
-            let middle = (now + 0.5 * dt * stack.per_second).min(stack.max);
-            aura::add(&mut bonus, &stack.each, middle);
-            view.stacks += middle;
-            held += middle;
-            most += stack.max;
-        }
-        view.full = if most > 0.0 {
-            ramp(held / most, 0.9, 0.1)
-        } else {
-            0.0
-        };
-        for (stored, on) in unit.offense.stored.iter().zip(&memory.stored) {
-            let full = on.iter().map(|&s| ramp(s, stored.max - 1.0, 1.0));
-            aura::add(&mut bonus, &stored.at_max, full.fold(0.0, f64::max));
-        }
-        for (&(left, size), modifier) in memory.mods.iter().zip(&roster.mods) {
-            if left <= 0.0 || modifier.pooled {
-                continue;
-            }
-            let size = size * covered(left, dt);
-            match modifier.stat {
-                ModStat::Stat(BoostStat::AttackRange) => view.range += size,
-                ModStat::Stat(stat) => apply(&mut bonus, stat, size),
-                ModStat::ArmorCut => view.armor_cut = view.armor_cut.max(size.min(1.0)),
-                ModStat::MagicCut => view.magic_cut = view.magic_cut.max(size.min(1.0)),
-                ModStat::ArmorStrip => view.armor_strip = view.armor_strip.max(size),
-                ModStat::MagicStrip => view.magic_strip = view.magic_strip.max(size),
-                ModStat::ShieldBreak => view.shield_break = view.shield_break.max(size),
-            }
-        }
-        for pool in &roster.pools {
-            let size = pooled(pool, roster, memory, dt);
-            match pool.stat {
-                BoostStat::AttackRange => view.range += size,
-                stat => apply(&mut bonus, stat, size),
-            }
-        }
-        view.bonus = bonus;
+        raise(view, unit, roster, memory, dt);
         let is = |kind: StateKind| covered(state.kinds[kind as usize], dt);
         // Who had no stasis ready stayed, and is there to be hit all along.
         let away = 1.0 - state.stayed;
         let still = is(StateKind::Stasis);
         let stasis = still * away;
-        let gone = is(StateKind::Untargetable).max(stasis);
+        let gone = is(StateKind::Untargetable).at_least(stasis);
         let stunned = covered(state.stun, dt);
         // The fights in which it fell go on only while someone else is up.
         let others = roster.team(roster.side(i)).filter(|&j| j != i);
@@ -171,7 +134,7 @@ pub(crate) fn look(
         view.unheld = held;
         // A fighter draws less attention as it runs out of health, but never none while up.
         view.helped = if state.health > 0.0 {
-            ramp(share, 0.0, FOCUS_FADE).max(1.0e-6) * (1.0 - gone) * up
+            ramp(share, 0.0, FOCUS_FADE).at_least(1.0e-6) * (1.0 - gone) * up
         } else {
             0.0
         };
@@ -182,14 +145,10 @@ pub(crate) fn look(
         } else {
             0.0
         };
-        // Of what is aimed at it. In the fights it stayed in all of that lands, and in the others
-        // what is aimed at someone leaving may come late.
-        let landing = state.stayed + away * (1.0 - still).powi(2);
-        let landing = landing / (1.0 - stasis).max(1.0e-9);
-        view.hit = (1.0 - is(StateKind::Invulnerable)) * landing.min(1.0);
-        if is(StateKind::Untargetable) > stasis {
-            view.hit *= 1.0 - gone;
-        }
+        // Being out of reach starts as a step does, so whoever picks a target in this one picks it
+        // once it is back, and all of that lands. What was on its way or burning did not wait.
+        view.hit = 1.0 - is(StateKind::Invulnerable);
+        view.caught = 1.0 - gone;
         view.controllable = 1.0 - is(StateKind::CcImmune);
     }
 }

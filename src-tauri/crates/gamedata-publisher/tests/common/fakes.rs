@@ -14,6 +14,8 @@ use gamedata_publisher::net::Network;
 use gamedata_publisher::typical::TableMaker;
 use serde_json::{json, Map, Value};
 
+use super::pairs::alike;
+
 #[derive(Default)]
 pub struct FakeNetwork {
     pub files: Mutex<HashMap<String, String>>,
@@ -91,6 +93,8 @@ pub struct FakeTable {
     pub empty: Mutex<bool>,
     /// Only this lane gets builds.
     pub only: Mutex<Option<&'static str>>,
+    /// Times the table of pairs was made.
+    pub pairs: Mutex<usize>,
 }
 
 impl TableMaker for FakeTable {
@@ -112,5 +116,10 @@ impl TableMaker for FakeTable {
         let first = json!([{ "champion": ids.first(), "share": 1.0 }]);
         let cast: Map<String, Value> = ROLES.iter().map(|lane| (lane.to_string(), first.clone())).collect();
         Ok(json!({ "patch": gear["patch"], "cast": cast, "builds": builds, "ranks": {} }).to_string().into_bytes())
+    }
+
+    fn pairs(&self, _: &Sources, typical: &[u8]) -> Result<Vec<u8>> {
+        *self.pairs.lock().unwrap() += 1;
+        Ok(alike(&serde_json::from_slice(typical).unwrap()).to_string().into_bytes())
     }
 }

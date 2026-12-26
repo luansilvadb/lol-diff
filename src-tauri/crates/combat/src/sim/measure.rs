@@ -36,9 +36,15 @@ pub(crate) struct Measure {
 pub(crate) struct Seen<'a> {
     pub tally: &'a Tally,
     pub control: &'a [f64; MAX_UNITS],
+    /// Attacks made and keys used.
+    pub acted: &'a [[f64; MAX_UNITS]; 2],
+    /// How surely each fighter has given or taken a blow by now.
+    pub begun: &'a [f64; MAX_UNITS],
     /// Seconds of it that were fought, as a share of the step for what was tallied.
     pub seconds: f64,
     pub share: f64,
+    /// The length of the whole step.
+    pub whole: f64,
     /// The same for each side's health: a side that fell is read where it fell.
     pub parts: [f64; 2],
     /// The chance of the fight having got there, and of each side not having left it by then.
@@ -91,6 +97,10 @@ impl Measure {
             let (stood, now) = (&stood[i], &self.stood[i]);
             let (before, dead) = (before[i], after[i]);
             fallen[side] += dead - before;
+            let alive = given * (1.0 - 0.5 * (before + dead));
+            done.attacks += seen.acted[0][i] * alive;
+            done.casts += seen.acted[1][i] * alive;
+            done.seconds += seen.whole * seen.begun[i] * alive;
             self.bars[i] += (stood.share - now.share) * own;
             let near = close(now, dead);
             self.close[i] += (near - self.near[i]) * own;

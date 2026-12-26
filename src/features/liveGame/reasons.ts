@@ -6,8 +6,7 @@ import type { TextKey } from '../../core/shared/json.ts';
 type Translate = (key: string, params?: TextKey['params']) => string;
 
 // The engine's two-part reasons do not fit the single line of an option: these say them shorter.
-const SHORT: Record<string, string> = Object.fromEntries(
-  ['armor', 'mr', 'grievous', 'penVsArmor', 'penVsMr', 'vsHealth', 'cleanse'].map((k) => [`build.${k}`, `live.short.${k}`]));
+const SHORT: Record<string, string> = Object.fromEntries(['armor', 'mr', 'grievous'].map((k) => [`build.${k}`, `live.short.${k}`]));
 
 export function shortReason(t: Translate, option: Pick<ItemOption, 'reasons' | 'stats'>): string {
   const first = option.reasons[0];

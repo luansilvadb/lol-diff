@@ -3,6 +3,7 @@
 use super::lower::Against;
 use super::offense::{Burn, Cycle, Magazine, Mark, Offense, Stored};
 use super::sanitize::number;
+use super::sanitize_words::bonus;
 use crate::input::Effect;
 
 pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Offense) {
@@ -52,7 +53,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Against, offense: &mut Of
                 while_held: ctx.hits(while_held),
                 first,
                 each,
-                at_max: *at_max,
+                at_max: bonus(at_max),
                 bursts: release.is_none() && spends,
             });
         }

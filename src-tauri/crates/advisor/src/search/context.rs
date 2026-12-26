@@ -20,6 +20,9 @@ pub(crate) struct Context<'a> {
     pub player: Player,
     pub clock: Clock,
     pub config: Config,
+    /// The path is only asked for to know about what is held when: which of two first items as good
+    /// as each other leads does not matter.
+    pub rough: bool,
     /// Minute of the first trip to base.
     pub first_visit: f64,
     pub visits: Vec<f64>,
@@ -62,6 +65,7 @@ impl<'a> Context<'a> {
             player,
             clock,
             config: *config,
+            rough: false,
             first_visit,
             visits,
             money,
@@ -80,6 +84,7 @@ impl<'a> Context<'a> {
             catalog: self.catalog,
             clock: self.clock.clone(),
             config: self.config,
+            rough: self.rough,
             first_visit: self.first_visit,
             visits: self.visits.clone(),
         }
@@ -111,17 +116,17 @@ impl<'a> Context<'a> {
             let mut read: Vec<Option<Stock>> = vec![None; timeline.states()];
             for point in &self.clock.points {
                 let state = timeline.state_at(point.minute);
-                let held = match read[state] {
-                    Some(held) => held,
-                    None => {
-                        let held = timeline.held_at(self.catalog, point.minute);
-                        let held = stock(self.catalog, eval, held);
-                        if !timeline.grows(self.catalog, state) {
-                            read[state] = Some(held);
-                        }
-                        held
-                    }
+                let Some(known) = read.get_mut(state) else {
+                    continue;
                 };
+                let held = known.unwrap_or_else(|| {
+                    let held = timeline.held_at(self.catalog, point.minute);
+                    let held = stock(self.catalog, eval, held);
+                    if !timeline.grows(self.catalog, state) {
+                        *known = Some(held);
+                    }
+                    held
+                });
                 profile.add(held, point, point.weight * share);
             }
         }
@@ -135,7 +140,9 @@ impl<'a> Context<'a> {
         eval: &mut Evaluator<'_>,
         orders: &[(&[u32], Opening<'_>)],
     ) -> Vec<Profile> {
-        let timelines = parallel::map(self.config.threads, orders, |&(order, opening)| {
+        // A thread is not worth starting for a single order.
+        let threads = self.config.threads.min(orders.len() / 2);
+        let timelines = parallel::map(threads, orders, |&(order, opening)| {
             self.paced(order, opening)
         });
         timelines.iter().map(|t| self.weigh(eval, t)).collect()

@@ -49,6 +49,8 @@ export function useChampionBuild(championId: string, positions: Role[]) {
     choose: (patch: Partial<BuildTarget>) => service.setTarget({ ...choice, ...patch }),
     build: kit?.build ?? null,
     guide: kit?.guide ?? null,
+    // What the items answer, for whoever asks why.
+    question: value?.items.question ?? null,
     connected,
     inChampSelect: !!draft,
     current: draft && me ? { runes: draft.myRunes, spells: me.spells || null } : null,

@@ -4,7 +4,7 @@ import { useT } from '../../../../shared/i18n/useT.ts';
 
 export function SkillOrderCard({ build, next }: { build: Build; next: NextSkill | null }) {
   const t = useT();
-  const { levels, max, known } = build.skills;
+  const { levels, max } = build.skills;
   const at = levels ? (next ? next.level - 1 : levels.length) : 0;
   return (
     <section className="sup lv-card lv-order-skills">
@@ -20,7 +20,6 @@ export function SkillOrderCard({ build, next }: { build: Build; next: NextSkill 
           ))}
         </ol>
       ) : <p className="lv-note">{t('loadout.noTable')}</p>}
-      {levels && !known ? <p className="lv-note">{t('loadout.heuristic')}</p> : null}
     </section>
   );
 }

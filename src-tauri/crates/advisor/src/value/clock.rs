@@ -6,7 +6,7 @@ use crate::stage::{scene_weights, Situation};
 
 /// Minutes ahead at which the judge is asked; values between them are on a straight line.
 pub(crate) const ANCHORS: usize = 4;
-pub(crate) const AHEAD: [f64; ANCHORS] = [0.5, 6.0, 14.0, 26.0];
+const AHEAD: [f64; ANCHORS] = [0.5, 6.0, 14.0, 26.0];
 /// Nothing further ahead than this is looked at.
 pub(super) const HORIZON: usize = 30;
 /// What is far ahead is less certain: its weight falls by a factor of e over this many minutes.
@@ -49,6 +49,16 @@ pub(super) fn weight(now: f64, ahead: f64) -> f64 {
     ongoing_from(now, now + ahead) * (-ahead / DISCOUNT).exp()
 }
 
+/// The anchor before a minute this far ahead, and how far it is towards the next one.
+fn between(ahead: f64) -> (usize, f64) {
+    let mut pairs = AHEAD.iter().zip(AHEAD.iter().skip(1)).enumerate();
+    let found = pairs.clone().find(|(_, (_, &to))| ahead <= to);
+    let found = found.or_else(|| pairs.next_back());
+    found.map_or((0, 0.0), |(at, (from, to))| {
+        (at, ((ahead - from) / (to - from)).clamp(0.0, 1.0))
+    })
+}
+
 impl Clock {
     pub fn new(now: f64, lane: Lane, situation: &Situation) -> Clock {
         let mut points: Vec<Point> = Vec::new();
@@ -62,15 +72,13 @@ impl Clock {
             {
                 break;
             }
-            let last = AHEAD.len() - 2;
-            let anchor = AHEAD[1..].iter().position(|&a| ahead <= a).unwrap_or(last);
-            let span = AHEAD[anchor + 1] - AHEAD[anchor];
+            let (anchor, blend) = between(ahead);
             points.push(Point {
                 minute,
                 weight,
                 scenes: trimmed(scene_weights(lane, now, situation, minute), SCENE_CUTOFF),
                 anchor,
-                blend: ((ahead - AHEAD[anchor]) / span).clamp(0.0, 1.0),
+                blend,
             });
         }
         let total: f64 = points.iter().map(|p| p.weight).sum();

@@ -6,7 +6,7 @@ use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 use super::{again, event, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
-use crate::kit::{boost, control, cooldown, hits, rank};
+use crate::kit::{boost, control, cooldown, hits, rank, shared};
 use crate::words;
 
 pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -19,6 +19,11 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
             let every = (f64::from(*every) / one).round().clamp(1.0, 255.0) as u8;
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
             let wait = target_wait.as_ref().map_or(0.0, |wait| number(ctx, wait, rank));
+            let mut does = attack_with(ctx, dealt, rank);
+            control::held(ctx, PASSIVE, controls, rank).join(&mut does);
+            if let Some(by_all) = shared::team_count(ctx, kit, dealt, (events, every, wait), does) {
+                return by_all;
+            }
             let dealt_after = spaced(ctx, counted, every, wait);
             let mut out = Vec::new();
             let struck = hits::strikes(ctx, dealt, rank, dealt_after);
@@ -108,7 +113,7 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
         }
         Mechanic::AtMaxStacks { counted, max, hits: dealt, .. } => {
             let on = Event::Counted(Counted::ATTACKS);
-            let does = attack_with(ctx, dealt, rank);
+            let does = Box::new(attack_with(ctx, dealt, rank));
             let when = vec![Condition::StacksFull];
             vec![stacking(counted, f64::from(*max), Bonus::default()), Effect::Triggered { on, when, does }]
         }
@@ -128,11 +133,11 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     }
 }
 
-fn attack_with(ctx: &Ctx, dealt: &[Hit], rank: u8) -> Box<combat::Ability> {
+fn attack_with(ctx: &Ctx, dealt: &[Hit], rank: u8) -> combat::Ability {
     let way = hits::Way { rank, ..Default::default() };
     let instant = |hit: &Hit| Hit { timing: gamedata::kit::Timing::Instant, ..hit.clone() };
     let packets = dealt.iter().map(|hit| hits::packet(ctx, &instant(hit), &way, 1.0)).collect();
-    Box::new(combat::Ability { packets, range: crate::guess::FAR, ..Default::default() })
+    combat::Ability { packets, range: crate::guess::FAR, ..Default::default() }
 }
 
 pub(crate) fn stacking(counted: &[Trigger], max: f64, each: Bonus) -> Effect {

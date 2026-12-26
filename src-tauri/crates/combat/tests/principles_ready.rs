@@ -78,10 +78,10 @@ fn spell_shield(f: &mut Fighter, cooldown: f64) {
 #[test]
 fn a_long_cooldown_is_worth_as_much_less_as_it_is_seldom_ready() {
     // Frail enough to be in danger, or there is little to be saved from.
-    let mine = [ranged(1000.0, 130.0, 1.0, 550.0), melee(1400.0, 90.0, 1.0)];
-    let mut caster = ranged(1700.0, 60.0, 0.8, 550.0);
+    let mine = [ranged(1000.0, 360.0, 1.0, 550.0), melee(1400.0, 250.0, 1.0)];
+    let mut caster = ranged(1700.0, 170.0, 0.8, 550.0);
     shot(&mut caster, 6.0);
-    let theirs = [caster, melee(2200.0, 110.0, 1.0)];
+    let theirs = [caster, melee(2200.0, 310.0, 1.0)];
     let between = Tuning::default().between_fights;
     let given: [(&str, Give); 8] = [
         ("shot", shot),

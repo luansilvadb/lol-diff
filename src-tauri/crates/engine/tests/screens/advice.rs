@@ -17,7 +17,7 @@ fn an_option_is_priced_against_the_inventory_and_offers_the_biggest_part_afforda
     let option = option_for(&db, &me(1300.0, &[]), &model(&db, &[], Some(zhonya)).build, zhonya).unwrap();
     assert_eq!(option.missing, option.cost - 1300.0);
     assert!(option.buy.is_some_and(|buy| buy.cost <= 1300.0));
-    assert_eq!(option.reasons, [TextKey::new("build.stasis".to_string())]);
+    assert_eq!(option.reasons, [TextKey::new("build.armor".to_string())]);
 }
 
 #[test]

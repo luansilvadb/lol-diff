@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { fixture } from '../../helpers.ts';
-import { exportRunePage, exportSummonerSpells, recommendedPages, spellOrder } from '../../../src/core/lcu/perks.ts';
+import { exportRunePage, exportSummonerSpells, spellOrder } from '../../../src/core/lcu/perks.ts';
 import { exportItemSet, toItemSet } from '../../../src/core/lcu/itemsets.ts';
 import type { Build } from '../../../src/core/recommendation/generatedTypes.ts';
 import type { Lcu } from '../../../src/core/lcu/types.ts';
@@ -48,12 +48,6 @@ test('Flash goes on the key the player chose', async () => {
   const { lcu, calls } = fakeLcu({});
   await exportSummonerSpells(lcu, [4, 14], { flashOnD: false });
   assert.deepStrictEqual(calls[0][2], { spell1Id: 14, spell2Id: 4 });
-});
-
-test('client-recommended pages keep only complete ones', async () => {
-  const page = { primaryPerkStyleId: 8100, secondaryPerkStyleId: 8200, perks: runes.selectedPerkIds.map((id) => ({ id })), summonerSpellIds: [4, 14] };
-  const { lcu } = fakeLcu({ '/lol-perks/v1/recommended-pages/champion/103/position/UTILITY/map/11': [page, { perks: [] }] });
-  assert.deepStrictEqual(await recommendedPages(lcu, 103, 'SUPPORT'), [{ ...runes, spells: [4, 14] }]);
 });
 
 test('an item set replaces only the app\'s own set', async () => {

@@ -3,5 +3,8 @@
 #[path = "../common/mod.rs"]
 mod common;
 
-mod matchup;
-mod suggest_counters;
+mod matchups;
+mod personal;
+mod reasons;
+mod suggest;
+mod world;

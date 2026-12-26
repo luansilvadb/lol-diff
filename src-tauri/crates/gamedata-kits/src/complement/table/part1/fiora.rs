@@ -1,8 +1,10 @@
-use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::Slot::{R, W};
 use gamedata::kit::StateKind::{CcImmune, Invulnerable};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -26,5 +28,22 @@ pub const PIECES: &[Piece] = &[
     // All four vitals, one after another: with the Q she is around the target in half the time the
     // challenge lasts.
     Piece::Fix(Fix::Over("R", "RDamageTotal", Of("R", "MarkDuration*0.5"))),
+    // The ring that heals is there once the four are done.
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "MarkDuration*0.5"),
+        within: None,
+        hits: &[Take("R", "HealPerSecondCalc")],
+        controls: &[],
+    },
     Piece::Fix(Fix::NoCast(&["E", "R"])),
+    // The stab finds its target by itself, one of them, and so does the first champion stop the parry.
+    Piece::Fix(Fix::LandsOn(&["Q", "W"], Target::Single)),
+    Piece::Goes(Goes::Aimed("Q", false)),
+    // Whoever takes the riposte attacks slower as well.
+    Piece::Weaken {
+        slot: W,
+        seconds: Of("W", "CCDuration"),
+        takes: &[Gain { at: "W", stat: AttackSpeed, value: "AttackSlowPercent*100", less: None }],
+    },
 ];

@@ -1,4 +1,4 @@
-use super::{Control, Packet, Slow};
+use super::{Control, Packet, Slow, Tag};
 
 /// Something a fighter casts: a champion ability or an item active.
 #[derive(Clone, Debug, Default, PartialEq, PartialOrd)]
@@ -40,6 +40,12 @@ pub struct Ability {
     pub lands_after: f64,
     /// What it does gives less to whoever just got the same from someone else.
     pub shared: Option<Shared>,
+    /// It only goes to enemies that carry this, and is kept while none in reach does. For what is
+    /// aimed at enemies: help for the own side does not read it.
+    pub needs: Option<Tag>,
+    /// For what goes off by itself: those of one fighter with the same number share one cooldown,
+    /// and any of them going off keeps them all waiting.
+    pub waits_with: Option<u32>,
 }
 
 /// Whoever got something of the same `group` in the last `seconds` gets only `share` of the next:

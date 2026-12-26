@@ -47,15 +47,16 @@ members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publis
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
+# A panic of the engine is caught, and the app goes on without that answer (src/engine/failures.rs).
+panic = "unwind"
 strip = true
 
 # The fight simulator runs tens of thousands of times per recommendation: speed over size.
 [profile.release.package.combat]
 opt-level = 3
 
-# The data robot catches a panic of the engine and holds the data it happened on; the app's
-# release profile aborts instead: `cargo build --profile robot -p gamedata-publisher`.
+# The data robot, which also catches a panic of the engine and holds the data it happened on:
+# `cargo build --profile robot -p gamedata-publisher`.
 [profile.robot]
 inherits = "release"
 panic = "unwind"

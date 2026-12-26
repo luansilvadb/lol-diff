@@ -23,6 +23,7 @@ pub(super) fn turn(seat: usize, times: usize) -> f64 {
 /// The champions of `cast` for `count` line-ups of the seat numbered `seat`, as evenly as their
 /// shares allow. `count` is a prime, so that every seat goes through all the parts.
 pub(crate) fn draws(cast: &[Extra], seat: usize, count: usize) -> Vec<Option<&str>> {
+    let count = count.max(1);
     let total: f64 = cast.iter().map(|extra| extra.share).sum();
     let step = 1 + seat % (count - 1).max(1);
     let within = (0.5 + seat as f64 * GOLDEN).fract();

@@ -1,4 +1,4 @@
-use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::ControlKind::{KnockUp, Slow};
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{E, R};
 use gamedata::kit::When::{Always, IfCondition};
@@ -6,6 +6,17 @@ use gamedata::kit::When::{Always, IfCondition};
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
+
+/// Each throws its target up again. She rarely lives to make a fourth.
+const fn wave(seconds: &'static str) -> Piece {
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", seconds),
+        within: Some(Num::Reach("IvernRMissile")),
+        hits: &[Take("R", "TotalShockwaveDamage")],
+        controls: &[("R", KnockUp)],
+    }
+}
 
 pub const PIECES: &[Piece] = &[
     // He fights out of the brush he grows; the allies in it deal theirs, not his.
@@ -21,7 +32,11 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("R", "TotalDaisyAD")],
         replaces: false,
     },
-    Piece::Fix(Fix::Every("R", "TotalShockwaveDamage", Of("R", "ShockwaveCD"), Some(Of("R", "DaisyDuration")))),
+    Piece::Fix(Fix::AddControl("R", KnockUp, Of("R", "ShockwaveCCDuration"))),
+    Piece::Fix(Fix::AddControl("R", KnockUp, Of("R", "ShockwaveCCDuration"))),
+    wave("ShockwaveCD"),
+    wave("ShockwaveCD*2"),
+    wave("ShockwaveCD*3"),
     // The shield bursts when it is over.
     Piece::Later {
         slot: E,

@@ -18,6 +18,10 @@ test('the items on screen stay until the new ones are worked out; the rest of th
   assert.deepStrictEqual(order(steady(next('items'), kit([3, 4]))), [1, 2]);
 });
 
+test('while only the runes are worked out the items still stay', () => {
+  assert.deepStrictEqual(order(steady(next('runes'), kit([3, 4]))), [3, 4]);
+});
+
 test('another champion, another lane and a build without items keep nothing', () => {
   for (const last of [kit([3], 'TOP'), kit([3], 'MIDDLE', 'Lux'), kit([]), null, undefined])
     assert.deepStrictEqual(order(steady(next('quick'), last)), [1, 2]);

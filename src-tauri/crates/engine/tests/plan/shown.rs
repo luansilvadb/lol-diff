@@ -40,7 +40,7 @@ fn the_page_shows_the_first_three_items_as_the_core_and_the_tied_orders_as_situa
     let bare = champion_page(db, &asked, None).unwrap().setup;
     assert_eq!(bare.items.progress, Progress::Whole);
     let bare = bare.kit.unwrap().build;
-    assert!(bare.order.is_empty() && bare.runes.is_some());
+    assert!(bare.order.is_empty() && bare.runes.is_none() && bare.spells.ids.is_empty() && bare.skills.levels.is_none());
 }
 
 #[test]

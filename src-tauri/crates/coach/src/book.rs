@@ -1,12 +1,13 @@
 //! Everything that does not change from one question to the next: sheets, items and usual builds.
 
 use advisor::{Catalog, Held, Situation};
-use combat::Fighter;
+use combat::{Fighter, Stats};
 use fighters::{prepare, Origins, Person, Prepared, Sheets};
 use gamedata::gear::ItemSheet;
 use gamedata::Champion;
 
 use crate::future::{Actor, Skills};
+use crate::judge::credited;
 use crate::skills::{Ranks, Rules};
 use crate::typical::Typical;
 
@@ -102,22 +103,45 @@ impl<'a> Book<'a> {
             counters: actor.counters_at(minute),
             alone,
         };
-        prepare(self.sheets, &person).map(Body)
+        prepare(self.sheets, &person).map(Body::new)
     }
 }
 
 /// A champion waiting for its items.
-pub(crate) struct Body<'a>(Prepared<'a>);
+pub(crate) struct Body<'a> {
+    ready: Prepared<'a>,
+    /// Its numbers with no item at all.
+    bare: Stats,
+}
 
-impl Body<'_> {
-    pub fn with(&self, held: &Held) -> Fighter {
-        let items: Vec<(u32, f64)> = held.items().iter().map(|i| (i.id, i.units)).collect();
-        self.0.with(&items)
+fn listed(held: &Held) -> Vec<(u32, f64)> {
+    held.items().iter().map(|i| (i.id, i.units)).collect()
+}
+
+impl<'a> Body<'a> {
+    fn new(ready: Prepared<'a>) -> Body<'a> {
+        let bare = ready.with(&[]).stats;
+        Body { ready, bare }
     }
 
-    /// `with`, and where each ability and effect of the fighter comes from.
+    /// Those of `Book::ranks`, or what the sheet itself makes of the level where nobody knows.
+    pub fn ranks(&self) -> Ranks {
+        self.ready.ranks()
+    }
+
+    /// The fighter as it is.
+    pub fn with(&self, held: &Held) -> Fighter {
+        self.ready.with(&listed(held))
+    }
+
+    /// The fighter as its items are judged: `judge::credited`.
+    pub fn judged(&self, held: &Held) -> Fighter {
+        credited(self.with(held), &self.bare)
+    }
+
+    /// `judged`, and where each ability and effect of the fighter comes from.
     pub fn explained(&self, held: &Held) -> (Fighter, Origins) {
-        let items: Vec<(u32, f64)> = held.items().iter().map(|i| (i.id, i.units)).collect();
-        self.0.explained(&items)
+        let (full, origins) = self.ready.explained(&listed(held));
+        (credited(full, &self.bare), origins)
     }
 }

@@ -1,6 +1,6 @@
 //! What sets a lasting effect off, what it then deals and when an amplifier counts.
 
-use super::{DamageType, Formula};
+use super::{DamageType, Formula, Tag};
 
 /// Which events count towards an effect: basic attacks, casts of the abilities in the mask
 /// (bit `n` is `abilities[n]`), or both.
@@ -61,7 +61,7 @@ pub enum Condition {
     TargetAbove(f64),
     /// The target is farther than this many units.
     FartherThan(f64),
-    /// The fight has lasted this many seconds.
+    /// The holder has been fighting for this many seconds, from the first blow it gave or took.
     AfterSeconds(f64),
     /// The holder's share of health is below this.
     OwnerBelow(f64),
@@ -72,6 +72,10 @@ pub enum Condition {
     TargetImpaired,
     /// The holder's stacks are at their most.
     StacksFull,
+    /// The target carries the tag, whoever put it.
+    Tagged {
+        tag: Tag,
+    },
     /// Grows from `least` (0..1 of the whole) at `from` to all of it at `to`.
     Ramp {
         by: RampBy,

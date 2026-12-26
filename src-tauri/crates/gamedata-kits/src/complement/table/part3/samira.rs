@@ -1,10 +1,10 @@
 use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::R;
-use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
 use gamedata::kit::When::IfCondition;
+use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
 use Num::{Hundredths, Of, Said};
 
@@ -40,4 +40,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Hundredths(228))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // Her attacks reach farther to whoever cannot move, by anyone's doing, and take her there.
+    Piece::Fix(Fix::DashWith {
+        at: "P",
+        distance: Of("P", "spell.SamiraPJuggle:RangeCheck"),
+        barefoot: None,
+        with: Attack,
+    }),
+    Piece::Goes(Goes::Leap("P", LeapTo::Enemy)),
+    Piece::Goes(Goes::Shared("P", "Immobilized")),
 ];

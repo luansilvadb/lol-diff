@@ -3,9 +3,12 @@
 
 #![allow(dead_code)]
 
+pub mod ask;
+pub mod bags;
 pub mod compare;
 pub mod matches;
 pub mod measured;
+pub mod pairs;
 pub mod rules;
 
 use std::path::Path;
@@ -31,13 +34,18 @@ fn read<T: DeserializeOwned>(path: &str) -> Option<T> {
     Some(serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}")))
 }
 
+/// The sheets of the champions, to make other `Sheets` with.
+pub fn kits() -> Option<Kits> {
+    read("target/kits/kits.json")
+}
+
 /// Read once for all the tests of a file. The sheets are made by the builders and not kept with
 /// the code: where nobody has made them there is nothing to test, and the test says so.
 pub fn world() -> Option<&'static World> {
     static WORLD: OnceLock<Option<World>> = OnceLock::new();
     let world = WORLD.get_or_init(|| {
         let champions: Vec<Champion> = read("../resources/data/champions.json")?;
-        let kits: Kits = read("target/kits/kits.json")?;
+        let kits = kits()?;
         let gear: Gear = read("target/gear/gear.json")?;
         let sheets = Sheets::new(&champions, kits, gear.clone());
         Some(World {

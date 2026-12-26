@@ -5,7 +5,7 @@ use std::path::Path;
 
 use gamedata::cdn::codes;
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES, GEAR_FILE, KITS_FILE, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES, DRAFT_FILE, GEAR_FILE, KITS_FILE, TYPICAL_FILE,
 };
 use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
@@ -27,6 +27,8 @@ pub struct Database {
     pub kits: Value,
     pub gear: Value,
     pub typical: Value,
+    /// Null without the file, as in a release from before there was one: only a candidate needs it.
+    pub draft: Value,
 }
 
 fn file<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -> Option<T> {
@@ -80,6 +82,7 @@ pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
     let kits = file(folder, KITS_FILE, reasons);
     let gear = file(folder, GEAR_FILE, reasons);
     let typical = file(folder, TYPICAL_FILE, reasons);
+    let draft = if folder.join(DRAFT_FILE).exists() { file(folder, DRAFT_FILE, reasons) } else { Some(Value::Null) };
     let mut texts = Vec::new();
     for (lang, _) in DATA_LOCALES {
         texts.extend(file(folder, &format!("texts/{lang}.json"), reasons).map(|text| (lang, text)));
@@ -88,6 +91,6 @@ pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
         return None;
     }
     let (meta, champions, items) = (meta?, champions?, items?);
-    let (kits, gear, typical) = (kits?, gear?, typical?);
-    Some(Database { meta, champions, items, runes: runes?, summoners: summoners?, texts, kits, gear, typical })
+    let (kits, gear, typical, draft) = (kits?, gear?, typical?, draft?);
+    Some(Database { meta, champions, items, runes: runes?, summoners: summoners?, texts, kits, gear, typical, draft })
 }

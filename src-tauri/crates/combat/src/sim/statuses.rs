@@ -1,7 +1,7 @@
 //! Time passing over one fighter, then what was just put on it.
 
 use super::constants::MAX_SIDE;
-use super::inbox::{Grant, Inbox};
+use super::inbox::Grant;
 use super::ledger::Ledger;
 use super::smooth::refreshed;
 use super::step::Step;
@@ -36,12 +36,8 @@ pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
 }
 
 /// `shred_caps` is the most stacks each enemy can put here.
-pub(crate) fn receive<L: Ledger>(
-    step: &mut Step<L>,
-    j: usize,
-    inbox: &Inbox,
-    shred_caps: &[f64; MAX_SIDE],
-) {
+pub(crate) fn receive<L: Ledger>(step: &mut Step<L>, j: usize, shred_caps: &[f64; MAX_SIDE]) {
+    let inbox = &step.inbox[j];
     let state = &mut step.board.state[j];
     state.stun += inbox.stun;
     state.airborne += inbox.airborne;
@@ -73,10 +69,17 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                 times,
             } => {
                 let id = usize::from(id);
-                let seconds = step.roster.mods[id].seconds;
+                let modifier = &step.roster.mods[id];
                 let held = &mut step.board.memory[to].mods[id];
-                held.0 = refreshed(held.0, seconds, times);
-                held.1 = size;
+                if modifier.whole {
+                    let part = size * times.min(1.0);
+                    let reached = held.1 + part;
+                    held.0 = modifier.seconds;
+                    held.1 = reached.clamp(size.min(0.0), size.max(0.0));
+                } else {
+                    held.0 = refreshed(held.0, modifier.seconds, times);
+                    held.1 = size;
+                }
             }
             Grant::State {
                 to,

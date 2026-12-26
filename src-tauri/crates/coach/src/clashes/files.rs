@@ -9,7 +9,7 @@ use crate::draw::Draw;
 use crate::parallel;
 
 /// The `.jsonl` files of a folder, always in one order.
-pub(super) fn files(folder: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn files(folder: &Path) -> Result<Vec<PathBuf>, String> {
     let told = |e: std::io::Error| format!("{}: {e}", folder.display());
     let all = std::fs::read_dir(folder).map_err(told)?;
     let mut files: Vec<PathBuf> = all.filter_map(|one| Some(one.ok()?.path())).collect();
@@ -22,7 +22,7 @@ pub(super) fn files(folder: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Hands over a file line by line.
-pub(super) fn lines(
+pub(crate) fn lines(
     path: &Path,
     take: &mut dyn FnMut(&str) -> Result<(), String>,
 ) -> Result<(), String> {

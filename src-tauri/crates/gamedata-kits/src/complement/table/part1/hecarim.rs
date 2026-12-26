@@ -17,4 +17,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Drain { slot: Some(W), seconds: Some(Of("W", "BuffDuration")), on: &[], share: ("W", "LeechAmount") },
     Piece::Fix(Fix::Explained("W", "healing")),
     Piece::Fix(Fix::NoCast(&["W", "E"])),
+    Piece::Fix(Fix::Reaches("R", Of("R", "MaxDashRange"))),
 ];

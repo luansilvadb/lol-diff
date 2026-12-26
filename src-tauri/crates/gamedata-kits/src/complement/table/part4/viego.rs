@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::Slot::{Q, W};
-use gamedata::kit::StateKind::Invisible;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit, Takedown};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -20,8 +20,10 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Of("Q", "MarkDuration")),
         hits: &[Take("Q", "SecondAttackDamage"), Take("Q", "HealModVsChamps")],
     },
-    // The words speak of the mist of another key, whose camouflage ends as he attacks.
-    Piece::Fix(Fix::DropState("W", Invisible)),
-    Piece::Fix(Fix::DropState("E", Invisible)),
     Piece::Fix(Fix::ConditionalBoost("E", MoveSpeed)),
+    // Farther the longer he holds it: halfway between a tap and all of it.
+    Piece::Fix(Fix::Reaches("W", Of("W", "MinMissileRange+MaxBonusMissileRange*0.5"))),
+    // He comes down among them.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
+    Piece::Goes(Goes::Width("R", Num::Reach("ViegoRCast"))),
 ];

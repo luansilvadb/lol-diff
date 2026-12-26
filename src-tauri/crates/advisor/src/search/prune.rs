@@ -7,7 +7,7 @@ use super::context::Context;
 use super::shape::Shape;
 use crate::stage::{scene_weights, Situation};
 use crate::timeline::Bag;
-use crate::value::clock::{trimmed, Point, AHEAD};
+use crate::value::clock::{trimmed, Point};
 use crate::value::memo::Evaluator;
 use crate::value::profile::{stock, values, Profile};
 
@@ -44,7 +44,7 @@ fn instant(
         bag.take(ctx.catalog, ctx.player.ranged, id, &used, now);
     }
     let mut profile = Profile::default();
-    let minute = now + AHEAD[anchor];
+    let minute = ctx.clock.anchors.get(anchor).copied().unwrap_or(now);
     let weights = scene_weights(ctx.player.lane, now, situation, minute);
     let point = Point {
         minute,
@@ -125,7 +125,10 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
         .items
         .iter()
         .zip(combined.chunks(2))
-        .map(|(&id, pair)| (pair[1] - pair[0], id))
+        .filter_map(|(&id, pair)| match pair {
+            [without, with] => Some((with - without, id)),
+            _ => None,
+        })
         .collect();
     let by_gold: Vec<(f64, u32)> = shape.items.iter().map(|&id| (per_gold(id), id)).collect();
     let items = take_turns(&[best, with_core, by_gold], ctx.config.candidates);

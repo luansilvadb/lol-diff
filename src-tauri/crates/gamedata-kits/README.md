@@ -76,6 +76,7 @@ reading got that wrong:
 | `Either` | a key that helps a friend or hurts an enemy, never both at once |
 | `Leap` | how far a dash goes and what it is for: free, onto an enemy, to an ally, away |
 | `Within` | the part of a help that stays around the champion while the rest reaches farther |
+| `Shared` | a state of the enemy that is there for the whole team: see below |
 
 `Piece::Fix` (`src/complement/fix/`, by subject as well) corrects what was read: when a hit counts (`When`), how
 often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
@@ -86,6 +87,12 @@ speed shortens), `LandsAfter` (the area opens or the missile comes down that muc
 (a missile that takes a fixed time and not a speed), `NoCast` (a key that stops nobody, whatever
 the record of its animation says), `Over` (hits spread over a channel), `ShieldLasts` and `DashWith` (a dash that comes with each
 attack or cast, and how short it is without boots).
+
+`PartAtOnce` splits what lands over time: so much of it is there at once and only the rest takes its
+time. `Reaches` gives the reach no record has, and `AimedAs` takes it with the width from another one.
+`Ground` is for what works only on whoever stands in it: nobody does to the end, so it lasts what it
+takes to walk across it, slowed by it (`src/complement/ground.rs`), and its damage goes on for the
+seconds given after.
 
 `Later` moves the hits and controls it names out of the key. With `within` it is on the ground, and
 whoever gets that far from it in time takes nothing; without it, it stuck to the target. A hit that
@@ -125,6 +132,27 @@ Read without a complement wherever the files allow it:
   not as it lands, so what repeats on-hit effects does not repeat it.
 - **`dash`**: distance and purpose (`src/sheet/leap.rs`). The distance is absent when it depends on
   something the files do not say.
+
+- **`range`**: what the game displays, or the record's own `castRange` when it displays none. What
+  harms enemies or helps friends with no range in any file is written 400 (`src/sheet/numbers.rs`):
+  without one it would reach anybody. One that only changes its owner has none.
+- **`Invisible`** is only what cannot be aimed at. Camouflage, which hides from who is far, is not
+  (`src/text/states.rs`).
+
+## What one champion leaves for another
+
+An enemy in a state the whole team makes use of is written with the `helps` of the ability, to
+`Whom::Team`, under the name of the state:
+
+- `Goes::Shared("R", "Airborne")`: the key works only on whoever is in the air (Yasuo), whoever put
+  them there. `"Immobilized"` the same (Samira's leap). Controls leave these by themselves.
+- `Goes::Shared("Q", "Poisoned")`: the key leaves poison for as long as it hurts or slows
+  (Cassiopeia, Singed, Teemo, Twitch). `Fix::OnlyWith("E", value, "Poisoned")` is the hit that
+  lands only on the poisoned.
+- `Goes::To("P", value, Whom::Team)` on what an `EveryNth` sets off: the attacks of the whole team go
+  on with the count the champion starts (Braum).
+
+There is no word yet for a count only some allies go on with (the frost of Sejuani and the melee ones).
 
 ## Checking
 

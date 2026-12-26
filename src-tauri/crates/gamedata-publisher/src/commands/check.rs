@@ -93,7 +93,7 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         return Ok(Outcome::StillHeld);
     }
     let mut asked = Vec::new();
-    let built = candidate::build(env, &patch, &ids.table, (icons, &mut state.table), &mut asked);
+    let built = candidate::build(env, &patch, &ids.table, icons, (&mut state.table, &mut state.draft), &mut asked);
     match &built {
         // Icons are asked for once every source has been read and the database assembled.
         Ok(Built::IconsMissing(_)) => state.end_source_hold(|_| true),

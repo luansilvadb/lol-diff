@@ -31,10 +31,7 @@ export function SpellsPanel({ build, inChampSelect, current }: Props) {
       ) : null}
       <div className="loadout-spells">
         {build.spells.ids.map((id) => <SummonerIcon key={id} id={id} />)}
-        <div>
-          <strong>{joinList(build.spells.ids.map((id) => data.summoner(id)?.name || '').filter(Boolean), t('champion.and'))}</strong>
-          <span>{t(build.spells.reason)}</span>
-        </div>
+        <strong>{joinList(build.spells.ids.map((id) => data.summoner(id)?.name || '').filter(Boolean), t('champion.and'))}</strong>
       </div>
     </section>
   );

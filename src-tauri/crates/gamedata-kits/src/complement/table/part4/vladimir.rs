@@ -1,4 +1,4 @@
-use gamedata::kit::BoostStat::{AbilityPower, Damage, Health, MoveSpeed};
+use gamedata::kit::BoostStat::{AbilityPower, DamageReduction, Health, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::Stat;
@@ -37,10 +37,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("E", "MinDamageTooltip", IfCondition)),
     Piece::Fix(Fix::CastTime("E", Of("E", "TimetoRampMaxDamage"))),
     Piece::Fix(Fix::Certain("E", Slow)),
-    Piece::Fix(Fix::Boost(
-        Gain { at: "R", stat: Damage, value: "DamageAmp*0.01", less: None },
-        Some(Of("R", "Duration")),
-    )),
+    // The infected take more from everybody, not only from him.
+    Piece::Fix(Fix::DropBoosts("R")),
+    Piece::Weaken {
+        slot: R,
+        seconds: Of("R", "Duration"),
+        takes: &[Gain { at: "R", stat: DamageReduction, value: "DamageAmp*-1", less: None }],
+    },
     Piece::Fix(Fix::When("R", "SecondaryHealingTooltip", IfCondition)),
     // The plague does its damage when it is over; what it adds to all of his is there at once.
     Piece::Later { slot: R, seconds: Of("R", "Duration"), within: None, hits: &[Take("R", "Damage")], controls: &[] },

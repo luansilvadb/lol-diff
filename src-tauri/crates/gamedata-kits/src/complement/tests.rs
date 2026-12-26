@@ -1,11 +1,12 @@
 //! The corrections no champion uses yet, applied to a recording so that they are known to work.
 
-use gamedata::kit::{BoostStat, HitKind, Refunded, Slot, StateKind, Target, Timing, Trigger};
+use gamedata::kit::{Ability, BoostStat, HitKind, Refunded, Slot, StateKind, Target, Timing, Trigger, Whom};
 use serde_json::Value as Json;
 
 use super::find::Sheet;
 use super::fix::Fix;
 use super::fixes;
+use super::goes::{self, Goes};
 use super::values::{Gain, Num, Take};
 use crate::game::Records;
 use crate::{sheet, strings::Strings};
@@ -16,18 +17,26 @@ fn fixture(name: &str) -> Json {
     serde_json::from_slice(&bytes).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-#[test]
-fn each_correction_writes_what_it_says() {
+/// The keys of Darius once `write` went over them.
+fn darius(write: impl FnOnce(&mut Sheet)) -> Vec<Ability> {
     let strings = Strings::from_table(&fixture("lol.stringtable.json"));
     let file = fixture("characters/darius.bin.json");
     let records = Records::read("darius", &file).unwrap_or_else(|| panic!("no record"));
-    let spells = records.slots();
-    let mut abilities: Vec<_> = [Slot::Q, Slot::W, Slot::E, Slot::R]
-        .into_iter()
-        .zip(spells)
-        .map(|(slot, spell)| sheet::ability(&records, &strings, spell, slot, None))
-        .collect();
-    let mut sheet = Sheet { records, abilities: &mut abilities };
+    let slots = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().zip(records.slots());
+    let mut abilities: Vec<_> =
+        slots.map(|(slot, spell)| sheet::ability(&records, &strings, spell, slot, None)).collect();
+    write(&mut Sheet { records, abilities: &mut abilities });
+    abilities
+}
+
+fn all(sheet: &mut Sheet, fixes: impl IntoIterator<Item = Fix>) {
+    for fix in fixes {
+        fixes::apply(sheet, fix).unwrap_or_else(|why| panic!("{fix:?}: {why}"));
+    }
+}
+
+#[test]
+fn each_correction_writes_what_it_says() {
     let speed = Gain { at: "E", stat: BoostStat::ArmorPenPercent, value: "PassivePercentArmorPen", less: None };
     let fixes = [
         Fix::Boost(speed, Some(Num::Said(4))),
@@ -46,9 +55,7 @@ fn each_correction_writes_what_it_says() {
         Fix::TargetCooldown("R", "RRecastDuration"),
         Fix::Every("Q", "BladeDamage", Num::Said(1), Some(Num::Said(3))),
     ];
-    for fix in fixes {
-        fixes::apply(&mut sheet, fix).unwrap_or_else(|why| panic!("{fix:?}: {why}"));
-    }
+    let abilities = darius(|sheet| all(sheet, fixes));
     let [q, w, e, r] = abilities.as_slice() else { panic!("four keys") };
     // One boost, not two: the same figure replaces the one read, now lasting and conditional.
     let pen: Vec<_> = e.boosts.iter().filter(|b| b.stat == BoostStat::ArmorPenPercent).collect();
@@ -64,13 +71,6 @@ fn each_correction_writes_what_it_says() {
 
 #[test]
 fn a_hit_is_split_borrowed_and_given_the_attack() {
-    let strings = Strings::from_table(&fixture("lol.stringtable.json"));
-    let file = fixture("characters/darius.bin.json");
-    let records = Records::read("darius", &file).unwrap_or_else(|| panic!("no record"));
-    let slots = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().zip(records.slots());
-    let mut abilities: Vec<_> =
-        slots.map(|(slot, spell)| sheet::ability(&records, &strings, spell, slot, None)).collect();
-    let mut sheet = Sheet { records, abilities: &mut abilities };
     let blade = Take("Q", "BladeDamage");
     let share = Num::Percent("E", "PassivePercentArmorPen");
     let fixes = [
@@ -81,9 +81,7 @@ fn a_hit_is_split_borrowed_and_given_the_attack() {
         Fix::WrittenRefund { at: "W", on: Trigger::Takedown, percent: 60 },
         Fix::LandsOn(&["Q"], Target::Single),
     ];
-    for fix in fixes {
-        fixes::apply(&mut sheet, fix).unwrap_or_else(|why| panic!("{fix:?}: {why}"));
-    }
+    let abilities = darius(|sheet| all(sheet, fixes));
     let [q, w, _, r] = abilities.as_slice() else { panic!("four keys") };
     let kinds: Vec<_> = q.hits.iter().filter(|h| h.source == "BladeDamage").map(|h| h.kind).collect();
     assert_eq!(kinds, [HitKind::Physical, HitKind::True]);
@@ -95,13 +93,56 @@ fn a_hit_is_split_borrowed_and_given_the_attack() {
 
 #[test]
 fn a_correction_that_finds_nothing_to_correct_says_so() {
-    let strings = Strings::from_table(&fixture("lol.stringtable.json"));
-    let file = fixture("characters/darius.bin.json");
-    let records = Records::read("darius", &file).unwrap_or_else(|| panic!("no record"));
-    let spell = records.slots()[0];
-    let mut abilities = vec![sheet::ability(&records, &strings, spell, Slot::Q, None)];
-    let mut sheet = Sheet { records, abilities: &mut abilities };
-    for fix in [Fix::ShieldLasts("Q", Num::Said(2)), Fix::LandsOn(&["E"], Target::Area)] {
-        assert!(fixes::apply(&mut sheet, fix).is_err(), "{fix:?}");
-    }
+    darius(|sheet| {
+        for fix in [Fix::ShieldLasts("Q", Num::Said(2)), Fix::LandsOn(&["DariusNoSuchKey"], Target::Area)] {
+            assert!(fixes::apply(sheet, fix).is_err(), "{fix:?}");
+        }
+    });
+}
+
+#[test]
+fn ground_hurts_for_as_long_as_it_takes_to_walk_across_it() {
+    let keys = darius(|sheet| {
+        all(
+            sheet,
+            [Fix::Reaches("Q", Num::Said(190)), Fix::Every("Q", "BladeDamage", Num::Said(1), Some(Num::Said(10)))],
+        );
+        // Nothing to walk out of without a width.
+        sheet.abilities[0].width = None;
+        assert!(fixes::apply(sheet, Fix::Ground("Q", Num::Said(0))).is_err());
+        sheet.abilities[0].width = Some(190.0);
+        fixes::apply(sheet, Fix::Ground("Q", Num::Said(2))).unwrap_or_else(|why| panic!("{why}"));
+    });
+    assert_eq!(keys[0].range, Some(190.0));
+    // 380 units at 380 a second, and what burns on for the two after.
+    let blade = keys[0].hits.iter().find(|hit| hit.source == "BladeDamage").expect("the blade");
+    let Timing::Over(seconds) = &blade.timing else { panic!("{:?}", blade.timing) };
+    assert_eq!(seconds.value(1, 1, &|_| 0.0), 3.0);
+}
+
+#[test]
+fn a_part_of_what_takes_its_time_can_land_at_once() {
+    let whole = darius(|_| {});
+    let split = darius(|sheet| {
+        all(
+            sheet,
+            [Fix::Over("Q", "BladeDamage", Num::Said(4)), Fix::PartAtOnce("Q", "BladeDamage", Num::Hundredths(25))],
+        );
+    });
+    let blades = |keys: &[Ability]| -> Vec<(bool, f64)> {
+        let blades = keys[0].hits.iter().filter(|hit| hit.source == "BladeDamage");
+        blades.map(|hit| (hit.timing == Timing::Instant, hit.formula.value(1, 1, &|_| 0.0))).collect()
+    };
+    let all = blades(&whole)[0].1;
+    assert!(all > 0.0);
+    assert_eq!(blades(&split), [(false, all * 0.75), (true, all * 0.25)]);
+}
+
+#[test]
+fn a_state_a_team_shares_is_one_of_those_it_can_share() {
+    let keys = darius(|sheet| {
+        goes::apply(sheet, Goes::Shared("R", "Airborne")).unwrap_or_else(|why| panic!("{why}"));
+        assert!(goes::apply(sheet, Goes::Shared("R", "Sleepy")).is_err());
+    });
+    assert_eq!(keys[3].whom("Airborne"), Whom::Team);
 }

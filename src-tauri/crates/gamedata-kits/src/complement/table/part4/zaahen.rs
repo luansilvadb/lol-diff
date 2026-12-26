@@ -2,8 +2,8 @@ use gamedata::kit::BoostStat::{AttackDamage, DamageReduction};
 use gamedata::kit::ControlKind::{KnockUp, Pull, Stun};
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::StateKind::Stasis;
-use gamedata::kit::Trigger::{self, AbilityHit, Attack, Hit};
-use gamedata::kit::{Stat, Target};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
+use gamedata::kit::{Stat, Target, Trigger};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -61,4 +61,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("R", Hundredths(60))),
     // He swings the glaive all around him.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
+    Piece::Fix(Fix::Reaches("E", Of("E", "DashDistance"))),
 ];

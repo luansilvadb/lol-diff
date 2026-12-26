@@ -18,7 +18,7 @@ async function screen(start: string | null = 'a', views = new Answers()) {
   const registry = new ServiceRegistry();
   const engine = registry.add(EngineService, fixture<EngineService>({ views }));
   const asked: string[] = [];
-  const pending: Record<string, ReturnType<typeof deferred<string>> & { publish?: (part: string) => void }> = {};
+  const pending: Record<string, ReturnType<typeof deferred<string>> & { publish?: (part: string) => unknown }> = {};
   const question = (key: string): Question<string> => ({
     key,
     ask: (publish) => { asked.push(key); pending[key] = { ...deferred<string>(), publish }; return pending[key].promise; },
@@ -28,7 +28,7 @@ async function screen(start: string | null = 'a', views = new Answers()) {
   const mount = () => renderHook(() => useEngine(key === null ? null : question(key)), registry);
   const hook = await mount();
   return {
-    engine, asked, hook, mount,
+    engine, asked, hook, mount, pending,
     show: async (next: string | null) => { key = next; await hook.rerender(); },
     answer: (of: string, value: string) => act(async () => { pending[of].resolve(value); }),
     fail: (of: string, error: unknown) => act(async () => { pending[of].reject(error); }),
@@ -47,6 +47,21 @@ test('an answer that arrives late does not replace the one of a newer question',
   await answer('b', 'B');
 
   assert.strictEqual(hook.current.value, 'B');
+});
+
+test('a screen that was left, or asks something else, says it wants no more of the answer', async () => {
+  const { hook, pending, show } = await screen('a');
+  const part = async (of: string) => {
+    let wanted: unknown;
+    await act(async () => { wanted = pending[of].publish!('part'); });
+    return wanted;
+  };
+  assert.strictEqual(await part('a'), true);
+  await show('b');
+  assert.deepStrictEqual([await part('a'), await part('b')], [false, true]);
+  await hook.unmount();
+
+  assert.strictEqual(await part('b'), false);
 });
 
 test('the answer on screen stays until the next one, and one already given is there at once', async () => {
@@ -131,14 +146,4 @@ test('asking nothing forgets the answer', async () => {
 
   assert.strictEqual(hook.current.value, undefined);
   assert.deepStrictEqual([asked, engine.views.peek('a')], [['a', 'b'], 'A']);
-});
-
-test('a screen mounted again asks again for what was not kept', async () => {
-  const { asked, mount, hook, answer } = await screen('a');
-  await answer('a', { pagesUnread: true } as unknown as string);
-  assert.deepStrictEqual(hook.current.value, { pagesUnread: true });
-  await hook.unmount();
-  await mount();
-
-  assert.deepStrictEqual(asked, ['a', 'a']);
 });

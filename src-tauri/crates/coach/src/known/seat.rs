@@ -4,17 +4,20 @@
 use std::collections::BTreeMap;
 
 use advisor::{Lane, Previous};
+use serde::{Deserialize, Serialize};
 
 /// An item in someone's inventory.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     pub id: u32,
     /// The minute it was first seen, when someone was watching.
+    #[serde(default)]
     pub since: Option<f64>,
 }
 
 /// One of the ten players. What is `None` is filled in from what is usual: see `fill`.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Seat {
     /// The id of champions.json. Without it the seat is played by a few typical champions of its
     /// lane, and the answers are averaged.
@@ -54,7 +57,8 @@ impl Seat {
 }
 
 /// A match as it is known now. The default is the screen before a match: minute 0, nobody known.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Match {
     pub minute: f64,
     pub me: Seat,

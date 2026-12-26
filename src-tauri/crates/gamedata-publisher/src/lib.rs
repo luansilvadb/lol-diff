@@ -10,6 +10,7 @@
 //! - `net`: the outside world, replaceable in tests
 //! - `engine`: the app's recommendations over a database, replaceable in tests
 //! - `typical`: the table of usual builds, which takes minutes and is made only when it can change
+//! - `draft`: the table of pairs of champions, made from that one
 
 // A panic of the engine has to hold the data it happened on; a build that aborts on a panic
 // cannot do that.
@@ -18,6 +19,7 @@ compile_error!("build the publisher with `--profile robot`: it has to catch a pa
 
 pub mod candidate;
 pub mod commands;
+mod draft;
 pub mod engine;
 mod env;
 mod error;

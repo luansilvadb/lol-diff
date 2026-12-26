@@ -2,9 +2,18 @@
 
 use gamedata::kit::{Ability, Help, Slot, Target, Whom};
 
+/// States of an enemy that are there for the whole team whoever caused them, named among what an
+/// ability gives to everyone. No ally gets them.
+pub const OF_THE_ENEMY: [&str; 3] = ["Airborne", "Immobilized", "Poisoned"];
+
+/// What an ability gives to somebody on its own side.
+pub fn to_friends(ability: &Ability) -> impl Iterator<Item = &Help> {
+    ability.helps.iter().filter(|help| !OF_THE_ENEMY.contains(&help.what.as_str()))
+}
+
 /// One ally at a time, or everyone near.
 fn whom(ability: &Ability, herself_too: bool) -> Whom {
-    let said = ability.helps.first().map(|help| help.whom);
+    let said = to_friends(ability).next().map(|help| help.whom);
     let one = matches!(ability.target, Target::Single | Target::Ally) && ability.slot != Slot::P;
     match (herself_too, one) {
         (true, _) if said.is_some_and(|whom| whom != Whom::OtherAlly) => said.unwrap_or_default(),

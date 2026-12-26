@@ -2,9 +2,11 @@
 
 use super::measured::Entry;
 use super::perks::{bring, Bring};
-use super::{simple, Build};
+use super::simple::Trial;
+use super::Build;
 use crate::advise::{question, Question};
 use crate::book::Book;
+use crate::judge::How;
 use crate::known::{Match, Seat};
 use crate::perks::Trees;
 
@@ -22,16 +24,16 @@ const START: usize = 3;
 pub(super) const NOISE: f64 = 0.04;
 
 /// The question of what a champion buys in a match nobody knows anything of.
-pub(super) fn unknown<'a>(book: &'a Book<'a>, entry: &Entry) -> Option<Question<'a>> {
+pub(super) fn unknown<'a>(book: &'a Book<'a>, entry: &Entry, how: &How) -> Option<Question<'a>> {
     let known = Match {
         me: Seat::at(&entry.champion, entry.lane),
         ..Match::default()
     };
-    question(book, &known, combat::simulate, FEWER)
+    question(book, &known, how.clone(), FEWER)
 }
 
 fn start(build: &Build) -> &[u32] {
-    &build.order[..build.order.len().min(START)]
+    build.order.get(..START).unwrap_or(&build.order)
 }
 
 /// Whether two builds begin with other items, or bring something else to them.
@@ -42,32 +44,33 @@ pub(super) fn differ(a: &Build, b: &Build) -> bool {
 }
 
 /// The items alone, against others who hold none.
-pub(super) fn bare(book: &Book, entry: &Entry) -> Build {
-    let Some(asked) = unknown(book, entry) else {
+pub(super) fn bare(book: &Book, entry: &Entry, how: &How) -> Build {
+    let Some(asked) = unknown(book, entry, how) else {
         return Build::default();
     };
     Build {
         start: asked.start.into_iter().collect(),
-        order: simple::simple(&asked.judge, &asked.cut.kept),
+        order: Trial::new(&asked.judge).order(&asked.cut.kept),
         ..Build::default()
     }
 }
 
 /// One champion's build, given what everyone bought in the round before.
-pub(super) fn plan(book: &Book, trees: &Trees, entry: &Entry) -> Build {
-    let Some(asked) = unknown(book, entry) else {
+pub(super) fn plan(book: &Book, trees: &Trees, entry: &Entry, how: &How) -> Build {
+    let Some(asked) = unknown(book, entry, how) else {
         return Build::default();
     };
+    let trial = Trial::new(&asked.judge);
     let mut build = Build {
         start: asked.start.into_iter().collect(),
-        order: simple::simple(&asked.judge, &asked.cut.kept),
+        order: trial.order(&asked.cut.kept),
         ..Build::default()
     };
     // What was bought against nobody's items is nothing to hold on to.
     let before = book.typical.build(&entry.champion, entry.lane);
     let before = before.filter(|before| !before.runes.is_empty());
     if let Some(before) = before {
-        if simple::better(&asked.judge, &build.order, &before.order) <= NOISE {
+        if trial.better(&build.order, &before.order) <= NOISE {
             build.order.clone_from(&before.order);
         }
     }

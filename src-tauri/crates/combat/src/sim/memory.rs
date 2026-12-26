@@ -2,6 +2,7 @@
 
 use super::constants::{MAX_SIDE, WINDOW};
 use super::late::Late;
+use super::nth::Tries;
 use super::refill::Refill;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
@@ -26,6 +27,8 @@ pub(crate) struct CastMemory {
     pub channel: f64,
     /// Energy or damage a trigger has built up, or whether one of a single time has gone off.
     pub gauge: f64,
+    /// The hits a trigger that counts them has seen.
+    pub tries: Tries,
     /// Seconds of walking a skill shot is taking from each enemy, and those landed this step.
     pub hold: [f64; MAX_SIDE],
     pub holding: [f64; MAX_SIDE],
@@ -73,7 +76,8 @@ impl CastMemory {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Memory {
     pub casts: Vec<CastMemory>,
-    pub stacks: Vec<f64>,
+    /// Stacks of each kind and the seconds since something added to them.
+    pub stacks: Vec<(f64, f64)>,
     /// Uses and pending attack of each effect with its own cooldown.
     pub procs: Vec<(Refill, f64)>,
     /// Events counted by each cycle, per enemy (or all in the first).
@@ -122,11 +126,16 @@ impl Memory {
                     turn: (cast.wait > 0.0).then(|| Box::new(Refill::new(1.0, 1.0, 0.0))),
                     // One ready in half of the fights is used there as in any other, so on average
                     // it comes out at half the pace, not in half the time.
-                    pace: rhythm.ready(cast.recharge, 1.0) / window(regained, roster.stretch),
+                    pace: rhythm.ready(cast.recharge, 1.0)
+                        / match cast.needs {
+                            // Held back for a moment that is over by the clock, and used in it.
+                            Some(_) => WINDOW / roster.stretch,
+                            None => window(regained, roster.stretch),
+                        },
                     ..CastMemory::default()
                 })
                 .collect(),
-            stacks: vec![0.0; offense.stacks.len()],
+            stacks: vec![(0.0, 0.0); offense.stacks.len()],
             procs: offense
                 .procs
                 .iter()

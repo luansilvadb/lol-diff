@@ -52,12 +52,13 @@ fn a_long_channel_is_seen_coming_no_longer_than_a_long_cast() {
 
 #[test]
 fn hurting_more_pays_in_a_lost_duel_too() {
-    // From even to lost by far. Leaving later for being closer to even used to take it all back.
+    // From even to lost by far, each attack twice as strong for coming under half of the time it
+    // could. Leaving later for being closer to even used to take it all back.
     for scene in [Scene::Lane, Scene::Encounter, Scene::TeamFight] {
-        for foe in [130.0, 180.0, 250.0, 350.0] {
+        for foe in [260.0, 360.0, 500.0, 700.0] {
             let theirs = [melee(2000.0, foe, 1.0)];
             let at = |damage: f64| margin(scene, &[melee(2000.0, damage, 1.0)], &theirs);
-            let gained = at(99.0) - at(90.0);
+            let gained = at(198.0) - at(180.0);
             assert!(gained > 0.02, "{scene:?} against {foe}: {gained:.3}");
         }
     }

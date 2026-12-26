@@ -48,4 +48,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "RekSaiEBurrowed", distance: Some(Of("E", "DashDistance")), blink: false }),
     // Nobody can reach her from the start of it.
     Piece::Fix(Fix::Over("R", "RBaseDamageCalc", Of("R", "CastBuffDuration"))),
+    // The record shows how far she feels steps from under the ground, not how close she has to come up.
+    Piece::Fix(Fix::Reaches("RekSaiWBurrowed", Of("W", "KnockupRange"))),
 ];

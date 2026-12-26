@@ -53,7 +53,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddPartOf {
         at: "W",
         of: Take("W", "BaseDamage"),
-        share: Some("RDamageIncreaseMax"),
+        share: Some("RDamageIncreaseMin"),
         count: Said(1),
         kind: Some(True),
     }),
@@ -71,7 +71,7 @@ pub const PIECES: &[Piece] = &[
         slot: R,
         seconds: Some(Of("R", "AllOutDuration")),
         on: &[Hit(W)],
-        hits: &[Take("W", "RDamageIncreaseMax")],
+        hits: &[Take("W", "RDamageIncreaseMin")],
         controls: &[],
         gains: &[],
         states: &[],

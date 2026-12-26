@@ -2,7 +2,6 @@
 
 use serde::Deserialize;
 
-use super::client_pages::ReadPages;
 use crate::{Db, EnemyScore, HiddenBoots, ItemIds, JsMap};
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -97,9 +96,6 @@ pub struct MatchRequest {
     // Of both sides.
     #[serde(default)]
     pub towers_down: Option<f64>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(type = "Record<string, ClientPage[]> | null"))]
-    pub pages: ReadPages,
 }
 
 impl MatchRequest {

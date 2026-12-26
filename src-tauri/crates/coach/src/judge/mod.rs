@@ -1,19 +1,23 @@
 //! Answers how many seconds of fighting a set of items is worth in this match: the others are
 //! put in place once for every minute asked about, and only my items change.
 
+mod credit;
 mod field;
 mod fight;
+mod ring;
 mod roster;
 mod stage;
 mod threat;
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use advisor::{Held, Judge, Scene};
+use advisor::{paired, Held, Judge, Scene};
 
-pub(crate) use fight::{Fight, Simulator};
+pub(crate) use credit::credited;
+pub(crate) use fight::Fight;
+pub use ring::Refusal;
+pub(crate) use ring::{How, Ring};
 pub(crate) use roster::{meetings, met_by, team_fights, Meeting};
 pub(crate) use stage::Stage;
 pub(crate) use threat::hunting;
@@ -35,53 +39,69 @@ pub(crate) struct MatchJudge<'a> {
     pub book: &'a Book<'a>,
     pub me: Actor,
     pub party: Party,
-    simulator: Simulator,
+    ring: Ring,
     /// By the bits of the minute: the advisor asks about a few fixed ones.
-    stages: Mutex<BTreeMap<u64, Arc<Stage<'a>>>>,
-    refused: AtomicUsize,
+    stages: Mutex<BTreeMap<u64, Arc<OnceLock<Arc<Stage<'a>>>>>>,
     /// The match with the enemies buying what is as good for them.
     elsewhere: Option<Box<MatchJudge<'a>>>,
+    /// The match with me as strong as is usual by now, when I am not.
+    usual: Option<Box<MatchJudge<'a>>>,
 }
 
 impl<'a> MatchJudge<'a> {
-    pub fn new(book: &'a Book<'a>, me: Actor, party: Party, simulator: Simulator) -> Self {
+    pub fn new(book: &'a Book<'a>, me: Actor, party: Party, how: How) -> Self {
+        let people = party.people.iter().map(|one| one.champion.clone());
+        let ring = Ring::new(how, me.champion.clone(), people.collect());
         MatchJudge {
             book,
             me,
             party,
-            simulator,
+            ring,
             stages: Mutex::new(BTreeMap::new()),
-            refused: AtomicUsize::new(0),
             elsewhere: None,
+            usual: None,
         }
     }
 
     /// Tells what else the enemies may buy.
     pub fn or(mut self, other: Option<Party>) -> Self {
+        let how = &self.ring.how;
         let other =
-            other.map(|party| MatchJudge::new(self.book, self.me.clone(), party, self.simulator));
+            other.map(|party| MatchJudge::new(self.book, self.me.clone(), party, how.clone()));
         self.elsewhere = other.map(Box::new);
         self
+    }
+
+    /// Tells what the match is like with the gold and the level that are usual by now.
+    pub fn against_usual(mut self, other: Option<MatchJudge<'a>>) -> Self {
+        self.usual = other.map(Box::new);
+        self
+    }
+
+    pub fn as_usual(&self) -> &MatchJudge<'a> {
+        self.usual.as_deref().unwrap_or(self)
     }
 
     /// The same match with me as `me` is.
     pub fn with_me(self, me: Actor) -> Self {
         let other = self.elsewhere.map(|other| other.party);
-        MatchJudge::new(self.book, me, self.party, self.simulator).or(other)
+        MatchJudge::new(self.book, me, self.party, self.ring.how).or(other)
     }
 
-    pub fn simulator(&self) -> Simulator {
-        self.simulator
+    pub fn ring(&self) -> &Ring {
+        &self.ring
     }
 
     /// The field at `minute`, built the first time it is asked for.
     pub fn stage(&self, minute: f64) -> Arc<Stage<'a>> {
-        let build = || Arc::new(Stage::new(self, minute, self.simulator));
-        // Others wait while one thread builds it, instead of all building the same.
-        match self.stages.lock() {
-            Ok(mut stages) => stages.entry(minute.to_bits()).or_insert_with(build).clone(),
-            Err(_) => build(),
-        }
+        let place = match self.stages.lock() {
+            Ok(mut stages) => stages.entry(minute.to_bits()).or_default().clone(),
+            Err(_) => Arc::default(),
+        };
+        // Others who ask for the same one wait while a thread builds it; those who ask for another
+        // minute do not.
+        let built = place.get_or_init(|| Arc::new(Stage::new(self, minute)));
+        built.clone()
     }
 
     /// What `held` is worth a minute at `minute`, each scene coming up as often as `weights` says.
@@ -89,7 +109,7 @@ impl<'a> MatchJudge<'a> {
         let scenes = Scene::ALL.iter().zip(counted(weights));
         scenes
             .filter(|(_, counted)| *counted)
-            .map(|(&scene, _)| weights[scene.index()] * self.margin(held, scene, minute))
+            .map(|(&scene, _)| scene.of(&weights) * self.margin(held, scene, minute))
             .sum()
     }
 
@@ -97,8 +117,8 @@ impl<'a> MatchJudge<'a> {
     /// stays the same.
     pub fn scenes_as(&self, me: &Actor, held: &Held, weights: [f64; 3], minute: f64) -> [f64; 3] {
         let stage = self.stage(minute);
-        let margins = stage.margins_as(me, self.book, held, counted(weights), self.simulator);
-        std::array::from_fn(|scene| margins[scene] * weights[scene])
+        let margins = stage.margins_as(me, self.book, held, counted(weights), &self.ring);
+        paired(margins, weights, |margin, weight| margin * weight)
     }
 
     pub fn worth_as(&self, me: &Actor, held: &Held, weights: [f64; 3], minute: f64) -> f64 {
@@ -109,26 +129,35 @@ impl<'a> MatchJudge<'a> {
     pub fn presence(&self, minute: f64) -> f64 {
         let stage = self.stage(minute);
         let held = self.me.held_at(self.book, minute);
-        let there = stage.margin(&held, Scene::Teamfight, self.simulator, &self.refused);
-        let fights = stage.fights[Scene::Teamfight.index()].iter();
-        let without = fights.map(|f| f.share * f.without(self.simulator, &self.refused));
+        let there = stage.margin(&held, Scene::Teamfight, &self.ring);
+        let fights = Scene::Teamfight.of(&stage.fights).iter();
+        let without = fights.map(|fight| fight.share * fight.without(&self.ring));
         there - without.sum::<f64>()
     }
 
     /// Fights the simulator would not run; anything but 0 is a fault in a sheet.
     pub fn refused(&self) -> usize {
-        self.refused.load(Ordering::Relaxed)
+        self.ring.how.refused.count()
     }
 }
 
 impl Judge for MatchJudge<'_> {
     fn margin(&self, held: &Held, scene: Scene, minute: f64) -> f64 {
         let stage = self.stage(minute);
-        stage.margin(held, scene, self.simulator, &self.refused)
+        stage.margin(held, scene, &self.ring)
     }
 
     fn elsewhere(&self) -> Option<&dyn Judge> {
         let other = self.elsewhere.as_deref()?;
         Some(other)
+    }
+
+    fn usual(&self) -> Option<&dyn Judge> {
+        let other = self.usual.as_deref()?;
+        Some(other)
+    }
+
+    fn stopped(&self) -> bool {
+        self.ring.how.stop.pulled()
     }
 }

@@ -13,10 +13,9 @@ mod threats;
 
 pub use build::{Boots, Build, BuildItem, NextPurchase, Part, Purchase, Starter};
 pub use class::{BuildClass, ItemStyle};
-pub use counters::{CounterPick, CounterRequest, Overrides, Pool};
+pub use counters::{CounterPick, Pool};
 pub use learning::{LearningEnemy, LearningEntry};
-pub use loadout::{Loadout, RecommendedRunes, RunePage, SkillOrder, Spells};
+pub use loadout::{RecommendedRunes, SkillOrder, Spells};
 pub use request::{BuildRequest, EnemyItems, EnemyScore, HiddenBoots, ItemIds, Names};
-pub(crate) use text::params_of;
 pub use text::{ParamValue, Params, Reason, TextKey};
 pub use threats::{Defence, Penetration, Threats};

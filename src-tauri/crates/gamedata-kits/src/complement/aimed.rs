@@ -28,10 +28,18 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let found = sheet.records.named(spell).ok_or_else(|| format!("no spell {spell}"))?;
             Aim::of(&sheet.records, found).put(ability(sheet, at)?);
         }
+        Fix::Reaches(at, range) => {
+            let range = sheet.number(range)?;
+            ability(sheet, at)?.range = Some(range).filter(|range| *range > 0.0);
+        }
         Fix::LandsOn(keys, target) => {
             for at in keys {
                 ability(sheet, at)?.target = target;
             }
+        }
+        Fix::Ground(at, after) => {
+            let after = sheet.number(after)?;
+            super::ground::walked_out_of(ability(sheet, at)?, after).map_err(|why| format!("{at}: {why}"))?;
         }
         Fix::AddShareOf { at, kind, value, of, target } => {
             let share = algebra::scale(sheet.formula(at, value)?, 0.01);

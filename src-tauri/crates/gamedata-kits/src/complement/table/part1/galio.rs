@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
+use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{Attack, Attacked};
 use gamedata::kit::When::Always;
 
@@ -37,4 +38,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Channel("R"))),
     // Not at an enemy, but he lands seconds later, for all to see.
     Piece::Goes(Goes::Aimed("R", true)),
+    // He lands where a friend stands.
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: true }),
+    Piece::Goes(Goes::Leap("R", LeapTo::Ally)),
 ];

@@ -2,7 +2,7 @@
 //! out first turns with every small thing. Whoever stands for an unknown player goes by each of
 //! them now and then, so that no answer hangs on which one it was.
 
-use super::simple::{better, openings, simple_after};
+use super::simple::Trial;
 use super::table::Tied;
 use super::Build;
 use crate::judge::MatchJudge;
@@ -13,10 +13,11 @@ const OTHERS: usize = 2;
 /// The builds that begin with another item and bring nearly as much as `build`: one that loses
 /// `noise` of what it brings is not one of them any more, and gets there little by little.
 pub(super) fn ties(judge: &MatchJudge, candidates: &[u32], build: &Build, noise: f64) -> Vec<Tied> {
-    let others = openings(judge, candidates, &build.order, OTHERS);
+    let trial = Trial::new(judge);
+    let others = trial.openings(candidates, &build.order, OTHERS);
     let tried = others.into_iter().filter_map(|first| {
-        let order = simple_after(judge, candidates, Some(first));
-        let behind = -better(judge, &order, &build.order);
+        let order = trial.order_after(candidates, Some(first));
+        let behind = -trial.better(&order, &build.order);
         let weight = 1.0 - behind.max(0.0) / noise;
         (weight > 0.0).then_some((order, weight))
     });

@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::FlatMoveSpeed;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
@@ -21,4 +22,8 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::CritWeight("R", "PhysicalDamagePerWave", Of("R", "CritDamageMultiplier"))),
     Piece::Fix(Fix::CastTime("R", Of("R", "BaseChannelDuration"))),
+    Piece::Fix(Fix::Reaches("R", Num::Reach("MissFortuneBullets"))),
+    // The shot bounces to whoever is behind the first.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Line)),
+    Piece::Fix(Fix::Ground("E", Said(0))),
 ];

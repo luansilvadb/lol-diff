@@ -1,5 +1,5 @@
-// What a screen gets while its items are worked out: what is there at once, the items, then why
-// each of them; and what a question taken over by a newer one leaves behind.
+// What a screen gets while its answer is worked out: what is there at once, the runes, the items,
+// then why each of them; and what a question taken over by a newer one leaves behind.
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert';
 import type { Progress } from '../../../src/core/recommendation/generatedTypes.ts';
@@ -11,7 +11,7 @@ import { answered, fakeEngine } from './fakeEngine.ts';
 
 const champion: ChampionInput = { championId: 'Ahri', enemyId: null, enemyIds: [], role: 'MIDDLE' };
 const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
-const at = (progress: Progress) => answered({ kit: null, wantedPages: null, items: { progress } });
+const at = (progress: Progress) => answered({ kit: null, items: { progress } });
 type Told = { items: { progress: Progress } };
 const progress = (answer: unknown) => (answer as Told).items.progress;
 
@@ -21,28 +21,39 @@ afterEach(() => { vi.useRealTimers(); });
 // Each stage answers when the test says so.
 function slow(command: 'champion' | 'match') {
   const app = fakeEngine();
-  const stages = { quick: deferred<unknown>(), items: deferred<unknown>(), whole: deferred<unknown>() };
+  const stages = { quick: deferred<unknown>(), runes: deferred<unknown>(), items: deferred<unknown>(), whole: deferred<unknown>() };
   app.source[command].mockImplementation((_request, items) => stages[items as Progress].promise);
   const shown: Progress[] = [];
-  const give = async (stage: Progress) => { stages[stage].resolve(at(stage)); await vi.advanceTimersByTimeAsync(0); };
+  // In a match what was brought was brought: what is there at once is past the runes.
+  const reached = (stage: Progress) => (command === 'match' && stage === 'quick' ? 'runes' : stage);
+  const give = async (stage: Progress) => { stages[stage].resolve(at(reached(stage))); await vi.advanceTimersByTimeAsync(0); };
   return { ...app, stages, shown, give, show: (partial: unknown) => { shown.push(progress(partial)); } };
 }
 
-test('a page shows what is there at once, then the items, then why each of them', async () => {
+test('a page shows what is there at once, then the runes, the items and why each of them', async () => {
   const { engine, source, shown, show, give } = slow('champion');
   const answer = engine.champion(champion, show);
 
   await give('quick');
   assert.deepStrictEqual(shown, ['quick']);
+  await give('runes');
   await give('items');
-  assert.deepStrictEqual(shown, ['quick', 'items']);
+  assert.deepStrictEqual(shown, ['quick', 'runes', 'items']);
   await give('whole');
   assert.strictEqual(progress(await answer), 'whole');
-  assert.deepStrictEqual(shown, ['quick', 'items']);
+  assert.deepStrictEqual(shown, ['quick', 'runes', 'items']);
 
   // Kept from then on, whole.
   assert.strictEqual(progress(await engine.champion(champion, show)), 'whole');
-  assert.deepStrictEqual([source.champion.mock.calls.length, shown.length], [3, 2]);
+  assert.deepStrictEqual([source.champion.mock.calls.length, shown.length], [4, 3]);
+});
+
+test('a screen nobody looks at any more asks for no other step', async () => {
+  const { engine, source, give } = slow('champion');
+  const answer = engine.champion(champion, () => false);
+  await Promise.all([assert.rejects(answer, StaleBase), give('quick')]);
+
+  assert.strictEqual(source.champion.mock.calls.length, 1);
 });
 
 test('a question already answered is whole at once and asks nothing more', async () => {
@@ -68,13 +79,13 @@ test('a match on screen waits a little before its last recommendation takes the 
   void late.engine.match(input, late.show, true);
   await late.give('quick');
   await vi.advanceTimersByTimeAsync(HOLD);
-  assert.deepStrictEqual(late.shown, ['quick']);
+  assert.deepStrictEqual(late.shown, ['runes']);
 
   // With nothing on screen there is nothing to wait for.
   const first = slow('match');
   void first.engine.match(input, first.show, false);
   await first.give('quick');
-  assert.deepStrictEqual(first.shown, ['quick']);
+  assert.deepStrictEqual(first.shown, ['runes']);
 });
 
 test('the match is recorded once, with the items worked out and not what stood in for them', async () => {

@@ -1,10 +1,10 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, Q, R};
-use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -56,5 +56,10 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::NoCast(&["Q"])),
     // On one enemy, whatever the record is pointed at.
-    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
+    Piece::Fix(Fix::LandsOn(&["W", "R"], Target::Single)),
+    // Held to the end it goes all the way.
+    Piece::Fix(Fix::Reaches("E", Of("E", "MaxMissileRange"))),
+    // She flies to whom the gem hits; the fear is for the others.
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
+    Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
 ];

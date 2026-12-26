@@ -4,8 +4,12 @@
 mod common;
 
 mod answers;
+mod card;
 mod memory;
+mod perks;
 mod questions;
 mod reasons;
 mod shown;
+mod skills;
+mod steps;
 mod world;

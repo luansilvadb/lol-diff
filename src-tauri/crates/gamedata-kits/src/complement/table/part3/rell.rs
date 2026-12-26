@@ -4,7 +4,7 @@ use gamedata::kit::Slot::W;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::{BoostStat, Stat};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
 use Num::{Hundredths, Of, Said};
 
@@ -71,4 +71,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // The leap is as long as the tooltip of the game shows it, without a value.
     Piece::Fix(Fix::CastTime("W", Hundredths(62))),
+    Piece::Goes(Goes::Width("Q", Of("Q", "150"))),
+    Piece::Fix(Fix::Reaches("R", Of("R", "InitialRadius"))),
 ];

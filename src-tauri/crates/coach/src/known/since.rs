@@ -39,23 +39,19 @@ pub(crate) fn dated(
     items: &[Item],
 ) -> Vec<Owned> {
     let pace = (earned / gold_at(lane, now).max(1.0)).max(0.1);
-    let mut order: Vec<usize> = (0..items.len()).collect();
-    order.sort_by_key(|&at| {
-        catalog
-            .get(items[at].id)
-            .map_or(u8::MAX, |item| rank(item.kind))
+    let mut order: Vec<(usize, &Item)> = items.iter().enumerate().collect();
+    order.sort_by_key(|(_, item)| {
+        let known = catalog.get(item.id);
+        known.map_or(u8::MAX, |item| rank(item.kind))
     });
-    let mut since = vec![now; items.len()];
     let mut total = 0.0;
-    for at in order {
-        total += catalog.price(items[at].id);
-        since[at] = items[at]
-            .since
-            .unwrap_or_else(|| minute_of(lane, total / pace, now))
-            .clamp(0.0, now);
-    }
-    let dated = items.iter().zip(since);
-    dated
-        .map(|(item, since)| Owned { id: item.id, since })
-        .collect()
+    let bought = order.into_iter().map(|(at, item)| {
+        total += catalog.price(item.id);
+        let guess = || minute_of(lane, total / pace, now);
+        let since = item.since.unwrap_or_else(guess).max(0.0).min(now);
+        (at, Owned { id: item.id, since })
+    });
+    let mut dated: Vec<(usize, Owned)> = bought.collect();
+    dated.sort_by_key(|(at, _)| *at);
+    dated.into_iter().map(|(_, owned)| owned).collect()
 }

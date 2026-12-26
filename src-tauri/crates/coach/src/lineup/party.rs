@@ -26,7 +26,8 @@ impl Party {
     /// Gold each of the named has over what is usual.
     pub fn leads(&self) -> Vec<f64> {
         let named = self.named.iter();
-        named.map(|&at| self.people[at].lead()).collect()
+        let people = named.filter_map(|&at| self.people.get(at));
+        people.map(Actor::lead).collect()
     }
 
     /// `count` line-ups, or one where everybody is known.
@@ -46,10 +47,11 @@ impl Party {
             .iter()
             .zip(&enemies)
             .filter(|(placed, _)| named(placed));
-        party.named = there.filter_map(|(_, seat)| seat[0]).collect();
+        party.named = there.filter_map(|(_, seat)| *seat.first()?).collect();
         for lineup in 0..count {
             let of = |side: &[Vec<Option<usize>>]| -> Vec<usize> {
-                side.iter().filter_map(|seat| seat[lineup]).collect()
+                let there = side.iter().filter_map(|seat| *seat.get(lineup)?);
+                there.collect()
             };
             party.lineups.push(Lineup {
                 allies: of(&allies),
@@ -77,12 +79,12 @@ impl Party {
                 order: tied.order.clone(),
                 ..build.clone()
             };
-            let same = |at: &&usize| {
-                let person = &party.people[**at];
-                person.champion == champion && person.lane == placed.lane
+            let same = |(at, person): &(usize, &mut Actor)| {
+                let known = party.named.contains(at);
+                known && person.champion == champion && person.lane == placed.lane
             };
-            if let Some(&at) = party.named.iter().find(same) {
-                party.people[at] = Actor::buying(book, placed, champion, build, filled.minute);
+            if let Some((_, person)) = party.people.iter_mut().enumerate().find(same) {
+                *person = Actor::buying(book, placed, champion, build, filled.minute);
                 changed = true;
             }
         }

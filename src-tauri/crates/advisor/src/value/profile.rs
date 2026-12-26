@@ -56,7 +56,7 @@ impl Profile {
         }
         self.bonus += share * stock.speed * SECONDS_PER_SPEED;
         for scene in Scene::ALL {
-            let weight = share * point.scenes[scene.index()];
+            let weight = share * scene.of(&point.scenes);
             for (anchor, part) in [
                 (point.anchor, 1.0 - point.blend),
                 (point.anchor + 1, point.blend),

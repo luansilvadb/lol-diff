@@ -12,9 +12,9 @@ use crate::value::memo::Evaluator;
 /// Two starts are as good as each other within this share of the gain. Against a search many times
 /// as large the usual one loses more than this in one match of ten (the README of `coach`): a
 /// smaller difference may be the search's own doing.
-const TIE: f64 = 0.04;
+pub(super) const TIE: f64 = 0.05;
 /// Starts compared at most.
-const STARTS: usize = 3;
+const STARTS: usize = 4;
 /// The matches the tied ones are compared in, by the gold in them over the usual for the minute.
 /// They are the same whatever I have right now: compared around my own gold, the yardstick would
 /// move with it, and a few coins would turn a tie over that was no closer to being decided.
@@ -48,7 +48,7 @@ fn tied<'a>(ctx: &Context, shape: &Shape, valued: &'a [Valued], idle: f64) -> Ve
 }
 
 /// The usual gold for the minute over mine.
-fn usual(ctx: &Context) -> f64 {
+pub(super) fn usual(ctx: &Context) -> f64 {
     let usual = gold_at(ctx.player.lane, ctx.player.minute);
     if ctx.player.earned <= 0.0 {
         return 1.0;
@@ -56,7 +56,7 @@ fn usual(ctx: &Context) -> f64 {
     (usual / ctx.player.earned).clamp(1.0 / FAR, FAR)
 }
 
-/// The first item to go for, where more than one could be.
+/// The first item to go for, where more than one could be. `ctx` is the match with the usual gold.
 pub(super) fn steadiest(
     ctx: &Context,
     eval: &mut Evaluator,
@@ -66,7 +66,7 @@ pub(super) fn steadiest(
 ) -> Option<u32> {
     let tied = tied(ctx, shape, valued, idle);
     let first = |v: &Valued| first_item(ctx.catalog, &v.0);
-    if tied.len() < 2 {
+    if tied.len() < 2 || ctx.rough {
         return tied.first().and_then(|v| first(v));
     }
     // What was already recommended has nothing to prove against its equals.
@@ -81,20 +81,15 @@ pub(super) fn steadiest(
             *sum += value;
         }
     };
-    let usual = usual(ctx);
     for share in GOLD {
-        add(ctx.with_gold(usual * share).exact(eval, &orders));
+        add(ctx.with_gold(share).exact(eval, &orders));
     }
     if let Some(mut other) = eval.elsewhere() {
-        add(ctx.with_gold(usual).exact(&mut other, &orders));
+        add(ctx.exact(&mut other, &orders));
         eval.count(other.calls());
     }
     // The first of equals: the one that looked best.
-    let mut best = 0;
-    for (at, sum) in sums.iter().enumerate() {
-        if *sum > sums[best] {
-            best = at;
-        }
-    }
-    first(tied[best])
+    let all = tied.iter().zip(&sums);
+    let best = all.reduce(|best, other| if other.1 > best.1 { other } else { best });
+    best.and_then(|(v, _)| first(v))
 }

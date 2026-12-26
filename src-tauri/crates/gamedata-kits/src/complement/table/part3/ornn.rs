@@ -48,4 +48,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropDash("R")),
     // He walks on breathing fire, and does nothing else.
     Piece::Fix(Fix::CastTime("W", Of("W", "BreathDuration"))),
+    Piece::Fix(Fix::Reaches("W", Of("W", "RectangleLength"))),
 ];

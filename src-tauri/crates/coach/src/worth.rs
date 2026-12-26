@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use crate::advise::question;
 use crate::book::Book;
+use crate::judge::How;
 use crate::known::{Match, Seat};
 use crate::lineup::LINEUPS;
 use crate::parallel;
@@ -45,7 +46,7 @@ pub fn worth(sheets: &Sheets, typical: &Typical, seats: &[Seat], threads: usize)
             minute: MINUTE,
             ..Match::default()
         };
-        let asked = question(&book, &known, combat::simulate, LINEUPS)?;
+        let asked = question(&book, &known, How::default(), LINEUPS)?;
         let lane = asked.judge.me.lane;
         // Told from the start of the match, when no towers down is what is usual.
         let often = scene_weights(lane, 0.0, &book.usual(), MINUTE);

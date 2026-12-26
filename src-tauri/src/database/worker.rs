@@ -1,5 +1,5 @@
 //! The thread that owns the client. A plain one: everything of the client blocks, and reqwest's
-//! blocking client panics inside an async runtime, which with `panic = "abort"` closes the app.
+//! blocking client panics inside an async runtime.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};

@@ -11,6 +11,7 @@ import '../styles/motion.css';
 import '../styles/components.css';
 import '../styles/rank-badge.css';
 import '../styles/popups.css';
+import '../styles/why.css';
 import '../styles/item-desc.css';
 import '../styles/charts.css';
 import '../styles/draft.css';

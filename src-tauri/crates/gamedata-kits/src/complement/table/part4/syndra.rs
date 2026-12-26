@@ -5,7 +5,7 @@ use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::AbilityHit;
 use gamedata::kit::When::{AtBest, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -90,4 +90,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Flight("Q", "SyndraQSpell")),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    Piece::Goes(Goes::Width("W", Num::Width("SyndraWCast"))),
 ];

@@ -75,14 +75,15 @@ const ENCOUNTERS: usize = 5;
 
 /// The place `part` (0..1) of the way through `weights`; `taken` is not there.
 fn at(weights: &[f64], part: f64, taken: Option<usize>) -> Option<usize> {
-    let there = || (0..weights.len()).filter(|&one| Some(one) != taken);
-    let target = part * there().map(|one| weights[one]).sum::<f64>();
+    let all = weights.iter().enumerate();
+    let there = || all.clone().filter(|(one, _)| Some(*one) != taken);
+    let target = part * there().map(|(_, weight)| weight).sum::<f64>();
     let mut sum = 0.0;
-    let found = there().find(|&one| {
-        sum += weights[one];
+    let found = there().find(|(_, weight)| {
+        sum += *weight;
         sum >= target
     });
-    found.or_else(|| there().next_back())
+    found.or_else(|| there().next_back()).map(|(one, _)| one)
 }
 
 /// `n` as a part of the way through, in steps of `step` fifths.
@@ -116,13 +117,8 @@ pub(crate) fn meetings(
         let lineup = n % enemies.len().max(1);
         let of = |people: &[Vec<Met>], finds: bool| -> Vec<f64> {
             let there = people.get(lineup).into_iter().flatten();
-            let often = there.map(|met| {
-                if finds {
-                    met.finds[kind]
-                } else {
-                    met.found[kind]
-                }
-            });
+            let often = there.map(|met| if finds { met.finds } else { met.found });
+            let often = often.map(|kinds| kinds.get(kind).copied().unwrap_or(0.0));
             often.collect()
         };
         let (friends, others) = (of(allies, finds), of(enemies, !finds));
@@ -141,7 +137,7 @@ pub(crate) fn meetings(
             allies: ally.into_iter().collect(),
             enemies: first.into_iter().chain(second).collect(),
             finds,
-            share: mine.iter().sum::<f64>() / all / same as f64,
+            share: mine.iter().sum::<f64>() / all / same.max(1) as f64,
         }
     };
     kinds.iter().enumerate().map(meeting).collect()

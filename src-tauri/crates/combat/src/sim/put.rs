@@ -32,9 +32,6 @@ pub(crate) fn put<L: Ledger>(
     let welcome = 1.0 + step.roster.units[to].stats.healing_received;
     let power = power * (welcome + step.view[to].bonus.healing_received).max(0.0);
     let shields = power * (1.0 - step.view[to].shield_break.clamp(0.0, 1.0));
-    if friend && to != i && (parcel.heal.is_some() || !parcel.shields.is_empty()) {
-        step.supported[i] += times;
-    }
     if parcel.wound > 0.0 {
         wound(step, to, parcel.wound, times);
     }
@@ -72,6 +69,15 @@ pub(crate) fn put<L: Ledger>(
         }
     }
     let inbox = &mut step.inbox[to];
+    if !parcel.shields.is_empty() {
+        inbox.shielded += times;
+    }
+    for guard in &parcel.guards {
+        let less = guard.less.on(guard.less.user(&live), to, missing);
+        inbox
+            .guard
+            .add(local, guard.hits * times, less, guard.seconds);
+    }
     if let Some(mana) = &parcel.mana {
         inbox.mana += mana.on(mana.user(&live), to, missing) * times;
     }

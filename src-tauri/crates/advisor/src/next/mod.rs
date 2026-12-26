@@ -2,6 +2,8 @@
 
 mod trips;
 
+use serde::{Deserialize, Serialize};
+
 use crate::catalog::Kind;
 use crate::search::Context;
 use crate::timeline::Bag;
@@ -10,7 +12,8 @@ use crate::value::scale::worth_of;
 use trips::{trips, Trip};
 
 /// The trip to the shop. A part that a bigger buy uses up is not listed apart.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Shop {
     pub buy: Vec<u32>,
     pub sell: Vec<u32>,
@@ -60,6 +63,9 @@ pub(crate) fn shop(ctx: &Context, eval: &mut Evaluator, order: &[u32]) -> Shop {
         return Shop::default();
     };
     for _ in 0..MOST_BUYS {
+        if eval.stopped() {
+            break;
+        }
         let options = options(ctx, order, &state);
         let baskets: Vec<Vec<u32>> = options
             .iter()

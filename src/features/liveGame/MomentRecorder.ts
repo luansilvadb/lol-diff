@@ -7,17 +7,16 @@ import { MomentLog } from '../../core/history/moments/MomentLog.ts';
 import type { Moment } from '../../core/history/moments/types.ts';
 import type { GameMode } from '../../core/lcu/types.ts';
 import type { PlayingGame } from '../../core/live/types.ts';
-import type { MatchAnswer, MatchRequest } from '../../core/recommendation/generatedTypes.ts';
+import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import type { MatchInput } from '../builds/index.ts';
 import type { GameData } from '../database/index.ts';
 import { matchInput } from './gameModel.ts';
 
 export const SAVE_EVERY_MS = 10_000;
-// An answer may come a few polls after its question, while the client reads its rune pages.
+// An answer may come a few polls after its question: the items take a second or two.
 const RECENT = 4;
 
 export interface AskedWith {
-  pages: MatchRequest['pages'];
   release: number | null;
   revision: number | null;
 }

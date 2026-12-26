@@ -8,9 +8,21 @@ The purchase path: in which order to buy, when, and when to change one's mind. I
   same answer, whatever the number of threads.
 - `Timeline`, `follow`: what somebody will hold at each minute, buying a given order.
 - `scene_weights`, `outlook`: how many fights of each kind there are, by minute and by stretch.
+- `sketch`: `advise` for whoever only has to know about what is held when, and shows it to nobody.
 - `explain`, `appraise`: where the value of an order comes from.
+- `parallel::map`: the one way these crates use threads.
+
+Nothing here panics, whatever it is given. `Judge::stopped` calls a search off: what comes back then
+is no answer, and whoever pulled the signal knows. `Previous`, `Situation`, `Shop` and `Lane` are read
+and written by `serde`.
 
 ## The search (`search`)
+
+What to go for is chosen with the gold that is usual at that minute, whatever I have, and with me as
+strong as is usual where the judge knows of it (`Judge::usual`): with a little more or less the search
+would look at other paths, and turn a tie over for no reason. What comes out is then valued, and
+polished, with my real gold, which decides when each thing is bought. It only changes the first item
+when that one loses more than a tie with it (`search/settle.rs`).
 
 1. **Prune**: every item alone, at one moment, and next to the best of them at another. The best 14 and
    3 pairs of boots go on.
@@ -21,8 +33,8 @@ The purchase path: in which order to buy, when, and when to change one's mind. I
 4. **Steady**: first items that tie are compared in the usual match, with less and more gold, and
    where `Judge::elsewhere` says the enemies may be. The last recommendation wins a tie.
 
-It aims at 4,500 questions (`Config::budget`). Against a much larger search, over 36 matches, it loses
-0.8% on average and 6.1% at worst, and starts with the same item in 31.
+It aims at 2,200 questions (`Config::budget`). `coach/README.md` tells what that loses against a much
+larger search, how long it takes, and how often the first item changes with a little more gold.
 
 ## What no fight shows (`value/scale.rs`)
 

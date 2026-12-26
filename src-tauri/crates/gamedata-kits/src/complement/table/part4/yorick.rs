@@ -4,7 +4,7 @@ use gamedata::kit::Slot::{P, R};
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -67,4 +67,7 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "YorickPassiveGhoulDamage")],
         replaces: false,
     },
+    // He sends it at an enemy, and runs at whoever it hit.
+    Piece::Fix(Fix::CertainBoost("E", MoveSpeed)),
+    Piece::Goes(Goes::Width("E", Num::Width("YorickEMissile"))),
 ];

@@ -22,10 +22,6 @@ pub struct Starter {
 pub struct Boots {
     pub id: u32,
     pub upgrade: Option<u32>,
-    // Of the old item engine: goes away with it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(test, ts(skip))]
-    pub reason: Option<String>,
     #[serde(default)]
     #[cfg_attr(test, ts(type = "TextKey[]"))]
     pub reasons: Vec<TextKey>,

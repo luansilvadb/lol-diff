@@ -1,9 +1,9 @@
 use gamedata::kit::Slot::{E, W};
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The cask leaves one stack, and one more each second to whoever stays in the cloud.
@@ -22,4 +22,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Renewed("Q", Takedown)),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["Q"])),
+    Piece::Fix(Fix::Ground("W", Said(0))),
+    Piece::Goes(Goes::Shared("P", "Poisoned")),
+    Piece::Goes(Goes::Shared("W", "Poisoned")),
 ];

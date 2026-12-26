@@ -4,7 +4,7 @@
 mod common;
 
 use combat::{
-    Ability, Aim, Condition, Control, ControlKind, DamageType, Effect, Event, Fighter,
+    Ability, Aim, AllyPick, Condition, Control, ControlKind, DamageType, Effect, Event, Fighter,
     PacketEffect, Slow,
 };
 use common::body;
@@ -39,6 +39,34 @@ fn slowing_is_impairing_but_not_immobilizing() {
     near(added(&slowing, Event::Immobilize), 0.0, 1.0e-9);
     near(added(&stunning, Event::Impair), 150.0, 1.0);
     near(added(&stunning, Event::Immobilize), 150.0, 1.0);
+}
+
+#[test]
+fn one_use_counts_once_whomever_it_reaches() {
+    let hold = |kind| Control { kind, seconds: 1.0 };
+    let quaking = crowding(|a| {
+        a.controls = vec![hold(ControlKind::Stun), hold(ControlKind::Root)];
+        a.shape = combat::Shape::Area { targets: 3.0 };
+    });
+    let more = |mine: Fighter, allies: &[Fighter], on| {
+        let team = |first: Fighter| [&[first], allies].concat();
+        let foes = [dummy(), dummy(), dummy()];
+        let done = |first| all_of(&team(first), &foes).mine[0].damage_dealt;
+        done(procs(mine.clone(), on, 50.0, 0.0)) - done(mine)
+    };
+    // Its casts, not three enemies held twice each. The cooldown runs by the clock, which is
+    // faster the more there are: one at once and four more of 48 s, six of 65 s.
+    near(more(quaking.clone(), &[], Event::Immobilize), 250.0, 2.0);
+    near(more(quaking, &[], Event::Impair), 250.0, 2.0);
+    let shield = PacketEffect::Shield {
+        seconds: 2.0,
+        magic_only: false,
+    };
+    let everyone = Aim::Ally(AllyPick::All);
+    let mut helper = caster(10.0, vec![packet(shield, 100.0, everyone)]);
+    helper.stats.health = 1.0e5;
+    let allies = [turret(), turret()];
+    near(more(helper, &allies, Event::Support), 350.0, 20.0);
 }
 
 #[test]

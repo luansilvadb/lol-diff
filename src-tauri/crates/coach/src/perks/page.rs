@@ -30,6 +30,13 @@ impl Loadout {
     }
 }
 
+/// Puts `pieces` in `page` from the place `at` on, as far as there are places.
+pub(super) fn put<'p>(page: &mut [u32], at: usize, pieces: impl IntoIterator<Item = &'p u32>) {
+    for (place, piece) in page.iter_mut().skip(at).zip(pieces) {
+        *place = *piece;
+    }
+}
+
 /// The runes there are to choose from, by tree and row, each row in the order of the ids.
 pub(crate) struct Trees(BTreeMap<u32, [Vec<u32>; 4]>);
 
@@ -76,9 +83,10 @@ impl Trees {
         let worth = |id: &u32| solo.get(id).copied().unwrap_or(0.0);
         let mut out: Vec<(f64, [u32; 2])> = Vec::new();
         for (_, rows) in self.0.iter().filter(|(&tree, _)| tree != first) {
-            for (above, below) in [(1, 2), (1, 3), (2, 3)] {
-                for a in &rows[above] {
-                    out.extend(rows[below].iter().map(|b| (worth(a) + worth(b), [*a, *b])));
+            let [_, first, second, third] = rows;
+            for (above, below) in [(first, second), (first, third), (second, third)] {
+                for a in above {
+                    out.extend(below.iter().map(|b| (worth(a) + worth(b), [*a, *b])));
                 }
             }
         }
@@ -131,22 +139,22 @@ impl Trees {
         };
         for (place, row) in rows.iter().enumerate().skip(1) {
             for &id in row {
-                push(place, &|page| page.runes[place] = id);
+                push(place, &|page| put(&mut page.runes, place, &[id]));
             }
         }
         for pair in self.pairs(tree, solo).into_iter().take(PAIRS) {
-            push(4, &|page| page.runes[4..].copy_from_slice(&pair));
+            push(4, &|page| put(&mut page.runes, 4, &pair));
         }
         let Some(spells) = spells else {
             return out;
         };
         for (place, row) in SHARD_ROWS.iter().enumerate() {
             for &id in row {
-                push(5 + place, &|page| page.shards[place] = id);
+                push(5 + place, &|page| put(&mut page.shards, place, &[id]));
             }
         }
         for &id in spells {
-            push(8, &|page| page.spells[1] = id);
+            push(8, &|page| put(&mut page.spells, 1, &[id]));
         }
         out
     }

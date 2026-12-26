@@ -1,23 +1,23 @@
 //! Makes the table: what every champion buys against others with no items at all, then rounds in
 //! which each one buys against what the round before says the others do, until it stops moving.
+//! With a table to begin from, that one takes the place of the first round.
 //!
 //! Whoever is unknown in a match is played by one of the cast of the lane, so only what those few
 //! do changes what the others are up against: they settle among themselves first, and everyone
 //! else after them.
 
-use std::collections::BTreeSet;
-
 use fighters::Sheets;
 use gamedata::gear::Gear;
 
+use super::changes::{changes, still_good, Change};
 use super::measured::{entries, measured, Entry};
-use super::plan::{bare, differ, plan, unknown, NOISE};
-use super::ties::ties;
-use super::{lane_name, Build, Typical};
+use super::rounds::Rounds;
+use super::{lane_name, Typical};
 use crate::book::Book;
-use crate::facts::deadly;
-use crate::parallel;
+use crate::effort::Stop;
+use crate::judge::{How, Refusal};
 use crate::perks::Trees;
+use crate::problem::Problem;
 
 /// Rounds the cast gets at most.
 pub const ROUNDS: usize = 6;
@@ -39,70 +39,25 @@ pub struct Progress {
     pub total: usize,
 }
 
-struct Rounds<'a> {
-    sheets: &'a Sheets,
-    trees: Trees,
-    threads: usize,
-    table: Typical,
-    round: usize,
+/// How a table is to be made.
+#[derive(Clone, Debug)]
+pub struct Making<'a> {
+    pub threads: usize,
+    /// `ROUNDS`, or fewer for a rougher and faster table.
+    pub rounds: usize,
+    /// The table to begin from: a build of it stays until another is clearly better.
+    pub before: Option<&'a Typical>,
+    pub stop: Stop,
 }
 
-impl Rounds<'_> {
-    /// One more round for `who`. Gives back those whose build changed.
-    fn go<'e>(&mut self, who: &[&'e Entry], first: bool) -> Vec<&'e Entry> {
-        let book = Book::new(self.sheets, &self.table);
-        let trees = &self.trees;
-        let builds = parallel::map(self.threads, who, |entry| match first {
-            true => bare(&book, entry),
-            false => plan(&book, trees, entry),
-        });
-        let mut next = self.table.clone();
-        let mut changed = Vec::new();
-        for (entry, build) in who.iter().zip(builds) {
-            let before = self.table.build(&entry.champion, entry.lane);
-            if before.is_none_or(|before| differ(before, &build)) {
-                changed.push(*entry);
-            }
-            let lanes = next.builds.entry(entry.champion.clone()).or_default();
-            lanes.insert(lane_name(entry.lane).to_string(), build);
-        }
-        self.table = next;
-        changed
-    }
-
-    /// Fights are as deadly as what people hold by now makes them.
-    fn measure(&mut self) {
-        self.table.deadly = deadly(self.sheets, &self.table, self.threads);
-    }
-
-    fn tell(&mut self, changed: usize, total: usize, report: &mut dyn FnMut(Progress)) {
-        report(Progress {
-            round: self.round,
-            changed,
-            total,
-        });
-        self.round += 1;
-    }
-
-    /// Fills in the builds that are as good as those of the table.
-    fn tie(&mut self, entries: &[Entry]) {
-        let book = Book::new(self.sheets, &self.table);
-        let found = parallel::map(self.threads, entries, |entry| {
-            let build = book.typical.build(&entry.champion, entry.lane)?;
-            let asked = unknown(&book, entry)?;
-            Some(ties(&asked.judge, &asked.cut.kept, build, NOISE))
-        });
-        let mut tied = self.table.clone();
-        for (entry, ties) in entries.iter().zip(found) {
-            let lanes = tied.builds.get_mut(&entry.champion);
-            let build: Option<&mut Build> =
-                lanes.and_then(|lanes| lanes.get_mut(lane_name(entry.lane)));
-            if let Some(build) = build {
-                build.ties = ties.unwrap_or_default();
-            }
-        }
-        self.table = tied;
-    }
+/// A new table, and what there is to say of it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Made {
+    pub table: Typical,
+    /// Builds that are not those of the table it began from.
+    pub changes: Vec<Change>,
+    /// Fights the simulator would not run, each once: faults in the sheets of who is in them.
+    pub refused: Vec<Refusal>,
 }
 
 /// The table of a patch. `gear` is what `sheets` was made from. The same data gives the same
@@ -114,47 +69,84 @@ pub fn generate(
     rounds: usize,
     report: &mut dyn FnMut(Progress),
 ) -> Typical {
+    let making = Making {
+        threads,
+        rounds,
+        before: None,
+        stop: Stop::default(),
+    };
+    let made = generate_from(sheets, gear, &making, report);
+    made.map(|made| made.table).unwrap_or_default()
+}
+
+/// `generate` from the table before, telling what changed. The only problem there can be is having
+/// been stopped.
+pub fn generate_from(
+    sheets: &Sheets,
+    gear: &Gear,
+    making: &Making,
+    report: &mut dyn FnMut(Progress),
+) -> Result<Made, Problem> {
+    let how = How {
+        stop: making.stop.clone(),
+        ..How::default()
+    };
+    let refused = how.refused.clone();
     let all = entries(sheets);
+    let mut table = measured(sheets, gear, making.threads);
+    if let Some(before) = making.before {
+        table.builds = still_good(&Book::new(sheets, before), before, &all);
+    }
     let mut work = Rounds {
         sheets,
         trees: Trees::new(sheets),
-        threads,
-        table: measured(sheets, gear, threads),
+        threads: making.threads,
+        how,
+        table,
         round: 0,
     };
-    let everyone: Vec<&Entry> = all.iter().collect();
-    let changed = work.go(&everyone, true).len();
-    work.measure();
+    settle(&mut work, &all, making.rounds, report)?;
+    let nothing = Typical::default();
+    Ok(Made {
+        changes: changes(making.before.unwrap_or(&nothing), &work.table),
+        table: work.table,
+        refused: refused.list(),
+    })
+}
+
+fn settle(
+    work: &mut Rounds,
+    all: &[Entry],
+    rounds: usize,
+    report: &mut dyn FnMut(Progress),
+) -> Result<(), Problem> {
+    let new = |entry: &&Entry| work.table.own(&entry.champion, entry.lane).is_none();
+    let new: Vec<&Entry> = all.iter().filter(new).collect();
+    let changed = work.go(&new, true)?.len();
+    work.measure()?;
     work.tell(changed, all.len(), report);
 
-    let mut names: BTreeSet<(&str, String)> = BTreeSet::new();
-    for (lane, extras) in &work.table.cast.clone() {
-        for entry in &all {
-            let here = lane_name(entry.lane) == lane.as_str();
-            if here && extras.iter().any(|extra| extra.champion == entry.champion) {
-                names.insert((lane_name(entry.lane), entry.champion.clone()));
-            }
-        }
-    }
-    let (cast, mut others): (Vec<&Entry>, Vec<&Entry>) = everyone
-        .into_iter()
-        .partition(|entry| names.contains(&(lane_name(entry.lane), entry.champion.clone())));
+    let stands = |entry: &&Entry| {
+        let cast = work.table.cast.get(lane_name(entry.lane));
+        let mut cast = cast.into_iter().flatten();
+        cast.any(|extra| extra.champion == entry.champion)
+    };
+    let (cast, mut others): (Vec<&Entry>, Vec<&Entry>) = all.iter().partition(stands);
     for _ in 0..rounds {
-        let changed = work.go(&cast, false).len();
-        work.measure();
+        let changed = work.go(&cast, false)?.len();
+        work.measure()?;
         work.tell(changed, cast.len(), report);
         if (changed as f64) < SETTLED * cast.len() as f64 {
             break;
         }
     }
     for _ in 0..rounds.min(OTHERS) {
-        others = work.go(&others, false);
+        others = work.go(&others, false)?;
         work.tell(others.len(), all.len(), report);
         if others.is_empty() {
             break;
         }
     }
-    work.measure();
-    work.tie(&all);
-    work.table
+    work.measure()?;
+    work.tie(all)
 }

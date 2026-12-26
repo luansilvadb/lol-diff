@@ -15,6 +15,8 @@ pub(crate) struct Against<'a> {
     pub stats: &'a [Stats],
     /// Seconds that go by for each one that somebody spends fighting.
     pub stretch: f64,
+    /// `Tuning::attacking`.
+    pub attacking: f64,
 }
 
 impl Against<'_> {

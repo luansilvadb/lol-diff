@@ -47,7 +47,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropControl("Q", Disarm)),
     Piece::Fix(Fix::Lasts("E", KnockBack, Hundredths(50))),
     Piece::Fix(Fix::NoCast(&["E", "W"])),
-    // Two seconds of channel, and the speed is gone with the first attack.
-    Piece::Fix(Fix::CastTime("R", Said(2))),
+    // She comes to a fight on Valor's back, and the strike as she lands is all of it that a fight sees:
+    // nobody lets her stand for two seconds to call him again. The speed is gone with the first attack.
+    Piece::Fix(Fix::NoCast(&["R"])),
+    Piece::Fix(Fix::Cooldown("R", "120")),
     Piece::Fix(Fix::ConditionalBoost("R", MoveSpeed)),
 ];

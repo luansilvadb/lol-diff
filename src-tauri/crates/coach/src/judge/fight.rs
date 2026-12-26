@@ -1,9 +1,10 @@
 //! One fight of a scene, with everyone in place but me.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use combat::{Fighter, Outcome, Scene, SimError};
+use combat::{Fighter, Scene};
+
+use super::ring::Ring;
 
 /// Who is in a fight, by their place in `Party::people`. I am in all of them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -95,38 +96,15 @@ impl Fight {
         ))
     }
 
-    /// How much more the fight costs the other side than mine, in the seconds of `combat`. A fight
-    /// the simulator refuses counts for nothing and is told.
-    pub fn margin(&self, me: &Fighter, run: Simulator, refused: &AtomicUsize) -> f64 {
-        self.with(me, |mine, theirs| self.told(mine, theirs, run, refused))
+    /// How it goes with `me` there, for my side.
+    pub fn margin(&self, me: &Fighter, ring: &Ring) -> f64 {
+        self.with(me, |mine, theirs| {
+            ring.margin(self.scene, &self.sides, mine, theirs)
+        })
     }
 
     /// The same fight with nobody in my place.
-    pub fn without(&self, run: Simulator, refused: &AtomicUsize) -> f64 {
-        self.told(&self.allies, &self.theirs, run, refused)
-    }
-
-    fn told(
-        &self,
-        mine: &[Fighter],
-        theirs: &[Fighter],
-        run: Simulator,
-        refused: &AtomicUsize,
-    ) -> f64 {
-        // For `combat` the second side is always the one that finds the first.
-        let fought = match self.sides.finds {
-            true => run(self.scene, theirs, mine).map(|outcome| -outcome.margin),
-            false => run(self.scene, mine, theirs).map(|outcome| outcome.margin),
-        };
-        match fought {
-            Ok(margin) if margin.is_finite() => margin,
-            _ => {
-                refused.fetch_add(1, Ordering::Relaxed);
-                0.0
-            }
-        }
+    pub fn without(&self, ring: &Ring) -> f64 {
+        ring.margin(self.scene, &self.sides, &self.allies, &self.theirs)
     }
 }
-
-/// `combat::simulate` or `combat::simulate_steady`.
-pub(crate) type Simulator = fn(Scene, &[Fighter], &[Fighter]) -> Result<Outcome, SimError>;

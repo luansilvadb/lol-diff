@@ -1,11 +1,12 @@
 //! Per attacker and enemy, what multiplies a point of damage during the step.
 
 use super::aim::Aim;
+use super::board::Board;
 use super::constants::{CONDITION_BAND, MAX_SIDE, MAX_UNITS};
 use super::roster::Roster;
 use super::shred::shredded;
-use super::smooth::ramp;
-use super::state::State;
+use super::smooth::{ramp, Bounds};
+use super::tags::tagged;
 use super::view::View;
 use crate::input::{Condition, RampBy};
 use crate::model::aura::stacked;
@@ -24,12 +25,13 @@ pub(crate) struct Coef {
 
 pub(crate) fn coefs(
     roster: &Roster,
-    state: &[State; MAX_UNITS],
+    board: &Board,
     views: &[View; MAX_UNITS],
     aims: &[Aim; MAX_UNITS],
-    time: f64,
+    dt: f64,
     all: &mut [Coef; MAX_UNITS],
 ) {
+    let state = &board.state;
     let mut left = [(1.0, 1.0); MAX_UNITS];
     for (j, left) in left.iter_mut().enumerate().take(roster.units.len()) {
         *left = shredded(roster, state, j);
@@ -43,6 +45,10 @@ pub(crate) fn coefs(
         // An execute is the same damage spread over the whole bar: that much less is needed.
         let finishing = view.out / (1.0 - unit.offense.execute);
         let empower = &unit.offense.empower;
+        let pierced = (
+            stacked(own.armor_pen, gained.armor_pen),
+            stacked(own.magic_pen, gained.magic_pen),
+        );
         for k in 0..aim.count {
             let j = aim.first + k;
             let target = &roster.units[j];
@@ -51,27 +57,27 @@ pub(crate) fn coefs(
                 target.stats.armor + them.bonus.armor,
                 them.armor_strip,
                 1.0 - left[j].0,
-                stacked(own.armor_pen, gained.armor_pen),
+                pierced.0,
                 own.lethality + gained.lethality,
             );
             let magic = effective(
                 target.stats.magic_resist + them.bonus.magic_resist,
                 them.magic_strip,
                 1.0 - left[j].1,
-                stacked(own.magic_pen, gained.magic_pen),
+                pierced.1,
                 own.magic_pen_flat + gained.magic_pen_flat,
             );
             // Damage dealt modifiers add up (V26.09).
             // <https://wiki.leagueoflegends.com/en-us/Damage_modifier>
             let mut amp = 1.0 + dealt;
             if !unit.offense.amps.is_empty() {
-                let seen = seen(roster, state, views, (i, j), aim.distance[k], time);
+                let seen = seen(roster, board, views, (i, j), aim.distance[k], dt);
                 for (_, share, when) in &unit.offense.amps {
                     amp += share * holds(*when, &seen);
                 }
             }
-            let raised = amp.max(0.0) * finishing;
-            let through = (1.0 - them.bonus.damage_reduction.min(1.0)) * them.hit;
+            let raised = amp.at_least(0.0) * finishing;
+            let through = (1.0 - them.bonus.damage_reduction.at_most(1.0)) * them.hit;
             let common = raised * target.defense.take_all * through;
             let by_kind = [multiplier(armor), multiplier(magic), 1.0];
             let coef = &mut all[i];
@@ -85,32 +91,33 @@ pub(crate) fn coefs(
 }
 
 /// What the conditions of `i`'s effects can tell about enemy `j`.
-pub(crate) fn seen(
-    roster: &Roster,
-    state: &[State; MAX_UNITS],
+pub(crate) fn seen<'a>(
+    roster: &'a Roster,
+    board: &'a Board,
     views: &[View; MAX_UNITS],
     (i, j): (usize, usize),
     distance: f64,
-    time: f64,
-) -> Seen {
+    dt: f64,
+) -> Seen<'a> {
     let (mine, theirs) = (&roster.units[i], &roster.units[j]);
-    let them = &state[j];
+    let (own, them) = (&board.state[i], &board.state[j]);
     let held = them.stun + them.root + them.slow_left;
     Seen {
         owner: 1.0 - views[i].missing,
         target: 1.0 - views[j].missing,
         distance,
-        // By the clock, as whoever wrote the condition counts it.
-        time: time * roster.stretch,
-        impaired: held.min(1.0),
+        // By the clock, as whoever wrote the condition counts it, in the middle of the step.
+        time: (own.engaged + 0.5 * dt * own.begun) * roster.stretch,
+        impaired: held.at_most(1.0),
         full: views[i].full,
         bonus_health: theirs.stats.health - theirs.stats.base_health,
         health_difference: theirs.stats.health - mine.stats.health,
+        on: (roster, board, dt, j),
     }
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Seen {
+pub(crate) struct Seen<'a> {
     /// Shares of health.
     pub owner: f64,
     pub target: f64,
@@ -121,6 +128,8 @@ pub(crate) struct Seen {
     pub full: f64,
     pub bonus_health: f64,
     pub health_difference: f64,
+    /// Where to look for the tags on the target, which few conditions ask for.
+    on: (&'a Roster, &'a Board, f64, usize),
 }
 
 /// How much of a condition holds, 0..=1.
@@ -139,6 +148,10 @@ pub(crate) fn holds(when: Condition, seen: &Seen) -> f64 {
         Condition::AfterSeconds(seconds) => ramp(seen.time - seconds + 0.5, 0.0, 1.0),
         Condition::TargetImpaired => seen.impaired,
         Condition::StacksFull => seen.full,
+        Condition::Tagged { tag } => {
+            let (roster, board, dt, j) = seen.on;
+            tagged(roster, board, dt, j, tag)
+        }
         Condition::Ramp {
             by,
             from,

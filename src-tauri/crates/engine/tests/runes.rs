@@ -1,4 +1,4 @@
-//! Rune guide: keystone tips, predicted and real enemy keystones.
+//! Rune guide: keystone tips, usual and real enemy keystones.
 
 mod common;
 
@@ -8,7 +8,7 @@ use engine::{rune_guide, Db};
 use gamedata::Rune;
 use serde_json::{json, Value};
 
-use common::{champ, db, missing_in_languages, parse};
+use common::{champ, db as plain, missing_in_languages, parse, with_pages as db};
 
 fn keystones(db: &Db) -> Vec<&Rune> {
     db.runes().trees.iter().filter_map(|t| t.slots.first()).flatten().collect()
@@ -23,7 +23,7 @@ fn not_a_keystone(db: &Db) -> u32 {
 }
 
 fn predicted(db: &Db, champion: &str, role: Option<&str>) -> Option<u32> {
-    predict_keystone(db, Some(champ(db, champion)), role).unwrap()
+    predict_keystone(db, champ(db, champion), role)
 }
 
 fn enemies(db: &Db, list: Value) -> Vec<EnemyKeystone> {
@@ -65,33 +65,19 @@ fn an_unknown_rune_or_one_outside_the_keystone_row_has_no_tip() {
 }
 
 #[test]
-fn each_kind_of_champion_is_predicted_to_play_its_keystone() {
+fn the_keystone_predicted_is_the_one_the_champion_usually_takes_in_the_role() {
     let db = db();
-    for (champion, role, key) in [
-        ("Syndra", "MIDDLE", "Electrocute"), ("Xerath", "MIDDLE", "ArcaneComet"),
-        ("Jinx", "BOTTOM", "LethalTempo"), ("Malphite", "TOP", "GraspOfTheUndying"),
-        ("Sejuani", "JUNGLE", "Aftershock"), ("Zed", "MIDDLE", "Electrocute"), ("Janna", "SUPPORT", "SummonAery"),
-    ] {
-        assert_eq!(predicted(&db, champion, Some(role)), Some(keystone(&db, key)), "{champion}");
-    }
+    let (electrocute, conqueror) = (Some(keystone(&db, "Electrocute")), Some(keystone(&db, "Conqueror")));
+    assert_eq!(predicted(&db, "Zed", Some("MIDDLE")), electrocute);
+    assert_eq!(predicted(&db, "Zed", Some("JUNGLE")), conqueror);
+    // Where it is played most, for a role nobody told.
+    assert_eq!((predicted(&db, "Syndra", None), predicted(&db, "Syndra", Some(""))), (electrocute, electrocute));
 }
 
 #[test]
-fn without_a_role_the_prediction_uses_the_champions_main_position() {
-    let db = db();
-    let main = champ(&db, "Sejuani").positions[0].clone();
-    assert_eq!(predicted(&db, "Sejuani", None), predicted(&db, "Sejuani", Some(&main)));
-    assert_eq!(predict_keystone(&db, None, Some("MIDDLE")).unwrap(), None);
-}
-
-#[test]
-fn every_champion_in_the_database_gets_a_predicted_keystone_of_the_database() {
-    let db = db();
-    let known: Vec<u32> = keystones(&db).iter().map(|r| r.id).collect();
-    for c in db.champions() {
-        let id = predict_keystone(&db, Some(c), None).unwrap();
-        assert!(id.is_some_and(|id| known.contains(&id)), "{}", c.id);
-    }
+fn nothing_is_predicted_of_a_champion_the_table_does_not_know_or_without_a_table() {
+    assert_eq!(predicted(&db(), "Jinx", Some("BOTTOM")), None);
+    assert_eq!(predicted(&plain(), "Zed", Some("MIDDLE")), None);
 }
 
 #[test]

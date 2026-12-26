@@ -118,7 +118,8 @@ fn mana_and_cooldown_given_back_bring_more_casts() {
     near(dealt(&refilled) - dealt(&thirsty), 300.0, 20.0);
 
     let slow = gunner(10.0);
-    let mut back = instant_bolt(0.0, 10.0);
+    let mut back = instant_bolt(0.0, 100.0);
+    back.lands_after = 4.0;
     let refund = PacketEffect::Refund {
         abilities: 0b1,
         share: false,
@@ -126,9 +127,9 @@ fn mana_and_cooldown_given_back_bring_more_casts() {
     back.packets = vec![packet(refund, 10.0, Aim::Caster)];
     let mut hurried = slow.clone();
     hurried.abilities.push(back);
-    // A whole cooldown back at once and after 20 s: two more bolts. After 10 s it finds the bolt
-    // all but back, everything being cast as soon as it can be.
-    near(dealt(&hurried) - dealt(&slow), 200.0, 20.0);
+    // Bolts at 0, 10 and 20 s. A whole cooldown back 4 s after the first brings the second there and
+    // the others with it, and makes room for one more.
+    near(dealt(&hurried) - dealt(&slow), 100.0, 20.0);
 }
 
 #[test]

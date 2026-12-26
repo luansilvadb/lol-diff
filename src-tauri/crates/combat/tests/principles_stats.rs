@@ -6,8 +6,10 @@ use combat::{Bonus, DamageType, Effect, Fighter, Scene};
 use common::dummy::stretch;
 use common::{bolt, burst, fight, gain, margin, melee, ranged};
 
+/// It attacks for less than half of the time it could, so each attack is twice as strong for `ad` to
+/// be near what it does in a second.
 fn shooter(health: f64, ad: f64) -> Fighter {
-    ranged(health, ad, 1.0, 550.0)
+    ranged(health, 2.0 * ad, 1.0, 550.0)
 }
 
 #[test]
@@ -69,7 +71,7 @@ fn percent_penetration_only_pays_against_resistance() {
     let mut hard = soft.clone();
     hard[0].stats.armor = 200.0;
     assert_eq!(gain(Scene::TeamFight, &team, &soft, pen), 0.0);
-    // 67 damage a second become 87: an eighth more of its bar in the seconds a fight lasts.
+    // 60 damage a second become 78: an eighth more of its bar in the seconds a fight lasts.
     let gained = gain(Scene::TeamFight, &team, &hard, pen);
     assert!(gained > 0.5, "{gained:.2}");
 }
@@ -94,13 +96,13 @@ fn stasis_pays_with_an_ally_hitting_and_costs_little_with_a_cooldown_coming_back
             seconds: 2.5,
         })
     };
-    let user = melee(1500.0, 80.0, 1.0);
+    let user = melee(900.0, 160.0, 1.0);
     let alone = [user.clone()];
     let mut spell = alone.clone();
     spell[0].abilities = vec![bolt(DamageType::Magic, 300.0, 3.0, 400.0)];
     // The ally shoots from far back, so while I am gone the enemy has nobody at hand.
     let helped = [user, ranged(2500.0, 150.0, 1.2, 800.0)];
-    let one = [melee(2500.0, 130.0, 1.0)];
+    let one = [melee(2500.0, 320.0, 1.0)];
     // One for each of us, or nobody would be in danger with someone at my side.
     let two = [one[0].clone(), one[0].clone()];
 
@@ -149,7 +151,7 @@ fn what_nobody_ends_up_missing_is_worth_next_to_nothing() {
         let health = margin(scene, &tank, &foe) - base;
         let damage = margin(scene, &hitter, &foe) - base;
         assert!(
-            damage > 0.0 && health > 0.0 && health.max(damage) < 0.2,
+            damage > 0.0 && health > 0.0 && health.max(damage) < 0.05,
             "{scene:?}: health {health:.2}, damage {damage:.2}"
         );
     }

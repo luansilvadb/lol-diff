@@ -1,7 +1,7 @@
 //! Temporary changes of attributes that a use puts on allies or enemies.
 
 use super::amount::Amount;
-use crate::input::{Bonus, BoostStat, Shared};
+use crate::input::{Bonus, BoostStat, Shared, Tag};
 
 /// What a modifier changes on whom it sits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +13,8 @@ pub(crate) enum ModStat {
     ArmorStrip,
     MagicStrip,
     ShieldBreak,
+    /// Nothing by itself: others read whether it is there.
+    Tag(Tag),
 }
 
 #[derive(Clone, Debug)]
@@ -20,6 +22,9 @@ pub(crate) struct Mod {
     pub stat: ModStat,
     pub value: Amount,
     pub seconds: f64,
+    /// Lasts longer than any fight does: a part of it is there in that part of the fights, instead
+    /// of all of it for that part of the time.
+    pub whole: bool,
     /// -1 when an enemy's stat is taken away instead of given.
     pub sign: f64,
     /// The group that shares it, and who puts it.

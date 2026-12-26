@@ -6,6 +6,7 @@ import { StaleBase, steady, type EngineService, type Question, type Unread } fro
 import type { GameData } from '../database/index.ts';
 import { draftInput, previewOf } from './draftModel.ts';
 import { focusOf } from './focus.ts';
+import { steadyOrder } from './steadyOrder.ts';
 import type { DraftModel, Source } from './types.ts';
 
 export interface DraftScreen extends DraftFocus, Unread {
@@ -41,8 +42,11 @@ export function draftQuestion(engine: EngineService, data: GameData, asked: Aske
     ask: async (publish, last) => {
       const input = draftInput(model, marked);
       const board = await engine.draftBoard(input);
-      const focus = championId ?? focusOf(mine, preview, board.all);
-      const screen = (answer: DraftFocus): DraftScreen => ({ ...answer, source, model, opponent: board.opponent, all: board.all, mine, focus });
+      // The list of another lane, or of a draft of another kind, is another list.
+      const same = last?.source === source && last.model.myRole === model.myRole;
+      const all = steadyOrder(board.all, same ? last.all : []);
+      const focus = championId ?? focusOf(mine, preview, all);
+      const screen = (answer: DraftFocus): DraftScreen => ({ ...answer, source, model, opponent: board.opponent, all, mine, focus });
       const kept = last?.focus === focus ? last.kit : null;
       // A partial answer has the items the champion usually buys, or the runes of its own from a
       // client slow with its pages. Without a kit, the one of the same champion stays.

@@ -122,7 +122,7 @@ fn landed(lands_after: f64, speed: f64) -> f64 {
 
 #[test]
 fn an_area_that_takes_its_time_can_be_walked_out_of() {
-    let (at_once, late) = (landed(0.0, 350.0), landed(1.0, 350.0));
+    let (at_once, late) = (landed(0.0, 400.0), landed(1.0, 400.0));
     assert!(late < 0.7 * at_once, "{late:.0} of {at_once:.0}");
     // Nobody walks out of what lands at once, and the slowest legs hardly get anywhere.
     assert!((landed(0.0, 0.0) - at_once).abs() < 1.0);

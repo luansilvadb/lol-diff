@@ -120,7 +120,8 @@ fn healing_past_full_health_is_kept_as_a_shield() {
     let mut victim = body(1000.0);
     victim.stats.health_per_5 = 500.0;
     let mut quiet = late.clone();
-    quiet.stats.base_attack_damage = 0.0;
+    // Enough of a blow to be in a fight from the start, and no more.
+    quiet.stats.base_attack_damage = 25.0;
     let survives = |victim: &Fighter| versus(&quiet, victim).time_to_kill;
     let cap = Rule::Overheal {
         cap: Formula::flat(600.0),

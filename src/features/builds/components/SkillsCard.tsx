@@ -16,7 +16,6 @@ export function SkillsCard({ build, children }: { build: Build | null; children:
       </div>
       {skills?.levels ? <SkillTable levels={skills.levels} max={skills.max} /> : null}
       {skills && !skills.levels ? <p className="cp-hint">{t('loadout.noTable')}</p> : null}
-      {skills?.levels && !skills.known ? <p className="cp-hint">{t('loadout.heuristic')}</p> : null}
       {children}
     </section>
   );

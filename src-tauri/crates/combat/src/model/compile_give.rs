@@ -2,10 +2,11 @@
 
 use super::amount::Amount;
 use super::modifier::{Mod, ModStat};
-use super::parcel::Parcel;
+use super::parcel::{Guard, Parcel};
 use super::payload::Hit;
 use super::sanitize::number;
 use crate::input::{PacketEffect, Resist};
+use crate::sim::constants::HORIZON;
 
 pub(crate) struct Giving<'a> {
     pub mods: &'a mut Vec<Mod>,
@@ -70,6 +71,14 @@ impl Giving<'_> {
             PacketEffect::Crit { .. } => {}
             PacketEffect::Retreat => add(&mut parcel.retreat, amount.scaled(times)),
             PacketEffect::ClearDeferred => parcel.clear_deferred = true,
+            PacketEffect::Tag { tag, seconds } => {
+                self.modifier(parcel, ModStat::Tag(tag), amount, seconds, 1.0);
+            }
+            PacketEffect::Guard { hits, seconds } => parcel.guards.push(Guard {
+                hits: number(hits, 0.0, 100.0) * times,
+                seconds: lasting(seconds),
+                less: amount,
+            }),
         }
     }
 
@@ -87,6 +96,7 @@ impl Giving<'_> {
             stat,
             value,
             seconds: number(seconds, 0.05, 120.0) / self.stretch,
+            whole: seconds >= HORIZON,
             sign,
             shared: None,
             pooled: false,
@@ -94,9 +104,9 @@ impl Giving<'_> {
     }
 }
 
-fn add(slot: &mut Option<Amount>, amount: Amount) {
+fn add(slot: &mut Option<Box<Amount>>, amount: Amount) {
     match slot {
         Some(held) => held.add(&amount, 1.0),
-        None => *slot = Some(amount),
+        None => *slot = Some(Box::new(amount)),
     }
 }

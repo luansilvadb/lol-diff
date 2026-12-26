@@ -6,7 +6,7 @@ use super::client_pages::ReadPages;
 use super::kit::{lane_kit, KitAnswer};
 use crate::counters::Matchups;
 use crate::plan::Plan;
-use crate::{champion_matchups, BuildRequest, Db, EngineError, Field, Overrides};
+use crate::{champion_matchups, BuildRequest, Db, EngineError, Field};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,10 +20,8 @@ pub struct ChampionRequest {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Role | null"))]
     pub role: Option<String>,
-    #[cfg_attr(test, ts(type = "Record<string, string[]>"))]
-    pub overrides: Overrides,
     #[serde(default)]
-    #[cfg_attr(test, ts(type = "Record<string, ClientPage[]> | null"))]
+    #[cfg_attr(test, ts(skip))]
     pub pages: ReadPages,
 }
 
@@ -44,7 +42,7 @@ pub fn champion_page(db: &Db, request: &ChampionRequest, plan: Option<&Plan>) ->
         ..BuildRequest::default()
     };
     Ok(ChampionAnswer {
-        matchups: champion_matchups(db, &request.champion_id, &request.overrides)?,
+        matchups: champion_matchups(db, &request.champion_id, request.role.as_deref()),
         setup: lane_kit(db, &build, &request.pages, plan),
     })
 }

@@ -5,7 +5,7 @@ use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach, Said};
 
@@ -57,4 +57,8 @@ pub const PIECES: &[Piece] = &[
     // He mauls the target for as long as he holds it, and does nothing else.
     Piece::Fix(Fix::CastTime("R", Of("R", "RDuration"))),
     Piece::Fix(Fix::Over("R", "DamageCumulative", Of("R", "RDuration"))),
+    // He leaps as far as he runs in two seconds and a half, and stops at the first he meets.
+    Piece::Fix(Fix::Reaches("R", Of("R", "850"))),
+    Piece::Goes(Goes::Width("R", Of("R", "205"))),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "850")), blink: false }),
 ];

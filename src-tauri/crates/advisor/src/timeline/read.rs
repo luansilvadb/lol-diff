@@ -11,7 +11,7 @@ impl Timeline {
     }
 
     pub(crate) fn sold_at_opening(&self) -> &[u32] {
-        &self.sold[..self.sold_at_opening]
+        self.sold.get(..self.sold_at_opening).unwrap_or_default()
     }
 
     /// Everything held at `minute`, parts included.

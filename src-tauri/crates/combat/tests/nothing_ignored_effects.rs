@@ -4,6 +4,7 @@ mod common;
 
 use combat::{
     Against, Bonus, Condition, Counted, Crowd, DamageType, Effect, Event, Filter, Formula, Rule,
+    Stacks,
 };
 use common::coverage::{all_matter, attacks_and_casts, duel, kite, mine, pairs, Proof};
 use common::dummy::{flat, instant_bolt};
@@ -31,6 +32,10 @@ fn catalogue() -> Vec<(String, Effect)> {
             per_attack: 1.0, per_cast: 0.0, per_second: 0.0, max: 5.0,
             each: Bonus { attack_damage: 10.0, ..Bonus::default() },
         },
+        Stacks => Effect::Stacks(Stacks {
+            per_attack: 1.0, max: 5.0, each: Bonus { attack_damage: 10.0, ..Bonus::default() },
+            ..Stacks::default()
+        }),
         WhileReady => Effect::WhileReady { ability: 0, hits: flat(80.0) },
         Reset => Effect::Reset { by: 1, reset: 0 },
         Magazine => Effect::Magazine { shots: 4, reload_seconds: 2.0, last: flat(50.0) },

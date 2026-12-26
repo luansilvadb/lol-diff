@@ -4,7 +4,7 @@
 use super::depth::Depth;
 use super::improve::{by_keystone, improve, sorted};
 use super::page::{any_shards, Loadout, Solo, Trees};
-use super::trial::Trial;
+use super::trial::{Known, Trial};
 use super::{others, FLASH};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -12,6 +12,8 @@ pub(crate) struct Found {
     /// The best page of each keystone looked at closely, best first.
     pub pages: Vec<(Loadout, f64)>,
     solo: Solo,
+    /// What was learned on the way, when there is to be a second look.
+    pub known: Known,
 }
 
 impl Found {
@@ -20,6 +22,7 @@ impl Found {
         Found {
             pages: vec![(page, 0.0)],
             solo: Solo::new(),
+            known: Known::new(),
         }
     }
 }
@@ -61,6 +64,7 @@ fn found(trial: &Trial, pages: Vec<Loadout>, solo: Solo) -> Found {
             })
             .collect(),
         solo,
+        known: Known::new(),
     }
 }
 
@@ -97,14 +101,21 @@ pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &
     trial.learn(&pages);
     let mut first = by_keystone(trial, pages);
     first.truncate(depth.keystones);
+    let none = Known::new();
     let improved: Vec<Loadout> = first
         .into_iter()
-        .map(|page| improve(trial, (trees, &solo), page, 1, false))
+        .map(|page| improve(trial, (trees, &solo, &none), page, 1, false))
         .collect();
     let mut pages = sorted(trial, improved);
     // Only those that will be told have to be right to the last piece.
     for page in pages.iter_mut().take(depth.told) {
-        *page = improve(trial, (trees, &solo), page.clone(), depth.rounds, true);
+        *page = improve(
+            trial,
+            (trees, &solo, &none),
+            page.clone(),
+            depth.rounds,
+            true,
+        );
     }
     found(trial, pages, solo)
 }
@@ -116,7 +127,7 @@ pub(crate) fn again(trial: &mut Trial, trees: &Trees, before: &Found, depth: &De
         .map(|(page, _)| {
             improve(
                 trial,
-                (trees, &before.solo),
+                (trees, &before.solo, &before.known),
                 page.clone(),
                 depth.rounds,
                 true,

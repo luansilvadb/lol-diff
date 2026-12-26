@@ -16,6 +16,9 @@ pub(crate) struct Events {
     pub struck: [[f64; MAX_SIDE]; MAX_CASTS],
     /// Casts landed on each enemy, by ability.
     pub casts: [[f64; MAX_SIDE]; MAX_CASTS],
+    /// Those that do something to whom they land on, by enemy, and each once however many it got.
+    pub hits: [f64; MAX_SIDE],
+    pub hitting: f64,
     /// Casts made, by ability, and their sum.
     pub used: [f64; MAX_CASTS],
     pub cast_count: f64,
@@ -30,7 +33,8 @@ impl Events {
         self.attacks = [0.0; MAX_SIDE];
         self.again = [0.0; MAX_SIDE];
         self.alone = [0.0; MAX_SIDE];
-        (self.swings, self.cast_count) = (0.0, 0.0);
+        self.hits = [0.0; MAX_SIDE];
+        (self.swings, self.cast_count, self.hitting) = (0.0, 0.0, 0.0);
         let casts = casts.max(self.slots).min(MAX_CASTS);
         self.casts[..casts].fill([0.0; MAX_SIDE]);
         self.used[..casts].fill(0.0);

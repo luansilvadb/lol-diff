@@ -64,6 +64,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
                 *hit = 0.0;
             }
         }
+        step.caught(i, &mut on);
         land(step, (i, one.slot), one.uses * part, on, Some(events));
     }
     late.retain(|one| one.landed < 1.0);

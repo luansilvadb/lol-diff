@@ -8,10 +8,12 @@ use engine::Db;
 use serde_json::{json, Map, Value};
 
 use super::made_up::{gear, kits, named};
+use super::pairs::alike;
 
 const IDS: [&str; 5] = ["Ahri", "Darius", "Garen", "Jinx", "Leona"];
-const FILES: [&str; 8] = [
+const FILES: [&str; 9] = [
     "meta.json", "champions.json", "items.json", "runes.json", "summoners.json", "kits.json", "gear.json", "typical.json",
+    "draft.json",
 ];
 
 // The first six the shop has are the build.
@@ -83,6 +85,7 @@ impl Slim {
             }
             "gear.json" => Some(gear(&self.items).to_string()),
             "typical.json" => Some(self.typical().to_string()),
+            "draft.json" => Some(alike(&self.typical()).to_string()),
             _ => fs::read_to_string(source().join(file)).ok(),
         }
     }

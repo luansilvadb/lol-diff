@@ -4,7 +4,7 @@ mod common;
 
 use combat::{
     Ability, Against, Aim, Condition, Control, ControlKind, Counted, DamageType, Effect, Event,
-    Fighter, PacketEffect,
+    Fighter, Hitters, PacketEffect,
 };
 use common::coverage::{all_matter, duel, mine, pairs, Case, Proof};
 use common::dummy::{instant_bolt, packet};
@@ -69,13 +69,61 @@ fn every_event_sets_something_off() {
         Takedown => (Event::Takedown, pairs()),
         HealthBelow => (Event::HealthBelow(0.7), duel()),
         Energized => (energized, duel()),
-        HealthDealt => (Event::HealthDealt { share: 0.1 }, duel()),
+        HealthDealt => (Event::HealthDealt { share: 0.1, within: 0.0 }, duel()),
+        HurtBy => (Event::HurtBy { damage: 200.0, within: 0.0 }, duel()),
+        Nth => (third(Hitters::Holder), duel()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()
         .map(|(name, (on, base))| given(&name, &base, proc_on(on, Vec::new())))
         .collect();
     all_matter(&proofs);
+}
+
+fn third(by: Hitters) -> Event {
+    Event::Nth {
+        counted: Counted::ATTACKS,
+        by,
+        every: 3,
+        within: 0.0,
+        rest: 0.0,
+    }
+}
+
+#[test]
+fn every_part_of_what_is_counted_matters() {
+    let base = pairs();
+    let plain = third(Hitters::Holder);
+    let part = |name: &str, on: Event| {
+        let (_, _, without) = given(name, &base, proc_on(plain, Vec::new()));
+        let (_, _, with) = given(name, &base, proc_on(on, Vec::new()));
+        (name.to_string(), without, with)
+    };
+    let nth = |counted, every, within, rest| Event::Nth {
+        counted,
+        by: Hitters::Holder,
+        every,
+        within,
+        rest,
+    };
+    let (attacks, any) = (Counted::ATTACKS, Counted::ANY);
+    all_matter(&[
+        part("counted", nth(any, 3, 0.0, 0.0)),
+        part("by the team", third(Hitters::Team)),
+        part("every", nth(attacks, 5, 0.0, 0.0)),
+        part("within", nth(attacks, 3, 1.5, 0.0)),
+        part("rest", nth(attacks, 3, 0.0, 8.0)),
+    ]);
+    // The ally of the pairs shoots; one at arm's length counts.
+    let mut close = pairs();
+    close.0[1].stats.attack_range = 150.0;
+    let (_, _, alone) = given("melee", &close, proc_on(plain, Vec::new()));
+    let (_, _, helped) = given(
+        "melee",
+        &close,
+        proc_on(third(Hitters::MeleeTeam), Vec::new()),
+    );
+    all_matter(&[("by the melee".to_string(), alone, helped)]);
 }
 
 #[test]

@@ -2,6 +2,7 @@
 //! that fills while the first use is still at hand would give over half a use more in every fight,
 //! and the second one half a cooldown early.
 
+use super::smooth::Bounds;
 use super::trail::Trail;
 
 /// What a fight has of one ability or effect with a cooldown. Time is counted in cooldowns, so that
@@ -14,6 +15,9 @@ pub(crate) struct Refill {
     clock: f64,
     /// When, within the step, what is at hand began to be there, on average.
     since: f64,
+    /// When the last of it was there, for what came back within the step: spent as it comes, it is
+    /// gone by then.
+    until: f64,
     /// From being spent to being back: a cooldown, and what the cast takes before it starts.
     lag: f64,
     /// How many times over what is at hand comes back within the step.
@@ -31,11 +35,11 @@ impl Refill {
     /// rest of its cooldown to go. `wind_up` is the share of a cooldown that goes by before it
     /// starts.
     pub fn new(ready: f64, stored: f64, wind_up: f64) -> Self {
-        let missing = (stored - ready).max(0.0);
+        let missing = (stored - ready).at_least(0.0);
         let lag = 1.0 + wind_up;
         let mut trail = Trail::default();
         if missing > 0.0 {
-            let first = missing.min(lag);
+            let first = missing.at_most(lag);
             trail.add((-lag, 0.0), (first - lag, first));
             trail.add((first - lag, first), (0.0, missing));
         }
@@ -55,31 +59,42 @@ impl Refill {
     pub fn pass(&mut self, share: f64) {
         let before = self.clock;
         self.clock += share;
-        self.turns = (share / self.lag).max(1.0);
-        self.since = before;
+        self.turns = if share > self.lag {
+            share / self.lag
+        } else {
+            1.0
+        };
+        (self.since, self.until) = (before, self.clock);
         let when = self.clock - self.lag;
         if self.back >= self.spent || !self.trail.reaches(when) {
             return;
         }
-        let (mut back, middle) = self.trail.read(self.back, when);
+        let (mut back, middle, half) = self.trail.read(self.back, when);
         if self.queues {
             // The one before it has to be back first.
             let mut ahead = 1.0;
             while back > self.back && ahead <= self.clock {
                 let turn = self.trail.by_then(when - ahead) + ahead;
-                back = back.min(turn);
+                back = back.at_most(turn);
                 ahead += 1.0;
             }
-            back = back.min(self.clock.max(self.back));
+            back = back.at_most(self.clock.at_least(self.back));
+        } else {
+            // Only a queue looks further back than the last one that came.
+            self.trail.forget();
         }
-        let new = (back - self.back).max(0.0);
+        let new = (back - self.back).at_least(0.0);
         self.back += new;
         self.charge += new;
         if new > 0.0 {
-            // What only came back late in a long step cannot be spent before that, or every
-            // cooldown would start half a step early.
-            let first = 2.0 * (middle + self.lag) - self.clock;
-            self.since += new / self.charge * (first - before).max(0.0);
+            // What only came back late in a long step cannot be spent before that, and what came
+            // back early is not spent all along it: either way each cooldown would begin at the
+            // wrong time, and the next one from there.
+            let middle = (middle + self.lag).clamp(before, self.clock);
+            let half = half.at_most(middle - before).at_most(self.clock - middle);
+            let part = new / self.charge;
+            self.since += part * (middle - half - before);
+            self.until -= part * (self.clock - middle - half);
         }
     }
 
@@ -90,22 +105,30 @@ impl Refill {
         self.charge * self.turns
     }
 
-    /// Takes `uses`, evenly over what is left of the current step since they were there.
+    /// Takes `uses`, evenly while they were there: to the end of the current step for whatever
+    /// waits for more than being back.
     pub fn spend(&mut self, uses: f64) {
         if uses <= 0.0 {
             return;
         }
         let before = (self.since, self.spent);
         self.spent += uses;
-        self.trail.add(before, (self.clock, self.spent));
         let kept = uses / self.turns;
+        let mut until = self.clock;
+        if self.until < until {
+            until -= (kept / self.charge.at_least(1.0e-12)).at_most(1.0) * (until - self.until);
+        }
+        self.trail.add(before, (until, self.spent));
         self.back += uses - kept;
-        self.charge = (self.charge - kept).max(0.0);
+        self.charge = (self.charge - kept).at_least(0.0);
     }
 
-    /// Brings what is coming back nearer by this share of a cooldown.
+    /// Brings what is coming back nearer by this share of a cooldown. Past what it takes for all of
+    /// it to be back there is nothing left to bring, and going through the empty cooldowns one by
+    /// one could take longer than anyone would wait.
     pub fn hurry(&mut self, share: f64) {
-        self.clock += share;
+        let all = (self.spent - self.back).at_least(0.0) + self.lag;
+        self.clock += share.at_most(all);
     }
 
     /// The same by a share of what is still to go, on average.
@@ -124,7 +147,7 @@ impl Refill {
         if coming <= 0.0 || uses <= 0.0 {
             return;
         }
-        let given = uses.min(coming);
+        let given = uses.at_most(coming);
         self.charge += given;
         self.trail.keep(1.0 - given / coming, self.back);
         self.spent -= given;

@@ -2,6 +2,7 @@
 
 use advisor::{Kind, Situation};
 
+use crate::future::Actor;
 use crate::judge::MatchJudge;
 use crate::known::Match;
 
@@ -17,7 +18,8 @@ pub(crate) fn situation(judge: &MatchJudge, known: &Match, minute: f64) -> Situa
         let lineups = party.lineups.iter();
         let sum: f64 = lineups
             .flat_map(|lineup| ids(lineup).iter())
-            .map(|&at| party.people[at].lead())
+            .filter_map(|&at| party.people.get(at))
+            .map(Actor::lead)
             .sum();
         sum / party.lineups.len().max(1) as f64
     };

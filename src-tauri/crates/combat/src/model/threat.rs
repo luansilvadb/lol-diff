@@ -1,5 +1,6 @@
 //! Rough damage per second of one fighter if it were left to work: what an ally who shields the
-//! strongest looks at, and what enemies choose their targets by.
+//! strongest looks at, what enemies choose their targets by, and how much of its time goes to
+//! attacking.
 
 use super::amount::Live;
 use super::cast::Cast;
@@ -12,13 +13,37 @@ use crate::sim::rhythm::Rhythm;
 /// Seconds over which the damage ready at the start is spread.
 const FIGHT: f64 = 8.0;
 
-pub(crate) fn by_type(
+/// Whoever does this share of its damage or more with attacks looks for the next one whenever it can.
+/// Who does less lets more time go by, in proportion: a mage stays where its abilities reach and its
+/// attacks do not. Read off how often each of 98 champions attacks in recorded fights, before and
+/// after 14 minutes, against the same share.
+const LIVES_OFF: f64 = 0.35;
+
+/// The threat of someone who does not attack all the time, and the share of it in which it does.
+pub(crate) fn paced(
     stats: &Stats,
     offense: &Offense,
     casts: &[Cast],
-    victim: usize,
-    rhythm: &Rhythm,
-) -> [f64; 3] {
+    against: (usize, &Rhythm),
+    attacking: f64,
+) -> ([f64; 3], f64) {
+    let (all, swung) = by_type(stats, offense, casts, against, 1.0);
+    let all: f64 = all.iter().sum();
+    // Whose damage is nothing at all does not neglect its attacks for the rest.
+    let share = if all > 0.0 { swung / all } else { 1.0 };
+    let lost = (1.0 / attacking.clamp(0.01, 1.0) - 1.0) * (LIVES_OFF / share.max(1.0e-9)).max(1.0);
+    let often = 1.0 / (1.0 + lost);
+    (by_type(stats, offense, casts, against, often).0, often)
+}
+
+/// By type and, of all of it, what attacks do, by someone who attacks `often` of the time.
+fn by_type(
+    stats: &Stats,
+    offense: &Offense,
+    casts: &[Cast],
+    (victim, rhythm): (usize, &Rhythm),
+    often: f64,
+) -> ([f64; 3], f64) {
     let mut bonus_ad = 0.0;
     let mut bonus_ap = 0.0;
     let mut bonus_speed = 0.0;
@@ -35,18 +60,21 @@ pub(crate) fn by_type(
         stacks,
         missing: 0.0,
     };
-    let total_ad = stats.base_attack_damage + stats.bonus_attack_damage + bonus_ad;
+    let total_ad = (stats.base_attack_damage + stats.bonus_attack_damage + bonus_ad).max(0.0);
     let swing = total_ad * (1.0 + stats.crit_chance * (stats.crit_damage - 1.0));
-    let speed = pace::attack_speed(stats.attack_speed, stats.attack_speed_ratio, bonus_speed);
-    let mut threat = [0.0; 3];
-    let mut add = |hit: &Hit, times: f64| {
-        threat[hit.kind] += hit.amount.typical(&live, victim) * times;
+    let speed =
+        pace::attack_speed(stats.attack_speed, stats.attack_speed_ratio, bonus_speed) * often;
+    let (mut threat, mut swung) = ([0.0; 3], 0.0);
+    let mut add = |hit: &Hit, times: f64, by_attack: f64| {
+        let hurts = hit.amount.typical(&live, victim) * times;
+        threat[hit.kind] += hurts;
+        swung += hurts * by_attack;
     };
     for (_, hit) in &offense.on_hit {
-        add(hit, speed * (1.0 + offense.again));
+        add(hit, speed * (1.0 + offense.again), 1.0);
     }
     for (_, hit) in &offense.attack_is {
-        add(hit, speed);
+        add(hit, speed, 1.0);
     }
     for cast in casts {
         let payload = &cast.payload;
@@ -55,10 +83,15 @@ pub(crate) fn by_type(
         let back = 2.0 * FIGHT * cast.recharge;
         let again = cast.recharge * back / (back + 1.0);
         let most = again + rhythm.ready(cast.recharge, cast.stored) / FIGHT;
+        // Of what sets it off, how much is attacks.
+        let mut by_attack = 0.0;
         let rate = match &cast.trigger {
             None => most,
             Some(trigger) => {
                 let events = happens(trigger.event, casts, speed);
+                if events > 0.0 {
+                    by_attack = 1.0 - happens(trigger.event, casts, 0.0) / events;
+                }
                 if trigger.uncapped {
                     events
                 } else {
@@ -68,16 +101,17 @@ pub(crate) fn by_type(
             }
         };
         for hit in payload.now.damage.iter().chain(&payload.over.damage) {
-            add(hit, rate);
+            add(hit, rate, by_attack);
         }
         for hit in &payload.next.damage {
-            add(hit, payload.attacks * rate);
+            add(hit, payload.attacks * rate, 1.0);
         }
     }
     if offense.attack_is.is_empty() {
         threat[0] += speed * swing;
+        swung += speed * swing;
     }
-    threat
+    (threat, swung)
 }
 
 /// About how many times a second an event comes in a fight, for someone who attacks at `speed`.
@@ -116,6 +150,11 @@ fn happens(event: Event, casts: &[Cast], speed: f64) -> f64 {
         | Event::Shielded
         | Event::Takedown
         | Event::HealthBelow(_)
-        | Event::HealthDealt { .. } => 1.0 / FIGHT,
+        | Event::HealthDealt { .. }
+        | Event::HurtBy { .. } => 1.0 / FIGHT,
+        Event::Nth { counted, every, .. } => {
+            let hits = used(counted.abilities) + if counted.attacks { speed } else { 0.0 };
+            hits / f64::from(every.max(1))
+        }
     }
 }

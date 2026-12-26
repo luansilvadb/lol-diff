@@ -45,9 +45,10 @@ fn one_percent_of_a_stat_seldom_moves_the_margin() {
     // Asked for: 99.9% of the nudges within 0.2 s and none over 1.5 s in a duel, at 20 s a death. The
     // second holds, the first does not: these are what this sample measures. Mostly near-even
     // fights, where who falls changes hands. On the 600 fights of each seed of `criteria_report`
-    // the 99.9% go up to 0.37 s, in 2v2, where the largest is also: 1.2 s, a chase between legs as
-    // fast. In a duel it is 0.83 s, whether a lifeline goes off, and in 5v5 0.65 s.
-    let kept = [0.33, 0.32, 0.32, 0.32];
+    // the 99.9% go up to 0.41 s, in 5v5, and the largest is 1.7 s, in 2v2. In a duel it is 1.2 s. In
+    // 5v5 it was 0.32 while fewer people fell in one, and the margin was 30 s on average where it now
+    // is 38.
+    let kept = [0.24, 0.32, 0.275, 0.44];
     for ((scene, size), p999) in SITUATIONS.into_iter().zip(kept) {
         let found = nudged(scene, &matches(31, size, 150));
         let (most, largest) = (quantile(&found, 0.999), quantile(&found, 1.0));
@@ -63,12 +64,12 @@ fn the_average_of_nearby_fights_keeps_every_jump_small() {
     // With 150 fights the p99.9 is the second largest move, so these say less than the figures of
     // `criteria_report`. Averaging gains little over the fight as given: the measure is already an
     // average over when the fight ends.
-    let kept = [0.33, 0.32, 0.32, 0.31];
+    let kept = [0.26, 0.32, 0.28, 0.31];
     for ((scene, size), p999) in SITUATIONS.into_iter().zip(kept) {
         let found = nudged_by(steady, scene, &matches(31, size, 150));
         let (most, largest) = (quantile(&found, 0.999), quantile(&found, 1.0));
         assert!(
-            most <= p999 && largest <= 0.85,
+            most <= p999 && largest <= 0.8,
             "{scene:?} {size}: p99.9 {most:.3} s, largest {largest:.3} s"
         );
     }

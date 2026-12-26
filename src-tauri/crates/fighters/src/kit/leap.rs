@@ -1,6 +1,6 @@
 //! The champion's own movement: a way in is distance closed, a way out is distance won.
 
-use combat::{Aim, BoostStat, Effect, Event, Formula, PacketEffect, Scope, Stat, Tuning};
+use combat::{Aim, BoostStat, Effect, Event, Formula, PacketEffect, Scope, Stat, Tag, Tuning};
 use gamedata::kit::{Ability, Attack, Leap, LeapTo, Trigger};
 
 use super::{boost, hits};
@@ -38,11 +38,21 @@ pub(super) fn put(ctx: &Ctx, from: &str, attack: &Attack, sheet: &Ability, out: 
 }
 
 /// Movement that comes with each attack or cast, with no key for it.
-pub(super) fn with_each(ctx: &Ctx, from: &str, leap: &Leap) -> Option<Effect> {
+pub(super) fn with_each(ctx: &Ctx, from: &str, leap: &Leap, needs: Option<Tag>) -> Option<Effect> {
     let (Some(with), Some(distance)) = (leap.with, leap.distance) else {
         ctx.note(|| LeftOut::new(from, "a dash no key makes", Why::NoWord, leap.distance.unwrap_or(0.0)));
         return None;
     };
+    if needs.is_some() {
+        // The attack itself starts from farther on whoever is in that state, and takes the champion
+        // there; no sooner than it can attack again.
+        let stats = ctx.stats();
+        let dash = (distance - stats.attack_range).max(0.0);
+        let cooldown = (1.0 + stats.ability_haste / 100.0) / stats.attack_speed.max(0.2);
+        let range = distance - dash;
+        let does = combat::Ability { dash, dash_needs_enemy: true, range, cooldown, needs, ..Default::default() };
+        return Some(Effect::Triggered { on: Event::Every, when: Vec::new(), does: Box::new(does) });
+    }
     if with != Trigger::Attack {
         let on = Event::Cast(crate::words::counted(&ctx.who.casts, &[with]).abilities);
         let does = combat::Ability { dash: distance, range: guess::FAR, ..Default::default() };

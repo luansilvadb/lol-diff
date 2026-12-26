@@ -86,7 +86,7 @@ pub(crate) fn screen(
         // Three of the anchors are enough here: fewer different questions.
         let nearest = point.anchor + usize::from(point.blend >= 0.5);
         let coarse = Point {
-            anchor: SCREEN_ANCHOR[nearest],
+            anchor: SCREEN_ANCHOR.get(nearest).copied().unwrap_or(nearest),
             blend: 0.0,
             scenes: trimmed(point.scenes, SCENE_CUTOFF),
             ..*point
@@ -97,12 +97,10 @@ pub(crate) fn screen(
             .iter()
             .take_while(|&&t| t <= point.minute)
             .count();
-        let spent = if done == 0 {
-            0.0
-        } else {
-            stages.cost[done - 1]
-        };
-        let money = visit.map_or(0.0, |v| ctx.money[v]);
+        let last = done.checked_sub(1).and_then(|last| stages.cost.get(last));
+        let spent = last.copied().unwrap_or(0.0);
+        let money = visit.and_then(|visit| ctx.money.get(visit));
+        let money = money.copied().unwrap_or(0.0);
         let mut towards = 0.0;
         if let (Some(&next), Some(node), Some(_)) =
             (stages.cost.get(done), stages.recipes.get(done), visit)
@@ -117,7 +115,10 @@ pub(crate) fn screen(
                 continue;
             };
             let grows = bag.grows(ctx.catalog, player.ranged);
-            let known = &mut read[step][if grows { coarse.anchor } else { 0 }];
+            let at = if grows { coarse.anchor } else { 0 };
+            let Some(known) = read.get_mut(step).and_then(|read| read.get_mut(at)) else {
+                continue;
+            };
             let held = match *known {
                 Some(held) => held,
                 None => {

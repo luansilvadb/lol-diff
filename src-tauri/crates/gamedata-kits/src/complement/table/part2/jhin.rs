@@ -40,4 +40,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
     // Shot by shot, not all of them once he puts the rifle down.
     Piece::Fix(Fix::Over("R", "DamageCalc", Of("R", "MInimumDelayBetweenShots*4"))),
+    // It bounces to somebody else each time.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Area)),
+    Piece::Fix(Fix::Reaches("R", Num::Reach("JhinRShot"))),
 ];

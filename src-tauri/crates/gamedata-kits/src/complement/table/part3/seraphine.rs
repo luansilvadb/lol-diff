@@ -1,8 +1,9 @@
 use gamedata::kit::ControlKind::{Root, Stun};
 use gamedata::kit::Slot::{E, Q, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Cast;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Rest, Said};
 
@@ -31,4 +32,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("Q", Num::Cast("SeraphineQCast"))),
     Piece::Fix(Fix::CastTime("W", Num::Cast("SeraphineWCast"))),
     Piece::Fix(Fix::CastTime("E", Num::Cast("SeraphineECast"))),
+    // It goes straight on, and farther with each champion it meets.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Line)),
+    Piece::Fix(Fix::Reaches("R", Of("R", "RRange"))),
+    Piece::Goes(Goes::Width("R", Of("R", "320"))),
 ];

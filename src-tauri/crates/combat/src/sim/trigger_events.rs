@@ -2,15 +2,19 @@
 
 use super::constants::MAX_SIDE;
 use super::events::Events;
+use super::landed;
 use super::ledger::Ledger;
-use super::release::dealt_by;
+use super::nth::{self, Needed};
 use super::smooth::{covered, ramp};
 use super::step::Step;
-use crate::input::{Against, Event};
+use super::triggers::on_target;
+use crate::input::{Against, Event, Hitters};
 use crate::model::cast::{Cast, Trigger};
 
 /// Damage worth this share of health a second counts as being hurt.
 const HURT: f64 = 0.01;
+/// In how many parts the damage something waits for is counted: it goes off over the last of them.
+const PARTS: f64 = 4.0;
 
 /// How many times the event happened this step, and on which enemies when it says.
 pub(crate) fn happened<L: Ledger>(
@@ -30,14 +34,12 @@ pub(crate) fn happened<L: Ledger>(
         (presence.min(1.0) * times, None)
     };
     let happens = |times: f64| (times.min(1.0), None);
+    let landing = |on: [f64; MAX_SIDE]| (on.iter().sum(), Some(on));
     match trigger.event {
         // What is left of its single time: it waits until it can land.
         Event::Start => ((1.0 - step.board.memory[i].casts[c].gauge).max(0.0), None),
         Event::Every => lasting(1.0),
-        Event::Counted(counted) => {
-            let landed = events.setting_off(counted);
-            (landed.iter().sum(), Some(landed))
-        }
+        Event::Counted(counted) => landing(events.setting_off(counted)),
         Event::Cast(mask) => {
             let cast = |(c, used): (usize, &f64)| {
                 let named = c < 16 && mask & (1 << c) != 0;
@@ -63,10 +65,11 @@ pub(crate) fn happened<L: Ledger>(
         Event::Immobilize => happens(step.immobilized[i]),
         Event::Controlled => lasting(covered(state.stun, dt)),
         Event::Support => happens(step.supported[i]),
-        Event::Shielded => lasting(ramp(state.felt.shield, 0.0, 1.0)),
+        // During the last step: whoever gives them may not have acted yet in this one.
+        Event::Shielded => (state.felt.shielded, None),
         Event::Takedown => (step.board.fallen[1 - roster.side(i)], None),
         Event::HealthBelow(line) => {
-            let share = state.standing_share(unit.stats.health + state.extra);
+            let share = state.standing_share(state.health, unit.stats.health + state.extra);
             lasting(ramp(line + 0.025 - share, 0.0, 0.05))
         }
         Event::Energized {
@@ -80,11 +83,52 @@ pub(crate) fn happened<L: Ledger>(
             let full = (*gauge / 100.0).min(events.swings);
             (full.max(0.0), Some(events.attacks))
         }
-        Event::HealthDealt { share } => {
-            let foes = roster.foes(i);
-            let health: f64 = foes.clone().map(|j| roster.units[j].stats.health).sum();
-            let worth = share.max(0.01) * health / foes.len() as f64;
-            happens(dealt_by(step, i) / worth)
+        Event::HurtBy { damage, within } => {
+            // Taken during the last step.
+            let mut parts = [0.0; MAX_SIDE];
+            parts[0] = PARTS * state.felt.damage * dt / damage.max(1.0);
+            let needed = Needed {
+                every: PARTS,
+                within,
+                rest: 0.0,
+            };
+            (nth::count(step, (i, c), needed, parts)[0], None)
+        }
+        Event::HealthDealt { share, within } => {
+            let mut parts = [0.0; MAX_SIDE];
+            for (part, j) in parts.iter_mut().zip(roster.foes(i)) {
+                let worth = share.max(0.01) * roster.units[j].stats.health;
+                *part = PARTS * step.inbox[j].damage[roster.local(i)] / worth;
+            }
+            let needed = Needed {
+                every: PARTS,
+                within,
+                rest: 0.0,
+            };
+            landing(nth::count(step, (i, c), needed, parts))
+        }
+        Event::Nth {
+            counted,
+            by,
+            every,
+            within,
+            rest,
+        } => {
+            let mut hits = events.setting_off(counted);
+            if by != Hitters::Holder {
+                let asked = (counted.attacks, counted.abilities != 0);
+                let more = landed::by_allies(step, i, by, asked);
+                hits.iter_mut()
+                    .zip(more)
+                    .for_each(|(hit, more)| *hit += more);
+            }
+            on_target(step, i, trigger, &mut hits);
+            let needed = Needed {
+                every: f64::from(every.max(1)),
+                within,
+                rest,
+            };
+            landing(nth::count(step, (i, c), needed, hits))
         }
     }
 }

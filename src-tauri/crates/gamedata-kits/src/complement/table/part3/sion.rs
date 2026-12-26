@@ -1,11 +1,12 @@
 use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow};
+use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::CcImmune;
 use gamedata::kit::When::{Always, IfCondition};
 use gamedata::kit::{BoostStat, Target};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Hundredths, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Only once dead. His health then runs out by itself in seven seconds, or in about five with
@@ -34,4 +35,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // The axe falls just before him, and farther the longer he holds it.
+    Piece::Fix(Fix::Reaches("Q", Of("Q", "720"))),
+    Piece::Goes(Goes::Width("Q", Num::Width("SionQMissile"))),
+    // The shield can be blown up three seconds later, on whoever is near by then.
+    Piece::Later {
+        slot: W,
+        seconds: Of("W", "DetonateRecastCooldown"),
+        within: Some(Num::Reach("W")),
+        hits: &[Take("W", "TotalDamage")],
+        controls: &[],
+    },
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
 ];

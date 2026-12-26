@@ -1,12 +1,12 @@
-// What the screens ask of the engine: once per question, never an answer of another database,
-// and with the client's rune pages when the engine wants them.
-import { test, vi } from 'vitest';
+// What the screens ask of the engine: once per question, never an answer of another database.
+import { test } from 'vitest';
 import assert from 'node:assert';
-import { PATIENCE, type ChampionInput, type DraftInput, type MatchInput } from '../../../src/features/builds/EngineService.ts';
+import type { ChampionInput, DraftInput, MatchInput } from '../../../src/features/builds/EngineService.ts';
+import type { WhyRequest } from '../../../src/core/recommendation/generatedTypes.ts';
 import { StaleBase } from '../../../src/features/builds/StaleBase.ts';
 import { fixture } from '../../helpers.ts';
 import { deferred } from '../../renderHook.ts';
-import { answered, CLIENT_PAGE, fakeEngine } from './fakeEngine.ts';
+import { answered, fakeEngine } from './fakeEngine.ts';
 
 const request = { team: {} };
 const champion: ChampionInput = { championId: 'Ahri', enemyId: null, enemyIds: [], role: 'MIDDLE' };
@@ -81,62 +81,25 @@ test('what to buy has nothing to do with the saved matches: they are not sent, a
   assert.ok(!('history' in (source.champion.mock.calls[0][0] as object)));
 });
 
-test('pages the engine wants are read and the question asked again; a quick client shows no first answer', async () => {
-  vi.useFakeTimers();
-  const { engine, source, client, wantPages } = fakeEngine();
-  client.connected = true;
-  wantPages('champion');
-  const partial: unknown[] = [];
-  const answer = await engine.champion(champion, (first) => partial.push(first));
-  await vi.advanceTimersByTimeAsync(PATIENCE);
-
-  assert.deepStrictEqual([partial.length, source.champion.mock.calls.length, answer.pagesUnread], [0, 2, undefined]);
-  await engine.champion(champion, nothing);
-  assert.deepStrictEqual([source.champion.mock.calls.length, client.lcu.get.mock.calls.length], [2, 1]);
-  vi.useRealTimers();
-});
-
-test('a client slow with its pages does not hold the first answer back for long', async () => {
-  vi.useFakeTimers();
-  const { engine, client, wantPages } = fakeEngine();
-  client.connected = true;
-  wantPages('champion');
-  const pages = deferred<unknown>();
-  client.lcu.get.mockReturnValue(pages.promise);
-  const partial: unknown[] = [];
-  const answer = engine.champion(champion, (first) => partial.push(first));
-
-  await vi.advanceTimersByTimeAsync(PATIENCE - 1);
-  assert.strictEqual(partial.length, 0);
-  await vi.advanceTimersByTimeAsync(1);
-  assert.strictEqual(partial.length, 1);
-  pages.resolve([CLIENT_PAGE]);
-  assert.strictEqual(((await answer) as unknown as { pages: { MIDDLE: unknown[] } }).pages.MIDDLE.length, 1);
-  vi.useRealTimers();
-});
-
-test('an answer after a failed read says so, and the client is read again the next time', async () => {
-  const { engine, client, wantPages } = fakeEngine();
-  client.connected = true;
-  wantPages('champion');
-  client.lcu.get.mockRejectedValueOnce(new Error('404'));
-  const failed = await engine.champion(champion, nothing);
-  const again = await engine.champion(champion, nothing);
-
-  assert.deepStrictEqual([failed.pagesUnread, again.pagesUnread, client.lcu.get.mock.calls.length], [true, undefined, 2]);
-  assert.strictEqual((again as unknown as { pages: { MIDDLE: unknown[] } }).pages.MIDDLE.length, 1);
-});
-
-test('whoever records the match is told what was asked and answered, with the pages, and nothing more is asked', async () => {
-  const { engine, source, client, wantPages } = fakeEngine();
-  client.connected = true;
-  wantPages('match');
+test('whoever records the match is told what was asked and answered, and nothing more is asked', async () => {
+  const { engine, source } = fakeEngine();
   const told: unknown[] = [];
-  engine.onMatch = (input, answer, pages) => told.push([input, answer.wantedPages, pages?.MIDDLE?.length]);
+  engine.onMatch = (input, answer) => told.push([input, answer.items.progress]);
   const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
 
   await engine.match(input, nothing, false);
 
-  assert.deepStrictEqual(told, [[input, null, 1]]);
-  assert.strictEqual(source.match.mock.calls.length, 2);
+  assert.deepStrictEqual(told, [[input, 'whole']]);
+  assert.strictEqual(source.match.mock.calls.length, 1);
+});
+
+test('a "?" shows what is known at once and then all of it, which is kept', async () => {
+  const { engine, source } = fakeEngine();
+  source.why.mockImplementation(async (_request, whole) => answered({ known: !!whole }));
+  const shown: unknown[] = [];
+  const why: WhyRequest = { question: { minute: 0, me: {}, allies: [], enemies: [] }, order: [1], item: 1 };
+
+  assert.deepStrictEqual(await engine.why(why, (card) => shown.push(card)), { known: true });
+  assert.deepStrictEqual(await engine.why(why, (card) => shown.push(card)), { known: true });
+  assert.deepStrictEqual([shown, source.why.mock.calls.length], [[{ known: false }], 2]);
 });

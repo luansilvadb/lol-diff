@@ -6,7 +6,7 @@ use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, Whe
 
 use super::blows::on_attacks;
 use super::mechanics::{burn, of_what_was_dealt};
-use super::{boost, control, hits, leap, rank};
+use super::{boost, control, hits, leap, rank, shared};
 use crate::context::{ordinary, Ctx};
 use crate::formula::number;
 use crate::guess;
@@ -54,8 +54,9 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
         out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, packets));
     }
     if let Some(moves) = &sheet.dash {
-        out.extend(leap::with_each(ctx, &from, moves));
+        out.extend(leap::with_each(ctx, &from, moves, shared::needed(sheet)));
     }
+    out.extend(shared::by_attacks(sheet));
     for state in &sheet.states {
         ctx.note(|| LeftOut::new(&from, format!("{:?}", state.kind), Why::Conditional, 0.0));
     }

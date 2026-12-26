@@ -100,7 +100,7 @@ impl Shape {
         let mut held = self.owned.clone();
         let (mut basic, mut boots) = (0, 0);
         for (position, &id) in order.iter().enumerate() {
-            if order[..position].contains(&id) {
+            if order.iter().take(position).any(|&before| before == id) {
                 return false;
             }
             match catalog.kind(id) {

@@ -1,4 +1,4 @@
-use super::Formula;
+use super::{Aim, Formula, Tag};
 
 /// One thing an ability does: a quantity, how it arrives and on whom.
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
@@ -71,6 +71,18 @@ pub enum PacketEffect {
     Retreat,
     /// Drops the damage `Effect::Defer` still has to deal; `amount` is not read.
     ClearDeferred,
+    /// Leaves `tag` on whom it lands on for `seconds`, for whatever reads it: the same fighter or
+    /// any ally of it. A new one refreshes it; `amount` is not read.
+    Tag {
+        tag: Tag,
+        seconds: f64,
+    },
+    /// Each of the next `hits` attacks or abilities that hit whom it is given to does `amount`
+    /// less, at most all of it, for `seconds`. Damage over time neither meets it nor spends it.
+    Guard {
+        hits: f64,
+        seconds: f64,
+    },
 }
 
 /// Amounts are shares for attack speed, move speed and damage, flat for the rest.
@@ -154,38 +166,4 @@ pub enum Delivery {
     OnAttacks {
         seconds: f64,
     },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
-pub enum Aim {
-    Enemy,
-    Caster,
-    Ally(AllyPick),
-    /// Every enemy within `radius` of the caster, each in full.
-    Around {
-        radius: f64,
-    },
-    /// Up to `targets` enemies beside the one hit, each in full.
-    Splash {
-        targets: f64,
-    },
-}
-
-/// Which ally a heal, shield or boost goes to. The caster counts only when nobody else is left,
-/// except where it says so.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
-pub enum AllyPick {
-    /// The one that deals the most damage.
-    Strongest,
-    Weakest,
-    /// The one missing the largest share of its health.
-    Neediest,
-    /// Every member of the team in its reach, the caster included.
-    All,
-    /// The one with the most damage to lose: strong and being hit.
-    StrongestInDanger,
-    /// `Neediest`, the caster counting like anyone else.
-    NeediestOrCaster,
-    /// Every member of the team in its reach but the caster.
-    Others,
 }

@@ -66,10 +66,13 @@ pub fn explain(
         .map(|point| {
             let held = timeline.held_at(catalog, point.minute);
             let margins = Scene::ALL.map(|scene| {
-                if point.scenes[scene.index()] <= 0.0 {
+                if *scene.of(&point.scenes) <= 0.0 {
                     return 0.0;
                 }
-                let ask = |at: usize| judge.margin(&held, scene, ctx.clock.anchors[at]);
+                let ask = |at: usize| {
+                    let anchor = ctx.clock.anchors.get(at);
+                    anchor.map_or(0.0, |&minute| judge.margin(&held, scene, minute))
+                };
                 ask(point.anchor) * (1.0 - point.blend) + ask(point.anchor + 1) * point.blend
             });
             Row {

@@ -9,7 +9,6 @@ use ts_rs::{Config, TS};
 use super::*;
 use crate::counters::Matchups;
 use crate::live::NextSkill;
-use crate::loadout::ClientPage;
 use crate::plan::{ItemQuestion, ItemSeat, LastPlan, SeenItem};
 use crate::roles::RolePick;
 use crate::runes::{EnemyKeystone, KeystoneTip, RuneGuide};
@@ -35,15 +34,15 @@ fn declarations() -> Vec<String> {
     }
     declare![
         // Answers of the engine.
-        BuildClass, ItemStyle, Reason, CounterPick, RunePage, RecommendedRunes, SkillOrder, Spells, Starter, Boots,
+        BuildClass, ItemStyle, Reason, CounterPick, RecommendedRunes, SkillOrder, Spells, Starter, Boots,
         BuildItem, Purchase, Part, NextPurchase, Build, Matchups, NextSkill, Brief, AllyTip, Composition, Compositions,
         TeamNotes, KeystoneTip, EnemyKeystone, RuneGuide,
         // What the screens ask and are answered.
         Answered<()>, SeenItem, ItemSeat, LastPlan, ItemQuestion, Progress, Asker, Worked,
-        Pick, TeamQuery, ClientPage, HistoryRequest, WantedPages, Kit, KitAnswer, DraftSeat, DraftRequest, DraftBoard,
+        Pick, TeamQuery, ClientPage, HistoryRequest, Kit, KitAnswer, DraftSeat, DraftRequest, DraftBoard,
         DraftFocusRequest, DraftFocus, ChampionRequest, ChampionAnswer, MatchMe, MatchAlly, MatchEnemy, MatchRequest,
         ItemOption, AdviceState, Advice, StepState, StepPart, BuyStep, MatchAnswer, LoadingRequest, LoadingAnswer,
-        RolePick, RolesRequest, RolesAnswer
+        RolePick, RolesRequest, RolesAnswer, WhyRequest, FactorKind, WhyFactor, WhyPart, WhySecond, WhyCard
     ]
 }
 

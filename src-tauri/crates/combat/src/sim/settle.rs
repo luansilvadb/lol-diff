@@ -21,14 +21,13 @@ pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tal
     for j in team.clone() {
         statuses::pass(step, j);
         absorb::through(step, side, j, tally, &mut through);
-        let inbox = step.inbox[j];
-        mend(step, j, &inbox, through[j], tally, &mut reached[j]);
+        mend(step, j, through[j], tally, &mut reached[j]);
         let state = &mut step.board.state[j];
-        state.mana = (state.mana + inbox.mana).min(roster.units[j].stats.mana);
+        state.mana = (state.mana + step.inbox[j].mana).min(roster.units[j].stats.mana);
     }
     let excess = land(step, side, &through, &mut reached);
     for j in team {
-        let inbox = step.inbox[j];
+        let inbox = &step.inbox[j];
         let state = &mut step.board.state[j];
         let lost = through[j].min(state.health);
         // A price in health is never the last point of it.
@@ -49,7 +48,7 @@ pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tal
             caps[a] = roster.units[i].offense.most_shred();
             tally.dealt[i] += inbox.damage[a] * applied;
         }
-        statuses::receive(step, j, &inbox, &caps);
+        statuses::receive(step, j, &caps);
     }
     excess
 }

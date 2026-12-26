@@ -35,7 +35,7 @@ pub fn model(db: &Db, owned: &[u32], next: Option<u32>) -> MatchBuild {
     let mut made: Build = setup(db, json!({ "championId": "Ahri", "role": "MIDDLE" }));
     made.order = vec![ids.luden, ids.boots, ids.zhonya, ids.void];
     made.boots = Some(parse(json!({ "id": ids.boots, "upgrade": Value::Null, "reasons": [{ "key": "build.why.damage" }] })));
-    made.core = vec![parse(item(ids.luden, "build.synAp")), parse(item(ids.zhonya, "build.stasis"))];
+    made.core = vec![parse(item(ids.luden, "build.why.lane")), parse(item(ids.zhonya, "build.armor"))];
     made.situational = vec![parse(item(ids.heart, "build.armor"))];
     made.next = match next {
         Some(id) => Field::Value(parse(json!({ "id": id, "cost": total(db, id), "buy": Value::Null, "parts": [] }))),

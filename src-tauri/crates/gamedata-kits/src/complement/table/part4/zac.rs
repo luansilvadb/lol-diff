@@ -34,4 +34,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::BoostLasts("R", MoveSpeed, Of("R", "DurationTooltip"))),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["W"])),
+    // The record holds the shortest leap.
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "MaxRange")), blink: false }),
+    Piece::Fix(Fix::Reaches("E", Of("E", "MaxRange"))),
 ];

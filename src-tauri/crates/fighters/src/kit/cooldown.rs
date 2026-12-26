@@ -23,6 +23,10 @@ pub(super) fn own(ctx: &Ctx, key: &Key, way: &Way, out: &mut combat::Ability) {
     out.cooldown = own;
     if own <= 0.0 && sheet.charges.is_none() {
         out.cooldown = without(ctx, key, way);
+    } else if own <= guess::TOGGLE_SECONDS && way.seconds.is_none() && burns_until_stopped(sheet) {
+        // The seconds before it may be switched again are no pace: it burns on, and one use of it is
+        // as long as it is counted for. No haste makes it burn faster.
+        out.cooldown = guess::TOGGLE_SECONDS * (1.0 + earned::haste(ctx, key.slot) / 100.0);
     }
 }
 
@@ -97,6 +101,14 @@ fn charged(kit: &Kit, key: &Key, charges: &Charges, own: f64, out: &mut combat::
     }
     out.cooldown = recharge;
     out.charges = held;
+    // The pause between two of them, which no haste shortens.
+    out.charge_wait = own;
+}
+
+/// Whether it goes on for as long as the champion wants it to.
+fn burns_until_stopped(sheet: &Ability) -> bool {
+    let mut lasting = sheet.hits.iter().filter(|hit| hit.when == When::Always);
+    lasting.any(|hit| matches!(hit.timing, Timing::Every { seconds: None, .. }))
 }
 
 /// Seconds between uses of something the sheet gives no cooldown.
@@ -109,7 +121,7 @@ fn without(ctx: &Ctx, key: &Key, way: &Way) -> f64 {
         let haste = ctx.stats().ability_haste;
         return if endless { seconds * (1.0 + haste / 100.0) } else { seconds + guess::BETWEEN_USES };
     }
-    if always().any(|hit| matches!(hit.timing, Timing::Every { seconds: None, .. })) {
+    if burns_until_stopped(key.sheet) {
         return guess::TOGGLE_SECONDS;
     }
     if always().any(|hit| hit.timing == Timing::Instant) {

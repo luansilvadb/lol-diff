@@ -9,6 +9,7 @@ mod pick;
 mod prune;
 mod refine;
 mod screen;
+mod settle;
 mod shape;
 mod starts;
 mod steady;
@@ -53,10 +54,28 @@ pub(crate) fn search(
     if shape.length() == 0 {
         return nothing;
     }
-    let pool = prune::prune(ctx, eval, shape, situation);
-    let nodes = beam::beam(ctx, eval, shape, &pool);
-    let valued = refine::refine(ctx, eval, shape, &pool, nodes, preferred);
-    let first = steady::steadiest(ctx, eval, shape, (&valued, idle), preferred);
+    // What to go for is chosen in the match as it usually is by now, whatever gold I have: with a
+    // little more or less the search would look at other paths, and turn a tie over for no reason.
+    let usual = steady::usual(ctx);
+    let level = (usual != 1.0).then(|| ctx.with_gold(usual));
+    let mut calm = eval.usual();
+    let mine = level.is_none() && calm.is_none();
+    let (found, pool) = {
+        let ctx = level.as_ref().unwrap_or(ctx);
+        let eval = calm.as_mut().unwrap_or(eval);
+        let idle = if mine { idle } else { self::idle(ctx, eval) };
+        let pool = prune::prune(ctx, eval, shape, situation);
+        let nodes = beam::beam(ctx, eval, shape, &pool);
+        let valued = refine::refine(ctx, eval, shape, &pool, nodes, preferred);
+        let first = steady::steadiest(ctx, eval, shape, (&valued, idle), preferred);
+        ((valued, first), pool)
+    };
+    eval.count(calm.map_or(0, |calm| calm.calls()));
+    let (valued, first) = if mine {
+        found
+    } else {
+        settle::settle(ctx, eval, (shape, &pool), found, idle)
+    };
     match pick::pick(ctx.catalog, shape, (&valued, first), idle, preferred) {
         (Some((order, value)), runner_up) => Found {
             order,

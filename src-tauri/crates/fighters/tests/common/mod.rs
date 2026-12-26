@@ -1,14 +1,25 @@
 //! The sheets of the workspace and the arithmetic every hand calculation shares.
 
-#![allow(dead_code)] // Each test file uses its own part.
+#![allow(dead_code, unused_imports)] // Each test file uses its own part.
+
+mod look;
 
 use std::sync::OnceLock;
 
-use combat::{simulate, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike};
+use combat::{
+    simulate_tuned, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike, Tuning,
+};
 use fighters::{prepare, worth, Person, Sheets};
+pub use look::{key, later, triggered};
 
+/// `LOLDIFF_SHEETS` is another folder of `kits/` and `gear/` than target, as it is for the coach: new
+/// sheets are tried before they take the place of the ones in use.
 fn read<T: serde::de::DeserializeOwned>(path: &str) -> T {
-    let path = format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"));
+    let workspace = format!("{}/../..", env!("CARGO_MANIFEST_DIR"));
+    let path = match (path.strip_prefix("target/"), std::env::var("LOLDIFF_SHEETS")) {
+        (Some(sheet), Ok(folder)) => format!("{folder}/{sheet}"),
+        _ => format!("{workspace}/{path}"),
+    };
     let bytes = std::fs::read(&path).unwrap_or_else(|why| panic!("{path}: {why}"));
     serde_json::from_slice(&bytes).unwrap_or_else(|why| panic!("{path}: {why}"))
 }
@@ -129,9 +140,10 @@ pub fn on_hits(fighter: &Fighter) -> [f64; 3] {
 }
 
 /// Damage a second the simulator gives the fighter's attacks alone, once in reach of a target
-/// that stands still: from the time it takes to deal with 350 more health. The times of this scene
-/// are as measured, without the short trade a lane mixes in, and both fights end well before the
-/// 30 s past which the simulator stops and only estimates what is left.
+/// that stands still: from the time it takes to deal with 350 more health. They come all the time
+/// they can, which nobody does in a match, or there would be no adding them up by hand. The times of
+/// this scene are as measured, without the short trade a lane mixes in, and both fights end well
+/// before the 30 s past which the simulator stops and only estimates what is left.
 pub fn attacking(fighter: &Fighter, armor: f64) -> f64 {
     let bare = Fighter { abilities: Vec::new(), ..fighter.clone() };
     let seconds = |health: f64| {
@@ -139,7 +151,8 @@ pub fn attacking(fighter: &Fighter, armor: f64) -> f64 {
             Stats { health, base_health: health, armor, base_armor: armor, move_speed: 330.0, ..Stats::default() };
         let still = Fighter { stats, level: 11, ..Fighter::default() };
         let sides = (std::slice::from_ref(&bare), std::slice::from_ref(&still));
-        simulate(Scene::TeamFight, sides.0, sides.1).expect("both sides stand").time_to_kill
+        let all_the_time = Tuning { attacking: 1.0, aiming: 0.0, ..Tuning::default() };
+        simulate_tuned(Scene::TeamFight, sides.0, sides.1, &all_the_time).expect("both sides stand").time_to_kill
     };
     350.0 / (seconds(750.0) - seconds(400.0))
 }

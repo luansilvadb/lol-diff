@@ -60,7 +60,8 @@ pub(crate) fn lower(
         worth: 1.0,
         on_hit: number(ability.on_hit, 0.0, 10.0),
         resets_attack: ability.resets_attack,
-        channel: ability.channel,
+        channel: ability.channel.map(channel),
+        needs: ability.needs,
         shot: walkable(ability).then(|| shot(ability, cast_time - during)),
         ..Cast::default()
     };
@@ -140,9 +141,18 @@ fn share_out(cast: &mut Cast, shared: &Shared, ctx: &Against) -> Shared {
     shared
 }
 
+fn channel(raw: Channel) -> Channel {
+    Channel {
+        seconds: number(raw.seconds, 0.0, 60.0),
+        per_second: number(raw.per_second, 0.0, 100.0),
+        on_hit: number(raw.on_hit, 0.0, 10.0),
+        ..raw
+    }
+}
+
 /// How many times one use delivers what it does at once.
 fn shots(cast: &Cast) -> f64 {
-    let shots = |c: Channel| number(c.per_second, 0.0, 100.0) * number(c.seconds, 0.0, 60.0);
+    let shots = |c: Channel| c.per_second * c.seconds;
     cast.channel.map_or(1.0, shots).max(1.0)
 }
 
@@ -157,7 +167,7 @@ fn aid(cast: &Cast) -> f64 {
     let each: f64 = parcels
         .map(|p| {
             let shields: f64 = p.shields.iter().map(|(amount, _, _)| most(amount)).sum();
-            p.heal.as_ref().map_or(0.0, most) + shields
+            p.heal.as_deref().map_or(0.0, most) + shields
         })
         .sum();
     each * shots(cast)

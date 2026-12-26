@@ -53,7 +53,7 @@ pub(crate) fn cross<L: Ledger>(
     let local = roster.local(j);
     let live = step.view[j].live();
     let power = (1.0 + unit.stats.heal_shield_power) * step.board.state[j].up;
-    let hit = step.inbox[j];
+    let hit = &step.inbox[j];
     // What it already did not do this step, for being about to leave.
     let unacted = (1.0 - step.view[j].lasts) * dt;
     let memory = &mut step.board.memory[j];
@@ -74,12 +74,16 @@ pub(crate) fn cross<L: Ledger>(
             continue;
         }
         // Being there in some of the fights is worth that much of it in all of them.
-        let power = power * std::mem::take(unused);
+        let there = std::mem::take(unused);
+        let power = power * there;
         let left = remaining(line.seconds, dt, before, *reached, at);
         let value = |amount: &crate::model::amount::Amount| {
             amount.on(amount.user(&live), j, 1.0 - line.below) * power
         };
         let (heal, shield) = (value(&line.heal), value(&line.shield));
+        if shield > 0.0 {
+            state.felt.shielded += there;
+        }
         *reached += heal;
         // What the shield covers past the line is used at once; the rest stands and fades. One
         // against magic only covers the magic part of what crossed.

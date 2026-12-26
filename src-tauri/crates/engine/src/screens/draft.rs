@@ -9,7 +9,8 @@ use super::kit::{lane_kit, KitAnswer};
 use crate::plan::Plan;
 use crate::team::{Brief, TeamNotes};
 use crate::{
-    champion_brief, suggest_counters, team_notes, BuildRequest, CounterPick, Db, EngineError, Field, JsMap, LearningEntry,
+    champion_brief, pick_of, suggest_counters, team_notes, BuildRequest, CounterPick, Db, EngineError, Field, JsMap,
+    LearningEntry,
 };
 
 #[derive(Debug, Serialize)]
@@ -52,20 +53,8 @@ pub struct DraftFocus {
 
 pub fn draft_board(db: &Db, request: &DraftRequest, history: &[Option<LearningEntry>]) -> Result<DraftBoard, EngineError> {
     let opponent = request.opponent(db);
-    let query = request.counters(db, history, opponent.as_deref(), Some(&request.my_role), request.live);
-    Ok(DraftBoard { all: suggest_counters(db, &query)?, opponent })
-}
-
-// A champion outside the candidates (another lane, not on the account) is scored on its own.
-fn pick_of(
-    db: &Db, request: &DraftRequest, history: &[Option<LearningEntry>], opponent: Option<&str>, focus: &str,
-) -> Result<Option<CounterPick>, EngineError> {
-    let find = |all: Vec<CounterPick>| all.into_iter().find(|pick| pick.id == focus);
-    let candidates = request.counters(db, history, opponent, Some(&request.my_role), request.live);
-    if let Some(pick) = find(suggest_counters(db, &candidates)?) {
-        return Ok(Some(pick));
-    }
-    Ok(find(suggest_counters(db, &request.counters(db, history, opponent, None, false))?))
+    let all = suggest_counters(db, &request.counters(history, opponent.as_deref()))?;
+    Ok(DraftBoard { all, opponent })
 }
 
 fn briefs(db: &Db, seats: &[&[DraftSeat]], focus: Option<&str>) -> JsMap<Option<Brief>> {
@@ -82,7 +71,7 @@ pub fn draft_focus(
     let opponent = draft.opponent(db);
     let focus = request.focus.as_deref().filter(|id| !id.is_empty());
     let pick = match focus {
-        Some(focus) => pick_of(db, draft, history, opponent.as_deref(), focus)?,
+        Some(focus) => pick_of(db, &draft.counters(history, opponent.as_deref()), focus)?,
         None => None,
     };
     // Set by hand, the notes are written for the player's champion; live, for the one in focus.

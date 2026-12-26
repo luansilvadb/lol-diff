@@ -1,10 +1,10 @@
-use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::StateKind::Invulnerable;
 use gamedata::kit::Trigger::{AnyCast, Attack, Cast};
 use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::{Refunded, Target};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -39,4 +39,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Said(4))),
     // The thrusts go on for as long as the shield is up.
     Piece::Fix(Fix::Over("E", "DamageCalc", Num::Channel("E"))),
+    // The spears open like a fan before him, 60 degrees wide.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Cone)),
+    Piece::Fix(Fix::Reaches("E", Of("E", "SpearStrikesRadius"))),
+    Piece::Goes(Goes::Width("E", Of("E", "SpearStrikesRadius*0.577"))),
 ];

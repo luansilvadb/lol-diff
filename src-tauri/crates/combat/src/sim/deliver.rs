@@ -6,6 +6,7 @@ use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::ledger::Ledger;
 use super::put::put;
+use super::smooth::Bounds;
 use super::step::Step;
 use crate::model::cast::Allies;
 use crate::model::parcel::Parcel;
@@ -48,28 +49,30 @@ pub(crate) fn reach<L: Ledger>(
     let uses: f64 = on.iter().sum();
     let crowd = step.roster.crowd;
     let mut there = [0.0; MAX_SIDE];
-    if uses <= 0.0 {
+    // One part of less than this is no longer a number.
+    if uses < f64::MIN_POSITIVE {
         return there;
     }
+    let per_use = 1.0 / uses;
     // Those who cannot be targeted draw no share.
-    let present = |k: usize| (4.0 * aim.share[k]).min(1.0);
+    let present = |k: usize| (4.0 * aim.share[k]).at_most(1.0);
     match reach {
         Reach::Around(radius) => {
             for (k, slot) in there.iter_mut().enumerate().take(aim.count) {
                 // Whoever took the use itself is there; the others may not be.
-                let own = (on[k] / uses).min(1.0);
-                let there = own + (1.0 - own) * crowd;
+                let own = (on[k] * per_use).at_most(1.0);
+                let there = own + (1.0 - own) * crowd * aim.caught[k];
                 *slot = uses * aim.reach(k, radius) * present(k) * there;
             }
         }
         Reach::Splash(targets) => {
             let mut total = 0.0;
             for (k, slot) in there.iter_mut().enumerate().take(aim.count) {
-                *slot = (1.0 - on[k] / uses).max(0.0) * present(k);
+                *slot = (1.0 - on[k] * per_use).at_least(0.0) * present(k) * aim.caught[k];
                 total += *slot;
             }
             if total > 0.0 {
-                let each = uses * crowd * targets.min(total) / total;
+                let each = uses * crowd * targets.at_most(total) / total;
                 there.iter_mut().for_each(|slot| *slot *= each);
             }
         }
@@ -86,7 +89,7 @@ pub(crate) fn gifts<L: Ledger>(
     by: Source,
     dose: Dose,
 ) {
-    if !bundle.foe.is_empty() {
+    if bundle.has.foe {
         foes(step, i, &bundle.foe, by, &dose.on);
     }
     for wide in bundle.wide.iter().filter(|w| !w.parcel.is_empty()) {
@@ -96,11 +99,11 @@ pub(crate) fn gifts<L: Ledger>(
     if dose.uses <= 0.0 {
         return;
     }
-    if !bundle.own.is_empty() {
+    if bundle.has.own {
         put(step, i, i, &bundle.own, by, (dose.uses, dose.dealt, 1.0));
     }
-    if let Some(pick) = pick {
-        if !bundle.ally.is_empty() {
+    if bundle.has.ally {
+        if let Some(pick) = pick {
             to_allies(step, i, &bundle.ally, pick, by, (dose.uses, dose.dealt));
         }
     }

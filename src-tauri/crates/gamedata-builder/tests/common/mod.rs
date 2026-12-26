@@ -34,9 +34,9 @@ impl Source for FakeSource {
     }
 }
 
-/// Without the minutes the table of usual builds takes.
+/// Without the minutes the tables take.
 pub fn options(out: &Path, icons: bool) -> Options<'_> {
-    Options { out, icons, typical: &|_| Ok(b"{}".to_vec()) }
+    Options { out, icons, typical: &|_| Ok(b"{}".to_vec()), draft: &|_, _| Ok(b"{}".to_vec()) }
 }
 
 /// Every source file of patch 15.9 with Ahri alone, whom the fork and the position rates do not

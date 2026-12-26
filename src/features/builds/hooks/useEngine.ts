@@ -35,7 +35,12 @@ export function useEngine<T>(question: Question<T> | null): { value: T | undefin
     if (answered !== undefined) { show(answered); return; }
     const handed = engine.views.handedTo<T>(key);
     if (handed !== undefined) show(handed);
-    const publish = (partial: T) => { if (latest.current === key) show(partial); };
+    let left = false;
+    const publish = (partial: T) => {
+      const wanted = !left && latest.current === key;
+      if (wanted) show(partial);
+      return wanted;
+    };
     ask(publish, shown.current).then(
       (answer) => {
         for (const also of [key, ...(alsoFor?.(answer) ?? [])]) engine.views.keep(also, answer);
@@ -47,6 +52,7 @@ export function useEngine<T>(question: Question<T> | null): { value: T | undefin
         setState((s) => ({ ...s, error }));
       },
     );
+    return () => { left = true; };
     // The key stands for everything `ask` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, engine]);

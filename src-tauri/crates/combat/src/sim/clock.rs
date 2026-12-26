@@ -6,7 +6,7 @@ use std::f64::consts::LN_2;
 
 /// Chance below which a fight counts as over. It is taken off the whole curve, so that stopping
 /// there is not a jump.
-const OVER: f64 = 0.03;
+const OVER: f64 = 0.08;
 
 pub(crate) struct Clock {
     /// Seconds of contact by which half of the fights are over.

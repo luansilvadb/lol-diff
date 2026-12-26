@@ -4,7 +4,7 @@
 mod common;
 
 use combat::{simulate_tuned, Fighter, Scene, Tuning};
-use common::dummy::{all_of, dummy, gunner, near};
+use common::dummy::{all_of, dummy, gunner, near, tireless};
 use common::ranged;
 
 fn stretch(people: f64) -> f64 {
@@ -43,23 +43,25 @@ fn a_cooldown_brings_as_many_more_uses_as_the_fight_is_longer() {
 }
 
 #[test]
-fn half_of_the_fights_break_up_by_the_time_the_real_ones_do() {
-    // Seconds by the clock of the real fights in which someone was hurt: 2, 4, 6 and 10 people.
-    let real = [(1, 6.5), (2, 10.2), (3, 14.1), (5, 23.0)];
+fn only_a_large_fight_keeps_each_one_fighting_for_longer() {
+    // Seconds that each person of the recorded fights spent fighting, by how many were there: they
+    // hardly change up to six, and grow once most of both teams have come. How long that is in all
+    // also hangs on who falls and who leaves: `coach fights` holds it against the real ones.
+    let real = [(1, 4.7), (2, 5.0), (3, 5.1), (4, 6.5)];
     let tuning = Tuning {
         escape: 0.0,
-        ..Tuning::default()
+        ..tireless()
     };
-    for (each, seconds) in real {
+    let fought = |each: usize| {
         let sides = [vec![common::dummy::turret(); each], vec![dummy(); each]];
         let found = simulate_tuned(Scene::TeamFight, &sides[0], &sides[1], &tuning);
-        let dealt = found.map_or(f64::NAN, |o| o.mine[0].damage_dealt);
-        // The chance falls as a bell from 1 and is cut where 3% would be left: its area is 0.98 of
-        // the time by which it halves.
-        let half = dealt / 100.0 / 0.98 * stretch(2.0 * each as f64);
+        found.map_or(f64::NAN, |o| o.mine[0].damage_dealt) / 100.0
+    };
+    for (each, seconds) in real {
+        let (longer, really) = (fought(each) / fought(1), seconds / real[0].1);
         assert!(
-            (half / seconds - 1.0).abs() < 0.15,
-            "{each} a side: {half:.1} s, really {seconds}"
+            (longer / really - 1.0).abs() < 0.08,
+            "{each} a side: {longer:.2} times as long as a duel, really {really:.2}"
         );
     }
 }

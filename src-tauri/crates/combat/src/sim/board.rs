@@ -1,6 +1,7 @@
 //! Everything that changes during a fight.
 
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::landed::AllLanded;
 use super::memory::Memory;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
@@ -26,6 +27,8 @@ pub(crate) struct Board {
     pub retreated: [[f64; MAX_SIDE]; MAX_SIDE],
     /// How many of each team died during the last step.
     pub fallen: [f64; 2],
+    /// Hits everyone landed during the last step.
+    pub landed: AllLanded,
 }
 
 impl Board {
@@ -57,6 +60,7 @@ impl Board {
             distance: opening.distance,
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
             fallen: [0.0; 2],
+            landed: Default::default(),
         }
     }
 }

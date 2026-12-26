@@ -1,15 +1,13 @@
-//! Who a build is for and against, and all of it but the items.
+//! Who a build is for and against.
 
 use gamedata::Champion;
 
 use super::class_of::class_of;
 use super::item_style::item_style;
 use super::threats::{analyze_threats, threat_lines};
-use crate::attributes::ItemNumbers;
 use crate::js::truthy;
 use crate::live::{apply_enemy_items, enemy_defence, threat_weights};
-use crate::loadout::recommend_loadout;
-use crate::{Build, BuildClass, BuildRequest, Db, EngineError, Field, ItemStyle, JsMap, Threats};
+use crate::{Build, BuildClass, BuildRequest, Db, EngineError, Field, ItemStyle, JsMap, SkillOrder, Spells, Threats};
 
 pub struct Setup<'a> {
     pub champion: &'a Champion,
@@ -29,9 +27,7 @@ fn threats_of(db: &Db, req: &BuildRequest, laner: Option<&Champion>, weights: &J
     let enemies: Vec<&Champion> = ids.filter(|id| !id.is_empty()).filter_map(|id| db.champion(id)).collect();
     let weight_of = |e: &Champion| weights.get(&e.id).copied().filter(|&w| truthy(w)).unwrap_or(1.0);
     let t = apply_enemy_items(db, analyze_threats(laner, &enemies, weight_of), req.enemy_items.value(), weights)?;
-    let allies = req.ally_items.value().into_iter().flat_map(JsMap::values).flatten().flatten();
-    let ally_grievous = allies.filter_map(|&id| db.item_of(id)).any(|item| item.flag("grievous"));
-    Ok(Threats { defence: enemy_defence(db, req), ally_grievous: Some(ally_grievous), ..t })
+    Ok(Threats { defence: enemy_defence(db, req), ..t })
 }
 
 impl<'a> Setup<'a> {
@@ -46,10 +42,9 @@ impl<'a> Setup<'a> {
         Ok(Setup { champion, laner, role, cls, style: item_style(champion, cls, role), threats, weights })
     }
 
-    /// The build with nothing to buy yet.
-    pub fn build(&self, db: &Db, req: &BuildRequest) -> Result<Build, EngineError> {
-        let loadout = recommend_loadout(db, self.champion, self.cls, self.role, self.laner, &self.threats)?;
-        Ok(Build {
+    /// The build with nothing recommended yet.
+    pub fn build(&self, req: &BuildRequest) -> Build {
+        Build {
             champion_id: self.champion.id.clone(),
             enemy_id: req.enemy_id.value().filter(|id| !id.is_empty()).cloned(),
             role: self.role.map(str::to_string),
@@ -63,10 +58,10 @@ impl<'a> Setup<'a> {
             situational: Vec::new(),
             full: Vec::new(),
             order: Vec::new(),
-            runes: loadout.runes,
-            spells: loadout.spells,
-            skills: loadout.skills,
+            runes: None,
+            spells: Spells::default(),
+            skills: SkillOrder::default(),
             next: Field::Absent,
-        })
+        }
     }
 }

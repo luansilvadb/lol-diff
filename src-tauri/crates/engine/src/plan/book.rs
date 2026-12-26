@@ -1,32 +1,48 @@
 //! What a recommendation is worked out from: the sheets of champions, items and runes, and what
-//! each champion usually buys.
+//! each champion usually brings and buys.
 
-use std::sync::OnceLock;
+use std::collections::HashMap;
 
 use coach::{appraise_match, main_lane, Build, Effort, Lane, Typical};
 use fighters::Sheets;
 use gamedata::gear::Gear;
 use gamedata::{Champion, Kits};
 use serde::de::DeserializeOwned;
+use serde::Deserialize;
 
 use super::question::ItemQuestion;
-use super::trial::with_copies;
 
-/// The texts of kits.json, gear.json and typical.json.
+/// The texts of kits.json, gear.json and typical.json, and those of the items in English.
 #[derive(Default)]
 pub(crate) struct BookFiles {
     pub kits: Option<String>,
     pub gear: Option<String>,
     pub typical: Option<String>,
+    pub names: Option<String>,
+}
+
+// What is read of a file of texts.
+#[derive(Default, Deserialize)]
+struct Texts {
+    items: HashMap<u32, ItemText>,
+}
+
+#[derive(Deserialize)]
+struct ItemText {
+    #[serde(default)]
+    effects: Vec<EffectText>,
+}
+
+#[derive(Deserialize)]
+struct EffectText {
+    name: String,
 }
 
 pub struct Book {
     pub sheets: Sheets,
     pub typical: Typical,
-    // Sheets with more items, only for telling what each one is there for: made when first asked,
-    // from the files, because nothing else needs them twice.
-    trial: OnceLock<Option<Sheets>>,
-    files: BookFiles,
+    // By item, the names its effects have in English, in the order every language tells them.
+    effects: HashMap<u32, Vec<String>>,
 }
 
 fn parse<T: DeserializeOwned>(text: &Option<String>) -> Option<T> {
@@ -39,15 +55,16 @@ impl Book {
         let kits: Kits = parse(&files.kits)?;
         let gear: Gear = parse(&files.gear)?;
         let typical = parse(&files.typical)?;
-        Some(Book { typical, sheets: Sheets::new(champions, kits, gear), trial: OnceLock::new(), files })
+        // Without them effects are told by nothing but what they do.
+        let names = parse::<Texts>(&files.names).unwrap_or_default().items.into_iter();
+        let effects = names.map(|(id, item)| (id, item.effects.into_iter().map(|effect| effect.name).collect()));
+        Some(Book { typical, sheets: Sheets::new(champions, kits, gear), effects: effects.collect() })
     }
 
-    pub(super) fn trial(&self) -> Option<&Sheets> {
-        let make = || {
-            let champions: Vec<Champion> = self.sheets.champions().cloned().collect();
-            Some(Sheets::new(&champions, parse(&self.files.kits)?, with_copies(parse(&self.files.gear)?)))
-        };
-        self.trial.get_or_init(make).as_ref()
+    /// The place of an effect among those the texts tell of the item: the sheets only have its name
+    /// in English.
+    pub(super) fn place_of(&self, item: u32, effect: &str) -> Option<usize> {
+        self.effects.get(&item)?.iter().position(|name| name.eq_ignore_ascii_case(effect))
     }
 
     /// Also what the shop does not sell, such as what an item turns into.

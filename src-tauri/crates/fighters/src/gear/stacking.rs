@@ -1,6 +1,6 @@
 //! What a rune or item builds up hit by hit during a fight.
 
-use combat::{Bonus, Effect};
+use combat::{Bonus, Effect, Stacks};
 use gamedata::gear::{DamageFilter, Effect as Does, Piece, Stacking, Trigger};
 
 use super::{amplify, shared};
@@ -14,7 +14,7 @@ use crate::words;
 pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
     let mut out = Vec::new();
     let mut found: Option<&Stacking> = None;
-    let (mut per_attack, mut per_cast, mut per_second) = (0.0, 0.0, 0.0);
+    let mut gains = Stacks::default();
     for piece in pieces {
         for stacking in piece.effects.iter().filter_map(stacking) {
             if let Some(shred) = shred(ctx, piece, stacking) {
@@ -23,12 +23,16 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
             }
             let each = f64::from(stacking.per_trigger);
             match piece.trigger {
-                Trigger::Attack => per_attack += each,
-                Trigger::NthAttack { every } => per_attack += each / f64::from(every.max(1)),
-                Trigger::Hit | Trigger::Damage => (per_attack, per_cast) = (per_attack + each, per_cast + each),
-                Trigger::AbilityHit | Trigger::Cast => per_cast += each,
+                Trigger::Attack => gains.per_attack += each,
+                Trigger::NthAttack { every } => gains.per_attack += each / f64::from(every.max(1)),
+                Trigger::Hit | Trigger::Damage => {
+                    gains.per_attack += each;
+                    gains.per_hit += each;
+                }
+                Trigger::AbilityHit => gains.per_hit += each,
+                Trigger::Cast => gains.per_cast += each,
                 Trigger::MagicDamageTaken | Trigger::PhysicalDamageTaken | Trigger::DamageTaken => {
-                    per_second += each * guess::HURT_STACKS_PER_SECOND;
+                    gains.per_second += each * guess::HURT_STACKS_PER_SECOND;
                 }
                 _ => {}
             }
@@ -41,15 +45,18 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
     let Some(stacking) = found else { return out };
     let max = f64::from(stacking.max.max(1));
     let name = pieces.first().map_or("", |piece| &piece.name);
-    let mut bonus = Bonus::default();
-    for does in &stacking.per_stack {
-        add(ctx, name, does, 1.0, &mut bonus);
-    }
-    for does in &stacking.at_max {
-        // What only a full load gives is spread over it: loads fill fast and stay full.
-        add(ctx, name, does, 1.0 / max, &mut bonus);
-    }
-    out.push(Effect::Stacking { per_attack, per_cast, per_second, max, each: bonus });
+    let given = |all: &[Does]| {
+        let mut bonus = Bonus::default();
+        all.iter().for_each(|does| add(ctx, name, does, &mut bonus));
+        bonus
+    };
+    out.push(Effect::Stacks(Stacks {
+        max,
+        seconds: stacking.seconds.unwrap_or(0.0),
+        each: given(&stacking.per_stack),
+        at_max: given(&stacking.at_max),
+        ..gains
+    }));
     out
 }
 
@@ -75,7 +82,7 @@ fn shred(ctx: &Ctx, piece: &Piece, stacking: &Stacking) -> Option<Effect> {
     })
 }
 
-fn add(ctx: &Ctx, name: &str, does: &Does, share: f64, bonus: &mut Bonus) {
+fn add(ctx: &Ctx, name: &str, does: &Does, bonus: &mut Bonus) {
     let (stat, amount) = match does {
         Does::Boost(raised) => (words::boost(raised.stat), number(ctx, &raised.amount, 1)),
         Does::Grant(grant) => {
@@ -89,7 +96,7 @@ fn add(ctx: &Ctx, name: &str, does: &Does, share: f64, bonus: &mut Bonus) {
         }
         _ => (None, 0.0),
     };
-    let stacks = stat.is_some_and(|stat| words::stack(bonus, stat, amount * share));
+    let stacks = stat.is_some_and(|stat| words::stack(bonus, stat, amount));
     if !stacks {
         ctx.note(|| LeftOut::new(name, "a stack's effect", Why::NoWord, amount));
     }

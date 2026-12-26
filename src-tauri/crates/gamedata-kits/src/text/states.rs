@@ -17,9 +17,10 @@ fn wording(kind: StateKind) -> Option<&'static Regex> {
         StateKind::Undying => regex!(
             r"(?i)\bimmune to death\b|\ballowing no unit\b[^.]*\bto die\b|\b(?:cannot|can't) (?:die|be killed)\b"
         ),
-        StateKind::Invisible => regex!(
-            r"(?i)\b(?:becomes?|becoming|gains?|grants?)\s+(?:\w+\s+)?(?:invisible|invisibility|camouflaged|camouflage)\b|\bcamouflages\b"
-        ),
+        // Camouflage is no state of a fight: whoever stands near sees through it.
+        StateKind::Invisible => {
+            regex!(r"(?i)\b(?:becomes?|becoming|gains?|grants?)\s+(?:\w+\s+)?(?:invisible|invisibility)\b")
+        }
         StateKind::CcImmune => {
             regex!(r"(?i)\b(?:unstoppable|immune to crowd control|immunity to crowd control)\b")
         }
@@ -38,7 +39,7 @@ fn wording(kind: StateKind) -> Option<&'static Regex> {
 fn tagged(spell: Spell, kind: StateKind) -> bool {
     let tags: &[&str] = match kind {
         StateKind::Untargetable => &["Trait_Untargetable"],
-        StateKind::Invisible => &["Trait_Invisibility", "Trait_Camouflage"],
+        StateKind::Invisible => &["Trait_Invisibility"],
         StateKind::CcImmune => &["Trait_CCImmune"],
         StateKind::AttackReset => &["Trait_AttackReset"],
         _ => &[],
@@ -49,7 +50,7 @@ fn tagged(spell: Spell, kind: StateKind) -> bool {
 fn data_duration(ctx: &Context, kind: StateKind) -> Option<Formula> {
     let words: &[&str] = match kind {
         StateKind::Untargetable => &["untarget"],
-        StateKind::Invisible => &["stealth", "invis", "camo"],
+        StateKind::Invisible => &["stealth", "invis"],
         StateKind::Stasis => &["stasis"],
         _ => return None,
     };

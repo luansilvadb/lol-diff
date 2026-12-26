@@ -7,17 +7,47 @@ each minute of the match. It says how much a purchase changes, not how long anyt
 `fighters` turns people into numbers, `combat` runs the fights, `advisor` plans the purchases;
 here is what lies between them. Nothing in it knows a champion or an item by name.
 
-- `advise_match(&Sheets, &Typical, &Match) -> Option<Answer>`: the one call the app makes. Only my
-  champion is needed; `None` when no sheet describes it. The same match gets the same answer.
-- `advise_perks(&Sheets, &Typical, &Match) -> Option<PerkAdvice>`: the runes, stat shards and
-  summoner spells to bring, and the best page with another keystone.
-- `advise_skills(&Sheets, &Typical, &Match) -> Option<SkillAdvice>`: the keys to rank up from here
-  on, whatever was ranked up so far.
-- `why(&Sheets, &Typical, &Match, order, item, &Effort) -> Option<Why>`: what one item of a
-  recommendation is there for.
-- `generate`: makes the `Typical` table of a patch.
-- `explain_match`, `appraise_match`, `advise_with`, `worth`, and all of `facts`, `clashes` and
-  `tune`: for development.
+## What the app calls
+
+A panic costs the app its answer, or closes it where the build says `panic = "abort"`. So nothing here
+panics, whatever comes in, and what cannot be answered is a `Problem`:
+
+- `Problem::NoSheet`: nobody said which champion is mine, or no sheet describes it.
+- `Problem::Stopped`: `Stop::pull` was called before the answer was there.
+
+| Call | Gives |
+|---|---|
+| `try_advise(&Sheets, &Typical, &Match, &Effort)` | `Result<Answer, Problem>`: what to buy |
+| `try_advise_perks(` the same `)` | `Result<PerkAdvice, Problem>`: runes, stat shards and summoner spells, and the best page with another keystone |
+| `try_advise_skills(` the same `)` | `Result<SkillAdvice, Problem>`: the keys to rank up from here on, whatever was ranked up so far |
+| `why_all(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Why>, Problem>`: what each of `items` is in `order` for, all at once |
+| `generate_from(&Sheets, &Gear, &Making, report)` | `Result<Made, Problem>`: the table of a patch |
+| `draft::measure(&Sheets, &Typical, threads)` | `DraftTable`: what every pair of champions comes to |
+| `DraftTable::notes(&Draft)`, `note(&Draft, champion)` | `Vec<Note>`, best first, or one of them: seconds a minute over the usual pick |
+| `counters::counters(&DraftTable, champion, lane)` | `Vec<Versus>`: everyone of the lane, from the best to face to the worst |
+
+Only my champion is needed in a `Match`. The same match gets the same answer. `advise_match`,
+`advise_with`, `advise_perks`, `advise_skills`, `why` and `generate` are the same with an `Option`,
+or nothing, in the place of the problem.
+
+- **Calling it off**: keep a copy of `effort.stop` (a `Stop`) and `pull()` it from any thread. No
+  fight is run after that, and the call comes back with `Problem::Stopped` in a few hundredths of a
+  second. A signal is pulled once: each question takes a new `Effort`, or a new `Stop`.
+- **Keeping it**: `Match`, `Seat`, `Item`, `Answer`, `advisor::Previous` (with `Situation` and
+  `Shop`), `Page`, `PerkAdvice`, `SkillAdvice`, `Why`, `Change` and `Refusal` are read and written
+  by `serde`. What is missing in the text is what is not known, so a file of an older version is
+  still read. A lane is written as `gamedata` names it: `"BOTTOM"`.
+- **A new table from the one before**: `Making { threads, rounds, before, stop }`. With `before`,
+  each build stays until another is clearly better, and those with something that left the game
+  are made anew. `Made` has the `table`, the `changes` (champion, lane, build before and after) and
+  the `refused` fights: who was in them and why the simulator would not run them. Any refusal is a
+  fault in a sheet of somebody there.
+- **For a card of an item**, `Why` has: `scenes` (lane, encounters, team fights), `enemies` (by
+  name, most first), `stats` against `effects` (by name, most first) and `second` (what would take
+  its place, and how far behind it is). Of a whole build it takes 0.10 to 0.15 s.
+
+`explain_match`, `appraise_match`, `settle_perks`, `worth`, and all of `facts`, `clashes` and
+`tune` are for development.
 
 ## What fills in what nobody knows (`known`, `future`)
 
@@ -97,6 +127,46 @@ keep people alive in lane three times as well as those really taken.
 
 Lane trades, encounters and team fights a minute, in an ordinary match. An enemy far ahead in gold
 makes encounters more frequent: small-fight kills grow by e for every 43% of the usual gold.
+
+## Drafts and counters (`draft`, `counters`, `draft.json`)
+
+`coach pairs <output>` makes the table: every pick of the `typical` table fights every other one
+once as an enemy and once as an ally, among usual people, at minutes 3, 6, 10, 16 and 26. Each of
+the 191 picks has its own strength and what each other one changes in it, by scene, in hundredths
+of a second a minute. It takes 460 s of processor (72 to 98 s with six threads) and 696 KB (234 KB
+sent), and the robot publishes it beside `typical.json`, made again only when the sheets, the
+simulator or that table change. A draft is then read, not fought: 2 to 6 ms for a whole lane.
+
+The note of a pick is counted from the usual pick of its lane, so 0 is nothing gained or lost:
+
+- **Its own strength**, which bends towards 3 s a minute at most (`STRONGEST`). The simulator is far
+  surer of who does well against whom than of who is strong: without the limit one champion led 98%
+  of the drafts of its lane, with it 22%.
+- **What each champion already picked changes**, of both teams, in the three scenes with the weights
+  of `scene_weights`. Who has yet to pick is the average of what is played there, which is 0.
+- **What the answers may cost**: for each enemy yet to pick, the mean of the worst fifth of what is
+  played there. It counts whole for the first to pick and nothing for the last.
+
+`certainty` is the part of what the others can change that is already known. `coach draft <lane>
+--vs mid=Zed --with top=Malphite --ban Yasuo` prints a draft.
+
+**How good it is.** `coach drafts <file>` reads matches with their ten champions and who won. On the
+6,567 matches kept aside (public ones of 2025), looked at once:
+
+| Right, % | These notes | The lists written by hand they replace |
+|---|---|---|
+| Who wins | 50.5 ± 1.2 | 50.6 ± 1.2 |
+| Ahead in gold at 14: top | 51.2 ± 1.2 | 52.4 ± 1.1 |
+| jungle | 48.3 ± 1.2 | 48.6 ± 1.1 |
+| middle | 51.9 ± 1.2 | 51.3 ± 1.1 |
+| bottom | 51.4 ± 1.2 | 52.7 ± 1.0 |
+| support | 51.6 ± 1.2 | 54.3 ± 1.1 |
+
+Neither can tell who wins from the draft. Nor can these matches: the win rates of the champions,
+learned from the matches themselves, get 49.7 to 50.0% of the others right. In gold the old lists
+were better for support, and perhaps for bottom. Taking the strength of each champion out, other
+weights for the scenes, whole fights in the place of pairs, and the builds really bought in those
+matches were tried on the other half, and none of them changed the result by more than its doubt.
 
 ## The judge (`judge`)
 
@@ -186,10 +256,15 @@ and not for that minute. An item the match is not expected to get to has no answ
 
 ## When two starts are as good (`advisor`, `search/steady.rs`)
 
-First items within 4% of the best are compared again in matches that do not depend on what I have
+First items within 5% of the best are compared again in matches that do not depend on what I have
 right now: the usual gold of the minute, a fifth less and a fifth more, and once with the known
 enemies buying their second usual build (`Judge::elsewhere`). The recommendation already given wins
 what is still a tie.
+
+All of that is asked of the match with the gold and the level that are usual by now
+(`Judge::usual`), so that whoever has a little more and whoever has a little less look at the same
+paths; `search/settle.rs` then brings what came out to my own match. A level that was seen stays as it
+is: with it only what I can buy changes, and no fight has to be fought twice.
 
 ## Real fights, one by one (`fights`, `clashes`)
 
@@ -279,6 +354,59 @@ still miss by, since a team dies few times. Champions whose damage is farthest o
 of them seen once is chance, several times is a sheet to look at. All of them are kept in
 `target/auditoria/fatos.json`.
 
+## The judge from outside (`matches`)
+
+`coach matches <folder> [<folder> ...]` asks what no fight can tell: whether the bag the engine likes
+best wins more *matches*. It reads public matches, one player a line and ten lines a match, with what
+each held at 14, 20 and 26 minutes; a match that is there twice counts once. Every bag gets the
+value the simulator sees in it: the fight of all ten with it, less the same fight with nothing in
+it. The part that goes away without its health, armor and magic resist is *raw defense*, the part
+that goes away without its numbers of damage is *damage*, and the rest is *effects*.
+
+Then who won is held against that value, among people with the same champion, lane and minute.
+Nothing else is asked: not what others buy, and not how often. `--matches` (3,000: about a minute, or
+two on a busy machine), `--seed`. Half of the matches, dealt by match, are to fit to and half are hidden.
+The ten of a match win and lose together, so every interval counts matches and not players.
+
+What is held equal is told twice, because it decides the answer:
+
+- **Gold, level, lead and price**, and how many items are finished.
+- **The rest of the fight too**: how it goes with my bag empty, and who dies in it. That is how the
+  engine chooses, with everybody else already there. Without it a bag is praised or blamed for its
+  company: health is worth most in fights that are being lost.
+
+It also tells the bag by minute, class and state of the match, what 1000 gold of plain defense and of
+plain damage win, what was bought after 14 with all equal that was there at 14, and how much of who
+wins in the hidden half the value foretells. All of it is kept in `target/auditoria/partidas.json`.
+
+### What it changed: raw defense counts for three quarters (`judge/credit.rs`)
+
+Points of a hundred matches for a second of each part, over all 13,143 matches:
+
+| Held equal | Half | Raw defense | Damage | Effects |
+|---|---|---|---|---|
+| gold, level, lead, price | to fit to | +0.08 ±0.11 | +0.09 ±0.06 | +0.30 ±0.12 |
+| | hidden | -0.09 ±0.11 | +0.13 ±0.05 | +0.32 ±0.12 |
+| the rest of the fight too | to fit to | +0.14 ±0.13 | +0.13 ±0.08 | +0.15 ±0.10 |
+| | hidden | +0.05 ±0.12 | +0.16 ±0.08 | +0.09 ±0.10 |
+
+So most of what makes raw defense look worthless is who buys it and when, and not all of it. The
+share of its seconds that wins as much as the rest of the bag is 0.69 ±0.58 with the rest of the
+fight equal (0.77 ±0.37 with the simulator of commit 1482afd, which this number was chosen with) and
+0.09 ±0.40 without that. `RAW_DEFENSE` is 0.75, one number for every champion and item, and only for
+the fighter being advised. In the hidden half the value then foretells 13% more of who wins (+89 ±43
+millionths over 691), and with the rest of the fight equal no more and no less (+18 ±26).
+
+Tried and left out, since they foretold no better in the hidden half: weighing my deaths, my allies'
+and the enemies' differently; less for aid to allies (real fights ask for more of it, not less);
+more for effects or for damage; the duel in the lane beside the team fight; less for each further
+second. What damage does outside of fights (minions, towers) comes to 0.004 s a minute for 1000 gold.
+
+**What this does not prove.** The hidden half was looked at while the options were being weighed, so it
+is not as good as unseen, and anything from 0.5 to 1 goes with these matches. The gold in plain
+numbers says too little by itself: in the hidden half 1000 gold of defense wins -0.22 ±0.66 points
+and 1000 of damage +0.18 ±0.52, for 2.65 s (3.34 before) and 2.49 s.
+
 ## The knobs of the simulator (`tune`)
 
 `coach tune <file or folder>` looks for the values of `combat::KNOBS`, whatever they are, that do
@@ -326,13 +454,17 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `clashes/models.rs` | parts the matches are dealt into | 5 |
 | `future/past.rs` | last minute a past player still has the starting item | 22 |
 | `typical/simple.rs` | minutes the items of a usual build are chosen for | 10, 16, 22, 28, 33 |
-| `perks/depth.rs` | minutes the match is cut at; keystones improved; pages valued whole | 3.5, 8, 14, 21; 3; 14 |
+| `judge/credit.rs` | part of the health, armor and magic resist of my items that counts | 0.75 |
+| `matches/equal.rs`, `regress.rs` | places where the effect of what is held equal may bend; fewest bags of a champion, lane and minute | 4; 8 |
+| `perks/depth.rs` | minutes the match is cut at; keystones improved; pages valued whole | 3.5, 8, 14, 21; 2 (3 for the table); 14 |
+| `perks/improve.rs` | changes in a place looked at again in the second pass | 3 |
 | `perks/advice.rs` | times page and path are chosen for each other; questions for that path | 2; 1200 |
 | `perks/outside.rs` | how often I am the one who strikes first | half |
 | `perks/teleport.rs` | part of a fight left on arriving; units walked back, side and middle | half; 10,000 and 8,100 |
 | `skills/choose.rs`, `ask.rs` | what a less plain order has to win; minutes looked ahead | 50 gold; 30 |
 | `why` | minutes after an item is ready; others tried in every fight | 5; 10 |
-| `advisor`, `search/steady.rs` | share within which two starts tie; starts compared; gold | 4%; 3; 0.8, 1, 1.2 |
+| `advisor`, `search/steady.rs` | share within which two starts tie; starts compared; gold, as a share of the usual one | 5%; 4; 0.8, 1, 1.2 |
+| `advisor`, `search/settle.rs` | paths looked at again with my real gold, of all and of those that begin as chosen; rounds of small changes | 8, 6; 2 |
 | `judge/threat.rs` | seconds of margin that make an enemy e times as likely to find me | 18 s |
 | `judge/roster.rs` | encounters fought; least team fights; share of fours too rare to fight | 5; 3; 5% |
 | `judge/mod.rs` | share of the minute under which a scene is not fought | 3% |
@@ -357,41 +489,48 @@ that machine and move by a fifth from one run to the next; questions do not move
 
 | | Everybody known | Only me known |
 |---|---|---|
-| Whole recommendation | 1.02 s, 1.55 s at most; 3952 questions | 1.47 s, 2.29 s at most; 3871 questions |
-| The same without `mimalloc` | 1.16 s, 1.77 s at most | 1.63 s, 2.46 s at most |
-| When the last one stands | 107 ms; 198 questions | 171 ms; 173 questions |
-| Lost against a search ten times as large | 0.2%, 2.3% at worst | 0.9%, 5.8% at worst |
+| Whole recommendation | 0.80 s, 1.06 s at most; 2934 questions | 1.20 s, 1.44 s at most; 2754 questions |
+| With 15% more or less gold than usual, my level seen | 1.06 s, 1.39 s at most; 3365 questions | 1.57 s, 1.98 s at most; 3233 questions |
+| The same, my level not seen | 1.26 s, 1.84 s at most; 3870 questions | 1.68 s, 2.21 s at most; 3554 questions |
+| When the last one stands | 86 ms; 156 questions | 153 ms; 164 questions |
+| Lost against a search ten times as large | 1.4%, 4.3% at worst | 2.7%, 12.8% at worst |
+
+What to go for is chosen in the match with the usual gold and settled in mine: when they differ there
+is that much more to ask. A level that was seen saves the second set of fights. 3000 questions instead
+of 2200 (`Config::budget`) would lose 1.8% instead of 2.7%, and as much at worst.
 
 | In the 40 cases of `first-look.txt` | Mean | At most |
 |---|---|---|
-| Runes, shards and spells | 1.55 s; 3480 questions | 1.98 s; 4195 |
-| Order of the abilities | 0.21 s; 210 questions | 0.34 s; 215 |
-| Purchases | 1.53 s; 4568 questions | 2.20 s; 5306 |
+| Runes, shards and spells | 1.46 s; 2536 questions | 2.10 s; 2991 |
+| Order of the abilities | 0.23 s; 210 questions | 0.37 s; 215 |
+| Purchases | 1.22 s; 3029 questions | 1.78 s; 3967 |
 
-`why` takes 100 to 140 ms an item. `mimalloc` is only in the command: with the system's allocator
-threads wait for each other. The app decides its own. Nearly all of the time is `combat`'s, so an
-answer takes as long as the questions asked.
+`why` takes 95 to 150 ms for all the items of an answer. `mimalloc` is only in the command: with the
+system's allocator threads wait for each other, which took a tenth more. The app decides its own.
+Nearly all of the time is `combat`'s, so an answer takes as long as the questions asked, and moves
+with every change to that crate.
 
-The table takes 4 min 10 s with 6 threads (the command takes 12 unless `LOLDIFF_THREADS` says
-otherwise): in the last round none of the 191 builds changes, and 1 in the one before.
+The table takes 4 min 46 s with 6 threads (the command takes 12 unless `LOLDIFF_THREADS` says
+otherwise), 3 min 50 s with the simulator of commit 1482afd: in the last round none of the 191 builds
+changes, and 1 in the one before.
 
 | Changed | Same first target | Same first purchase | Value lost, mean and worst |
 |---|---|---|---|
-| Every champion's attributes by up to 1% | 12 of 12 | 12 of 12 | 0.0%, 0.1% |
+| Every champion's attributes by up to 1% | 11 of 12 | 11 of 12 | -0.2%, 0.0% |
 | The same, with `simulate_steady` | 12 of 12 | 12 of 12 | 0.0%, 0.0% |
-| My gold by 20%, my items known | 37 of 54 | 11 of 54 | 2.7%, 21.2% |
-| 11 line-ups instead of 5, only me known | 8 of 12 | 9 of 12 | 2.0%, 15.1% |
+| My gold by 20%, my items known | 40 of 54 | 14 of 54 | 2.4%, 43.0% |
+| 11 line-ups instead of 5, only me known | 8 of 12 | 12 of 12 | -0.2%, 5.5% |
 
 The first purchase is what the gold in hand can pay for, so another fifth of gold changes it. From
 the same inventory, over three draws of 18 (`LOLDIFF_SEED` 2026, 7 and 8), the first *finished* item
-stays in 37 of 54; in 6 the extra gold finishes another one at once, as it should; in 2 another is
-better by more than 3% with that gold; in 9, two to four of each 18, it changes for no such reason.
-Those are starts within a few parts in a hundred of each other, or that the search reaches from one
-side and not from the other.
+other than boots stays in 46 of 54; in 2 the extra gold finishes another one at once, as it should; in
+3 another is better by more than 3% with that gold; in 3, none to two of each 18, it changes for no
+such reason. With my level seen, as in a real match, that is 1 of 54. Before, with the simulator and
+the table of commit 1482afd, it was 7 of 54, and with those same two it is 1 now.
 
-**Why `simulate`**: `simulate_steady` costs about 2.6 times as much and is no steadier: shaken by 1%,
-both keep the first item in 12 of 12. Averaging over scenes, line-ups and minutes already does what
-it is for.
+**Why `simulate`**: `simulate_steady` costs about 2.6 times as much and is hardly steadier: shaken by 1%,
+it keeps the first item in 12 of 12 and `simulate` in 11, at no loss. Averaging over scenes, line-ups
+and minutes already does what it is for.
 
 ## Development
 
@@ -407,6 +546,7 @@ it is for.
     cargo run --release -p coach -- facts <matches.json>
     cargo run --release -p coach -- fights <folder of fights> --where
     cargo run --release -p coach -- fights <folder of fights> --channels
+    cargo run --release -p coach -- matches <folder of public matches> [<another> ...]
     cargo run --release -p coach -- often <matches told kill by kill.json>
     cargo run --release -p coach -- tune <matches.json or folder of fights>
 

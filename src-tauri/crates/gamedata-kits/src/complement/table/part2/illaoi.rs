@@ -16,6 +16,8 @@ pub const PIECES: &[Piece] = &[
     // They grow by walls, and the slam is seen coming: one lands in about half of the uses.
     Piece::Fix(Fix::Scale("W", "TentacleDamageTotal", Hundredths(50))),
     Piece::Fix(Fix::Bounded { at: "W", value: "HealthPercentTotal", least: Some("WMinDamage"), most: None }),
+    // It slams as her blow lands.
+    Piece::Fix(Fix::NextAttack("W", "TentacleDamageTotal")),
     Piece::Fix(Fix::NoCast(&["W"])),
     // Every slam on a champion heals her.
     every_nth(&[Hit(Q), Hit(W)], Said(1), &[Take("P", "MissingHPPercentHeal")]),

@@ -1,8 +1,8 @@
-//! A build for a screen: with the client's rune page and the rune guide that goes with it.
+//! A build for a screen, with the rune guide that goes with it.
 
 use serde::Serialize;
 
-use super::client_pages::{take_client_page, ReadPages, WantedPages};
+use super::client_pages::ReadPages;
 use super::progress::{Progress, Worked};
 use crate::runes::{GuideEnemy, RuneGuide, RuneGuideQuery};
 use crate::builds::Setup;
@@ -24,7 +24,6 @@ pub struct KitAnswer {
     pub kit: Option<Kit>,
     #[cfg_attr(test, ts(type = "string | null"))]
     pub kit_error: Option<EngineError>,
-    pub wanted_pages: Option<WantedPages>,
     pub items: Worked,
 }
 
@@ -46,14 +45,13 @@ pub fn guide_for(db: &Db, keystones: Vec<Option<f64>>, enemies: Vec<Option<Guide
 }
 
 /// The build asked for, against one lane opponent: the guide covers its keystone and theirs as a
-/// champion of their class typically plays it. `plan`: what to buy, as far as it is worked out.
-pub fn lane_kit(db: &Db, request: &BuildRequest, pages: &ReadPages, plan: Option<&Plan>) -> KitAnswer {
+/// champion usually has it. `plan`: what to bring and buy, as far as it is worked out.
+pub fn lane_kit(db: &Db, request: &BuildRequest, _: &ReadPages, plan: Option<&Plan>) -> KitAnswer {
     let answer = || -> Result<KitAnswer, EngineError> {
-        let mut build = Setup::of(db, request)?.build(db, request)?;
+        let mut build = Setup::of(db, request)?.build(request);
         if let Some(plan) = plan {
             put(db, &mut build, plan, None)?;
         }
-        let wanted_pages = take_client_page(db, &mut build, pages);
         let keystones = keystone_of(&build).map(Some).into_iter().collect();
         let opponent = request.enemy_id.value().filter(|id| !id.is_empty());
         let enemies = opponent.map(|id| {
@@ -61,8 +59,8 @@ pub fn lane_kit(db: &Db, request: &BuildRequest, pages: &ReadPages, plan: Option
             Some(GuideEnemy { champion_id, role: request.role.clone(), keystone: Field::Absent })
         });
         let guide = guide_for(db, keystones, enemies.into_iter().collect())?;
-        let items = Worked { progress: Progress::of(plan), question: None };
-        Ok(KitAnswer { kit: Some(Kit { build, guide }), kit_error: None, wanted_pages, items })
+        let items = Worked { progress: Progress::of(plan), question: plan.map(Plan::asked) };
+        Ok(KitAnswer { kit: Some(Kit { build, guide }), kit_error: None, items })
     };
     answer().unwrap_or_else(|error| KitAnswer { kit_error: Some(error), ..KitAnswer::nothing() })
 }

@@ -1,9 +1,9 @@
 //! Every way of spending the points still to come, and the plain ones among them: a start, and
 //! then one key after the other.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::rules::{Ranks, Rules, POINTS};
+use super::rules::{raised, rank, Ranks, Rules, POINTS};
 
 /// Points that make a start: enough to have one in each key.
 const START: usize = 3;
@@ -33,16 +33,19 @@ impl Course {
         }
     }
 
+    /// The level the point numbered `at` is spent at.
+    pub fn level(&self, at: usize) -> u8 {
+        self.levels.get(at).copied().unwrap_or(POINTS)
+    }
+
     /// The ranks after putting a point in `key` at the step numbered `at`.
     pub fn after(&self, ranks: Ranks, at: usize, key: usize) -> Ranks {
-        let mut next = self.rules.settled(ranks, self.levels[at]);
-        next[key] += 1;
-        next
+        raised(self.rules.settled(ranks, self.level(at)), key)
     }
 
     /// The keys open at a step.
     pub fn open(&self, ranks: Ranks, at: usize) -> Vec<usize> {
-        let level = self.levels[at];
+        let level = self.level(at);
         self.rules.open(self.rules.settled(ranks, level), level)
     }
 
@@ -50,11 +53,12 @@ impl Course {
     /// do come after, the one with the most ranks first.
     pub fn filled(&self, keys: &[usize]) -> Vec<usize> {
         let mut ranks = self.from;
-        let mut full = [usize::MAX; 4];
+        // The step each key got its last rank at.
+        let mut full: BTreeMap<usize, usize> = BTreeMap::new();
         for (at, &key) in keys.iter().enumerate() {
             ranks = self.after(ranks, at, key);
             if self.rules.full(ranks, key) {
-                full[key] = full[key].min(at);
+                full.entry(key).or_insert(at);
             }
         }
         let left = self
@@ -62,7 +66,10 @@ impl Course {
             .ordinary()
             .filter(|&key| !self.rules.full(self.from, key));
         let mut left: Vec<usize> = left.filter(|key| keys.contains(key)).collect();
-        left.sort_by_key(|&key| (full[key], std::cmp::Reverse(ranks[key]), key));
+        left.sort_by_key(|&key| {
+            let last = full.get(&key).copied().unwrap_or(usize::MAX);
+            (last, std::cmp::Reverse(rank(&ranks, key)), key)
+        });
         left
     }
 
@@ -120,7 +127,9 @@ impl Course {
                     for at in keys.len()..steps {
                         let open = self.open(ranks, at);
                         let mut wanted = turn.iter().copied().filter(|key| open.contains(key));
-                        let untouched = wanted.clone().find(|&key| all_first && ranks[key] == 0);
+                        let untouched = wanted
+                            .clone()
+                            .find(|&key| all_first && rank(&ranks, key) == 0);
                         let Some(key) = untouched.or_else(|| wanted.next()) else {
                             break;
                         };

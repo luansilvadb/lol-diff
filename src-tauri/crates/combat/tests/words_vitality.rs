@@ -43,7 +43,7 @@ fn a_shield_break_weakens_the_shields_gained() {
         seconds: 30.0,
         magic_only: false,
     };
-    let breaking = PacketEffect::ShieldBreak { seconds: 30.0 };
+    let breaking = PacketEffect::ShieldBreak { seconds: 20.0 };
     let shielded = victim(1000.0, vec![packet(shield, 500.0, Aim::Caster)]);
     let under = |packets| {
         let attacker = caster(1.0, packets);

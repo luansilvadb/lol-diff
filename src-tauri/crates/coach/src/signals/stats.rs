@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use advisor::{Held, HeldItem, Scene};
+use advisor::{paired, Held, HeldItem, Scene};
 use gamedata::gear::{GearStat, ItemSheet};
 
 use crate::judge::MatchJudge;
@@ -47,7 +47,7 @@ pub(crate) fn stats(
     minute: f64,
 ) -> BTreeMap<GearStat, [f64; 3]> {
     let margins = |held: &Held| {
-        Scene::ALL.map(|scene| match weights[scene.index()] > 0.0 {
+        Scene::ALL.map(|scene| match *scene.of(&weights) > 0.0 {
             true => advisor::Judge::margin(judge, held, scene, minute),
             false => 0.0,
         })
@@ -64,7 +64,7 @@ pub(crate) fn stats(
         let held = Held::new(core.items().iter().copied().chain(more).collect());
         let with = margins(&held);
         let thousands = copies * plain.price / 1000.0;
-        let gains = std::array::from_fn(|scene| (with[scene] - base[scene]) / thousands);
+        let gains = paired(with, base, |with, without| (with - without) / thousands);
         (stat, gains)
     };
     plain(&judge.book.items).into_iter().map(gain).collect()

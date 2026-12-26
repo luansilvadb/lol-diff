@@ -46,26 +46,20 @@ pub(crate) fn fill(book: &Book, known: &Match) -> Filled {
 }
 
 fn place(book: &Book, given: &[&Seat]) -> [Placed; 5] {
-    let seats: [Seat; 5] = std::array::from_fn(|at| {
-        let mut seat = given.get(at).copied().cloned().unwrap_or_default();
+    let mut given = given.iter().copied().cloned();
+    let seats: [Seat; 5] = std::array::from_fn(|_| {
+        let mut seat = given.next().unwrap_or_default();
         seat.champion = seat.champion.filter(|id| book.knows(id));
         seat
     });
-    let claims = std::array::from_fn(|at| {
-        let champion = seats[at]
-            .champion
-            .as_deref()
-            .and_then(|id| book.champion(id));
-        Claim::of(champion, seats[at].lane)
+    let claims = seats.each_ref().map(|seat| {
+        let champion = seat.champion.as_deref().and_then(|id| book.champion(id));
+        Claim::of(champion, seat.lane)
     });
-    let lanes = assign(&claims);
-    let mut placed = seats.into_iter().zip(lanes);
-    std::array::from_fn(|at| match placed.next() {
-        Some((seat, lane)) => Placed { seat, lane },
-        // Five in, five out: never reached.
-        None => Placed {
-            seat: Seat::default(),
-            lane: LANES[at],
-        },
+    // Five in, five out: there is a lane for each.
+    let mut lanes = assign(&claims).into_iter();
+    seats.map(|seat| Placed {
+        seat,
+        lane: lanes.next().unwrap_or_default(),
     })
 }

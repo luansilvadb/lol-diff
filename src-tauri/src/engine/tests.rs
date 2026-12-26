@@ -65,7 +65,7 @@ fn a_refusal_of_the_engine_is_an_error_and_an_unknown_champion_is_not_a_panic() 
     assert!(matches!(refused, Err(Error::Engine(EngineError::UnknownChampion(_)))));
     let draft: DraftRequest = serde_json::from_str(
         r#"{"live":true,"allies":[{"championId":"Nobody","role":"TOP","isMe":true}],"enemies":[{"championId":"Ghost","role":"TOP"}],
-            "bans":[],"myRole":"TOP","pool":{},"overrides":{},"mastery":{},"pickableIds":[]}"#,
+            "bans":[],"myRole":"TOP","pool":{},"mastery":{},"pickableIds":[]}"#,
     )
     .unwrap();
     assert!(host.ask(&data, |db| draft_board(db, &draft, &[])).is_ok());

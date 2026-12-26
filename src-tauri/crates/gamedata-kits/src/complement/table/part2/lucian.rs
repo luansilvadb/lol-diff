@@ -1,7 +1,7 @@
-use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{P, R};
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::IfCondition;
+use gamedata::kit::{Refunded, Target};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
@@ -32,4 +32,6 @@ pub const PIECES: &[Piece] = &[
         replaces: true,
         total: Some(("R", "TotalNumShots")),
     },
+    // It is aimed at one, and pierces whoever stands behind.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Line)),
 ];

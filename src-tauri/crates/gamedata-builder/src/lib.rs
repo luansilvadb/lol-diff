@@ -11,10 +11,12 @@
 //! - `assemble`: the database records
 //! - `sheets`: the combat sheets, by `gamedata-kits` and `gamedata-gear`
 //! - `typical`: the table of usual builds, by `coach`
+//! - `draft`: the table of what every pair of champions comes to, by `coach`
 //! - `output`: writing the files and downloading the icons
 
 pub mod assemble;
 pub mod database;
+pub mod draft;
 mod error;
 pub mod js;
 pub mod model;

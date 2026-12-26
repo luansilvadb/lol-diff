@@ -5,12 +5,12 @@ import { useRef } from 'react';
 import type { LiveGame, PlayingGame } from '../../../core/live/types.ts';
 import type { MatchAnswer } from '../../../core/recommendation/generatedTypes.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
-import { EngineService, useEngine, type Question, type Unread } from '../../builds/index.ts';
+import { EngineService, useEngine, type Question } from '../../builds/index.ts';
 import { useGameData } from '../../database/index.ts';
 import { gameBuild, isPlaying, matchInput, type GameBuild } from '../gameModel.ts';
 import { buildKey, viewKey } from '../liveKeys.ts';
 
-interface Shown extends Unread { game: PlayingGame; data: GameBuild }
+interface Shown { game: PlayingGame; data: GameBuild }
 
 export function useLiveMatch(game: LiveGame | null, charts: boolean): Shown | null {
   const engine = useService(EngineService);
@@ -25,7 +25,7 @@ export function useLiveMatch(game: LiveGame | null, charts: boolean): Shown | nu
     question = {
       key: `live ${engine.depends()} ${JSON.stringify(match)}`,
       ask: async (publish, last) => {
-        const shown = (answer: MatchAnswer & Unread): Shown => ({ game, data: gameBuild(at, answer), pagesUnread: answer.pagesUnread });
+        const shown = (answer: MatchAnswer): Shown => ({ game, data: gameBuild(at, answer) });
         return shown(await engine.match(matchInput(game, at.me.gold), (partial) => publish(shown(partial)), !!last));
       },
     };

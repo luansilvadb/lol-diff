@@ -13,23 +13,52 @@ use serde_json::{json, Map, Value};
 use crate::common::made_up::{gear, kits};
 use crate::common::{db as plain, ids, parse};
 
+/// What the table says everyone takes. Nothing here is worth more than Conqueror.
+pub const PAGE: [u32; 6] = [8437, 8446, 8429, 8451, 9111, 9104];
+pub const SHARDS: [u32; 3] = [5008, 5008, 5011];
+pub const SPELLS: [u32; 2] = [4, 12];
+pub const SKILLS: &str = "QWEQQRQWQWRWWEEREE";
+const CONQUEROR: u32 = 8010;
+
 /// Who stands for each lane.
 pub const CAST: [(&str, &str); 5] =
     [("TOP", "Garen"), ("JUNGLE", "XinZhao"), ("MIDDLE", "Zed"), ("BOTTOM", "Jinx"), ("SUPPORT", "Leona")];
 
-fn read(file: &str) -> Vec<Value> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db").join(file);
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+fn file(name: &str) -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db").join(name)).unwrap()
+}
+
+fn read(name: &str) -> Vec<Value> {
+    serde_json::from_str(&file(name)).unwrap()
+}
+
+// A rune or a shard is a little of a stat, and one keystone a lot of it.
+fn runes(mut gear: Value) -> Value {
+    let piece = |amount: u32| json!([{ "name": "made up", "trigger": "Always", "on": "Owner",
+        "effects": [{ "Grant": { "stat": "AttackDamage", "amount": { "t": [{ "c": [amount] }] }, "seconds": null } }] }]);
+    let trees: Value = serde_json::from_str(&file("runes.json")).unwrap();
+    let mut out = Vec::new();
+    for tree in trees["trees"].as_array().unwrap() {
+        for (row, runes) in tree["slots"].as_array().unwrap().iter().enumerate() {
+            out.extend(runes.as_array().unwrap().iter().map(|rune| {
+                let amount = if rune["id"] == CONQUEROR { 60 } else { 1 };
+                json!({ "id": rune["id"], "name": rune["nameEn"], "tree": tree["id"], "row": row, "pieces": piece(amount) })
+            }));
+        }
+    }
+    gear["runes"] = json!(out);
+    gear["shards"] = [5001, 5005, 5007, 5008, 5010, 5011, 5013].map(|id| json!({ "id": id, "name": "made up", "pieces": piece(1) })).into();
+    gear
 }
 
 fn typical(db: &Db) -> Value {
     let order = ids(db, &["Trinity Force", "Plated Steelcaps", "Black Cleaver", "Sterak's Gage", "Death's Dance", "Eclipse"]);
     let tied = ids(db, &["Titanic Hydra", "Plated Steelcaps", "Black Cleaver"]);
     let start = ids(db, &["Doran's Blade"]);
-    let build = json!({ "start": start, "order": order, "runes": [], "shards": [], "spells": [],
-        "ties": [{ "order": tied, "share": 0.4 }] });
+    let build = |spells: [u32; 2]| json!({ "start": start, "order": order, "runes": PAGE, "shards": SHARDS, "spells": spells,
+        "skills": SKILLS, "ties": [{ "order": tied, "share": 0.4 }] });
     let cast = CAST.map(|(lane, id)| (lane.to_string(), json!([{ "champion": id, "share": 1.0 }])));
-    let builds = CAST.map(|(lane, id)| (id.to_string(), json!({ lane: build })));
+    let builds = CAST.map(|(lane, id)| (id.to_string(), json!({ lane: build(if lane == "JUNGLE" { [4, 11] } else { SPELLS }) })));
     json!({ "patch": "1.1", "cast": Map::from_iter(cast), "builds": Map::from_iter(builds), "ranks": {} })
 }
 
@@ -41,7 +70,7 @@ pub fn db() -> &'static Db {
         let known = plain();
         let db = Db::read(|file| match file {
             "kits.json" => Some(kits(&read("champions.json")).to_string()),
-            "gear.json" => Some(gear(&read("items.json")).to_string()),
+            "gear.json" => Some(runes(gear(&read("items.json"))).to_string()),
             "typical.json" => Some(typical(&known).to_string()),
             file => fs::read_to_string(dir.join(file)).ok(),
         });

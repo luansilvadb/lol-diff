@@ -12,7 +12,9 @@ mod trial;
 
 use advisor::Lane;
 
-pub use advice::{advise_perks, advise_perks_with, settle_perks, Page, PerkAdvice};
+pub use advice::{
+    advise_perks, advise_perks_with, settle_perks, try_advise_perks, Page, PerkAdvice,
+};
 pub(crate) use depth::Depth;
 pub(crate) use page::{Loadout, Trees};
 pub(crate) use search::{again, search, Found};

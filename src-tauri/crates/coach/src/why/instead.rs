@@ -1,29 +1,35 @@
 //! What would take the place of an item.
 
-use std::sync::atomic::AtomicUsize;
-
 use advisor::{worth_of, Held, HeldItem, Kind, SECONDS_PER_SPEED};
 
-use crate::judge::{counted, Fight, MatchJudge, Stage};
+use super::look::Look;
+use crate::judge::{Fight, MatchJudge};
 use crate::parallel;
 use crate::typical::holding;
 
 /// Others weighed in every fight, after a look at all of them in the one that counts most.
 const TRIED: usize = 10;
 
-/// Where the items are compared: what I have without the one asked about, and how often each scene
-/// comes up at that minute.
-pub(super) struct Place<'a> {
-    pub held: &'a Held,
-    pub weights: [f64; 3],
-    pub minute: f64,
+/// The best item to have where another is, and what it is worth there over its price. The gold one
+/// costs more than the other counts as what gold usually brings, so that a dear item is not ahead
+/// for being dear.
+pub(super) struct Second {
+    pub best: Option<(f64, u32)>,
+    /// Fights it took.
+    pub calls: usize,
 }
 
-/// What could be bought instead of `item`: boots for boots, and nothing that cannot be held with
-/// the others.
-fn others(judge: &MatchJudge, order: &[u32], item: u32, held: &Held) -> Vec<u32> {
+/// What could be tried in one place, and in which fights, each with what it counts for.
+struct Asked<'l, 'b> {
+    look: &'l Look<'b>,
+    ids: Vec<u32>,
+    fights: Vec<(f64, &'l Fight)>,
+}
+
+/// What could be bought instead: boots for boots, and nothing that cannot be held with the others.
+fn others(judge: &MatchJudge, order: &[u32], look: &Look) -> Vec<u32> {
     let catalog = &judge.book.catalog;
-    let Some(kind) = catalog.get(item).map(|item| item.kind) else {
+    let Some(kind) = catalog.get(look.item).map(|item| item.kind) else {
         return Vec::new();
     };
     let whole = |id: &u32| {
@@ -33,94 +39,117 @@ fn others(judge: &MatchJudge, order: &[u32], item: u32, held: &Held) -> Vec<u32>
             None | Some(Kind::Component | Kind::BasicBoots | Kind::Extra)
         )
     };
-    let kept: Vec<u32> = held
-        .items()
-        .iter()
-        .map(|item| item.id)
-        .filter(whole)
-        .collect();
+    let held = look.without.items().iter().map(|item| item.id);
+    let kept: Vec<u32> = held.filter(whole).collect();
     let fits = |id: u32| {
         let with = [kept.as_slice(), &[id]].concat();
-        !order.contains(&id) && !held.has(id) && catalog.legal(&with)
+        !order.contains(&id) && !look.without.has(id) && catalog.legal(&with)
     };
     let same = catalog.iter().filter(|other| other.kind == kind);
     let mine = same.filter(|other| !other.ranged_only || judge.me.player.ranged);
     mine.map(|other| other.id).filter(|&id| fits(id)).collect()
 }
 
-/// What holding `held` brings in `fights`, each with what it counts for.
-fn worth(
-    judge: &MatchJudge,
-    stage: &Stage,
-    fights: &[(f64, &Fight)],
-    held: &Held,
-    refused: &AtomicUsize,
-) -> f64 {
+/// What holding `held` brings in `fights`.
+fn worth(judge: &MatchJudge, look: &Look, fights: &[(f64, &Fight)], held: &Held) -> f64 {
     let ready = |alone: bool| {
-        let body = if alone { &stage.alone } else { &stage.joined };
+        let body = if alone {
+            &look.stage.alone
+        } else {
+            &look.stage.joined
+        };
         let any = fights.iter().any(|(_, fight)| fight.alone() == alone);
-        body.as_ref().filter(|_| any).map(|body| body.with(held))
+        body.as_ref().filter(|_| any).map(|body| body.judged(held))
     };
     let (alone, joined) = (ready(true), ready(false));
     let margins = fights.iter().filter_map(|(weight, fight)| {
         let me = if fight.alone() { &alone } else { &joined };
-        Some(weight * fight.margin(me.as_ref()?, judge.simulator(), refused))
+        Some(weight * fight.margin(me.as_ref()?, judge.ring()))
     });
     margins.sum()
 }
 
-/// The best item to have where `item` is, how far behind it is, and the fights it took. `gain` is
-/// what `item` gives. The gold one costs more than the other counts as what gold usually brings,
-/// so that a dear item is not ahead for being dear.
-pub(super) fn second(
-    judge: &MatchJudge,
-    order: &[u32],
-    (item, gain): (u32, f64),
-    place: &Place,
-    threads: usize,
-) -> (Option<(u32, f64)>, usize) {
+/// For each place, what is tried in it, best first, over all that gold and speed outside of fights
+/// would account for.
+fn ranked(judge: &MatchJudge, asked: &[Asked], threads: usize) -> Vec<Vec<(f64, u32)>> {
     let catalog = &judge.book.catalog;
-    let stage = judge.stage(place.minute);
-    let asked = counted(place.weights);
-    let fights: Vec<(f64, &Fight)> = (0..3)
-        .filter(|&scene| asked[scene])
-        .flat_map(|scene| {
-            stage.fights[scene]
-                .iter()
-                .map(move |f| (place.weights[scene] * f.share, f))
+    let jobs: Vec<(&Asked, Option<u32>)> = asked
+        .iter()
+        .flat_map(|one| {
+            let ids = one.ids.iter().copied().map(Some);
+            std::iter::once(None).chain(ids).map(move |id| (one, id))
         })
         .collect();
-    let Some(&main) = fights.iter().max_by(|a, b| a.0.total_cmp(&b.0)) else {
-        return (None, 0);
-    };
-    let refused = AtomicUsize::new(0);
-    // Over all that gold and speed outside of fights would account for.
-    let ranked = |list: &[u32], fights: &[(f64, &Fight)]| -> Vec<(f64, u32)> {
-        let base = worth(judge, &stage, fights, place.held, &refused);
-        let counts: f64 = fights.iter().map(|(weight, _)| weight).sum();
-        let all: f64 = place.weights.iter().sum();
-        let mut ranked: Vec<(f64, u32)> = parallel::map(threads, list, |&id| {
-            let items: Vec<HeldItem> = place
-                .held
-                .items()
-                .iter()
-                .copied()
-                .chain([holding(judge, id)])
-                .collect();
-            // A few of the fights stand for all of them.
-            let fought =
-                (worth(judge, &stage, fights, &Held::new(items), &refused) - base) * all / counts;
-            let speed = catalog.get(id).map_or(0.0, |other| other.speed) * SECONDS_PER_SPEED;
-            (fought + speed - worth_of(catalog.price(id)), id)
-        });
-        ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        ranked
-    };
-    let others = others(judge, order, item, place.held);
-    let looks = ranked(&others, &[main]);
-    let tried: Vec<u32> = looks.iter().take(TRIED).map(|&(_, id)| id).collect();
-    let best = ranked(&tried, &fights).first().copied();
-    let mine = gain - worth_of(catalog.price(item));
-    let calls = others.len() + 1 + (tried.len() + 1) * fights.len();
-    (best.map(|(value, id)| (id, mine - value)), calls)
+    let fought = parallel::map(threads, &jobs, |(one, id)| {
+        let more: Option<HeldItem> = id.map(|id| holding(judge, id));
+        let items = one.look.without.items().iter().copied().chain(more);
+        worth(judge, one.look, &one.fights, &Held::new(items.collect()))
+    });
+    let mut left = fought.into_iter();
+    let each = asked.iter().map(|one| {
+        let base = left.next().unwrap_or(0.0);
+        // A few of the fights stand for all of them.
+        let counts: f64 = one.fights.iter().map(|(weight, _)| weight).sum();
+        let scale = one.look.weights.iter().sum::<f64>() / counts;
+        let values = one.ids.iter().zip(left.by_ref().take(one.ids.len()));
+        let mut all: Vec<(f64, u32)> = values
+            .map(|(&id, with)| {
+                let speed = catalog.get(id).map_or(0.0, |other| other.speed) * SECONDS_PER_SPEED;
+                let fought = (with - base) * scale;
+                (fought + speed - worth_of(catalog.price(id)), id)
+            })
+            .collect();
+        all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        all
+    });
+    each.collect()
+}
+
+/// The second of each of `looks`, items of `order`.
+pub(super) fn seconds(
+    judge: &MatchJudge,
+    order: &[u32],
+    looks: &[Look],
+    threads: usize,
+) -> Vec<Second> {
+    let weighed: Vec<Vec<(f64, &Fight)>> = looks
+        .iter()
+        .map(|look| {
+            let fights = look.fights().into_iter();
+            let weigh = |(scene, fight): (advisor::Scene, _)| (*scene.of(&look.weights), fight);
+            let fights = fights.map(weigh);
+            fights
+                .map(|(often, fight): (f64, &Fight)| (often * fight.share, fight))
+                .collect()
+        })
+        .collect();
+    let main = |fights: &Vec<(f64, _)>| fights.iter().copied().max_by(|a, b| a.0.total_cmp(&b.0));
+    let first: Vec<Asked> = looks
+        .iter()
+        .zip(&weighed)
+        .map(|(look, fights)| Asked {
+            look,
+            ids: others(judge, order, look),
+            fights: main(fights).into_iter().collect(),
+        })
+        .collect();
+    let looked = ranked(judge, &first, threads);
+    let closer: Vec<Asked> = looks
+        .iter()
+        .zip(weighed)
+        .zip(looked)
+        .map(|((look, fights), looked)| Asked {
+            look,
+            ids: looked.into_iter().take(TRIED).map(|(_, id)| id).collect(),
+            fights,
+        })
+        .collect();
+    let best = ranked(judge, &closer, threads).into_iter();
+    let calls = |one: &Asked| (one.ids.len() + 1) * one.fights.len();
+    best.zip(first.iter().zip(&closer))
+        .map(|(best, (first, closer))| Second {
+            best: best.first().copied(),
+            calls: calls(first) + calls(closer),
+        })
+        .collect()
 }

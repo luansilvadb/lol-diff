@@ -11,10 +11,10 @@ use common::{body, bolt, fight, gain, margin, melee, ranged};
 
 #[test]
 fn a_short_reach_gains_from_speed_and_less_once_it_already_reaches() {
-    let team = [melee(1500.0, 110.0, 1.0)];
+    let team = [melee(1500.0, 220.0, 1.0)];
     let faster = |f: &mut Fighter| f.stats.move_speed += 60.0;
-    let kiter = [ranged(1500.0, 90.0, 1.0, 600.0)];
-    let brawler = [melee(1500.0, 90.0, 1.0)];
+    let kiter = [ranged(1500.0, 180.0, 1.0, 600.0)];
+    let brawler = [melee(1500.0, 180.0, 1.0)];
     for scene in [Scene::Lane, Scene::TeamFight] {
         let against_range = gain(scene, &team, &kiter, faster);
         let in_reach = gain(scene, &team, &brawler, faster);
@@ -137,10 +137,10 @@ fn area_damage_is_worth_more_in_a_team_fight_than_in_a_duel() {
 
 #[test]
 fn a_tank_that_only_absorbs_still_adds_to_the_team() {
-    let carry = ranged(1200.0, 150.0, 1.2, 550.0);
+    let carry = ranged(1200.0, 300.0, 1.2, 550.0);
     let theirs = [
-        ranged(1800.0, 100.0, 1.0, 550.0),
-        ranged(1800.0, 100.0, 1.0, 550.0),
+        ranged(1800.0, 200.0, 1.0, 550.0),
+        ranged(1800.0, 200.0, 1.0, 550.0),
     ];
     let mine = |tank_health: f64| {
         let tank = melee(tank_health, 0.0, 0.0);

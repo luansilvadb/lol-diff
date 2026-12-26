@@ -22,7 +22,7 @@ pub(crate) struct Ordered {
 }
 
 pub(crate) fn letters(keys: &[usize]) -> String {
-    keys.iter().map(|&key| KEYS[key]).collect()
+    keys.iter().filter_map(|&key| KEYS.get(key)).collect()
 }
 
 pub(crate) struct Weighed {
@@ -49,12 +49,13 @@ impl Weighed {
 /// The best of all legal orders, worked out from the last point back.
 fn best_of_all(course: &Course, states: &[BTreeSet<Ranks>], answers: &Answers) -> Ordered {
     let mut later: BTreeMap<Ranks, Ordered> = BTreeMap::new();
-    for at in (0..states.len()).rev() {
-        let level = course.levels[at];
+    let start = BTreeSet::from([course.from]);
+    let befores = std::iter::once(&start).chain(states);
+    let steps: Vec<(usize, &BTreeSet<Ranks>)> = befores.take(states.len()).enumerate().collect();
+    for (at, before) in steps.into_iter().rev() {
+        let level = course.level(at);
         // Points spent together count once, when the last of them is.
         let counts = course.levels.get(at + 1) != Some(&level);
-        let start = BTreeSet::from([course.from]);
-        let before = if at == 0 { &start } else { &states[at - 1] };
         let mut now = BTreeMap::new();
         for &ranks in before {
             let mut best: Option<Ordered> = None;
@@ -90,7 +91,7 @@ pub(crate) fn choose(
     }
     let states = if every { course.states() } else { None };
     for (at, all) in states.iter().flatten().enumerate() {
-        wanted.extend(all.iter().map(|&ranks| (course.levels[at], ranks)));
+        wanted.extend(all.iter().map(|&ranks| (course.level(at), ranks)));
     }
     let lived: BTreeSet<u8> = spans.iter().map(|(level, _)| *level).collect();
     wanted.retain(|(level, _)| lived.contains(level));

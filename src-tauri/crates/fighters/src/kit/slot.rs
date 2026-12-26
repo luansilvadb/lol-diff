@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Stat, StatRef, Timing, Trigger};
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{blows, boost, control, cooldown, kept, milestone, whom};
+use super::{blows, boost, changed, control, cooldown, kept, milestone, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -32,6 +32,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
         }
         M::Transform { slot: Some(slot), boosts, attack_range, .. } if *slot == key.slot => {
             let seconds = way.seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
+            let before = out.packets.len();
             for raised in boosts {
                 let lasts = boost::seconds(ctx, raised.duration.as_ref(), rank, seconds);
                 out.packets.extend(boost::timed(ctx, &from, raised, rank, lasts));
@@ -39,6 +40,11 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             if let Some(range) = attack_range {
                 let effect = PacketEffect::Boost { stat: Fight::AttackRange, seconds };
                 out.packets.push(boost::packet(effect, combat::Formula::flat(*range), Aim::Caster));
+            }
+            if changed::swaps(kit, key.slot) {
+                for packet in &mut out.packets[before..] {
+                    packet.amount = scaled(std::mem::take(&mut packet.amount), changed::share(kit));
+                }
             }
         }
         M::Steal { slot, stats, share, seconds } if *slot == key.slot => {

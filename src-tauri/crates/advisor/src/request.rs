@@ -1,6 +1,8 @@
 //! What is asked and what is answered. The crate keeps nothing between two calls: whatever it
 //! needs from the last one comes back in the request.
 
+use serde::{Deserialize, Serialize};
+
 use crate::next::Shop;
 use crate::stage::Situation;
 use crate::timeline::Player;
@@ -21,7 +23,8 @@ pub struct Request {
 }
 
 /// The last recommendation and the state of the match it was weighed against.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Previous {
     pub order: Vec<u32>,
     pub minute: f64,

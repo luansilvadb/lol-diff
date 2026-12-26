@@ -48,9 +48,8 @@ pub fn request<R: DeserializeOwned + Serialize, T: Serialize>(
 pub fn answer(db: &Db, name: &str, args: &str, expected: &str) -> Answer {
     let answered = match name {
         "knowledge" => return knowledge_calls::check(args, expected),
-        "recommendBuild" | "suggestCounters" | "championMatchups" | "closestPage" | "runeGuide" | "teamNotes"
-        | "championBrief" | "nextPurchase" | "planItem" | "isFinishedBoots" | "nextSkill" | "allyTips" | "inferRoles"
-        | "itemLessons" | "championRecord" | "counterNudge" => build_calls::call(db, name, args),
+        "teamNotes" | "championBrief" | "nextPurchase" | "planItem" | "isFinishedBoots" | "nextSkill" | "allyTips" | "inferRoles"
+        | "championRecord" | "counterNudge" => build_calls::call(db, name, args),
         _ => step_calls::call(db, name, args),
     };
     answered.unwrap_or_else(|failed| failed)

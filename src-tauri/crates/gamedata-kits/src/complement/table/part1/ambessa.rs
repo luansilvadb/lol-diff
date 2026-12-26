@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed};
-use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{AbilityHit, AnyCast, Attack};
+use gamedata::kit::{LeapTo, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -43,4 +43,10 @@ pub const PIECES: &[Piece] = &[
     // Not the short lockouts the records time.
     Piece::Fix(Fix::NoCast(&["W", "E"])),
     Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
+    // The chain goes all around her: there is no side to step to.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
+    Piece::Goes(Goes::Aimed("E", false)),
+    // How wide the sweep and the slam are is in no file.
+    Piece::Goes(Goes::Width("Q", Of("Q", "400"))),
+    Piece::Goes(Goes::Width("R", Of("R", "130"))),
 ];

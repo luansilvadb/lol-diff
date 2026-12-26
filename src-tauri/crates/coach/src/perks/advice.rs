@@ -1,7 +1,8 @@
 //! The call for one match.
 
-use advisor::{advise, Config};
+use advisor::{paired, sketch, Config};
 use fighters::Sheets;
+use serde::{Deserialize, Serialize};
 
 use super::depth::Depth;
 use super::outside::unseen;
@@ -13,6 +14,7 @@ use crate::book::Book;
 use crate::effort::Effort;
 use crate::future::Perks;
 use crate::known::Match;
+use crate::problem::Problem;
 use crate::typical::Typical;
 
 /// Times the page is chosen: for the usual purchases, and again for those the first page leads to.
@@ -22,7 +24,8 @@ const PASSES: usize = 2;
 const BUDGET: usize = 1200;
 
 /// A page the game accepts, with the two spells.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Page {
     /// The trees, the keystone's first.
     pub trees: [u32; 2],
@@ -34,7 +37,8 @@ pub struct Page {
 }
 
 /// What to bring to a match.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PerkAdvice {
     pub page: Page,
     /// Seconds of fighting a minute, over the whole match, that it brings over the same shards and
@@ -67,8 +71,18 @@ pub fn advise_perks_with(
     known: &Match,
     effort: &Effort,
 ) -> Option<PerkAdvice> {
-    let all = settle_perks(sheets, typical, known, effort, PASSES)?;
-    all.into_iter().last()
+    try_advise_perks(sheets, typical, known, effort).ok()
+}
+
+/// `advise_perks_with`, telling why when there is no answer.
+pub fn try_advise_perks(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    effort: &Effort,
+) -> Result<PerkAdvice, Problem> {
+    let mut all = settle_perks(sheets, typical, known, effort, PASSES).ok_or(Problem::NoSheet)?;
+    effort.stop.unless(all.pop().unwrap_or_default())
 }
 
 /// The path of purchases for what I bring now.
@@ -81,7 +95,7 @@ fn path(book: &Book, asked: &Question, threads: usize) -> (Vec<u32>, usize) {
         finalists: 3,
         changes: 6,
     };
-    let advice = advise(&book.catalog, &asked.judge, &asked.request, &config);
+    let advice = sketch(&book.catalog, &asked.judge, &asked.request, &config);
     (advice.order, advice.calls)
 }
 
@@ -96,7 +110,7 @@ pub fn settle_perks(
     let book = Book::new(sheets, typical);
     let trees = Trees::new(sheets);
     let threads = effort.planner.threads;
-    let mut asked = question(&book, known, effort.simulator(), effort.lineups)?;
+    let mut asked = question(&book, known, effort.how(), effort.lineups)?;
     let mut out: Vec<PerkAdvice> = Vec::new();
     let mut before: Option<Found> = None;
     for _ in 0..passes {
@@ -113,7 +127,7 @@ pub fn settle_perks(
         };
         let situation = &asked.request.situation;
         let mut trial = Trial::new(&asked.judge, situation, depth.cuts, threads);
-        let found = match &before {
+        let mut found = match &before {
             None => search(&mut trial, &trees, &usual(&asked), &depth),
             Some(before) => again(&mut trial, &trees, before, &depth),
         };
@@ -126,8 +140,8 @@ pub fn settle_perks(
         let (value, nothing) = (trial.value(&best), trial.value(&bare));
         calls += trial.calls + out.last().map_or(0, |last| last.calls);
         let second = found.pages.get(1);
-        let [lane, encounters, teams]: [f64; 3] =
-            std::array::from_fn(|scene| value.scenes[scene] - nothing.scenes[scene]);
+        let [lane, encounters, teams] =
+            paired(value.scenes, nothing.scenes, |with, without| with - without);
         out.push(PerkAdvice {
             gain: value.total() - nothing.total(),
             parts: [lane, encounters, teams, value.outside - nothing.outside],
@@ -141,7 +155,7 @@ pub fn settle_perks(
             order,
             calls,
         });
-        drop(trial);
+        found.known = trial.into_known();
         let me = asked.judge.me.with_perks(Perks {
             runes: best.runes,
             shards: best.shards,

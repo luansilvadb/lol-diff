@@ -39,23 +39,6 @@ pub enum ItemStyle {
 }
 
 impl ItemStyle {
-    pub const ALL: [ItemStyle; 14] = [
-        ItemStyle::Marksman,
-        ItemStyle::MageBurst,
-        ItemStyle::MageBattle,
-        ItemStyle::MageArtillery,
-        ItemStyle::AssassinAd,
-        ItemStyle::Bruiser,
-        ItemStyle::ApBruiser,
-        ItemStyle::Tank,
-        ItemStyle::Enchanter,
-        ItemStyle::SupportTank,
-        ItemStyle::Onhit,
-        ItemStyle::CritFighter,
-        ItemStyle::ApAttacker,
-        ItemStyle::CasterAd,
-    ];
-
     /// The class of the same name; None for the narrower styles.
     pub fn class(self) -> Option<BuildClass> {
         BuildClass::ALL.into_iter().find(|&class| ItemStyle::from(class) == self)

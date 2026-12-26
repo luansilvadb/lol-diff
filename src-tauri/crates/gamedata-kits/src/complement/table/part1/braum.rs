@@ -26,4 +26,6 @@ pub const PIECES: &[Piece] = &[
     Piece::BlocksFirst { slot: E, seconds: ("E", "ShieldHoldDuration") },
     Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
     Piece::Goes(Goes::Boost("W", MagicResist, Whom::Both)),
+    // He leaves the first of the four, and the attacks of anyone beside him the others.
+    Piece::Goes(Goes::To("P", "TotalDamage", Whom::Team)),
 ];

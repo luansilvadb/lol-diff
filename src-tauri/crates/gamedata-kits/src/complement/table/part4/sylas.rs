@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::StateKind::AttackReset;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach, Rest, Said};
 
@@ -45,4 +46,6 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("Q", "ExplosionDamage")],
         controls: &[],
     },
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Of("W", "400")), blink: false }),
+    Piece::Goes(Goes::Leap("W", LeapTo::Enemy)),
 ];

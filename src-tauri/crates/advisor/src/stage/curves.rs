@@ -5,6 +5,7 @@
 //!
 //! What can be counted is who died: `deadly` makes fights of it.
 
+use crate::curve::along;
 use crate::lane::Lane;
 
 /// Middle of the five minutes each column was counted over; the last is of all that came later.
@@ -30,23 +31,17 @@ const MET_ALONE: [f64; 4] = [0.16, 0.29, 0.38, 0.17];
 const MET_IN_PAIRS: [f64; 4] = [0.09, 0.14, 0.53, 0.24];
 
 fn curve(table: &[f64; 7], minute: f64) -> f64 {
-    let last = MINUTES.len() - 1;
-    let minute = minute.clamp(MINUTES[0], MINUTES[last]);
-    let above = MINUTES.iter().position(|&m| m >= minute).unwrap_or(last);
-    let above = above.max(1);
-    let (from, to) = (MINUTES[above - 1], MINUTES[above]);
-    let part = (minute - from) / (to - from);
-    table[above - 1] + (table[above] - table[above - 1]) * part
+    let [first, .., last] = MINUTES;
+    along(&MINUTES, table, minute.clamp(first, last))
 }
 
 /// Deaths a minute of a player of this lane in lane trades, encounters and team fights.
 pub(super) fn deaths(lane: Lane, minute: f64) -> [f64; 3] {
-    let at = lane.index();
     let laning = 1.0 / (1.0 + ((minute - LANE_END.0) / LANE_END.1).exp());
     [
-        LANE[at] * laning,
-        ENCOUNTERS_BY_LANE[at] * curve(&ENCOUNTERS, minute),
-        TEAM_FIGHTS_BY_LANE[at] * curve(&TEAM_FIGHTS, minute),
+        lane.of(&LANE) * laning,
+        lane.of(&ENCOUNTERS_BY_LANE) * curve(&ENCOUNTERS, minute),
+        lane.of(&TEAM_FIGHTS_BY_LANE) * curve(&TEAM_FIGHTS, minute),
     ]
 }
 

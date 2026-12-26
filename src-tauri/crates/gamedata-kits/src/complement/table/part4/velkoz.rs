@@ -5,7 +5,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::AtBest;
 
-use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Width};
 
@@ -36,4 +36,6 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("W", "SecondaryDamage")],
         controls: &[],
     },
+    // How wide the ray is is in no file.
+    Piece::Goes(Goes::Width("R", Of("R", "175"))),
 ];

@@ -33,6 +33,32 @@ pub enum Event {
     HealthBelow(f64),
     /// Energy builds with attacks and time (moving); a full bar goes off on the next attack.
     Energized { per_attack: f64, per_second: f64 },
-    /// Dealing damage worth this share of an enemy's maximum health.
-    HealthDealt { share: f64 },
+    /// Dealing damage worth this share of an enemy's maximum health to it within these seconds;
+    /// 0 for however long it takes.
+    HealthDealt { share: f64, within: f64 },
+    /// Taking this much damage within these seconds; 0 for however long it takes.
+    HurtBy { damage: f64, within: f64 },
+    /// Every `every`th hit on the same enemy, going off on that enemy. Only hits made while `when`
+    /// holds and off cooldown count, and none for `rest` seconds after it went off on someone.
+    Nth {
+        /// Of the holder. An ally's basic attacks count if these count attacks, and all of its
+        /// abilities if these name any.
+        counted: Counted,
+        by: Hitters,
+        every: u8,
+        /// All of them must land within this many seconds; 0 for however long it takes.
+        within: f64,
+        rest: f64,
+    },
+}
+
+/// Whose hits an `Event::Nth` counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd)]
+pub enum Hitters {
+    #[default]
+    Holder,
+    /// The holder and its allies.
+    Team,
+    /// The holder and the allies who fight at arm's length.
+    MeleeTeam,
 }

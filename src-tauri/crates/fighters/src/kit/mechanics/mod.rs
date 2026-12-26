@@ -17,7 +17,7 @@ pub(super) use waiting::{event, of_what_was_dealt};
 use combat::Effect;
 use gamedata::kit::{Kit, Mechanic};
 
-use super::{blows, changed, milestone, rank};
+use super::{blows, changed, earned, milestone, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -75,10 +75,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Transform { slot: Some(_), .. } => Vec::new(),
         M::Transform { slot: None, .. } if changed::into(ctx.who, kit).is_some() => Vec::new(),
         M::NeedsForm { .. } => Vec::new(),
-        M::Transform { slot: None, .. } => {
-            ctx.note(|| LeftOut::new(PASSIVE, "the second form", Why::OtherForm, 0.0));
-            Vec::new()
-        }
+        M::Transform { slot: None, .. } => earned::form(ctx, kit, mechanic).into_iter().collect(),
         _ => steady::effects(ctx, kit, mechanic, rank),
     }
 }

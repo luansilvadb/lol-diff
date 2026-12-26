@@ -11,10 +11,14 @@ use common::world;
 /// going by what the search itself loses against a much larger one.
 const CLEARLY: f64 = 0.03;
 
+/// The pair everyone may buy first, on the way to any other.
+const BASIC_BOOTS: u32 = 1001;
+
 /// The first finished item of an answer.
 fn target(answer: &Answer) -> Option<u32> {
     let boots = answer.boots.map(|(id, _)| id);
-    answer.order.iter().copied().find(|&id| Some(id) != boots)
+    let item = |id: &u32| *id != BASIC_BOOTS && Some(*id) != boots;
+    answer.order.iter().copied().find(item)
 }
 
 #[test]

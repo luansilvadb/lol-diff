@@ -112,6 +112,19 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             ability(sheet, at)?.hits.push(healed);
             Ok(())
         }
+        Fix::PartAtOnce(at, name, share) => {
+            let share = sheet.number(share)?;
+            let mut upfront = Vec::new();
+            for found in hits(sheet, at, name)? {
+                let mut first = found.clone();
+                first.formula = algebra::scale(first.formula, share);
+                first.timing = Timing::Instant;
+                upfront.push(first);
+                found.formula = algebra::scale(std::mem::take(&mut found.formula), 1.0 - share);
+            }
+            ability(sheet, at)?.hits.extend(upfront);
+            Ok(())
+        }
         other => grants::apply(sheet, other),
     }
 }

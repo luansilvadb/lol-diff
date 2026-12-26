@@ -18,11 +18,13 @@ pub(super) struct Player<'a> {
 /// Distances with every trait on one scale.
 fn distances(players: &[Player]) -> Vec<Vec<f64>> {
     let scales: [f64; TRAITS] = std::array::from_fn(|t| {
-        let all: Vec<f64> = players.iter().map(|p| p.traits[t]).collect();
+        let all = players.iter().filter_map(|p| p.traits.get(t).copied());
+        let all: Vec<f64> = all.collect();
         deviation(&all).max(1e-9)
     });
     let between = |a: &Player, b: &Player| -> f64 {
-        let steps = (0..TRAITS).map(|t| (a.traits[t] - b.traits[t]) / scales[t]);
+        let both = a.traits.iter().zip(&b.traits).zip(&scales);
+        let steps = both.map(|((a, b), scale)| (a - b) / scale);
         steps.map(|step| step * step).sum::<f64>().sqrt()
     };
     let row = |a: &Player| players.iter().map(|b| between(a, b)).collect();
@@ -31,12 +33,12 @@ fn distances(players: &[Player]) -> Vec<Vec<f64>> {
 
 /// How far everyone is from the closest of `chosen`.
 fn cost(players: &[Player], distances: &[Vec<f64>], chosen: &[usize]) -> f64 {
-    let closest = |at: usize| {
-        let all = chosen.iter().map(|&c| distances[at][c]);
+    let closest = |row: &Vec<f64>| {
+        let all = chosen.iter().filter_map(|&c| row.get(c).copied());
         all.fold(f64::INFINITY, f64::min)
     };
-    let all = players.iter().enumerate();
-    all.map(|(at, player)| player.rate * closest(at)).sum()
+    let all = players.iter().zip(distances);
+    all.map(|(player, row)| player.rate * closest(row)).sum()
 }
 
 /// Adds the best one at a time, then trades any of them for a better one while there is one.
@@ -58,7 +60,9 @@ pub(super) fn cast(players: &[Player]) -> Vec<Extra> {
         for place in 0..chosen.len() {
             for at in (0..players.len()).filter(|at| !chosen.contains(at)) {
                 let mut other = chosen.clone();
-                other[place] = at;
+                if let Some(old) = other.get_mut(place) {
+                    *old = at;
+                }
                 let cost = price(&other);
                 if cost < best - 1e-9 {
                     (best, better) = (cost, Some(other));
@@ -75,17 +79,18 @@ pub(super) fn cast(players: &[Player]) -> Vec<Extra> {
 
 fn shares(players: &[Player], distances: &[Vec<f64>], chosen: &[usize]) -> Vec<Extra> {
     let mut sums = vec![0.0; chosen.len()];
-    for (at, player) in players.iter().enumerate() {
-        let closest = (0..chosen.len())
-            .min_by(|&a, &b| distances[at][chosen[a]].total_cmp(&distances[at][chosen[b]]));
-        if let Some(place) = closest {
-            sums[place] += player.rate;
+    for (player, row) in players.iter().zip(distances) {
+        let far = |one: &usize| row.get(*one).copied().unwrap_or(f64::INFINITY);
+        let near = chosen.iter().zip(&mut sums);
+        if let Some((_, sum)) = near.min_by(|a, b| far(a.0).total_cmp(&far(b.0))) {
+            *sum += player.rate;
         }
     }
     let total: f64 = sums.iter().sum::<f64>().max(1e-9);
     let all = chosen.iter().zip(sums);
-    all.map(|(&at, sum)| Extra {
-        champion: players[at].champion.to_string(),
+    let all = all.filter_map(|(&at, sum)| Some((players.get(at)?, sum)));
+    all.map(|(player, sum)| Extra {
+        champion: player.champion.to_string(),
         share: sum / total,
     })
     .collect()

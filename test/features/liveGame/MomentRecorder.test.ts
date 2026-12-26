@@ -53,7 +53,7 @@ test('an answer is kept only when it was asked about this match, and can be aske
   const { recorder, play, saved } = app();
   const game = play(600, [phage]);
   const input = matchInput(game, 450);
-  const told = { pages: { MIDDLE: [{ selectedPerkIds: [8112] }] }, release: 3, revision: 2 };
+  const told = { release: 3, revision: 2 };
   const asked = questionOf(game, [boots]);
 
   // A question about another game (the sample of the settings) is not of this match.
@@ -63,10 +63,9 @@ test('an answer is kept only when it was asked about this match, and can be aske
 
   const [{ file }] = await saved();
   assert.deepStrictEqual(file.moments.map((m) => [m.why, m.advice?.order]), [[['start', 'advice'], [boots]]]);
-  assert.deepStrictEqual(file.contexts, [{ release: 3, revision: 2, pages: told.pages }]);
+  assert.deepStrictEqual(file.contexts, [told]);
   const replay = momentRequest(file, 0);
-  assert.deepStrictEqual([replay.input.buildGold, replay.input.me.gold, replay.input.me.items, replay.pages],
-    [450, game.me.gold, [phage], told.pages]);
+  assert.deepStrictEqual([replay.input.buildGold, replay.input.me.gold, replay.input.me.items], [450, game.me.gold, [phage]]);
   assert.deepStrictEqual(replay.question, asked);
 });
 

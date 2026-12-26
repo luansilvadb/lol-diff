@@ -5,6 +5,7 @@
 //! lanes (support 15%), because the client names lanes wrongly now and then. Past minute 30 the
 //! samples are few and biased to long games, so the slope of minutes 20 to 30 is carried on.
 
+use crate::curve::along;
 use crate::lane::Lane;
 
 const MINUTES: [f64; 11] = [0.0, 1.5, 2.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0];
@@ -36,23 +37,13 @@ const PACE_RANGE: (f64, f64) = (0.7, 1.35);
 const TRUST_FROM: f64 = 2.0;
 const TRUST_FULL: f64 = 10.0;
 
-fn curve(table: &[f64; 11], minute: f64) -> f64 {
-    let minute = minute.max(0.0);
-    let last = MINUTES.len() - 1;
-    let above = MINUTES.iter().position(|&m| m >= minute).unwrap_or(last);
-    let above = above.max(1);
-    let (m0, m1) = (MINUTES[above - 1], MINUTES[above]);
-    let (v0, v1) = (table[above - 1], table[above]);
-    v0 + (v1 - v0) * (minute - m0) / (m1 - m0)
-}
-
 /// Total gold earned by an average player of this lane at this minute.
 pub fn gold_at(lane: Lane, minute: f64) -> f64 {
-    curve(&GOLD[lane.index()], minute)
+    along(&MINUTES, lane.of(&GOLD), minute.max(0.0))
 }
 
 pub fn level_at(lane: Lane, minute: f64) -> f64 {
-    curve(&LEVEL[lane.index()], minute).min(MAX_LEVEL)
+    along(&MINUTES, lane.of(&LEVEL), minute.max(0.0)).min(MAX_LEVEL)
 }
 
 /// How fast this player earns against the average, from what they have earned so far.

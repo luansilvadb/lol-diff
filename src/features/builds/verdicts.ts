@@ -1,5 +1,5 @@
 // Whether the player's own rune page and spells match the recommendation.
-import type { RunePage } from '../../core/recommendation/generatedTypes.ts';
+import type { RunePage } from '../../core/lcu/types.ts';
 
 export type Verdict = 'match' | 'sameKeystone' | 'differs';
 

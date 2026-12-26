@@ -36,6 +36,7 @@ pub(crate) fn opening(scene: Scene, roster: &Roster, rhythm: Rhythm) -> Opening 
         Scene::Lane => roster.tuning.trade_seconds,
         Scene::Encounter | Scene::TeamFight => roster.tuning.fight_seconds,
     };
+    let half = half * staying(roster.units.len());
     Opening {
         distance: [[gap; MAX_SIDE]; MAX_SIDE],
         delay,
@@ -54,6 +55,17 @@ const APART: f64 = 0.7;
 /// fought; cooldowns and regeneration go on during the others.
 pub(crate) fn stretch(people: usize) -> f64 {
     (0.5 * people as f64).powf(APART).max(1.0)
+}
+
+/// How much longer each one goes on fighting with all ten there than with two. In the same matches a
+/// person fought for 4.7 s with 2 people in the fight, 5 with 3 or 4, 5.1 with 5 or 6 and over 6.2
+/// with 7 or more: a skirmish ends about as soon as a duel, and only what most of both teams came to
+/// is seen through.
+const SEEN_THROUGH: f64 = 0.6;
+
+fn staying(people: usize) -> f64 {
+    let past_two = (people as f64 - 2.0).max(0.0) / 8.0;
+    1.0 + SEEN_THROUGH * past_two * past_two
 }
 
 /// What someone who leaves a fight of the scene with nothing left costs, in deaths.

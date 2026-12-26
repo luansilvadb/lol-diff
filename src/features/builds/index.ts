@@ -3,7 +3,8 @@
 // the Draft view reuses.
 export { BuildService, type BuildTarget } from './BuildService.ts';
 export { EngineService, type MatchInput } from './EngineService.ts';
-export type { Unread } from './Answers.ts';
+// Nothing is unread any more: champion select still names it.
+export type Unread = object;
 export { StaleBase } from './StaleBase.ts';
 export { useEngine } from './hooks/useEngine.ts';
 export { prepare, type Question } from './question.ts';
@@ -11,6 +12,8 @@ export { steady } from './steady.ts';
 export { ExportService } from './ExportService.ts';
 export { BuildView } from './views/BuildView.tsx';
 export { BuildActions } from './components/BuildActions.tsx';
+export { ReportService } from './ReportService.ts';
+export { WhyButton } from './components/why/WhyButton.tsx';
 export { BuyOrderPanel } from './components/BuyOrderPanel.tsx';
 export { ItemReasons } from './components/ItemReasons.tsx';
 export { RunesCard } from './components/RunesCard.tsx';

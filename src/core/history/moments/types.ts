@@ -1,14 +1,15 @@
 // The moments of one match, as saved (one file per match): all it takes to ask the engine again
 // what was asked at each of them, and what it answered. Champions, lanes and sides only — never a
-// name, tag or puuid of anyone. The text of a file leaves out repeated states (writeMoments).
+// name, tag or puuid of anyone. The text of a file leaves out what repeats (writeMoments).
 import type { Role } from '../../data/types.ts';
 import type { HiddenBoots, Objectives, Scores } from '../../live/types.ts';
-import type { ItemQuestion, MatchRequest } from '../../recommendation/generatedTypes.ts';
+import type { ItemQuestion } from '../../recommendation/generatedTypes.ts';
 
-// 2: each recommendation keeps the very question its items were worked out from.
-export const MOMENTS_VERSION = 2;
+// 2: each recommendation keeps the very question its items were worked out from. 3: written as what
+// changed from the question before it (writeMoments).
+export const MOMENTS_VERSION = 3;
 // Of an older file the state of the match and what was told can still be read.
-export const READ_VERSIONS: readonly number[] = [1, MOMENTS_VERSION];
+export const READ_VERSIONS: readonly number[] = [1, 2, MOMENTS_VERSION];
 
 export interface MomentPlayer {
   championId: string | null;
@@ -38,7 +39,6 @@ export interface MomentMe extends MomentPlayer {
 export interface MomentContext {
   release: number | null;
   revision: number | null;
-  pages: MatchRequest['pages'];
 }
 
 // What the screens recommended.

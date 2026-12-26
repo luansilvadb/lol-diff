@@ -37,7 +37,7 @@ pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             i,
             &cycle.crowd.controls,
             &cycle.crowd.slows,
-            &done,
+            (&done, f64::INFINITY),
             by,
         );
     }
@@ -57,7 +57,14 @@ pub(crate) fn marks<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         }
         let by = Source::Effect(usize::from(mark.source));
         step.volley(i, &mark.hits, &spent, Blow::AIMED, by);
-        apply(step, i, &mark.crowd.controls, &mark.crowd.slows, &spent, by);
+        apply(
+            step,
+            i,
+            &mark.crowd.controls,
+            &mark.crowd.slows,
+            (&spent, f64::INFINITY),
+            by,
+        );
     }
 }
 
@@ -72,6 +79,7 @@ pub(crate) fn burns<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             *on = covered(*left, step.dt) * step.dt;
             *left = (*left - step.dt).max(0.0);
         }
+        step.caught(i, &mut on);
         let by = Source::Effect(usize::from(burn.source));
         step.volley(i, &burn.hits, &on, Blow::STAYS, by);
     }

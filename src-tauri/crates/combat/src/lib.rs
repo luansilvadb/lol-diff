@@ -16,9 +16,9 @@ mod tuning;
 pub use explain::simulate_explained;
 pub use input::{
     Ability, Against, Aim, AllyPick, Bonus, BoostStat, Channel, Condition, Control, ControlKind,
-    Counted, Crowd, DamageType, Delivery, Effect, Event, Fighter, Filter, Formula, Packet,
-    PacketEffect, RampBy, Recast, Resist, Rule, Scope, Shape, Shared, Slow, Stat, StateKind, Stats,
-    Strike, Term,
+    Counted, Crowd, DamageType, Delivery, Effect, Event, Fighter, Filter, Formula, Hitters, Packet,
+    PacketEffect, RampBy, Recast, Resist, Rule, Scope, Shape, Shared, Slow, Stacks, Stat,
+    StateKind, Stats, Strike, Tag, Term,
 };
 pub use outcome::{Contribution, Outcome, Part, SimError, Source};
 pub use rules::{control, mitigation, movement, pace, sustain};

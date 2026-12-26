@@ -1,6 +1,6 @@
 //! What an ability is aimed at.
 
-use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Target, Timing, Whom};
+use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Slot, Target, Timing, Trigger, Whom};
 use lazy_regex::regex;
 
 use super::{given, numbers, skillshot};
@@ -72,7 +72,11 @@ fn harms(ability: &Ability, mechanics: &[Mechanic]) -> bool {
         !matches!(hit.kind, HitKind::Heal | HitKind::Shield)
             && !matches!(hit.timing, Timing::NextAttack | Timing::PerAttack)
     };
+    let its =
+        |on: &[Trigger]| on.iter().any(|on| [Trigger::Cast(ability.slot), Trigger::Hit(ability.slot)].contains(on));
     let released = |mechanic: &Mechanic| match mechanic {
+        // The orb of Ezreal's W deals nothing until something sets it off, and misses all the same.
+        Mechanic::Mark { applied, .. } => its(applied),
         Mechanic::Stored { release, .. } => *release == Some(ability.slot),
         Mechanic::Echo { slot, .. } | Mechanic::EnemyStasis { slot, .. } | Mechanic::Later { slot, .. } => {
             *slot == ability.slot
@@ -95,9 +99,15 @@ pub fn settle(records: &Records, abilities: &mut [Ability], mechanics: &[Mechani
         }
         let homing = || records.named(&ability.spell).is_some_and(|s| skillshot::throws_homing(&records.family(s)));
         let finds_its_way = ability.dash.is_some() && homing();
-        ability.aimed &= harms(ability, mechanics) && !finds_its_way;
+        let harms = harms(ability, mechanics);
+        ability.aimed &= harms && !finds_its_way;
+        // What only changes the champion reaches nowhere.
+        if ability.range.is_none() && ability.slot != Slot::P && (harms || given::to_friends(ability).next().is_some())
+        {
+            ability.range = records.named(&ability.spell).and_then(numbers::unsaid_range);
+        }
         if !ability.aimed {
-            let several = ability.helps.iter().any(|help| matches!(help.whom, Whom::Team | Whom::OtherAllies));
+            let several = given::to_friends(ability).any(|help| matches!(help.whom, Whom::Team | Whom::OtherAllies));
             let spell = records.named(&ability.spell).filter(|_| several);
             ability.width = spell.and_then(|spell| skillshot::helped_within(&records.family(spell), ability.target));
         }

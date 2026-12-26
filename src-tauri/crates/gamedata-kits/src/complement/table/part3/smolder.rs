@@ -1,5 +1,6 @@
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::AbilityHit;
 use gamedata::kit::When::Always;
 
@@ -49,4 +50,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", Slow)),
     // His mother has to get there first.
     Piece::Fix(Fix::LandsAfter("R", Of("R", "MomSpawnDelay"))),
+    // Every bolt goes for the one with the least health.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
 ];

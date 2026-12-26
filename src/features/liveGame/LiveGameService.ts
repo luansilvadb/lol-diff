@@ -8,7 +8,7 @@ import { BootsTracker } from '../../core/live/BootsTracker.ts';
 import { LiveTracker } from '../../core/live/LiveTracker.ts';
 import { normalize } from '../../core/live/normalize.ts';
 import type { LiveGame } from '../../core/live/types.ts';
-import type { MatchAnswer, MatchRequest } from '../../core/recommendation/generatedTypes.ts';
+import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import type { RawJson } from '../../core/shared/json.ts';
 import { liveGameData } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
@@ -102,10 +102,10 @@ export class LiveGameService {
   }
 
   // What a screen was told about the match, as it was asked (wired in app/services.ts).
-  advised(input: MatchInput, answer: MatchAnswer, pages: MatchRequest['pages']) {
+  advised(input: MatchInput, answer: MatchAnswer) {
     if (this.demoStartedAt !== null) return;
     const { release = null, revision = null } = this.database.data ?? {};
-    this.moments.advised(input, answer, { pages, release, revision });
+    this.moments.advised(input, answer, { release, revision });
   }
 
   // Starts the simulated match (refused while a real one runs). The first minutes are filled

@@ -17,7 +17,7 @@ test('only the tokens write colours', () => {
 test('every token a sheet uses is defined', () => {
   const defined = new Set(sheets.flatMap((s) => s.css.match(/--[\w-]+(?=\s*:)/g) ?? []));
   // Set by a component on the element itself.
-  for (const name of ['--w-alpha', '--steps', '--lanes', '--fill', '--sample-scale']) defined.add(name);
+  for (const name of ['--w-alpha', '--steps', '--lanes', '--fill', '--sample-scale', '--weight', '--height']) defined.add(name);
   const unknown = sheets.flatMap((s) => [...s.css.matchAll(/var\((--[\w-]+)/g)].filter((m) => !defined.has(m[1])).map((m) => `${s.name}: ${m[1]}`));
 
   assert.deepStrictEqual(unknown, []);

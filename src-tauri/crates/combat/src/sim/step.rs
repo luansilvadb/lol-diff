@@ -6,9 +6,11 @@ use super::board::Board;
 use super::coef::Coef;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::inbox::{Grant, Inbox};
+use super::landed::AllLanded;
 use super::ledger::{Deed, Ledger};
 use super::roster::Roster;
 use super::shared::Waiting;
+use super::smooth::Bounds;
 use super::view::View;
 use crate::model::payload::Hit;
 use crate::outcome::Source;
@@ -29,6 +31,11 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub impaired: [f64; MAX_UNITS],
     pub immobilized: [f64; MAX_UNITS],
     pub supported: [f64; MAX_UNITS],
+    /// Basic attacks each fighter made and abilities it used by key.
+    pub swings: [f64; MAX_UNITS],
+    pub keys: [f64; MAX_UNITS],
+    /// Hits each fighter landed, if anyone asks.
+    pub landed: AllLanded,
     /// Distance each fighter dashes towards each enemy, applied once all have acted.
     pub dash: [[f64; MAX_SIDE]; MAX_UNITS],
     /// Share of the step in which each fighter's health cannot be taken below the last sliver.
@@ -42,22 +49,18 @@ pub(crate) struct Step<'a, L: Ledger> {
 }
 
 impl<L: Ledger> Step<'_, L> {
-    /// `raw` damage of type `kind` from unit `i` on its enemy `k`, before anything multiplies it.
+    /// `raw` damage of type `kind` from unit `i` on its enemy `k`, before anything multiplies it
+    /// but what `empowered` tells of its source.
     #[inline]
     pub fn strike(&mut self, i: usize, k: usize, kind: usize, raw: f64, blow: Blow, by: Source) {
         let coef = &self.coef[i];
         let j = self.aim[i].first + k;
         let mut cut = if blow.attack { coef.attack[k] } else { 1.0 };
-        if let Source::Ability(index) = by {
+        if matches!(by, Source::Ability(_)) {
             cut *= self.roster.units[j].defense.take_abilities;
-            for &(mask, more) in &self.roster.units[i].offense.empower.masks {
-                if index < 16 && mask & (1 << index) != 0 {
-                    cut *= more;
-                }
-            }
         }
         let dealt = raw * coef.all[k][kind] * cut;
-        let blocked = (raw * coef.raised[k] - dealt).max(0.0);
+        let blocked = (raw * coef.raised[k] - dealt).at_least(0.0);
         let local = self.roster.local(i);
         let inbox = &mut self.inbox[j];
         inbox.damage[local] += dealt;
@@ -77,19 +80,38 @@ impl<L: Ledger> Step<'_, L> {
         }
     }
 
+    /// What multiplies the damage of one ability of `i` alone. The same for every hit of it.
+    fn empowered(&self, i: usize, by: Source) -> f64 {
+        let Source::Ability(index) = by else {
+            return 1.0;
+        };
+        let masks = self.roster.units[i].offense.empower.masks.iter();
+        let own = masks.filter(|(mask, _)| index < 16 && mask & (1 << index) != 0);
+        own.map(|(_, more)| more).product()
+    }
+
+    /// What is left of hits sent before this step, or lasting since: they do not wait for whoever is
+    /// out of reach to be back.
+    pub fn caught(&self, i: usize, on: &mut [f64; MAX_SIDE]) {
+        for (hit, caught) in on.iter_mut().zip(self.aim[i].caught) {
+            *hit *= caught;
+        }
+    }
+
     /// Damage `hits` on every enemy, `on[k]` times on enemy `k`.
     pub fn volley(&mut self, i: usize, hits: &[Hit], on: &[f64; MAX_SIDE], blow: Blow, by: Source) {
         if hits.is_empty() {
             return;
         }
         let live = self.view[i].live();
-        let Aim { first, count, .. } = self.aim[i];
+        let (first, count) = (self.aim[i].first, self.aim[i].count);
+        let empowered = self.empowered(i, by);
         for hit in hits {
             let user = hit.amount.user(&live);
             for (k, &times) in on.iter().enumerate().take(count) {
                 if times > 0.0 {
                     let missing = self.view[first + k].missing;
-                    let raw = hit.amount.on(user, first + k, missing) * times;
+                    let raw = hit.amount.on(user, first + k, missing) * times * empowered;
                     self.strike(i, k, hit.kind, raw, blow, by);
                 }
             }
@@ -114,11 +136,11 @@ impl<L: Ledger> Step<'_, L> {
         let mut own = dealt;
         let amp = self.coef[i].raised[k] * (1.0 - unit.offense.execute) / self.view[i].out;
         let distance = self.aim[i].distance[k];
-        let state = &self.board.state;
-        let seen = super::coef::seen(self.roster, state, self.view, (i, j), distance, self.time);
+        let (board, views) = (&*self.board, self.view);
+        let seen = super::coef::seen(self.roster, board, views, (i, j), distance, self.dt);
         for (source, share, when) in &unit.offense.amps {
             let holds = super::coef::holds(*when, &seen);
-            let part = dealt * share * holds / amp.max(1.0e-9);
+            let part = dealt * share * holds / amp.at_least(1.0e-9);
             own -= part;
             let source = Source::Effect(usize::from(*source));
             self.ledger.add(i, source, Deed::Damage, part);
@@ -128,7 +150,7 @@ impl<L: Ledger> Step<'_, L> {
         let defense = &self.roster.units[j].defense;
         let mut resisted = blocked;
         for &(source, share) in &defense.cuts {
-            let part = (dealt * share / (1.0 - share).max(0.05)).min(resisted);
+            let part = (dealt * share / (1.0 - share).at_least(0.05)).at_most(resisted);
             resisted -= part;
             let source = Source::Effect(usize::from(source));
             self.ledger.add(j, source, Deed::Mitigated, part);

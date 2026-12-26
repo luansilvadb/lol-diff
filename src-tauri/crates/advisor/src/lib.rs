@@ -7,28 +7,37 @@
 //! The app calls [`advise`] with what it knows of the match; [`Timeline`] and
 //! [`economy::income`] also serve whoever must guess what allies and enemies will hold later.
 
+// A panic takes the whole app down with it.
+#![deny(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic
+)]
+
 mod advise;
 mod catalog;
 mod changes;
 mod config;
+mod curve;
 pub mod economy;
 mod explain;
 mod hold;
 mod judge;
 mod lane;
 mod next;
-mod parallel;
+pub mod parallel;
 mod request;
 mod search;
 mod stage;
 mod timeline;
 mod value;
 
-pub use advise::advise;
+pub use advise::{advise, sketch};
 pub use catalog::{Catalog, Item, Kind};
 pub use config::Config;
 pub use explain::{appraise, explain, follow, Explanation, Row};
-pub use judge::{Held, HeldItem, Judge, Scene};
+pub use judge::{paired, Held, HeldItem, Judge, Scene};
 pub use lane::Lane;
 pub use next::Shop;
 pub use request::{Advice, Previous, Request};

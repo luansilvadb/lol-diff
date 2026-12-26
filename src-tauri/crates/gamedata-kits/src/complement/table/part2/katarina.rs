@@ -56,4 +56,6 @@ pub const PIECES: &[Piece] = &[
     },
     // On one enemy, whatever the record is pointed at.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // The blade bounces to those around the first.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Area)),
 ];

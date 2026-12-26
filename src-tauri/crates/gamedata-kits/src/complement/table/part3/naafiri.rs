@@ -4,7 +4,7 @@ use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Channel, Of, Said};
 
@@ -62,4 +62,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Channel("R"))),
     // Only the second cast, which a takedown opens, shields.
     Piece::Fix(Fix::When("R", "ShieldTotal", IfCondition)),
+    Piece::Goes(Goes::Width("Q", Of("Q", "150"))),
 ];

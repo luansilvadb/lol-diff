@@ -55,7 +55,7 @@ export async function matchApp(game: { read: () => Promise<unknown> }, mode: Gam
     },
   }), database, settings, client, history);
   const live = new LiveGameService(database, client, history, { live: false, roster: null });
-  engine.onMatch = (input, told, pages) => live.advised(input, told, pages);
+  engine.onMatch = (input, told) => live.advised(input, told);
   await history.useProfile('profiles/a', 'me-puuid');
   await new OverlayService(settings, live, engine, database).init();
   const phase = (name: string) => { Object.assign(client, { phase: name }); phases.forEach((fn) => fn(name)); };

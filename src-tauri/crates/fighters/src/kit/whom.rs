@@ -1,7 +1,7 @@
 //! Whom what an ability gives goes to: the champion, an ally, or everyone near.
 
 use combat::{Aim, AllyPick, BoostStat, Effect, Packet, PacketEffect};
-use gamedata::kit::{Ability, Kit, Slot, Whom};
+use gamedata::kit::{Ability, Hit, HitKind, Kit, LeapTo, Slot, Target, Whom};
 
 use crate::around;
 use crate::context::Ctx;
@@ -18,9 +18,21 @@ pub(super) fn named(sheet: &Ability, what: &dyn std::fmt::Debug) -> Whom {
     sheet.whom(&format!("{what:?}"))
 }
 
+/// Whether the key is of no use to one who fights alone: it is cast on an ally, or takes the champion
+/// to one, and nothing it gives is for the champion.
+pub(super) fn needs_a_friend(sheet: &Ability) -> bool {
+    let to_an_ally = sheet.target == Target::Ally || sheet.dash.is_some_and(|dash| dash.to == LeapTo::Ally);
+    let gives = |hit: &&Hit| matches!(hit.kind, HitKind::Heal | HitKind::Shield);
+    let given = sheet.hits.iter().filter(gives).map(|hit| sheet.whom(&hit.source));
+    let raised = sheet.boosts.iter().map(|raised| named(sheet, &raised.stat));
+    let states = sheet.states.iter().map(|state| named(sheet, &state.kind));
+    let only_theirs = |whom: Whom| matches!(whom, Whom::OtherAlly | Whom::OtherAllies);
+    to_an_ally && given.chain(raised).chain(states).all(only_theirs)
+}
+
 /// Whom a heal or shield read as `source` is for. A mechanic that speaks of no `slot` took it from
 /// the ability that still says so and no longer has it.
-fn of(kit: &Kit, slot: Option<Slot>, source: &str) -> Whom {
+pub(super) fn of(kit: &Kit, slot: Option<Slot>, source: &str) -> Whom {
     let has = |ability: &Ability| ability.hits.iter().any(|hit| hit.source == source);
     let its = |ability: &&Ability| slot.map_or_else(|| !has(ability), |slot| ability.slot == slot);
     let whom = |ability: &Ability| ability.whom(source);

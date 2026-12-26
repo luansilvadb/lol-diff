@@ -65,8 +65,8 @@ pub(crate) const WAY_OUT_BELOW: f64 = 0.35;
 pub(crate) const PHYSICAL_SHIELD: f64 = 0.6;
 /// Stacks that magic damage taken leaves each second.
 pub(crate) const HURT_STACKS_PER_SECOND: f64 = 0.8;
-/// Seconds between two events that count towards "the third hit" of a rune or item.
-pub(crate) const BETWEEN_HITS: f64 = 0.5;
+/// More hits than anyone takes while something that says no number holds.
+pub(crate) const ALL_HITS: f64 = 100.0;
 /// Longer than any fight.
 pub(crate) const WHOLE_FIGHT: f64 = 60.0;
 /// What works once and breaks is there for one fight of a match.

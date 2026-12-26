@@ -3,9 +3,10 @@ use gamedata::kit::BoostStat::{
 };
 use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -48,4 +49,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E", "GnarBigE"])),
     // The time read is the slow's.
     Piece::Fix(Fix::Lasts("R", KnockBack, Said(0))),
+    // He throws whoever is around him, wherever he points.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
+    Piece::Goes(Goes::Aimed("R", false)),
+    Piece::Fix(Fix::Reaches("R", Of("R", "RAoESize"))),
 ];

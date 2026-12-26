@@ -34,7 +34,6 @@ pub(crate) trait ItemNumbers {
     /// The stat is there and not zero.
     fn gives(&self, key: &str) -> bool;
     fn flag(&self, key: &str) -> bool;
-    fn value(&self, key: &str) -> f64;
     fn gold(&self, key: &str) -> f64;
 }
 
@@ -49,10 +48,6 @@ impl ItemNumbers for Item {
 
     fn flag(&self, key: &str) -> bool {
         self.features.flags.get(key) == Some(&true)
-    }
-
-    fn value(&self, key: &str) -> f64 {
-        self.features.values.as_ref().map_or(f64::NAN, |values| number(values, key))
     }
 
     fn gold(&self, key: &str) -> f64 {

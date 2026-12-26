@@ -3,7 +3,7 @@
 //! payload like any cast.
 
 use super::attacking::{held_up, rate};
-use super::coef::{holds, seen};
+use super::coef::{holds, seen, Seen};
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::dodge::dodge;
 use super::events::Events;
@@ -25,19 +25,21 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let Some(trigger) = &cast.trigger else {
             continue;
         };
+        if !trigger.uncapped && trigger.clock == c {
+            let regained = roster.regained(cast.recharge, cast.stored);
+            let refill = &mut step.board.memory[i].casts[c].refill;
+            refill.pass(regained * step.dt);
+        }
         let (count, landed) = happened(step, i, c, (cast, trigger), events);
         // What goes off on its own needs its holder up.
         let mut gate = own_gate(step, i, trigger) * step.board.state[i].up;
         // What is aimed at enemies with none of them in reach is kept, not thrown away.
-        if cast.payload.harms() && landed.is_none() {
+        if cast.payload.lands && landed.is_none() {
             gate *= step.aim[i].open(cast.range + step.view[i].range);
         }
-        let memory = &mut step.board.memory[i].casts[c];
         let mut uses = count * gate;
         if !trigger.uncapped {
-            let regained = roster.regained(cast.recharge, cast.stored);
-            memory.refill.pass(regained * step.dt);
-            uses = uses.min(memory.refill.at_hand());
+            uses = uses.min(step.board.memory[i].casts[trigger.clock].refill.at_hand());
         }
         let state = &step.board.state[i];
         if cast.mana_cost > 0.0 {
@@ -48,7 +50,8 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         }
         let on = on_enemies(step, i, c, landed, uses);
         if !trigger.uncapped {
-            step.board.memory[i].casts[c].refill.spend(uses);
+            let waiting = &mut step.board.memory[i].casts[trigger.clock];
+            waiting.refill.spend(uses);
         }
         let gauge = &mut step.board.memory[i].casts[c].gauge;
         match trigger.event {
@@ -98,8 +101,6 @@ fn on_enemies<L: Ledger>(
 ) -> [f64; MAX_SIDE] {
     let aim = &step.aim[i];
     let cast = &step.roster.units[i].casts[c];
-    let when = cast.trigger.iter().flat_map(|trigger| &trigger.when);
-    let when = when.filter(|w| of_target(**w));
     let mut on = match landed {
         Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
             let total: f64 = landed.iter().sum();
@@ -113,8 +114,27 @@ fn on_enemies<L: Ledger>(
         ),
     };
     dodge(step, i, c, uses, &mut on);
+    on.iter_mut().for_each(|hit| *hit *= uses);
+    match &cast.trigger {
+        // The hits that led to it were already held to its conditions.
+        Some(trigger) if !matches!(trigger.event, Event::Nth { .. }) => {
+            on_target(step, i, trigger, &mut on);
+        }
+        _ => {}
+    }
+    on
+}
+
+/// Leaves of what lands on each enemy what the conditions about that enemy let through.
+pub(crate) fn on_target<L: Ledger>(
+    step: &Step<L>,
+    i: usize,
+    trigger: &Trigger,
+    on: &mut [f64; MAX_SIDE],
+) {
+    let aim = &step.aim[i];
+    let when = trigger.when.iter().filter(|when| of_target(**when));
     for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
-        *hit *= uses;
         if *hit <= 0.0 {
             continue;
         }
@@ -122,20 +142,12 @@ fn on_enemies<L: Ledger>(
             *hit *= holds(*when, &seen_by(step, i, aim.first + k, k));
         }
     }
-    on
 }
 
-fn seen_by<L: Ledger>(step: &Step<L>, i: usize, j: usize, k: usize) -> super::coef::Seen {
+fn seen_by<'s, L: Ledger>(step: &'s Step<L>, i: usize, j: usize, k: usize) -> Seen<'s> {
     let views: &[_; MAX_UNITS] = step.view;
     let distance = step.aim[i].distance[k];
-    seen(
-        step.roster,
-        &step.board.state,
-        views,
-        (i, j),
-        distance,
-        step.time,
-    )
+    seen(step.roster, step.board, views, (i, j), distance, step.dt)
 }
 
 /// Whether a condition reads whom something lands on.
@@ -147,5 +159,6 @@ fn of_target(when: Condition) -> bool {
             | Condition::FartherThan(_)
             | Condition::CloserThan(_)
             | Condition::TargetImpaired
+            | Condition::Tagged { .. }
     )
 }

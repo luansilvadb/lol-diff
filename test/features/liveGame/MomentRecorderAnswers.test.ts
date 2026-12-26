@@ -9,7 +9,7 @@ import { answer, item } from '../../core/history/moments/games.ts';
 import { app, START } from './recorderApp.ts';
 
 const [phage, boots] = [item('Phage'), item("Sorcerer's Shoes")];
-const told = { pages: null, release: 1, revision: 1 };
+const told = { release: 1, revision: 1 };
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(START); });
 afterEach(() => { vi.useRealTimers(); });

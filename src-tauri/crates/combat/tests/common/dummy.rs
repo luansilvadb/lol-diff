@@ -46,6 +46,16 @@ pub fn with(mut fighter: Fighter, effect: Effect) -> Fighter {
     fighter
 }
 
+/// People who attack all the time they can and need none to aim, so that attacks and casts add up by
+/// hand.
+pub fn tireless() -> Tuning {
+    Tuning {
+        attacking: 1.0,
+        aiming: 0.0,
+        ..Tuning::default()
+    }
+}
+
 /// A fight sure to go on to the end, which nobody leaves: every second counts in full.
 pub fn endless() -> Tuning {
     Tuning {
@@ -53,7 +63,7 @@ pub fn endless() -> Tuning {
         trade_seconds: f64::INFINITY,
         escape: 0.0,
         between_fights: f64::INFINITY,
-        ..Tuning::default()
+        ..tireless()
     }
 }
 

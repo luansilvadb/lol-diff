@@ -1,8 +1,9 @@
 use gamedata::kit::ControlKind::{KnockBack, Slow, Stun};
 use gamedata::kit::Slot::W;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attacked;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::Of;
 
@@ -24,4 +25,8 @@ pub const PIECES: &[Piece] = &[
     // The aftershocks renew it for whoever stays.
     Piece::Fix(Fix::UpTo("R", Slow, Of("R", "BuffDuration"))),
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Of("R", "BaseCastRange")), blink: false }),
+    // He comes down on everybody around the place he chose.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
+    Piece::Fix(Fix::Reaches("R", Of("R", "BaseCastRange"))),
+    Piece::Goes(Goes::Width("R", Of("R", "TremorsAoERange"))),
 ];

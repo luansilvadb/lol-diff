@@ -1,11 +1,13 @@
 use gamedata::kit::BoostStat::{Armor, FlatMoveSpeed, MagicResist};
-use gamedata::kit::ControlKind::KnockBack;
+use gamedata::kit::ControlKind::{KnockBack, Root};
 use gamedata::kit::HitKind::Heal;
+use gamedata::kit::Slot::{E, W};
+use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
-use Num::{Hundredths, Of};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The trail is a toggle: its records hold an animation.
@@ -23,4 +25,15 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::Add("R", Heal, "StatAmount*5", Always)),
     Piece::Fix(Fix::Over("R", "StatAmount", Of("R", "Duration"))),
+    // Only whoever he throws onto his glue.
+    Piece::Primed {
+        counted: &[Hit(W)],
+        needs: Said(1),
+        seconds: Some(Of("W", "WDuration")),
+        on: &[Hit(E)],
+        hits: &[],
+        controls: &[("E", Root)],
+    },
+    Piece::Fix(Fix::Ground("W", Said(0))),
+    Piece::Goes(Goes::Shared("Q", "Poisoned")),
 ];

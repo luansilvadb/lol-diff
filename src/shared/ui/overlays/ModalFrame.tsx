@@ -5,6 +5,7 @@ import { useId, type RefObject } from 'react';
 import { useIsPresent } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useT } from '../../i18n/useT.ts';
+import { cx } from '../../lib/format.ts';
 import { LEAVE, OPEN } from '../motion/transitions.ts';
 import { CloseButton } from '../CloseButton.tsx';
 import type { ModalSpec } from './ModalController.tsx';
@@ -21,7 +22,7 @@ export function ModalFrame({ modal, box, onClose }: Props) {
   return (
     <m.div className="modal-backdrop" inert={!open} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: LEAVE }} transition={{ duration: 0.18 }}>
-      <m.div ref={box} className={confirm ? 'modal confirm' : 'modal'} role={confirm ? 'alertdialog' : 'dialog'} aria-modal="true"
+      <m.div ref={box} className={cx('modal', confirm && 'confirm', modal.small && 'small')} role={confirm ? 'alertdialog' : 'dialog'} aria-modal="true"
         aria-labelledby={`${id}-title`} aria-describedby={confirm ? `${id}-body` : undefined} tabIndex={-1}
         initial={AWAY} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ ...AWAY, transition: LEAVE }} transition={OPEN}>
         <div className="modal-head">

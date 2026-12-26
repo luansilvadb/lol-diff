@@ -13,7 +13,7 @@ pub struct Score {
 }
 
 /// Half the interval around a mean, from what each match pulls it by.
-pub(super) fn spread(pulls: impl Iterator<Item = f64>) -> f64 {
+pub(crate) fn spread(pulls: impl Iterator<Item = f64>) -> f64 {
     let (sum, matches) = pulls.fold((0.0, 0.0), |(sum, n), pull| (sum + pull * pull, n + 1.0));
     // One match alone says nothing about chance.
     if matches > 1.0 {
@@ -24,7 +24,7 @@ pub(super) fn spread(pulls: impl Iterator<Item = f64>) -> f64 {
 }
 
 /// `all` is the match of each figure, and the figure.
-pub(super) fn mean(all: impl Iterator<Item = (u32, f64)>) -> Score {
+pub(crate) fn mean(all: impl Iterator<Item = (u32, f64)>) -> Score {
     let mut games: BTreeMap<u32, (f64, usize)> = BTreeMap::new();
     for (game, figure) in all {
         let sum = games.entry(game).or_default();

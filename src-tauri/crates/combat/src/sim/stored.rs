@@ -61,6 +61,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             on[k] = stacks;
             held[k] = stacks * step.dt;
         }
+        step.caught(i, &mut held);
         let by = Source::Effect(usize::from(stored.source));
         step.volley(i, &stored.first, &first, Blow::AIMED, by);
         step.volley(i, &stored.each, &each, Blow::AIMED, by);

@@ -4,10 +4,12 @@ use combat::{Aim, Delivery, Packet, PacketEffect, Shape};
 use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, When};
 
 use super::keys::Key;
-use super::{aura, boost, control, cooldown, for_good, hits, kept, leap, refunds, slot, whom};
+use super::{
+    aura, boost, changed, control, cooldown, extends, for_good, hits, kept, leap, refunds, shared, slot, whom,
+};
 use crate::around;
 use crate::context::Ctx;
-use crate::formula::number;
+use crate::formula::{number, scaled};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
 
@@ -24,6 +26,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         width: sheet.width.unwrap_or(0.0),
         lands_after: sheet.lands_after.unwrap_or(0.0),
         resets_attack: boost::resets(&sheet.states),
+        needs: shared::needed(sheet),
         ..Default::default()
     };
     leap::put(ctx, &from, &kit.attack, sheet, &mut out);
@@ -31,7 +34,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     let mut gifts: Vec<whom::Gift> = Vec::new();
 
     for (hit, share) in hits::counting(ctx, &from, &sheet.hits, rank) {
-        if stays(hit, &way) || aura::apart(ctx, sheet, hit).is_some() {
+        if stays(hit, &way) || aura::apart(ctx, sheet, hit).is_some() || shared::waits(hit) {
             continue;
         }
         if hit.on_hit && matches!(hit.timing, Timing::Instant | Timing::Over(_) | Timing::Every { .. }) {
@@ -64,13 +67,21 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         gifts.extend(packet.map(|packet| (whom::named(sheet, &given.kind), packet)));
     }
     out.packets.extend(whom::settle(ctx, &from, gifts));
-    out.packets.extend(sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)));
+    let mut shreds: Vec<Packet> =
+        sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)).collect();
+    if changed::swaps(kit, key.slot) {
+        // It comes with one of the two forms: with every other use of the key.
+        shreds.iter_mut().for_each(|p| p.amount = scaled(std::mem::take(&mut p.amount), changed::share(kit)));
+    }
+    out.packets.extend(shreds);
     out.packets.extend(refunds::of_each_use(ctx, key));
     if key.main {
         for mechanic in &kit.mechanics {
             slot::extend(ctx, kit, key, mechanic, &way, &mut out);
         }
     }
+    extends::stretch(ctx, kit, key.slot, &mut out.packets);
+    shared::leave(sheet, &mut out);
     out.shape = shape(sheet, &out);
     if sheet.either {
         whom::one_use(ctx, &from, &mut out);

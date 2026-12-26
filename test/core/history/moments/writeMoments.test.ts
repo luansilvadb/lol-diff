@@ -11,7 +11,7 @@ import { answer, db, gameAt, item, questionOf, ranked } from './games.ts';
 
 const MINUTES = 40;
 const ORDER = ["Luden's Echo", "Sorcerer's Shoes", "Rabadon's Deathcap", "Zhonya's Hourglass", 'Void Staff', 'Shadowflame'].map(item);
-const context: MomentContext = { release: 1, revision: 1, pages: null };
+const context: MomentContext = { release: 1, revision: 1 };
 
 // Both screens answering about every poll, never twice the same: the most a match can write.
 function restless(minutes: number) {
@@ -33,7 +33,10 @@ test('what is left out of the text comes back when it is read', () => {
 
   assert.ok(text.length < JSON.stringify(data).length);
   assert.ok(JSON.parse(text).moments.some((m: { me?: unknown }) => !m.me));
-  assert.ok(JSON.parse(text).moments.some((m: { advice?: { sameQuestion?: true } }) => m.advice?.sameQuestion));
+  const written = JSON.parse(text).moments.map((m: { advice?: { question?: unknown; changed?: object } }) => m.advice);
+  // The first question whole, and of the others what changed: nothing, for the second screen.
+  assert.deepStrictEqual([!!written[0].question, written.slice(1).some((a: { question?: unknown }) => a.question)], [true, false]);
+  assert.deepStrictEqual(written[1].changed, {});
   assert.deepStrictEqual(readMoments(text), JSON.parse(JSON.stringify(data)));
 });
 
@@ -43,5 +46,5 @@ test('the file of a match whose recommendation changes at every answer stays wit
   console.log(`worst case, ${MINUTES} min: ${data.moments.length} moments, ${written.toFixed(2)} MiB (${whole.toFixed(2)} MiB with every state written)`);
 
   assert.strictEqual(data.moments.length, (MINUTES * 60 / 3) * 2);
-  assert.ok(written < 5 && written < whole * 0.7, `${written} MiB`);
+  assert.ok(written < 4 && written < whole * 0.7, `${written} MiB`);
 });

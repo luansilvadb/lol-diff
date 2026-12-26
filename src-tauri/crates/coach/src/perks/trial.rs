@@ -33,13 +33,21 @@ impl Value {
     }
 }
 
+pub(crate) type Known = BTreeMap<Loadout, Value>;
+
+/// A stretch of the match, with what I hold in it.
+struct Stretch {
+    span: Span,
+    held: Held,
+    /// What Teleport brings a minute.
+    teleport: f64,
+}
+
 pub(crate) struct Trial<'a, 'b> {
     pub judge: &'a MatchJudge<'b>,
-    spans: Vec<(Span, Held)>,
-    /// What Teleport brings a minute in each span.
-    teleport: Vec<f64>,
+    stretches: Vec<Stretch>,
     threads: usize,
-    known: BTreeMap<Loadout, Value>,
+    known: Known,
     /// Questions asked to the judge.
     pub calls: usize,
 }
@@ -75,18 +83,24 @@ impl<'a, 'b> Trial<'a, 'b> {
             )
         });
         let speeds: Vec<(Span, f64)> = speeds.collect();
+        let teleport = teleport(judge, situation, &speeds);
+        let all = spans.into_iter().zip(teleport);
+        let stretches = all.map(|((span, held), teleport)| Stretch {
+            span,
+            held,
+            teleport,
+        });
         Trial {
-            teleport: teleport(judge, situation, &speeds),
             judge,
-            spans,
+            stretches: stretches.collect(),
             threads,
             known: BTreeMap::new(),
             calls: 0,
         }
     }
 
-    fn at(&self, loadout: &Loadout, place: usize) -> Value {
-        let (span, held) = &self.spans[place];
+    fn at(&self, loadout: &Loadout, stretch: &Stretch) -> Value {
+        let Stretch { span, held, .. } = stretch;
         let (book, minute) = (self.judge.book, span.minute);
         let me = with(&self.judge.me, loadout);
         let scenes = self.judge.scenes_as(&me, held, span.scenes, minute);
@@ -101,7 +115,7 @@ impl<'a, 'b> Trial<'a, 'b> {
             beyond += outside(book, &me, &now);
         }
         if loadout.spells.contains(&TELEPORT) {
-            beyond += self.teleport[place];
+            beyond += stretch.teleport;
         }
         Value {
             scenes,
@@ -115,31 +129,36 @@ impl<'a, 'b> Trial<'a, 'b> {
             .iter()
             .filter(|loadout| !self.known.contains_key(loadout))
             .collect();
-        let places = 0..self.spans.len();
-        let asked: Vec<(&Loadout, usize)> = new
-            .into_iter()
-            .flat_map(|loadout| places.clone().map(move |place| (loadout, place)))
-            .collect();
         let this = &*self;
-        let answers = parallel::map(self.threads, &asked, |(loadout, place)| {
-            this.at(loadout, *place)
+        let asked: Vec<(&Loadout, &Stretch)> = new
+            .into_iter()
+            .flat_map(|loadout| this.stretches.iter().map(move |one| (loadout, one)))
+            .collect();
+        let answers = parallel::map(self.threads, &asked, |(loadout, stretch)| {
+            this.at(loadout, stretch)
         });
-        self.calls += asked.len();
-        for ((loadout, _), value) in asked.into_iter().zip(answers) {
+        let told: Vec<&Loadout> = asked.into_iter().map(|(loadout, _)| loadout).collect();
+        self.calls += told.len();
+        for (loadout, value) in told.into_iter().zip(answers) {
             self.known.entry(loadout.clone()).or_default().add(&value);
         }
     }
 
     /// What these are worth in the piece of the match that counts most, and nowhere else.
     pub fn glance(&mut self, wanted: &[Loadout]) -> Vec<f64> {
-        let weight = |place: &usize| self.spans[*place].0.weight;
-        let heaviest = (0..self.spans.len()).max_by(|a, b| weight(a).total_cmp(&weight(b)));
-        let Some(place) = heaviest else {
-            return vec![0.0; wanted.len()];
-        };
         self.calls += wanted.len();
         let this = &*self;
-        parallel::map(self.threads, wanted, |one| this.at(one, place).total())
+        let weight = |one: &&Stretch| one.span.weight;
+        let all = this.stretches.iter();
+        let Some(heaviest) = all.max_by(|a, b| weight(a).total_cmp(&weight(b))) else {
+            return vec![0.0; wanted.len()];
+        };
+        parallel::map(self.threads, wanted, |one| this.at(one, heaviest).total())
+    }
+
+    /// All that was learned, for whoever looks at the same loadouts again.
+    pub fn into_known(self) -> Known {
+        self.known
     }
 
     /// Of a loadout already learned.

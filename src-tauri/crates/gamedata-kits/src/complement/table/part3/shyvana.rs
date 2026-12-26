@@ -52,4 +52,6 @@ pub const PIECES: &[Piece] = &[
     // The fireball bursts on whom it hits, and burns the ground.
     dragon(&[Hit(E)], &[Take("E", "Calc_Dragon_Damage"), Take("E", "DamagePerSecond")]),
     Piece::Fix(Fix::ShieldLasts("W", Of("W", "Duration"))),
+    // She flies there as she changes.
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
 ];

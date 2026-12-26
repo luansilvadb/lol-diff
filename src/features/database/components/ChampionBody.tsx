@@ -29,7 +29,7 @@ export function ChampionBody({ champion: c, page }: Props) {
   useEntrance(body, !!build, { first: false, items: '.cp-order, .cp-stack > *' });
   return (
     <div ref={body} className="cp-body">
-      {build ? <BuyOrderPanel build={build} /> : <p className="sup cp-card cp-loading" role="status">{t('common.loading')}</p>}
+      {build ? <BuyOrderPanel build={build} question={page.question} /> : <p className="sup cp-card cp-loading" role="status">{t('common.loading')}</p>}
       <div className="cp-two">
         <div className="cp-stack">
           {build ? <RunesCard build={build} current={page.current?.runes} /> : null}

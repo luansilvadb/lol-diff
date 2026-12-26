@@ -1,6 +1,6 @@
 use gamedata::kit::ControlKind::Stun;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece};
 
 use Num::Of;
 
@@ -19,4 +19,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Of("R", "CDPerShot*5"))),
     Piece::Fix(Fix::Over("R", "TooltipTotalDamage", Of("R", "CDPerShot*5"))),
     Piece::Fix(Fix::Over("R", "RampDamageCalc", Of("R", "CDPerShot*5"))),
+    Piece::Goes(Goes::Width("W", Of("W", "275"))),
 ];

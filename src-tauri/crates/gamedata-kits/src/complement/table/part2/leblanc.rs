@@ -38,4 +38,5 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("E", "DelayedDamage")],
         controls: &[("E", Root)],
     },
+    Piece::Fix(Fix::Dash { at: "LeblancRW", distance: Some(Num::Reach("LeblancRW")), blink: false }),
 ];

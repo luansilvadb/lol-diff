@@ -1,8 +1,8 @@
 use gamedata::kit::HitKind::{Physical, True};
 use gamedata::kit::Slot::{P, W};
-use gamedata::kit::When::AtBest;
+use gamedata::kit::Stat;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -28,9 +28,18 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("W", "ShieldMaxDuration"),
         healed: None,
     },
-    Piece::Fix(Fix::Add("W", True, "DamageCalc+MaxGrit*DamageConversion*0.01", AtBest)),
+    // Grit is gone four seconds after the blow that gave it: about half of all he has lost by then.
+    Piece::Fix(Fix::AddShareOf {
+        at: "W",
+        kind: True,
+        value: "DamageConversion*0.5",
+        of: Stat::MissingHealth,
+        target: false,
+    }),
+    // How far it goes is in no file.
+    Piece::Fix(Fix::Reaches("W", Of("W", "790"))),
+    Piece::Goes(Goes::Width("W", Of("W", "300"))),
     Piece::Fix(Fix::Explained("W", "Shield ShieldConversion")),
-    Piece::Fix(Fix::Explained("W", "True DamageConversion")),
     Piece::Fix(Fix::Explained("W", "True f1")),
     Piece::Fix(Fix::Explained("W", "shield")),
     Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),

@@ -20,6 +20,9 @@ const ROUNDS: usize = 3;
 /// Finalists also tried without their boots.
 const BARE: usize = 2;
 
+/// Paths valued in full.
+pub(super) type Seen = BTreeMap<Vec<u32>, f64>;
+
 /// Every path valued in full, with its value.
 pub(crate) fn refine(
     ctx: &Context,
@@ -66,8 +69,11 @@ pub(crate) fn refine(
     orders.sort();
     orders.dedup();
     let found = ctx.exact(eval, &orders);
-    let mut seen: BTreeMap<Vec<u32>, f64> = orders.into_iter().zip(found).collect();
-    if let Some((best, _)) = starts(ctx, shape, &seen).first() {
+    let mut seen: Seen = orders.into_iter().zip(found).collect();
+    // Whoever asks for a rough path, which its budget says, can do without the last few parts in a
+    // hundred that other first items and the basic pair bring.
+    let left = eval.calls() < ctx.config.budget;
+    if let Some((best, _)) = starts(ctx, shape, &seen).first().filter(|_| left) {
         let mut led = fronts(ctx, shape, pool, best);
         led.retain(|order| !seen.contains_key(order));
         let found = ctx.exact(eval, &led);
@@ -119,17 +125,17 @@ fn promising(
 
 /// Takes the best small change again and again, at most `rounds` times and until `budget` questions
 /// were asked.
-fn polish(
+pub(super) fn polish(
     ctx: &Context,
     eval: &mut Evaluator,
     shape: &Shape,
     pool: &Pool,
-    seen: &mut BTreeMap<Vec<u32>, f64>,
+    seen: &mut Seen,
     (mut order, mut value): (Vec<u32>, f64),
     (rounds, budget): (usize, usize),
 ) {
     for _ in 0..rounds {
-        if eval.calls() >= budget {
+        if eval.calls() >= budget || eval.stopped() {
             break;
         }
         let around = neighbours(ctx.catalog, shape, pool, &order);

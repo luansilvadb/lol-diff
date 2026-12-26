@@ -1,4 +1,5 @@
 use super::constants::MAX_SIDE;
+use super::guard::Guard;
 use super::memory::Burning;
 
 /// What changes on a fighter from step to step (abilities and effects keep their own memory).
@@ -37,6 +38,8 @@ pub(crate) struct State {
     pub extra: f64,
     /// Damage still to be taken, put off by a defense.
     pub deferred: Burning,
+    /// What makes the next hits on it do less.
+    pub guard: Guard,
     /// Health lost per second over the last step, net of healing.
     pub losing: f64,
     /// What was taken during the last step.
@@ -59,6 +62,9 @@ pub(crate) struct State {
     /// Seconds it acted for after leaving the fight part of the way through a step, given back by
     /// staying idle once it returns.
     pub owed: f64,
+    /// How surely it has given or taken a blow, and the seconds since the first.
+    pub begun: f64,
+    pub engaged: f64,
     /// All there was to lose so far, in bars: what it came in with, what it got back and the damage
     /// its shields took.
     pub pool: f64,
@@ -67,9 +73,9 @@ pub(crate) struct State {
 impl State {
     /// Over the fights in which it is there to be seen: its health in each of them, out of the
     /// whole bar of `max`.
-    pub fn standing_share(&self, max: f64) -> f64 {
+    pub fn standing_share(&self, health: f64, max: f64) -> f64 {
         let among = if self.shelter > 0.0 { self.stayed } else { 1.0 };
-        (self.health - self.shelter) / (max * self.up * among).max(1.0e-9)
+        (health - self.shelter) / (max * self.up * among).max(1.0e-9)
     }
 }
 
@@ -78,7 +84,8 @@ pub(crate) struct Felt {
     pub damage: f64,
     pub magic: f64,
     pub attacks: f64,
-    pub shield: f64,
+    /// How many shields it gained.
+    pub shielded: f64,
 }
 
 /// Shields by the ally that gave them, so the right one gets the credit, all ending together.

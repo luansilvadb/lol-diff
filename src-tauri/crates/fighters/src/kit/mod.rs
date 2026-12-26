@@ -8,6 +8,7 @@ mod changed;
 mod control;
 mod cooldown;
 mod earned;
+mod extends;
 mod for_good;
 mod hits;
 mod kept;
@@ -19,6 +20,7 @@ mod passive;
 mod permanent;
 mod rank;
 mod refunds;
+mod shared;
 mod slot;
 mod whom;
 
@@ -76,6 +78,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
             out.extend(aura::effect(ctx, &key, &way));
             out.extend(refunds::rules(ctx, &key));
             out.extend(for_good::effects(ctx, &key));
+            out.extend(shared::more(ctx, &key, &way));
             out.extend(earned::holds_back(ctx, kit, &key));
             out
         }));

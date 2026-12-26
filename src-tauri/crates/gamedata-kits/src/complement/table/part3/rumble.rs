@@ -19,4 +19,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["Q", "W", "R"])),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    Piece::Fix(Fix::Ground("R", Of("R", "BurnLingerTime"))),
 ];

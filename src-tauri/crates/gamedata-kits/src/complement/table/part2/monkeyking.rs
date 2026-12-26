@@ -2,8 +2,8 @@ use gamedata::kit::BoostStat::{Armor, MoveSpeed};
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Refunded::Itself;
 use gamedata::kit::Slot::{E, R, W};
-use gamedata::kit::Stat;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
+use gamedata::kit::{Stat, Target};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -59,14 +59,11 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
-    // He does not attack while he spins, and can spin once more.
-    Piece::Fix(Fix::Over("R", "TotalDamageTT", Of("R", "SpinDuration"))),
-    Piece::Recast {
-        slot: R,
-        times: Said(1),
-        seconds: Some(Of("R", "RecastWindow")),
-        hits: &[Take("R", "TotalDamageTT")],
-    },
+    // He spins twice, the second time a second after the first ends, and does not attack meanwhile.
+    Piece::Fix(Fix::Count("R", "TotalDamageTT", Said(2))),
+    Piece::Fix(Fix::Over("R", "TotalDamageTT", Of("R", "SpinDuration*2+LockoutTimeBetweenCasts"))),
     Piece::Fix(Fix::BoostLasts("R", MoveSpeed, Of("R", "SpinDuration"))),
-    Piece::Fix(Fix::CastTime("R", Of("R", "SpinDuration"))),
+    Piece::Fix(Fix::CastTime("R", Of("R", "SpinDuration*2"))),
+    // It is aimed at one, and his images dash to two more.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
 ];

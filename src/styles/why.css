@@ -1,0 +1,75 @@
+/* The "?" of a recommendation and the small window it opens. */
+.lv-pick, .lv-order, .cp-order, .cp-step { position: relative; }
+.why-open {
+  position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--text-soft); cursor: pointer; font-size: 13px; line-height: 18px; opacity: 0.75;
+  transition: opacity 0.15s, background-color 0.15s, scale 0.16s ease-out;
+}
+.why-open:hover, .why-open:focus-visible { background: var(--night-3); color: var(--text); opacity: 1; }
+/* On the corner of a card its rounding takes some of the room. */
+.sup > .why-open, .cp-order .cp-head > .why-open { top: 4px; right: 4px; }
+
+.why { display: flex; flex-direction: column; gap: 16px; container: why / inline-size; }
+/* Two lines of room, so that the drawing stays where it is when the sentence comes. */
+.why-sentence { min-height: 40px; font-size: 15px; line-height: 20px; text-wrap: pretty; }
+.why-blank { height: 264px; }
+
+.why-drawing { position: relative; height: calc(var(--height) + 24px); padding-top: 24px; }
+.why-drawing > svg { position: absolute; inset: 24px 0 0; width: 100%; height: var(--height); overflow: visible; }
+.why-drawing > svg path {
+  fill: none; stroke: var(--text-soft); stroke-linecap: round; opacity: 0.14; vector-effect: non-scaling-stroke;
+  transition: opacity 0.35s 0.12s ease-out, stroke-width 0.35s 0.12s ease-out;
+}
+.why-drawing > svg path.lit { opacity: 0.6; }
+.why-drawing > svg path.lit.enemy { stroke: var(--enemy); }
+.why-drawing > svg path.lit.allies { stroke: var(--ally); }
+.why-drawing > svg path.lit.gold, .why-drawing > svg path.lit.lead { stroke: var(--gold); }
+.why-drawing > svg path.lit.part { stroke: var(--text-bright); }
+
+.why-drawing section h3 { position: absolute; top: 0; width: 33%; color: var(--text-soft); font-size: 12px; font-weight: 650; line-height: 16px; }
+.why-drawing .why-match h3 { left: 0; }
+.why-drawing .why-fights h3 { left: 33.5%; text-align: center; }
+.why-drawing .why-parts h3 { right: 0; text-align: right; }
+.why-match p { position: absolute; top: calc(50% + 12px); left: 0; width: 30%; color: var(--text-soft); font-size: 13px; line-height: 18px; translate: 0 -50%; }
+.why-drawing ul { position: absolute; inset: 24px 0 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+
+/* A node stands on its lines by the middle of its body: the name goes beside it, on the outside. */
+.why-node { position: absolute; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; pointer-events: auto; translate: 0 -50%; }
+.why-match .why-node { right: calc(67% - 16px); left: 0; flex-direction: row-reverse; text-align: right; }
+.why-parts .why-node { right: 0; left: calc(67% - 16px); }
+.why-fights .why-node { left: 50%; flex-direction: column; gap: 4px; width: 32%; text-align: center; translate: -50% -8px; }
+.why-name { display: -webkit-box; min-width: 0; overflow: hidden; color: var(--text-soft); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; transition: color 0.35s ease-out; }
+.why-fights .why-name { padding: 0 4px; border-radius: var(--r-icon); background: rgb(var(--panel) / 0.7); }
+.why-node.lit .why-name { color: var(--text); }
+
+.why-soma {
+  --glow: var(--text-bright);
+  display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--night-3);
+  transition: box-shadow 0.35s ease-out;
+}
+.why-soma > * { opacity: 0.4; filter: grayscale(1); transition: opacity 0.35s ease-out, filter 0.35s ease-out; }
+.why-soma .champ-icon, .why-soma .item-icon { width: 28px; height: 28px; border-radius: 50%; }
+.why-glyph { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.why-soma:empty { width: 16px; height: 16px; margin: 0 8px; }
+.why-soma:empty { background: var(--night-4); transition: background-color 0.35s ease-out, box-shadow 0.35s ease-out; }
+.enemy > .why-soma { --glow: var(--enemy); }
+.allies > .why-soma { --glow: var(--ally); }
+.gold > .why-soma, .lead > .why-soma { --glow: var(--gold); }
+.allies > .why-soma, .gold > .why-soma, .lead > .why-soma { color: var(--glow); }
+.lit > .why-soma { box-shadow: 0 0 0 2px var(--glow), 0 0 calc(4px + 20px * var(--weight)) var(--glow); }
+.lit > .why-soma:empty { background: var(--glow); }
+.lit > .why-soma > * { opacity: calc(0.7 + 0.3 * var(--weight)); filter: none; }
+
+.why-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
+.why-second { display: flex; align-items: center; gap: 8px; color: var(--text-bright); }
+.why-bad { margin-left: auto; color: var(--text-soft); }
+.why-saved { margin-left: auto; color: var(--text-bright); font-size: 13px; line-height: 18px; }
+.why-form { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
+.why-form label { flex: 1 1 100%; color: var(--text-soft); font-size: 13px; line-height: 18px; }
+.why-form input { flex: 1 1 160px; min-width: 0; }
+.why-form p { flex: 1 1 100%; color: var(--text); font-size: 13px; line-height: 18px; }
+
+@container why (max-width: 420px) {
+  .why-node { gap: 4px; font-size: 12px; line-height: 13px; }
+  .why-name { -webkit-line-clamp: 3; }
+}

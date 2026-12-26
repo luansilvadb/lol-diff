@@ -31,7 +31,9 @@ pub fn outlook(lane: Lane, now: f64, situation: &Situation, cuts: &[f64]) -> Vec
     let mut total = 0.0;
     for (minute, weight) in looks.take_while(|(_, weight)| *weight >= least) {
         let at = cuts.iter().rposition(|&cut| cut <= minute).unwrap_or(0);
-        let span = &mut spans[at.min(last)];
+        let Some(span) = spans.get_mut(at.min(last)) else {
+            continue;
+        };
         span.minute += weight * minute;
         span.weight += weight;
         let often = scene_weights(lane, now, situation, minute);

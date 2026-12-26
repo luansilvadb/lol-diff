@@ -7,7 +7,7 @@ use super::PASSIVE;
 use crate::context::{ordinary, Ctx};
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{control, cooldown, hits};
+use crate::kit::{changed, control, cooldown, extends, hits};
 use crate::left_out::{LeftOut, Why};
 use crate::words;
 
@@ -60,10 +60,15 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
         }
         Mechanic::BuildsUp { seconds, least, most } => builds_up(ctx, *seconds, least, most, rank),
         Mechanic::InForm { form: None, hits: dealt, controls, .. } => {
-            let mut out = on_hit(ctx, hits::strikes(ctx, dealt, rank, 1.0));
+            let mut out = on_hit(ctx, hits::strikes(ctx, dealt, rank, changed::share(kit)));
             let held = control::held(ctx, PASSIVE, controls, rank);
             out.extend(held.slows.iter().map(|s| Effect::SlowOnHit { share: s.share, seconds: s.seconds }));
             out
+        }
+        // On the key whose gifts it renews.
+        Mechanic::Extends { slot, .. } => {
+            extends::left_out(ctx, kit, *slot);
+            Vec::new()
         }
         // These two are stats of the champion: see `permanent`.
         Mechanic::Drain { .. } => Vec::new(),

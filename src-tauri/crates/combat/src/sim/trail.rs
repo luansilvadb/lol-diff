@@ -1,5 +1,7 @@
 //! How much of something had been spent by when, wherever that changed pace.
 
+use super::smooth::Bounds;
+
 /// Points kept: what an ability needs in nearly every fight. They are held in place, because a
 /// fight has forty of these and asking for memory for each took a twentieth of its time.
 const POINTS: usize = 32;
@@ -59,30 +61,50 @@ impl Trail {
         }
     }
 
+    /// Lets go of what came before the last reading, a few points at a time: once full, each new
+    /// point would have to go through all of them to make room.
+    #[inline]
+    pub fn forget(&mut self) {
+        if self.read >= POINTS / 4 {
+            self.points.copy_within(self.read..self.count, 0);
+            self.count -= self.read;
+            self.read = 0;
+        }
+    }
+
     /// Whether anything was spent between the last reading and `when`, at the earliest.
     #[inline]
     pub fn reaches(&self, when: f64) -> bool {
         self.read < self.count && when > self.points[self.read].0
     }
 
-    /// How much had been spent by `when`, which only moves on, and when what goes past `had` was,
-    /// on average.
-    pub fn read(&mut self, mut had: f64, when: f64) -> (f64, f64) {
-        let (mut uses, mut moment) = (0.0, 0.0);
+    /// How much had been spent by `when`, which only moves on, and when what goes past `had` was: on
+    /// average, and for how long before and after that. The last comes from how spread it was: a
+    /// crumb left from much earlier must not count as when it all began.
+    pub fn read(&mut self, mut had: f64, when: f64) -> (f64, f64, f64) {
+        let (mut uses, mut moment, mut square) = (0.0, 0.0, 0.0);
         let mut add = |from: f64, to: f64, new: f64| {
+            let (from, to) = (when - from, when - to);
             uses += new;
             moment += new * 0.5 * (from + to);
+            square += new * (from * from + from * to + to * to) / 3.0;
         };
         while let Some(&(to, spent)) = self.known().get(self.read + 1).filter(|p| p.0 <= when) {
-            let new = (spent - had).max(0.0);
+            let new = (spent - had).at_least(0.0);
             add(to - self.took(self.read, new), to, new);
-            had = had.max(spent);
+            had = had.at_least(spent);
             self.read += 1;
         }
         let spent = self.between(self.read, when);
-        let new = (spent - had).max(0.0);
+        let new = (spent - had).at_least(0.0);
         add(when - self.took(self.read, new), when, new);
-        (spent, if uses > 0.0 { moment / uses } else { when })
+        if uses < f64::MIN_POSITIVE {
+            return (spent, when, 0.0);
+        }
+        let ago = moment / uses;
+        // Half the length of an even stretch as spread as it was.
+        let half = (3.0 * (square / uses - ago * ago).at_least(0.0)).sqrt();
+        (spent, when - ago, half)
     }
 
     /// How much had been spent by a moment before the last one read.
@@ -96,8 +118,8 @@ impl Trail {
     pub fn ahead(&self, had: f64, now: f64) -> f64 {
         let ends = self.known().windows(2).skip(self.read).map(|ends| {
             let [(from, less), (to, more)] = [ends[0], ends[1]];
-            let uses = (more - less.max(had)).max(0.0);
-            uses * (0.5 * (from + to) - now).max(0.0)
+            let uses = (more - less.at_least(had)).at_least(0.0);
+            uses * (0.5 * (from + to) - now).at_least(0.0)
         });
         ends.sum()
     }
@@ -105,7 +127,7 @@ impl Trail {
     /// Leaves only this part of what was spent past `had`.
     pub fn keep(&mut self, part: f64, had: f64) {
         for (_, spent) in &mut self.points[self.read..self.count] {
-            *spent = had + (*spent - had).max(0.0) * part;
+            *spent = had + (*spent - had).at_least(0.0) * part;
         }
     }
 

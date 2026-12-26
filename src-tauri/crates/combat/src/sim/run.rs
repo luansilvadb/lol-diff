@@ -24,7 +24,7 @@ use super::standing::standing;
 use super::step::Step;
 use super::tally::Tally;
 use super::view::{look, View};
-use super::{sides, statuses};
+use super::{contact, guard, sides, statuses};
 
 /// Share of the fights below which what still happens in them is left out.
 const NEGLIGIBLE: f64 = 1.0e-4;
@@ -66,7 +66,7 @@ pub(crate) fn run<L: Ledger>(
         advance(roster, &mut board, &view, &aim, walked + 0.5 * dt);
         walked = 0.5 * dt;
         aims(roster, &board, &view, &pulls, &mut aim);
-        coefs(roster, &board.state, &view, &aim, time, &mut coef);
+        coefs(roster, &board, &view, &aim, dt, &mut coef);
         inbox[..roster.units.len()].fill(Inbox::default());
         let under_fire = under_fire(roster, &view, &aim);
         let mut step = Step {
@@ -82,6 +82,9 @@ pub(crate) fn run<L: Ledger>(
             impaired: [0.0; MAX_UNITS],
             immobilized: [0.0; MAX_UNITS],
             supported: [0.0; MAX_UNITS],
+            swings: [0.0; MAX_UNITS],
+            keys: [0.0; MAX_UNITS],
+            landed: Default::default(),
             dash: [[0.0; MAX_SIDE]; MAX_UNITS],
             undying: std::array::from_fn(|i| view[i].undying),
             under_fire,
@@ -94,12 +97,18 @@ pub(crate) fn run<L: Ledger>(
         }
         hand_out(&mut step);
         let mut tally = Tally::default();
+        guard::spare(&mut step, &mut tally);
         leech(&step, &mut tally);
         let excess = [0, 1].map(|side| settle(&mut step, side, &mut tally));
         statuses::granted(&mut step);
         let (control, lengths) = (step.control, step.dash);
-        let contact = step.under_fire[0].max(step.under_fire[1]);
+        if roster.shares_hits {
+            step.board.landed = step.landed;
+        }
+        let acted = [step.swings, step.keys];
+        let touch = step.under_fire[0].max(step.under_fire[1]);
         dashes(roster, &mut board, &view, &lengths);
+        let begun = contact::engage(roster, &mut board, &tally, dt);
 
         end = health(roster, &board);
         let left = sides::lives(&board);
@@ -107,13 +116,16 @@ pub(crate) fn run<L: Ledger>(
         let now = standing(roster, &board, &end);
         let (share, parts) = cut_at_death(roster, &before, &mut end, (&excess, &revived));
         let lost = [0, 1].map(|side| measure.down(roster, side));
-        let touching = contact * dt * share;
+        let touching = touch * dt * share;
         let still = leaving.pass(roster, &board, (&view, &aim), lost, touching);
         let seen = Seen {
             tally: &tally,
             control: &control,
+            acted: &acted,
+            begun: &begun,
             seconds: dt * share,
             share,
+            whole: dt,
             parts,
             so_far: clock.pass(touching),
             still,

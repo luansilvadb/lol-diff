@@ -30,9 +30,8 @@ pub enum Effect {
         per_stack: Vec<Strike>,
         crowd: Crowd,
     },
-    /// Counted events leave up to `max` stacks on the target, each dealing `while_held` per
-    /// second. Casting `release` spends them all: `first` once, `each` for every stack after it.
-    /// `at_max` is the holder's while full.
+    /// Counted events leave up to `max` stacks on the target, each dealing `while_held` a second.
+    /// `release` spends them: `first` once, `each` per stack after it. `at_max` goes to a full holder.
     Stored {
         counted: Counted,
         max: u16,
@@ -64,6 +63,8 @@ pub enum Effect {
         max: f64,
         each: Bonus,
     },
+    /// `Stacking` for what also counts hits, runs out or gives more at its most.
+    Stacks(Stacks),
     /// Attacks also deal `hits` while ability `ability` is off cooldown.
     WhileReady {
         ability: u8,
@@ -184,13 +185,12 @@ pub enum Effect {
         damage: Formula,
         anti_heal_seconds: f64,
     },
-    /// Granted to the allies within `radius` of the holder (0 for every one), not to the holder.
+    /// Granted to the allies within `radius` (0 for every one), not to the holder.
     Aura {
         each: Bonus,
         radius: f64,
     },
-    /// Something no key casts: `does` goes off `on` an event, while all of `when` hold. Item and
-    /// rune procs; `does.cooldown` is their internal cooldown, which haste does not shorten.
+    /// `does` goes off `on` an event while all of `when` hold; haste does not shorten its cooldown.
     Triggered {
         on: Event,
         when: Vec<Condition>,

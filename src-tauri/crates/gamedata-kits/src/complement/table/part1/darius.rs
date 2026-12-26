@@ -26,4 +26,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // He spins the axe before it cuts, and does not attack meanwhile.
     Piece::Fix(Fix::CastTime("Q", Hundredths(75))),
+    // The blade cuts farther than the handle: the record holds the inner circle.
+    Piece::Fix(Fix::Reaches("Q", Of("Q", "460"))),
 ];

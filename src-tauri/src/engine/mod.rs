@@ -2,20 +2,25 @@
 //! asks and again when it changes, and every answer says which base it was worked out with.
 
 mod desk;
+mod failures;
 mod history;
 mod load;
 mod plans;
 mod priority;
+mod work;
 
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ::engine::plan::{ItemQuestion, Plan};
-use ::engine::screens::{Answered, Asker, MatchRequest, Progress};
+use ::engine::screens::{Answered, Asker, MatchRequest, Progress, WhyCard, WhyRequest};
 use ::engine::{finished_boots, Db, EngineError};
 
 use crate::database::{GameData, Shown};
 use crate::error::{Error, Result};
-use desk::{Desk, Over};
+use desk::Desk;
+use failures::{caught, Failures, Situation};
+use work::Over;
 
 type Told<T> = std::result::Result<T, EngineError>;
 
@@ -28,7 +33,11 @@ struct Loaded {
 impl Loaded {
     // None for a base that brings nothing to work items out from.
     fn over(&self) -> Option<Over<'_>> {
-        Some(Over { id: (self.release, self.revision), db: &self.db, book: self.db.book()? })
+        Some(Over { id: self.id(), db: &self.db, book: self.db.book()? })
+    }
+
+    fn id(&self) -> (u32, u32) {
+        (self.release, self.revision)
     }
 
     fn answered<T>(&self, answer: T) -> Answered<T> {
@@ -46,6 +55,12 @@ pub struct EngineHost {
 }
 
 impl EngineHost {
+    /// `root`: the data folder, where failures are kept; `app`: the version that had them.
+    pub fn new(root: &Path, app: String) -> Self {
+        let failures = Failures::new(root.join(failures::FOLDER), app);
+        EngineHost { desk: Desk::new(failures), ..EngineHost::default() }
+    }
+
     // Held while reading, so two screens asking at once read the base once.
     fn loaded(&self, shown: &Shown) -> Result<Arc<Loaded>> {
         let mut kept = self.base.lock().unwrap_or_else(PoisonError::into_inner);
@@ -62,10 +77,19 @@ impl EngineHost {
         self.loaded(&data.shown().ok_or(Error::NoDatabase("there is none yet"))?)
     }
 
+    // A failure of the engine is an error like any other, and the app goes on.
+    fn told<T>(&self, loaded: &Loaded, answer: impl FnOnce() -> Told<T>) -> Result<Answered<T>> {
+        let told = caught(answer).map_err(|error| {
+            self.desk.failures.keep(loaded.id(), &error, Situation::default());
+            Error::NoAnswer(error)
+        })?;
+        Ok(loaded.answered(told?))
+    }
+
     /// Asks over the base on screen.
     pub fn ask<T>(&self, data: &GameData, question: impl FnOnce(&Db) -> Told<T>) -> Result<Answered<T>> {
         let loaded = self.shown(data)?;
-        Ok(loaded.answered(question(&loaded.db)?))
+        self.told(&loaded, || question(&loaded.db))
     }
 
     /// The same for an answer with items: `asked` is what they are worked out for, as far as
@@ -79,7 +103,7 @@ impl EngineHost {
             (Some(over), Some(question)) => Some(self.desk.before(&over, by, &question, wanted)?),
             _ => None,
         };
-        Ok(loaded.answered(answer(&loaded.db, plan.as_ref())?))
+        self.told(&loaded, || answer(&loaded.db, plan.as_ref()))
     }
 
     /// The same for the running match, whose last recommendation weighs in the next one.
@@ -90,7 +114,14 @@ impl EngineHost {
         // Without a plan there is nothing more to wait for.
         let none = || Plan { settled: true, reasoned: true, ..Plan::default() };
         let plan = loaded.over().map_or_else(none, |over| self.desk.playing(&over, request, wanted));
-        Ok(loaded.answered(answer(&loaded.db, &plan)?))
+        self.told(&loaded, || answer(&loaded.db, &plan))
+    }
+
+    /// What weighed in a recommendation on screen, as far as it is known or, with `whole`, all of it.
+    pub fn why(&self, data: &GameData, request: &WhyRequest, whole: bool) -> Result<Answered<WhyCard>> {
+        let loaded = self.shown(data)?;
+        let card = loaded.over().map(|over| self.desk.why(&over, request, whole)).transpose()?;
+        Ok(loaded.answered(card.unwrap_or_default()))
     }
 
     /// The finished boots of a base, which go to the windows with it. None for a broken base:

@@ -23,6 +23,7 @@ pub(crate) mod offense;
 pub(crate) mod parcel;
 pub(crate) mod payload;
 pub(crate) mod sanitize;
+mod sanitize_words;
 mod stat_value;
 mod threat;
 pub(crate) mod unit;

@@ -1,6 +1,6 @@
 //! When a piece goes off, and everything it then does put into one triggered effect.
 
-use combat::{Ability, Condition, Delivery, Effect, Event, PacketEffect};
+use combat::{Ability, Delivery, Effect, Event, PacketEffect};
 use gamedata::gear::{Effect as Does, Piece, Trigger};
 
 use super::aims::How;
@@ -46,6 +46,7 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
             cooldown: hasted(ctx, piece, pieces),
             range: piece.range.unwrap_or(guess::FAR),
             shared: shared::rule(ctx, pieces.iter().copied().skip(n).filter(|other| together(other))),
+            waits_with: shared::wait(piece, pieces),
             ..Default::default()
         };
         // What lands later waits by itself: the rest does not.
@@ -68,16 +69,7 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
                 }
             }
         }
-        let mut when = keep::live(&piece.conditions);
-        // It has no count of its own there: the first one waits as long as the hits take.
-        let (hits, apart) = match piece.trigger {
-            Trigger::NthHit { hits, .. } => (hits, guess::BETWEEN_HITS),
-            Trigger::NthAttack { every } => (every, 1.0 / ctx.stats().attack_speed.max(0.2)),
-            _ => (1, 0.0),
-        };
-        if hits > 1 {
-            when.push(Condition::AfterSeconds(apart * (f64::from(hits) - 1.0)));
-        }
+        let when = keep::live(&piece.conditions);
         for mut does in [does, later].into_iter().filter(|does| !nothing(does)) {
             around::set_off(&mut does, piece.range.is_some());
             out.extend(ready_from_the_start(on, &does));

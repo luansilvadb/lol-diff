@@ -61,12 +61,12 @@ impl Claim {
         }
     }
 
-    fn fits(&self, lane: usize) -> f64 {
+    fn fits(&self, lane: Lane) -> f64 {
         match self {
             // Two players may both be given one lane; the second still has to go somewhere.
-            Claim::Given(given) if *given == LANES[lane] => 1e6,
+            Claim::Given(given) if *given == lane => 1e6,
             Claim::Given(_) => 1e-6,
-            Claim::Rates(rates) => rates[lane].max(UNSEEN),
+            Claim::Rates(rates) => lane.of(rates).max(UNSEEN),
             Claim::Open => 1.0,
         }
     }
@@ -75,30 +75,24 @@ impl Claim {
 /// The lane of each of five seats: the arrangement that all the rates together like best. The
 /// first of equals wins, so the same team is always arranged the same way.
 pub(crate) fn assign(claims: &[Claim; 5]) -> [Lane; 5] {
-    let mut best = ([0, 1, 2, 3, 4], f64::NEG_INFINITY);
-    let mut order = [0usize; 5];
-    place(claims, 0, 0.0, &mut order, &mut best);
-    best.0.map(|lane| LANES[lane])
+    let mut best = (LANES, f64::NEG_INFINITY);
+    place(claims, 0.0, &mut Vec::new(), &mut best);
+    best.0
 }
 
-fn place(
-    claims: &[Claim; 5],
-    seat: usize,
-    score: f64,
-    order: &mut [usize; 5],
-    best: &mut ([usize; 5], f64),
-) {
-    let Some(claim) = claims.get(seat) else {
-        if score > best.1 {
-            *best = (*order, score);
+/// The seats of `claims` over the lanes nobody has `taken`.
+fn place(claims: &[Claim], score: f64, taken: &mut Vec<Lane>, best: &mut ([Lane; 5], f64)) {
+    let Some((claim, others)) = claims.split_first() else {
+        if let (true, Ok(lanes)) = (score > best.1, taken.as_slice().try_into()) {
+            *best = (lanes, score);
         }
         return;
     };
-    for lane in 0..LANES.len() {
-        if order[..seat].contains(&lane) {
-            continue;
+    for lane in LANES {
+        if !taken.contains(&lane) {
+            taken.push(lane);
+            place(others, score + claim.fits(lane).ln(), taken, best);
+            taken.pop();
         }
-        order[seat] = lane;
-        place(claims, seat + 1, score + claim.fits(lane).ln(), order, best);
     }
 }

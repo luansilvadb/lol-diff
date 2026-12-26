@@ -10,6 +10,20 @@ pub(crate) type Ranks = [u8; 4];
 
 pub(crate) const KEYS: [char; 4] = ['Q', 'W', 'E', 'R'];
 const R: usize = 3;
+
+/// The ranks of a key; one there is not has none.
+pub(super) fn rank(ranks: &Ranks, key: usize) -> u8 {
+    ranks.get(key).copied().unwrap_or(0)
+}
+
+/// `ranks` with one more of `key`.
+pub(super) fn raised(mut ranks: Ranks, key: usize) -> Ranks {
+    if let Some(rank) = ranks.get_mut(key) {
+        *rank = rank.saturating_add(1);
+    }
+    ranks
+}
+
 /// One a level. The levels past the last, which only a quest gives, bring none.
 pub(crate) const POINTS: u8 = 18;
 /// Levels at which an ultimate gains a rank.
@@ -64,7 +78,8 @@ impl Rules {
 
     /// `ranks` with what comes by itself at `level`, and nothing the game would not let through.
     pub fn settled(&self, ranks: Ranks, level: u8) -> Ranks {
-        let mut out: Ranks = std::array::from_fn(|key| ranks[key].min(self.most[key]));
+        let mut out: Ranks =
+            std::array::from_fn(|key| rank(&ranks, key).min(rank(&self.most, key)));
         out[R] = match self.ultimate {
             Ultimate::Paid { given } => out[R].max(given),
             Ultimate::Free { given } => (given + gained(level)).min(self.most[R]),
@@ -93,7 +108,7 @@ impl Rules {
     }
 
     pub fn full(&self, ranks: Ranks, key: usize) -> bool {
-        ranks[key] >= self.most[key]
+        rank(&ranks, key) >= rank(&self.most, key)
     }
 
     /// The keys a point may go to at `level`. An ultimate that is due goes before any other: it is
@@ -106,7 +121,7 @@ impl Rules {
         }
         let keys = self.ordinary();
         // A key never has more ranks than half of the levels, rounded up.
-        keys.filter(|&key| ranks[key] < self.most[key] && 2 * ranks[key] < level)
+        keys.filter(|&key| !self.full(ranks, key) && 2 * rank(&ranks, key) < level)
             .collect()
     }
 
@@ -119,7 +134,7 @@ impl Rules {
             let Some(key) = self.next(ranks, order, self.spent(ranks) + 1) else {
                 break;
             };
-            ranks[key] += 1;
+            ranks = raised(ranks, key);
         }
         ranks
     }
@@ -130,8 +145,8 @@ impl Rules {
         let mut due = self.settled([0; 4], 1);
         let mut keys = order.chars().filter_map(place);
         let ahead = keys.find(|&key| {
-            due[key] = due[key].saturating_add(1);
-            due[key] > ranks[key] && open.contains(&key)
+            due = raised(due, key);
+            rank(&due, key) > rank(&ranks, key) && open.contains(&key)
         });
         ahead.or_else(|| open.first().copied())
     }

@@ -9,6 +9,7 @@ use super::aim::Aim;
 use super::board::Board;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::roster::Roster;
+use super::smooth::Bounds;
 use super::view::View;
 
 /// Bars lost, by fighter, that make a side that is losing want to leave.
@@ -40,7 +41,7 @@ impl Leaving {
         seconds: f64,
     ) -> [f64; 2] {
         let size = roster.team(0).len().max(roster.team(1).len()) as f64;
-        let [mine, theirs] = lost.map(|bars| bars.max(0.0) / size);
+        let [mine, theirs] = lost.map(|bars| bars.at_least(0.0) / size);
         let luck = LUCK * mine.hypot(theirs) + 0.01;
         let still = [0, 1].map(|side| {
             let free = freedom(roster, board, views, aims, side);

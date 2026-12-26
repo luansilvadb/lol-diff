@@ -45,4 +45,6 @@ pub const PIECES: &[Piece] = &[
     },
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
+    // Each swing reaches as far as its script says; the first is the farthest.
+    Piece::Fix(Fix::Reaches("Q", Of("Q", "625"))),
 ];

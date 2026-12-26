@@ -1,4 +1,5 @@
 use super::constants::MAX_SIDE;
+use super::guard::Guard;
 use crate::input::StateKind;
 
 /// Everything aimed at one fighter during a step. All fighters act on the same picture of the
@@ -38,6 +39,9 @@ pub(crate) struct Inbox {
     /// Sum of `amount * seconds` of the shields and of the wards.
     pub shield_weight: f64,
     pub ward_weight: f64,
+    /// How many shields those are.
+    pub shielded: f64,
+    pub guard: Guard,
 }
 
 impl Inbox {

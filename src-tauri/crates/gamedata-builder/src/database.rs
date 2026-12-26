@@ -1,16 +1,16 @@
 //! Building the database into a folder: champions.json / items.json / runes.json /
 //! summoners.json hold language-independent data, kits.json and gear.json the combat sheets,
-//! typical.json what each champion usually buys, texts/<lang>.json the translated names and
+//! typical.json what each champion usually buys, draft.json what every pair of them comes to, texts/<lang>.json the translated names and
 //! descriptions, img/ the icons, and meta.json, written last, says the rest is complete.
 //!
-//! Every source is read and analysed, and the table worked out, before the first file is written, so a source that fails
+//! Every source is read and analysed, and the tables worked out, before the first file is written, so a source that fails
 //! leaves the folder as it was.
 
 use std::path::Path;
 use std::time::SystemTime;
 
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, DRAFT_FILE, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA, TYPICAL_FILE,
 };
 
 use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
@@ -21,12 +21,17 @@ use crate::source::{Source, Stamped};
 use crate::typical::Sources;
 use crate::{js, time, Error, Result};
 
+/// Makes draft.json for these files and that typical.json.
+pub type MakeDraft<'a> = dyn Fn(&Sources, &[u8]) -> Result<Vec<u8>> + 'a;
+
 pub struct Options<'a> {
     pub out: &'a Path,
     pub icons: bool,
     /// Gives typical.json for these files (`typical::make`): it takes minutes, and whoever has the
     /// table of the same files already gives that one.
     pub typical: &'a dyn Fn(&Sources) -> Result<Vec<u8>>,
+    /// `draft::make`, or whoever has the table of the same files already.
+    pub draft: &'a MakeDraft<'a>,
 }
 
 pub struct Report {
@@ -105,6 +110,8 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     let files = Sources { champions: champions_file.as_bytes(), kits: &sheets.kits, gear: &sheets.gear };
     progress("working out what each champion usually buys");
     let typical = (options.typical)(&files)?;
+    progress("working out what every pair of champions comes to");
+    let draft = (options.draft)(&files, &typical)?;
     for (lang, text) in texts(&inputs, &items, &effects)? {
         write(&format!("texts/{lang}.json"), text)?;
     }
@@ -127,6 +134,7 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     write_file(&options.out.join(KITS_FILE), &sheets.kits)?;
     write_file(&options.out.join(GEAR_FILE), &sheets.gear)?;
     write_file(&options.out.join(TYPICAL_FILE), &typical)?;
+    write_file(&options.out.join(DRAFT_FILE), &draft)?;
     let meta = DbMeta {
         schema: Some(SCHEMA),
         version: patch.version,

@@ -1,5 +1,5 @@
 use super::payload::{Payload, Reach};
-use crate::input::{AllyPick, Channel, Condition, Event, Shared};
+use crate::input::{AllyPick, Channel, Condition, Event, Shared, Tag};
 use crate::outcome::Source;
 use crate::sim::constants::WINDOW;
 
@@ -30,7 +30,8 @@ pub(crate) struct Cast {
     pub worth: f64,
     /// Casts that one use counts as (its recasts included).
     pub casts: f64,
-    pub payload: Payload,
+    /// Apart, as it is large and every step goes through all of them to use a few.
+    pub payload: Box<Payload>,
     /// Set for what can be walked out of.
     pub shot: Option<Shot>,
     /// Heals and shields one use hands out in all, shots of a channel included.
@@ -52,6 +53,8 @@ pub(crate) struct Cast {
     pub trigger: Option<Trigger>,
     /// Share of the cooldown that bonus attack speed takes, per 100% of it, and the most.
     pub tempo: Option<(f64, f64)>,
+    /// What an enemy has to carry for it to go to that enemy.
+    pub needs: Option<Tag>,
 }
 
 /// Which allies the friendly part goes to.
@@ -89,6 +92,8 @@ pub(crate) struct Trigger {
     pub when: Vec<Condition>,
     /// Without a cooldown it goes off every time.
     pub uncapped: bool,
+    /// The slot whose cooldown it waits for: its own, or that of the first it shares one with.
+    pub clock: usize,
 }
 
 /// What a cast waits for before it goes off.

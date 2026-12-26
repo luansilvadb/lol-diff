@@ -1,6 +1,7 @@
 // Translation keys -> texts. Params are interpolated as {name}; the {champ} and {enemy} params
-// hold a champion id and are rendered as the champion's localized name. Numbers are written with
-// the language's separators; anything already formatted comes as a string and stays as it is.
+// hold a champion id and are rendered as the champion's localized name, and {effect} an item whose
+// effect in the `place` that comes with it is named. Numbers are written with the language's
+// separators; anything already formatted comes as a string and stays as it is.
 import en from '../../lang/en.json';
 import ptBR from '../../lang/pt-BR.json';
 
@@ -14,12 +15,13 @@ export const LANGUAGE_CODES = Object.keys(LANGUAGES);
 export class Translator {
   readonly lang: string;
   private readonly dict: Dictionary;
-  private readonly champName: (id: string) => string;
 
-  constructor(lang: string, champName: (id: string) => string = (id) => id) {
+  constructor(
+    lang: string, private readonly champName: (id: string) => string = (id) => id,
+    private readonly effectName: (item: number, place: number) => string = String,
+  ) {
     this.lang = LANGUAGES[lang] ? lang : 'en';
     this.dict = LANGUAGES[this.lang];
-    this.champName = champName;
   }
 
   t = (key: string, params: Params = {}): string => {
@@ -28,6 +30,7 @@ export class Translator {
       if (!(name in params)) return m;
       const value = params[name];
       if (name === 'champ' || name === 'enemy') return this.champName(String(value));
+      if (name === 'effect' && typeof params.place === 'number') return this.effectName(Number(value), params.place);
       return typeof value === 'number' ? value.toLocaleString(this.locale) : String(value);
     });
   };

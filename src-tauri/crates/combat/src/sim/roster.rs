@@ -1,6 +1,8 @@
 use std::ops::Range;
 
+use super::chance::Quarters;
 use super::constants::STINT;
+use crate::input::Tag;
 use crate::model::modifier::Mod;
 use crate::model::unit::{Pool, Unit};
 use crate::tuning::Tuning;
@@ -12,6 +14,11 @@ pub(crate) struct Roster {
     pub mods: Vec<Mod>,
     /// Those of them that two allies put and share.
     pub pools: Vec<Pool>,
+    /// Those of `mods` that are a tag, by position.
+    pub tags: Vec<(usize, Tag)>,
+    /// Whether anything makes the next hits on someone do less, or counts the hits of allies.
+    pub guarded: bool,
+    pub shares_hits: bool,
     pub split: usize,
     pub tuning: Tuning,
     /// Seconds that go by for each one that someone in the fight spends fighting.
@@ -20,6 +27,8 @@ pub(crate) struct Roster {
     pub crowd: f64,
     /// What someone who leaves the fight with nothing left costs, in deaths.
     pub close_call: f64,
+    /// How sharp the curve of deaths of each side is: `chance::sharpness`.
+    pub sharp: [Quarters; 2],
 }
 
 impl Roster {

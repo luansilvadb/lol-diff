@@ -17,6 +17,15 @@ pub struct Sources<'a> {
     pub gear: &'a [u8],
 }
 
+impl Sources<'_> {
+    /// The files as the simulator reads them.
+    pub(crate) fn sheets(&self) -> Result<(Sheets, Gear)> {
+        let champions: Vec<Champion> = serde_json::from_slice(self.champions)?;
+        let gear: Gear = serde_json::from_slice(self.gear)?;
+        Ok((Sheets::new(&champions, serde_json::from_slice(self.kits)?, gear.clone()), gear))
+    }
+}
+
 /// How many threads to work with: past a dozen or so they only wait for each other, and whoever
 /// builds a database at their own computer goes on using it; a small machine gives all it has.
 pub fn threads() -> usize {
@@ -26,9 +35,7 @@ pub fn threads() -> usize {
 
 /// Works the table out, which takes minutes.
 pub fn make(files: &Sources, threads: usize, progress: &(dyn Fn(&str) + Sync)) -> Result<Vec<u8>> {
-    let champions: Vec<Champion> = serde_json::from_slice(files.champions)?;
-    let gear: Gear = serde_json::from_slice(files.gear)?;
-    let sheets = Sheets::new(&champions, serde_json::from_slice(files.kits)?, gear.clone());
+    let (sheets, gear) = files.sheets()?;
     let mut report = |Progress { round, changed, total }: Progress| {
         progress(&format!("usual builds, round {round}: {changed} of {total} start differently"));
     };

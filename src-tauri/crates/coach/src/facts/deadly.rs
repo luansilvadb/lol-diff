@@ -4,8 +4,11 @@
 //! with every table, so that a change of the simulator cannot leave it behind; `coach facts` prints
 //! it next to the same figure of matches really played.
 
+// The app runs this one, with every table it makes.
+#![deny(clippy::indexing_slicing)]
+
 use advisor::economy::income::gold_at;
-use advisor::{Deadly, DEADLY_AT};
+use advisor::{Deadly, Scene, DEADLY_AT};
 use combat::Tuning;
 use fighters::Sheets;
 
@@ -13,6 +16,7 @@ use super::deeds::{tuned, Deeds};
 use super::moment::Moment;
 use crate::book::Book;
 use crate::future::Actor;
+use crate::judge::{How, Refusal};
 use crate::known::{Placed, Seat, LANES};
 use crate::lineup::draws;
 use crate::parallel;
@@ -39,8 +43,10 @@ fn teams(book: &Book, cast: &[Vec<Extra>; 5], lineup: usize, minute: f64) -> [Ve
         };
         let seats = LANES.iter().zip(cast).enumerate();
         let seats = seats.filter_map(|(at, (&lane, cast))| {
-            let name = draws(cast, side * LANES.len() + at, LINEUPS)[lineup]?;
-            let lead = team + APART[(at + lineup / 2 * (1 + side)) % APART.len()];
+            let drawn = draws(cast, side * LANES.len() + at, LINEUPS);
+            let name = drawn.get(lineup).copied().flatten()?;
+            let turn = at + lineup / 2 * (1 + side);
+            let lead = team + APART.iter().cycle().nth(turn)?;
             // The runes and spells of the table keep people alive far better than those really
             // taken: with them, only a third as many die in lane as in real matches.
             let seat = Seat {
@@ -60,33 +66,52 @@ fn teams(book: &Book, cast: &[Vec<Extra>; 5], lineup: usize, minute: f64) -> [Ve
 /// Chance that someone dies in a fight of theirs. `None` when nobody fights some kind of them, as
 /// with an empty table.
 pub fn deadly(sheets: &Sheets, typical: &Typical, threads: usize) -> Option<Deadly> {
+    deadly_by(sheets, typical, threads, &How::default())
+}
+
+/// `deadly`, telling `how` of the fights that are refused.
+pub(crate) fn deadly_by(
+    sheets: &Sheets,
+    typical: &Typical,
+    threads: usize,
+    how: &How,
+) -> Option<Deadly> {
     let book = &Book::new(sheets, typical);
     let cast = LANES.map(|lane| everyone(sheets, lane));
-    let all: Vec<(usize, usize)> = (0..LINEUPS)
-        .flat_map(|lineup| [0, 1, 2].map(|at| (lineup, at)))
+    let all: Vec<(usize, f64)> = (0..LINEUPS)
+        .flat_map(|lineup| DEADLY_AT.map(|minute| (lineup, minute)))
         .collect();
-    let parts = parallel::map(threads, &all, |&(lineup, at)| {
-        let teams = teams(book, &cast, lineup, DEADLY_AT[at]);
-        if teams.iter().any(|team| team.len() < LANES.len()) {
+    let parts = parallel::map(threads, &all, |&(lineup, minute)| {
+        let teams = teams(book, &cast, lineup, minute);
+        if how.stop.pulled() || teams.iter().any(|team| team.len() < LANES.len()) {
             return None;
         }
         let mut scenes = [(Deeds::default(), 0.0); 3];
         let usual = Tuning::default();
-        let moment = Moment::new(book, &teams, DEADLY_AT[at]).ok()?;
         let deeds = &mut Default::default();
-        moment.fight(&tuned(&usual), deeds, &mut scenes).ok()?;
+        let fought = Moment::new(book, &teams, minute).and_then(|moment| {
+            let done = moment.fight(&tuned(&usual), deeds, &mut scenes);
+            done.map_err(|why| why.to_string())
+        });
+        if let Err(why) = fought {
+            let [mine, theirs] =
+                teams.map(|team| team.into_iter().map(|one| one.champion).collect());
+            how.refused.tell(|| Refusal { mine, theirs, why });
+            return None;
+        }
         Some(scenes)
     });
-    // By scene and minute: deaths, and the fights they came in.
-    let mut sums = [[[0.0; 2]; 3]; 3];
-    for (&(_, at), part) in all.iter().zip(&parts) {
-        for (sum, (done, fights)) in sums.iter_mut().zip(part.iter().flatten()) {
-            sum[at] = [sum[at][0] + done.deaths, sum[at][1] + fights];
+    // Deaths over the fights they came in.
+    let chance = |scene: Scene, minute: f64| {
+        let there = all.iter().zip(&parts).filter(|((_, at), _)| *at == minute);
+        let mut sums = (0.0, 0.0);
+        for (done, fights) in there.flat_map(|(_, part)| part).map(|part| scene.of(part)) {
+            sums = (sums.0 + done.deaths, sums.1 + fights);
         }
-    }
-    let known = sums
-        .iter()
-        .flatten()
-        .all(|[died, fights]| *died > 0.0 && *fights > 0.0);
-    known.then(|| sums.map(|scene| scene.map(|[died, fights]| died / fights)))
+        let (died, fights) = sums;
+        (died > 0.0 && fights > 0.0).then(|| died / fights)
+    };
+    let all = Scene::ALL.map(|scene| DEADLY_AT.map(|minute| chance(scene, minute)));
+    let known = all.iter().flatten().all(Option::is_some);
+    known.then(|| all.map(|scene| scene.map(Option::unwrap_or_default)))
 }

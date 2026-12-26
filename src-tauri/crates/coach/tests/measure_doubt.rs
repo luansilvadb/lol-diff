@@ -32,11 +32,11 @@ fn one_percent_of_noise_and_other_ways_of_asking() {
     let usual = effort();
     let steady = Effort {
         steady: true,
-        ..usual
+        ..usual.clone()
     };
     let more = Effort {
         lineups: 11,
-        ..usual
+        ..usual.clone()
     };
     let (mut noise, mut calm, mut calm_noise, mut wide) = (vec![], vec![], vec![], vec![]);
     for known in matches(world) {

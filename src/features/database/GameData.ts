@@ -78,4 +78,10 @@ export class GameData {
     const c = this.champ(id);
     return c ? c.name : id || '?';
   }
+
+  // What an item does in this place among its effects, by the name the game gives it.
+  effectName(item: number, place: number): string {
+    const it = this.item(item);
+    return it?.effects?.[place]?.name || it?.name || '?';
+  }
 }

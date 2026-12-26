@@ -1,41 +1,48 @@
-//! Where recommendations of items are worked out: one at a time, the newest question first. Whoever
+//! Where recommendations are worked out: one at a time, the newest question first. Whoever
 //! passes over ten champions waits for the last one only, and what was answered is kept.
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
-use ::engine::plan::{effort, match_question, usual, Book, ItemQuestion, Plan};
-use ::engine::screens::{Asker, MatchRequest, Progress};
-use ::engine::Db;
+use ::engine::plan::{card, match_question, usual, ItemQuestion, Plan, Stop};
+use ::engine::screens::{Asker, MatchRequest, Progress, WhyCard, WhyRequest};
 
+use super::failures::{caught, Failures, Situation};
 use super::plans::Plans;
-use super::priority::GiveWay;
+use super::work::{further, whole, Over};
 use crate::error::{Error, Result};
 
-// A recommendation is no faster on more.
-const MOST_THREADS: usize = 8;
+// Whoever has the turn: a screen with its question, or nobody who could change their mind.
+#[derive(Default)]
+struct Working {
+    of: Option<(Asker, ItemQuestion)>,
+    stop: Stop,
+}
 
 #[derive(Default)]
 struct State {
     // The base the plans are of.
     base: (u32, u32),
     plans: Plans,
-    busy: bool,
+    busy: Option<Working>,
     // The latest ticket given to each screen.
     newest: [u64; Asker::COUNT],
 }
 
-type Solve = Box<dyn Fn(&Over, &ItemQuestion, Option<Plan>) -> Plan + Send + Sync>;
+type Told<T> = std::result::Result<T, String>;
+// None when it was called off.
+type Solve = Box<dyn Fn(&Over, Plan, &Stop) -> Option<Plan> + Send + Sync>;
 
 pub struct Desk {
     state: Mutex<State>,
     turn: Condvar,
     // Apart only for the tests, which cannot wait for real fights.
     solve: Solve,
+    pub failures: Failures,
 }
 
 impl Default for Desk {
     fn default() -> Self {
-        Desk { state: Mutex::default(), turn: Condvar::new(), solve: Box::new(worked_out) }
+        Desk::new(Failures::default())
     }
 }
 
@@ -44,39 +51,20 @@ struct Turn<'a>(&'a Desk);
 
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
-        self.0.state.lock().unwrap_or_else(PoisonError::into_inner).busy = false;
+        self.0.state.lock().unwrap_or_else(PoisonError::into_inner).busy = None;
         self.0.turn.notify_all();
     }
-}
-
-/// The base a question is asked over.
-pub struct Over<'a> {
-    pub id: (u32, u32),
-    pub db: &'a Db,
-    pub book: &'a Book,
-}
-
-// The game comes first: at most half of the processor.
-fn threads() -> usize {
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    (cores / 2).clamp(1, MOST_THREADS)
 }
 
 fn enough(plan: &Plan, wanted: Progress) -> bool {
     Progress::of(Some(plan)) >= wanted
 }
 
-// The next step of a plan: the items, then what each is there for.
-fn worked_out(over: &Over, question: &ItemQuestion, known: Option<Plan>) -> Plan {
-    let effort = effort(threads());
-    let _quiet = GiveWay::now();
-    match known {
-        Some(plan) if plan.settled => plan.explained(over.db, over.book, &effort),
-        _ => Plan::advise(over.db, over.book, question, &effort),
-    }
-}
-
 impl Desk {
+    pub fn new(failures: Failures) -> Self {
+        Desk { state: Mutex::default(), turn: Condvar::new(), solve: Box::new(further), failures }
+    }
+
     fn state(&self, over: &Over) -> MutexGuard<'_, State> {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         // Another base has other items: nothing of the one before holds.
@@ -90,47 +78,71 @@ impl Desk {
         self.turn.wait(state).unwrap_or_else(PoisonError::into_inner)
     }
 
-    // Takes the turn and works `question` out; `keep` stores what came out of it.
-    fn work(
-        &self, mut state: MutexGuard<'_, State>, over: &Over, question: &ItemQuestion, known: Option<Plan>,
-        keep: impl FnOnce(&mut Plans, Plan),
-    ) {
-        state.busy = true;
+    // Runs `work` with the turn taken. A failure of the engine is told by what it said. The turn is
+    // to be held until what came out is kept: whoever got it before would work that out again.
+    fn take<'a, T>(&'a self, mut state: MutexGuard<'_, State>, working: Working, work: impl FnOnce(&Stop) -> T) -> (Told<T>, Turn<'a>) {
+        let stop = working.stop.clone();
+        state.busy = Some(working);
         drop(state);
-        let _turn = Turn(self);
-        let plan = (self.solve)(over, question, known);
-        keep(&mut self.state(over).plans, plan);
+        let turn = Turn(self);
+        (caught(|| work(&stop)), turn)
     }
 
-    /// What to buy as asked by a screen before a match. A newer question of the same screen ends
-    /// the wait of the one before.
+    // Works out the next step of `plan`; `keep` stores what came out of it. A step that failed
+    // would fail again: the recommendation stays as it was before it, for good.
+    fn work(&self, state: MutexGuard<'_, State>, over: &Over, by: Option<Asker>, plan: Plan, keep: impl FnOnce(&mut Plans, Plan)) {
+        let working = Working { of: by.map(|by| (by, plan.question.clone())), stop: Stop::default() };
+        let before = plan.clone();
+        let (done, _turn) = self.take(state, working, |stop| (self.solve)(over, plan, stop));
+        let done = done.unwrap_or_else(|error| {
+            let question = Some(&before.question);
+            self.failures.keep(over.id, &error, Situation { question, ..Situation::default() });
+            Some(before.failed())
+        });
+        if let Some(plan) = done {
+            keep(&mut self.state(over).plans, plan);
+        }
+    }
+
+    /// What to bring and buy as asked by a screen before a match. A newer question of the same
+    /// screen ends the wait of the one before.
     pub fn before(&self, over: &Over, by: Asker, question: &ItemQuestion, wanted: Progress) -> Result<Plan> {
         let mut state = self.state(over);
+        let begun = |plans: &Plans| {
+            let known = plans.of(question).cloned();
+            known.unwrap_or_else(|| usual(over.db, over.book, question).after(plans.near(question)))
+        };
         if wanted == Progress::Quick {
-            return Ok(state.plans.of(question).cloned().unwrap_or_else(|| usual(over.db, over.book, question)));
+            return Ok(begun(&state.plans));
+        }
+        // Nobody waits for the one before any more.
+        let passed = state.busy.as_ref().filter(|now| now.of.as_ref().is_some_and(|(of, asked)| *of == by && asked != question));
+        if let Some(working) = passed {
+            working.stop.pull();
         }
         state.newest[by as usize] += 1;
         let ticket = state.newest[by as usize];
         self.turn.notify_all();
         loop {
-            let known = state.plans.of(question).cloned();
-            if let Some(plan) = known.as_ref().filter(|plan| enough(plan, wanted)) {
-                return Ok(plan.clone());
+            let known = begun(&state.plans);
+            if enough(&known, wanted) {
+                return Ok(known);
             }
             if state.newest[by as usize] != ticket {
                 return Err(Error::Superseded);
             }
-            if state.busy {
+            if state.busy.is_some() {
                 state = self.wait(state);
                 continue;
             }
-            self.work(state, over, question, known, Plans::keep);
+            self.work(state, over, Some(by), known, Plans::keep);
             state = self.state(over);
         }
     }
 
     /// What to buy in a running match. Whoever gets the turn answers the latest question of the
-    /// match, and that serves everyone waiting.
+    /// match, and that serves everyone waiting. The runes to compare with are those recommended
+    /// before it, if any: it is too late to choose others.
     pub fn playing(&self, over: &Over, request: &MatchRequest, wanted: Progress) -> Plan {
         let mut state = self.state(over);
         state.plans.memory(request).follow(over.db, over.book, request);
@@ -142,17 +154,36 @@ impl Desk {
             if let Some(plan) = known.as_ref().filter(|plan| enough(plan, wanted)) {
                 return plan.clone();
             }
+            let last = memory.last().cloned();
+            let brought = last.clone().or_else(|| state.plans.near(&question).cloned());
+            let begun = Plan { equipped: true, ..usual(over.db, over.book, &question).after(brought.as_ref()) };
             if wanted == Progress::Quick {
-                let last = memory.last().map(|plan| plan.carried(over.db, &question));
-                return known.or(last).unwrap_or_else(|| usual(over.db, over.book, &question));
+                return known.or(last.map(|plan| plan.carried(over.db, &question))).unwrap_or(begun);
             }
-            if state.busy {
+            if state.busy.is_some() {
                 state = self.wait(state);
                 continue;
             }
-            self.work(state, over, &question, known, |plans, plan| plans.memory(request).remember(over.db, plan));
+            self.work(state, over, None, known.unwrap_or(begun), |plans, plan| plans.memory(request).remember(over.db, plan));
             state = self.state(over);
         }
+    }
+
+    /// What weighed in a recommendation on screen: what is known of it already, or all of it.
+    pub fn why(&self, over: &Over, request: &WhyRequest, all: bool) -> Result<WhyCard> {
+        let mut state = self.state(over);
+        if !all {
+            return Ok(card(over.db, over.book, request, &state.plans.told(request)));
+        }
+        while state.busy.is_some() {
+            state = self.wait(state);
+        }
+        let (card, _turn) = self.take(state, Working::default(), |stop| whole(over, request, stop));
+        let card = card.map_err(|error| {
+            self.failures.keep(over.id, &error, Situation { request: Some(request), ..Situation::default() });
+            Error::NoAnswer(error)
+        })?;
+        card.ok_or(Error::Superseded)
     }
 }
 

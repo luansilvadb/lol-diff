@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use advisor::{appraise, explain, scene_weights, Held, HeldItem, Judge, Kind, Scene};
+use advisor::{appraise, explain, paired, scene_weights, Held, HeldItem, Judge, Kind, Scene};
 use fighters::Sheets;
 
 use crate::advise::{answer, question, Question, SOON};
@@ -46,7 +46,7 @@ fn first(book: &Book, asked: &Question) -> Vec<(u32, [f64; 3])> {
         .filter(|item| asked.cut.kept.contains(&item.id))
         .map(|item| {
             let with = margins([owned.as_slice(), &[holding(judge, item.id)]].concat());
-            let gains: [f64; 3] = std::array::from_fn(|n| with[n] - base[n]);
+            let gains = paired(with, base, |with, without| with - without);
             let sum: f64 = gains
                 .iter()
                 .zip(weights)
@@ -67,16 +67,17 @@ pub fn explain_match(
     effort: &Effort,
 ) -> Option<(Answer, Reasons)> {
     let book = Book::new(sheets, typical);
-    let asked = question(&book, known, effort.simulator(), effort.lineups)?;
+    let asked = question(&book, known, effort.how(), effort.lineups)?;
     let answer = answer(&book, &asked, &effort.planner);
     let path = explain(&book.catalog, &asked.judge, &asked.request, &effort.planner);
     let stage = asked.judge.stage(asked.request.player.minute + SOON);
     let people = &asked.judge.party.people;
     let names = |ids: &[usize]| -> Vec<String> {
-        ids.iter().map(|&at| people[at].champion.clone()).collect()
+        let there = ids.iter().filter_map(|&at| people.get(at));
+        there.map(|person| person.champion.clone()).collect()
     };
     let matchups = |scene: Scene| -> Vec<Matchup> {
-        let fights = stage.fights[scene.index()].iter();
+        let fights = scene.of(&stage.fights).iter();
         let mut all: Vec<Matchup> = fights
             .map(|fight| Matchup {
                 allies: names(&fight.sides.allies),
@@ -114,7 +115,7 @@ pub fn appraise_match(
     orders: &[Vec<u32>],
 ) -> Option<Vec<f64>> {
     let book = Book::new(sheets, typical);
-    let asked = question(&book, known, effort.simulator(), effort.lineups)?;
+    let asked = question(&book, known, effort.how(), effort.lineups)?;
     let (catalog, planner) = (&book.catalog, &effort.planner);
     Some(appraise(
         catalog,

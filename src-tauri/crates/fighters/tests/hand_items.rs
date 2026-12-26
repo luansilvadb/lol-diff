@@ -58,7 +58,8 @@ fn lich_bane_after_an_ability() {
 fn eclipse_every_second_hit() {
     // 8% of 3000 to the target and a shield of 150 + 40% of the 60 it gives, every 6 s.
     let garen = fighter(&person("Garen", 11), &["Eclipse"]);
-    let moon = triggered(&garen, |on| matches!(on, Event::Counted(_)));
+    // Two hits on the same champion within 2 s.
+    let moon = triggered(&garen, |on| matches!(on, Event::Nth { every: 2, within: 2.0, .. }));
     close(cast(&garen, moon)[0], 0.08 * 3000.0);
     let shield = moon.packets.iter().find(|p| matches!(p.effect, combat::PacketEffect::Shield { .. }));
     close(on(&garen, &shield.expect("it shields").amount), 150.0 + 0.40 * 60.0);
@@ -88,9 +89,11 @@ fn guinsoo_on_hit_and_at_four_stacks() {
     let jinx = fighter(&person("Jinx", 11), &["Guinsoo's Rageblade"]);
     close(on_hits(&jinx)[1], 30.0);
     let stacks = jinx.effects.iter().any(|effect| {
-        matches!(effect, Effect::Stacking { max, each, .. } if *max == 4.0 && (each.attack_speed - 0.08).abs() < 1e-9)
+        let Effect::Stacks(stacks) = effect else { return false };
+        (stacks.per_attack, stacks.max, stacks.seconds) == (1.0, 4.0, 4.0)
+            && (stacks.each.attack_speed - 0.08).abs() < 1e-9
     });
-    assert!(stacks, "8% attack speed for each of 4 attacks");
+    assert!(stacks, "8% attack speed for each of 4 attacks, for 4 s after the last");
 }
 
 #[test]

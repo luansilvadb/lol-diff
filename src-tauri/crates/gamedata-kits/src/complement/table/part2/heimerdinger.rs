@@ -2,6 +2,7 @@ use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::StateKind::CcImmune;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::{Always, IfCondition};
 
@@ -40,4 +41,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropControl("R", Stun)),
     Piece::Fix(Fix::DropState("R", CcImmune)),
     Piece::Fix(Fix::NoCast(&["R"])),
+    // Each rocket stops at the first it meets, and so do those of the ultimate, thrown the same way.
+    Piece::Fix(Fix::AimedAs("R", "HeimerdingerW")),
+    Piece::Fix(Fix::LandsOn(&["W", "R"], Target::Single)),
 ];

@@ -73,11 +73,26 @@ pub fn cast_time(spell: Spell) -> f64 {
     round(spell.number("mCastTime").or_else(|| spell.number("spellCastTime")).unwrap_or(0.0).max(0.0))
 }
 
+/// What the game takes for a spell whose record names no range (Garen R, Sett R, Sylas W): no record
+/// of any champion ever writes this one.
+const UNSAID_RANGE: f64 = 400.0;
+
+/// The reach of a spell whose record leaves it out: that of its cone, where it opens one.
+pub fn unsaid_range(spell: Spell) -> Option<f64> {
+    let named = ["castRange", "castRangeValues", "castRangeDisplayOverride"];
+    if named.iter().any(|field| spell.field(field).is_some()) {
+        return None;
+    }
+    let cone = || (spell.targeting() == Some("Cone")).then(|| spell.number("castConeDistance")).flatten();
+    Some(cone().unwrap_or(UNSAID_RANGE))
+}
+
+/// The reach shown to the player, unless that is there only to show none.
 pub fn range(spell: Spell) -> Option<f64> {
-    let shown = spell.list("castRangeDisplayOverride");
-    let list = if shown.is_empty() { spell.current("castRangeValues", "castRange") } else { shown };
-    let range = *list.get(1).or(list.first())?;
-    (range > 1.0 && range < GLOBAL).then(|| round(range))
+    let first = |list: Vec<f64>| list.get(1).or(list.first()).copied().filter(|range| *range > 1.0);
+    let shown = first(spell.list("castRangeDisplayOverride"));
+    let range = shown.or_else(|| first(spell.current("castRangeValues", "castRange")))?;
+    (range < GLOBAL).then(|| round(range))
 }
 
 fn flight(spell: &Spell) -> Option<f64> {

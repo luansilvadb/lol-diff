@@ -41,7 +41,6 @@ fn build_request(db: &Db, request: &MatchRequest, role: Option<&str>, opponent: 
     let me = &request.me;
     let enemies = &request.enemies;
     let items = |list: &ItemIds| bought(db, list).into_iter().map(|id| Some(f64::from(id))).collect::<ItemIds>();
-    let allies = request.allies.iter().filter(|ally| ally.name != me.name);
     BuildRequest {
         champion_id: me.champion_id.clone().unwrap_or_default(),
         enemy_id: Field::from(opponent.and_then(|enemy| enemy.champion_id.clone())),
@@ -50,20 +49,15 @@ fn build_request(db: &Db, request: &MatchRequest, role: Option<&str>, opponent: 
         enemy_items: Field::Value(by_champion(enemies.iter().map(|e| (&e.champion_id, items(&e.items))))),
         enemy_stats: Field::Value(by_champion(enemies.iter().map(|e| (&e.champion_id, e.scores.clone().unwrap_or_default())))),
         enemy_levels: Field::Value(enemies.iter().map(|e| (e.champion_id.clone().unwrap_or_default(), e.level)).collect()),
-        ally_items: Field::Value(by_champion(allies.map(|a| (&a.champion_id, items(&a.items))))),
-        owned_items: Field::Value(me.items.clone()),
-        hidden_boots: Field::from(me.hidden_boots.clone()),
-        gold: Field::Value(request.build_gold),
-        ..BuildRequest::default()
     }
 }
 
-/// `plan`: what to buy, as far as it is worked out.
+/// `plan`: what to bring and buy, as far as it is worked out.
 pub fn match_build(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchBuild, EngineError> {
     let role = request.my_role(db);
     let opponent = role.as_deref().and_then(|role| lane_opponent(db, &request.enemies, role));
     let asked = build_request(db, request, role.as_deref(), opponent.and_then(|at| request.enemies.get(at)));
-    let mut build = Setup::of(db, &asked)?.build(db, &asked)?;
+    let mut build = Setup::of(db, &asked)?.build(&asked);
     let me = &request.me;
     let held = Inventory { items: &me.items, gold: request.build_gold, hidden: me.hidden_boots.as_ref() };
     put(db, &mut build, plan, Some(&held))?;

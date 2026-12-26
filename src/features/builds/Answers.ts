@@ -4,10 +4,6 @@
 const KEPT = 64;
 const HANDED = 8;
 
-// Set on an answer worked out without the client's rune pages because reading them failed: it
-// serves the screen that asked, and is not kept, so the next one tries the client again.
-export interface Unread { pagesUnread?: boolean }
-
 // Sets `key` as the newest of the map and drops the oldest one past `size`.
 function latest(map: Map<string, unknown>, key: string, value: unknown, size: number) {
   map.delete(key);
@@ -37,7 +33,6 @@ export class Answers {
   }
 
   keep(key: string, answer: unknown) {
-    if ((answer as Unread | null | undefined)?.pagesUnread) return;
     // A match asks again for every change of gold: only the latest are worth keeping.
     latest(this.given, key, answer, KEPT);
   }

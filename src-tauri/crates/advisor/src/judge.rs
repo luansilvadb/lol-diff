@@ -20,6 +20,21 @@ impl Scene {
             Scene::Teamfight => 2,
         }
     }
+
+    /// Its own of three things kept in that order.
+    pub fn of<T>(self, [lane, encounter, teamfight]: &[T; 3]) -> &T {
+        match self {
+            Scene::Lane => lane,
+            Scene::Encounter => encounter,
+            Scene::Teamfight => teamfight,
+        }
+    }
+}
+
+/// Two figures of each scene made into one.
+pub fn paired<A, B, C>(a: [A; 3], b: [B; 3], make: impl Fn(A, B) -> C) -> [C; 3] {
+    let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+    [make(a0, b0), make(a1, b1), make(a2, b2)]
 }
 
 /// An item in the inventory, with what its growth has accumulated so far.
@@ -62,5 +77,18 @@ pub trait Judge: Sync {
     /// It only settles which of several equal starts is the safest.
     fn elsewhere(&self) -> Option<&dyn Judge> {
         None
+    }
+
+    /// The same match with me as strong as is usual by now, holding what I hold, for whoever knows
+    /// that I am not. What to go for is chosen there: with my own strength a little more or less
+    /// gold would turn a tie over for no reason.
+    fn usual(&self) -> Option<&dyn Judge> {
+        None
+    }
+
+    /// Nobody waits for the answer any more. From then on the judge may say anything, and whatever
+    /// is still being worked out ends as soon as it can: the answer is not one.
+    fn stopped(&self) -> bool {
+        false
     }
 }

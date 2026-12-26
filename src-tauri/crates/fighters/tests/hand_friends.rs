@@ -25,7 +25,12 @@ fn helps(packet: &&Packet) -> bool {
 
 /// Whom the heals and shields of a key go to, in order.
 fn aims(champion: &str, alone: bool, key: usize) -> Vec<Aim> {
-    made(champion, alone).abilities[key].packets.iter().filter(helps).map(|packet| packet.aim).collect()
+    let who = Person { alone, ..with_friends(champion) };
+    let (fighter, origins) = prepare(common::sheets(), &who).expect("a sheet").explained(&[]);
+    // A key for an ally has no place in a fight without one, so the ones after it move up.
+    let place = origins.abilities.iter().position(|from| from == ["Q", "W", "E", "R"][key]);
+    let packets = place.map(|place| fighter.abilities[place].packets.clone()).unwrap_or_default();
+    packets.iter().filter(helps).map(|packet| packet.aim).collect()
 }
 
 /// For a heal the champion may keep, and for one only for another.

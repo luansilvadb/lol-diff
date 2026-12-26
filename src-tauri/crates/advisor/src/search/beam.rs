@@ -12,8 +12,9 @@ use crate::catalog::Catalog;
 use crate::value::memo::Evaluator;
 use crate::value::profile::{values, Profile};
 
-/// Paths kept after each target; the first one keeps every start.
-const WIDTHS: [usize; 7] = [32, 4, 4, 4, 4, 4, 4];
+/// Paths kept after the first target, which is every start there is, and after each of the others.
+const STARTS: usize = 32;
+const WIDTH: usize = 4;
 /// Targets planned one by one; the ones after them come so late that the best of what is left does.
 const DEPTH: usize = 3;
 /// Paths with boots kept even when others look better, so boots stay in the running.
@@ -50,7 +51,7 @@ pub(super) fn leaders(catalog: &Catalog, nodes: Vec<Node>, count: usize) -> Vec<
 }
 
 fn width(level: usize, calls: usize, budget: usize) -> usize {
-    let width = WIDTHS[level.min(WIDTHS.len() - 1)];
+    let width = if level == 0 { STARTS } else { WIDTH };
     // Past half the budget the search narrows; the rest is for the finalists.
     if calls > budget / 2 {
         (width / 2).max(3)
@@ -77,7 +78,7 @@ pub(crate) fn beam(ctx: &Context, eval: &mut Evaluator, shape: &Shape, pool: &Po
                 }
             }
         }
-        if orders.is_empty() {
+        if orders.is_empty() || eval.stopped() {
             break;
         }
         let screened: Vec<(Profile, f64)> = orders

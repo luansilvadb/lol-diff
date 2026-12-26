@@ -1,12 +1,11 @@
 //! Puts everyone but me on the field at one minute, and tells who fights whom.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::AtomicUsize;
 
 use advisor::{encounters, Lane, Met};
 use combat::{Fighter, Scene};
 
-use super::fight::{Fight, Sides, Simulator};
+use super::fight::{Fight, Sides};
 use super::roster::{meetings, met_by, team_fights, Meeting};
 use super::threat::hunting;
 use super::MatchJudge;
@@ -39,12 +38,12 @@ fn merged(all: Shared) -> BTreeMap<Sides, f64> {
 }
 
 impl Field<'_, '_> {
-    fn person(&self, at: usize) -> &Actor {
-        &self.judge.party.people[at]
+    fn person(&self, at: usize) -> Option<&Actor> {
+        self.judge.party.people.get(at)
     }
 
     fn fighter(&self, at: usize, alone: bool) -> Option<Fighter> {
-        let actor = self.person(at);
+        let actor = self.person(at)?;
         let body = self.judge.book.body(actor, self.minute, alone)?;
         Some(body.with(&actor.held_at(self.judge.book, self.minute)))
     }
@@ -67,11 +66,14 @@ impl Field<'_, '_> {
         let mine = self.judge.me.lane;
         let lanes: Vec<Lane> = [mine].into_iter().chain(partner(mine)).collect();
         let in_lane = |ids: &[usize]| -> Vec<usize> {
-            let there = |at: &usize| lanes.contains(&self.person(*at).lane);
+            let there = |at: &usize| {
+                let person = self.person(*at);
+                person.is_some_and(|person| lanes.contains(&person.lane))
+            };
             ids.iter().copied().filter(there).collect()
         };
         let lineups = &self.judge.party.lineups;
-        let share = 1.0 / lineups.len() as f64;
+        let share = 1.0 / lineups.len().max(1) as f64;
         let all = lineups.iter().map(|lineup| {
             let sides = Sides {
                 allies: in_lane(&lineup.allies),
@@ -94,15 +96,15 @@ impl Field<'_, '_> {
             there
         };
         let sides = |meeting: Meeting| {
-            let lineup = &lineups[meeting.lineup];
+            let lineup = lineups.get(meeting.lineup)?;
             let sides = Sides {
                 allies: of(&lineup.allies, &meeting.allies),
                 enemies: of(&lineup.enemies, &meeting.enemies),
                 finds: meeting.finds,
             };
-            (sides, meeting.share)
+            Some((sides, meeting.share))
         };
-        all.into_iter().map(sides).collect()
+        all.into_iter().filter_map(sides).collect()
     }
 
     pub fn teams(&self) -> Vec<Fight> {
@@ -113,20 +115,20 @@ impl Field<'_, '_> {
 
     /// `me` holds what I usually do by then, so the enemies who find me do not move with the items
     /// being weighed.
-    pub fn encounters(&self, me: &Fighter, simulator: Simulator) -> Vec<Fight> {
+    pub fn encounters(&self, me: &Fighter) -> Vec<Fight> {
         let (party, player) = (&self.judge.party, &self.judge.me.player);
-        let ignored = AtomicUsize::new(0);
-        let often = |at: usize| met_by(self.person(at).lane, self.minute);
+        let often = |at: usize| {
+            let person = self.person(at);
+            person.map_or_else(Met::default, |person| met_by(person.lane, self.minute))
+        };
         let meet = |at: usize| -> Met {
             let sides = Sides {
                 enemies: vec![at],
                 ..Sides::default()
             };
             let alone = self.fights(Scene::Encounter, vec![(sides, 1.0)]);
-            let margin: f64 = alone
-                .iter()
-                .map(|f| f.margin(me, simulator, &ignored))
-                .sum();
+            let ring = &self.judge.ring;
+            let margin: f64 = alone.iter().map(|fight| fight.margin(me, ring)).sum();
             hunting(often(at), margin)
         };
         let mut known: BTreeMap<usize, Met> = BTreeMap::new();

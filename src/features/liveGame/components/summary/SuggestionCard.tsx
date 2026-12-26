@@ -6,6 +6,7 @@ import type { Build, ItemOption } from '../../../../core/recommendation/generate
 import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
 import type { Translator } from '../../../../shared/i18n/Translator.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { WhyButton } from '../../../builds/index.ts';
 import { ItemIcon, useGameData, type GameData } from '../../../database/index.ts';
 import { focusOn } from '../../advice.ts';
 import { fmtNum } from '../../format.ts';
@@ -34,6 +35,7 @@ export function SuggestionCard({ game, data: model }: { game: PlayingGame; data:
   useEntrance(card, focus?.id ?? advice.state, { first: false, items: '.lv-pick-head > *, .lv-why > *, .lv-option', from: 'translateX(-18px)' });
   return (
     <section ref={card} className="sup lv-card lv-pick" aria-label={t('live.pickLabel')}>
+      {starting || !focus ? null : <WhyButton question={model.items.question} order={model.fullIds} item={focus.id} />}
       <SuggestionHead build={model.build} starting={starting} startersCost={model.startersCost} focus={focus} suggested={suggested} gold={game.me.gold} />
       <div className="lv-why">
         {/* The two that weigh the most; hovering tells the rest. */}

@@ -97,7 +97,7 @@ fn haste_shortens_the_wait_between_casts() {
     // comes as the fight stops, and a little of it is out by then.
     let mut mine = gunner(5.0);
     mine.stats.ability_haste = 100.0;
-    near(dealt(&mine), 3000.0 + 12.0 * 100.0, 20.0);
+    near(dealt(&mine), 3000.0 + 12.0 * 100.0, 22.0);
 }
 
 #[test]
@@ -116,12 +116,10 @@ fn stacks_that_give_damage_ramp_up() {
         },
     }];
     let ramp = |t: f64| (100.0 * 10.0 * t + 5.0 * 100.0 * t * t) / 1500.0;
-    expect(
-        mine,
-        shooter(1500.0),
-        20.0 - 10.0,
-        between(|t| 0.5 * t, ramp),
-    );
+    let found = versus(&mine, &shooter(1500.0));
+    // They fall inside a step, over which the pace of the damage counts as even.
+    near(found.time_to_die - found.time_to_kill, 20.0 - 10.0, 0.01);
+    near(found.margin, between(|t| 0.5 * t, ramp), STEPS);
 }
 
 #[test]

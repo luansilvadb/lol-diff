@@ -1,4 +1,4 @@
-//! Which table of usual builds the site holds, and what it was worked out from.
+//! Which table of usual builds, or of pairs, the site holds, and what it was worked out from.
 
 use gamedata::cdn::FileEntry;
 use serde::{Deserialize, Serialize};

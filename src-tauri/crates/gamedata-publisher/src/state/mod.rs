@@ -47,6 +47,8 @@ pub struct State {
     pub rolled_back: Vec<String>,
     /// The table of usual builds last worked out.
     pub table: Option<TableMemory>,
+    /// The table of pairs last worked out.
+    pub draft: Option<TableMemory>,
     /// When a run last failed for each problem, while that still matters.
     pub warned_at: BTreeMap<String, u64>,
 }

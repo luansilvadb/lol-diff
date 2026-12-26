@@ -1,9 +1,10 @@
 use gamedata::kit::BoostStat::{AttackSpeed, DamageReduction};
 use gamedata::kit::ControlKind::KnockBack;
+use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{every_nth, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{every_nth, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -30,4 +31,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", KnockBack)),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["Q"])),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Num::Reach("E")), blink: false }),
+    Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
 ];

@@ -13,15 +13,16 @@ const PULL: f64 = 1e-3;
 const STEPS: usize = 25;
 
 /// Solves `a x = b`; whatever `a` says nothing about stays 0.
-pub(super) fn solve<const N: usize>(mut a: [[f64; N]; N], mut b: [f64; N]) -> [f64; N] {
+pub(crate) fn solve<const N: usize>(mut a: [[f64; N]; N], mut b: [f64; N]) -> [f64; N] {
     for at in 0..N {
         let largest = (at..N).max_by(|&i, &j| a[i][at].abs().total_cmp(&a[j][at].abs()));
         let from = largest.unwrap_or(at);
-        a.swap(at, from);
-        b.swap(at, from);
-        if a[at][at].abs() < 1e-12 {
+        // Of rows that all have nothing here none is taken: it would lose what it says of others.
+        if a[from][at].abs() < 1e-12 {
             continue;
         }
+        a.swap(at, from);
+        b.swap(at, from);
         for row in at + 1..N {
             let share = a[row][at] / a[at][at];
             for column in at..N {

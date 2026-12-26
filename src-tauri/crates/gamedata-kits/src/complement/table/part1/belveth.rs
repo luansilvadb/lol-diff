@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed, Health};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Takedown};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -32,6 +33,9 @@ pub const PIECES: &[Piece] = &[
         at_most: Of("Q", "PerSideCDAttackSpeedMultiplier*2"),
     }),
     Piece::Fix(Fix::Crit("Q", "BaseDamage")),
+    // Every slash goes for the one with the least health, and she does nothing else meanwhile.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    Piece::Fix(Fix::CastTime("E", Of("E", "TotalDuration"))),
     Piece::Fix(Fix::Count("E", "DamagePerStrike", Said(1))),
     Piece::Fix(Fix::Count("E", "MaxDamagePerStrikeTooltip", Said(1))),
     Piece::Fix(Fix::Times("E", "DamagePerStrike", "TotalStrikes")),
@@ -76,4 +80,6 @@ pub const PIECES: &[Piece] = &[
         ],
         attack_range: None,
     },
+    // The width of the dash is in no file.
+    Piece::Goes(Goes::Width("Q", Of("Q", "200"))),
 ];

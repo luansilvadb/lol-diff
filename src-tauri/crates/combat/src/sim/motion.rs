@@ -5,7 +5,7 @@ use super::aim::Aim;
 use super::board::Board;
 use super::constants::{HOLD, LEASH, MAX_SIDE, MAX_UNITS, OUTRANGE_BAND, WALK};
 use super::roster::Roster;
-use super::smooth::ramp;
+use super::smooth::{ramp, Bounds};
 use super::view::View;
 
 /// One side of a pair: where it wants to stand, how fast it moves and how free it is to walk.
@@ -34,8 +34,9 @@ pub(crate) fn advance(
             *busy = aim[i].share[k] * aim[i].reach(k, range);
         }
     }
+    let all = busy.map(|busy| busy.iter().sum::<f64>());
     let walker = |i: usize, towards: usize| {
-        let others = busy[i].iter().sum::<f64>() - busy[i][towards];
+        let others = all[i] - busy[i][towards];
         Walker {
             stance: roster.units[i].stance + views[i].range,
             speed: views[i].speed,
@@ -62,9 +63,9 @@ pub(crate) fn advance(
                 // Nobody rushes in ahead of its team: until the first blows everyone comes at a
                 // walking pace, or being faster would mean taking them all alone.
                 let closing = WALK * (long.mobility * long.eager + short.mobility * short.eager);
-                let needed = (*distance - long.stance) / closing.max(1.0e-9);
-                *distance -= closing * left.min(needed);
-                left = (left - needed).max(0.0);
+                let needed = (*distance - long.stance) / closing.at_least(1.0e-9);
+                *distance -= closing * left.at_most(needed);
+                left = (left - needed).at_least(0.0);
             }
             if left > 0.0 {
                 let was = *distance;
@@ -83,14 +84,14 @@ fn within(distance: f64, time: f64, retreat: f64, chase: f64, long: f64, short: 
     if distance < short && retreat > 0.0 {
         // The short side does not move while it already reaches.
         let needed = (short - distance) / retreat;
-        distance += retreat * time.min(needed);
-        time = (time - needed).max(0.0);
+        distance += retreat * time.at_most(needed);
+        time = (time - needed).at_least(0.0);
     }
     let net = retreat - chase;
     if net > 0.0 {
-        (distance + net * time).min(long)
+        (distance + net * time).at_most(long)
     } else if distance > short {
-        (distance + net * time).max(short)
+        (distance + net * time).at_least(short)
     } else {
         distance
     }
@@ -104,6 +105,9 @@ pub(crate) fn dashes(
     views: &[View; MAX_UNITS],
     lengths: &[[f64; MAX_SIDE]; MAX_UNITS],
 ) {
+    if lengths.iter().flatten().all(|length| *length == 0.0) {
+        return;
+    }
     let stance = |i: usize| roster.units[i].stance + views[i].range;
     for (a, i) in roster.team(0).enumerate() {
         for (b, j) in roster.team(1).enumerate() {
@@ -115,9 +119,9 @@ pub(crate) fn dashes(
             for (stance, length) in both {
                 // A negative length is a blink away, as far as there is room to go.
                 if length < 0.0 {
-                    *distance = (*distance - length).min(distance.max(2.0 * LEASH));
+                    *distance = (*distance - length).at_most(distance.at_least(2.0 * LEASH));
                 } else if *distance > stance {
-                    *distance = (*distance - length).max(stance);
+                    *distance = (*distance - length).at_least(stance);
                 }
             }
         }

@@ -5,8 +5,9 @@ mod common;
 
 use coach::Seat;
 use common::compare::{allies, alone, altered, finished, holds, me, next_to_the_rest};
-use common::{holding, midgame, team, world, Draw};
+use common::{holding, midgame, played, team, world, Draw, World};
 use gamedata::gear::{Effect, GearStat, ItemSheet, On};
+use gamedata::kit::BoostStat;
 use gamedata::{Champion, DamageType};
 
 /// Without optimisation a draw takes several times as long.
@@ -115,53 +116,84 @@ fn penetration_is_worth_more_against_resistance() {
     holds("penetration", &drawn);
 }
 
-// The two who shoot are armed together. With mine alone, my team would also be three items ahead,
-// and whoever is winning already gets less out of any help: that says nothing of whom it goes to.
-#[test]
-fn helping_an_ally_is_worth_more_when_the_ally_is_strong() {
-    let Some(world) = world() else { return };
-    // What helps the whole team at once cares less for how strong one of them is.
-    let helps = |on: On| matches!(on, On::Ally | On::OwnerAndAlly);
-    let ids: Vec<u32> = finished(world)
-        .filter(|item| item.pieces.iter().any(|p| helps(p.on)))
-        .map(|item| item.id)
+/// Items whose help to allies is of this kind.
+fn aids(world: &World, kind: impl Fn(&Effect) -> bool) -> Vec<u32> {
+    let helps = |item: &&ItemSheet| {
+        let aid = item.pieces.iter();
+        let aid = aid.filter(|p| matches!(p.on, On::Ally | On::OwnerAndAlly));
+        aid.flat_map(|p| &p.effects).any(&kind)
+    };
+    let ids: Vec<u32> = finished(world).filter(helps).map(|item| item.id).collect();
+    assert!(!ids.is_empty(), "no item helps allies like that");
+    ids
+}
+
+/// The dearest items that give this: whoever holds them lives off it.
+fn arms(world: &World, stat: GearStat) -> Vec<u32> {
+    let plain = |item: &&ItemSheet| !item.stats.contains_key(&GearStat::Health);
+    let mut all: Vec<&ItemSheet> = finished(world)
+        .filter(|item| item.stats.contains_key(&stat))
+        .filter(plain)
         .collect();
-    assert!(!ids.is_empty(), "no item helps allies");
+    all.sort_by_key(|item| (std::cmp::Reverse(item.price), item.id));
+    all.iter().take(3).map(|item| item.id).collect()
+}
+
+/// Pace of attack is for who attacks and ability power for who casts. The same ally is once the
+/// one and once the other, with as much gold in arms, so my team is about as strong either way.
+#[test]
+fn help_is_worth_more_to_an_ally_who_can_use_it() {
+    let Some(world) = world() else { return };
+    let pace =
+        |e: &Effect| matches!(e, Effect::Boost(boost) if boost.stat == BoostStat::AttackSpeed);
+    let power =
+        |e: &Effect| matches!(e, Effect::Grant(grant) if grant.stat == GearStat::AbilityPower);
+    let ids = [aids(world, pace), aids(world, power)];
     // Without the ally's part of it: what the owner gets too stays.
     let other = altered(world, |item| {
         item.pieces.retain(|p| p.on != On::Ally);
-        let shared = item.pieces.iter_mut().filter(|p| p.on == On::OwnerAndAlly);
+        let shared = item.pieces.iter_mut();
+        let shared = shared.filter(|p| p.on == On::OwnerAndAlly);
         shared.for_each(|p| p.on = On::Owner);
     });
-    // The dearest items of attack: whoever holds them is worth keeping alive.
-    let mut arms: Vec<&ItemSheet> = finished(world)
-        .filter(|item| item.stats.contains_key(&GearStat::CritChance))
-        .collect();
-    arms.sort_by_key(|item| (std::cmp::Reverse(item.price), item.id));
-    let arms: Vec<u32> = arms.iter().take(3).map(|item| item.id).collect();
+    let first = |tag: &'static str| move |c: &Champion| c.tags.first().is_some_and(|t| t == tag);
+    let shooters = played(world, "BOTTOM", first("Marksman"));
+    let mages = played(world, "MIDDLE", first("Mage"));
+    let (shots, spells) = (
+        arms(world, GearStat::CritChance),
+        arms(world, GearStat::AbilityPower),
+    );
     let mut draw = Draw::new(41);
-    let drawn: Vec<(String, f64, f64)> = (0..DRAWS)
-        .map(|_| {
-            let me = team(world, &mut draw, |_| true).swap_remove(4);
-            let mine = allies(world, &mut draw, &me);
-            let enemies = team(world, &mut draw, |_| true);
-            let with = |held: &[u32]| {
-                let armed = |seats: &[Seat]| -> Vec<Seat> {
-                    let mut seats = seats.to_vec();
-                    let bottom = |seat: &&mut Seat| seat.lane == Some(coach::Lane::Bottom);
-                    let shooters = seats.iter_mut().filter(bottom);
-                    shooters.for_each(|seat| seat.items = holding(held));
-                    seats
-                };
-                let known = midgame(me.clone(), armed(&mine), armed(&enemies));
-                alone(world, &other, &known, &ids)
-            };
-            (
-                me.champion.clone().unwrap_or_default(),
-                with(&arms),
-                with(&[]),
-            )
-        })
-        .collect();
-    holds("helping an ally", &drawn);
+    let one = |_| {
+        let me = team(world, &mut draw, |_| true).swap_remove(4);
+        let mine = allies(world, &mut draw, &me);
+        let enemies = team(world, &mut draw, |_| true);
+        let mut beside = |all: &[String], held: &[u32]| {
+            let mut mine = mine.clone();
+            let bottom = |seat: &&mut Seat| seat.lane == Some(coach::Lane::Bottom);
+            for seat in mine.iter_mut().filter(bottom) {
+                seat.champion = Some(draw.from(all).clone());
+                seat.items = holding(held);
+            }
+            let known = midgame(me.clone(), mine, enemies.clone());
+            ids.each_ref().map(|ids| alone(world, &other, &known, ids))
+        };
+        let [fast, wasted] = beside(&shooters, &shots);
+        // Whoever neither heals nor shields never sets them off.
+        if fast.max(wasted) < 0.1 {
+            return None;
+        }
+        let [slow, strong] = beside(&mages, &spells);
+        let who = me.champion.unwrap_or_default();
+        Some((who, fast + strong, slow + wasted))
+    };
+    let drawn: Vec<(String, f64, f64)> = (0..4 * DRAWS).filter_map(one).take(DRAWS).collect();
+    assert_eq!(drawn.len(), DRAWS);
+    // Which shooter and which mage come out weighs as much as what is asked here: it holds for most
+    // and by far on the whole, not for five in six.
+    let right = drawn.iter().filter(|one| one.1 > one.2).count();
+    let there: f64 = drawn.iter().map(|one| one.1).sum();
+    let here: f64 = drawn.iter().map(|one| one.2).sum();
+    println!("help: {right} right, {there:.2} where it is of use and {here:.2} where not");
+    assert!(there > 1.15 * here && 2 * right > DRAWS, "{drawn:?}");
 }

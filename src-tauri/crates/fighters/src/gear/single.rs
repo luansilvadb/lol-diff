@@ -72,10 +72,6 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
             hits::uncounted(ctx, &piece.name, share);
             one(Effect::Rule(Rule::OnHitAgain { share }))
         }
-        (Trigger::NthAttack { every }, Does::Amplify(more)) if more.seconds.is_none() => {
-            let takes = f64::from(every) / ctx.stats().attack_speed.max(0.2);
-            one(super::amplify::lasting(ctx, more, &[Condition::AfterSeconds(takes)]))
-        }
         (_, Does::Hit(hit) | Does::Adaptive(hit)) => dealt(ctx, piece, does, hit, free, wait),
         (Trigger::AttackAfterCast { .. }, Does::Control(control)) => {
             let mut crowd = kit::held(ctx, &piece.name, std::slice::from_ref(control), 1).crowd();

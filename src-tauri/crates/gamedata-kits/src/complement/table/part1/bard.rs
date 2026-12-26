@@ -36,4 +36,6 @@ pub const PIECES: &[Piece] = &[
     // From the fifth chime on they slow, by a quarter at first and three quarters in the end.
     Piece::Fix(Fix::AddSlow { at: "P", percent: "50", seconds: Of("P", "SlowDuration") }),
     Piece::Waits { counted: &[Attack], cooldown: ("P", "BaseMeepSpawnCD*0.75"), hits: &[], controls: &[("P", Slow)] },
+    // The record says anywhere; the bolt has a reach.
+    Piece::Fix(Fix::Reaches("Q", Num::Reach("BardQMissile"))),
 ];

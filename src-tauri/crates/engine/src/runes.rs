@@ -1,16 +1,14 @@
 //! Rune guide: curated tips for every keystone (how to use it, how to play against it) and the
 //! keystones of the enemies: the real ones from the running match, or in Draft and on the
-//! loading screen the keystone a champion of that class typically plays, predicted with the
-//! same presets the player's own rune page comes from (loadout).
+//! loading screen the one the champion usually takes, from the same table the player's own page
+//! starts from.
 
 use std::collections::BTreeMap;
 
 use gamedata::{Champion, Rune};
 use serde::{Deserialize, Serialize};
 
-use crate::builds::class_of;
 use crate::knowledge::KEYSTONE_TIPS;
-use crate::loadout::typical_keystone;
 use crate::{Db, EngineError, Field};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -81,13 +79,11 @@ pub fn keystone_tip(db: &Db, id: Option<f64>) -> Result<Option<KeystoneTip>, Eng
     }))
 }
 
-/// The keystone a champion typically plays in the role (its main position when unknown); None
-/// for an unknown champion or without rune data.
-pub fn predict_keystone(db: &Db, champion: Option<&Champion>, role: Option<&str>) -> Result<Option<u32>, EngineError> {
-    let Some(champion) = champion else { return Ok(None) };
-    let given = role.filter(|role| !role.is_empty());
-    let position = given.or_else(|| champion.positions.first().map(String::as_str));
-    typical_keystone(db, class_of(champion, position), position, Some(champion))
+/// The keystone a champion usually takes in the role (where it is played most when unknown); None
+/// for one the table of usual builds does not know.
+pub fn predict_keystone(db: &Db, champion: &Champion, role: Option<&str>) -> Option<u32> {
+    let build = db.book()?.usual(&champion.id, role.filter(|role| !role.is_empty()))?;
+    build.runes.first().copied()
 }
 
 fn enemy_keystone(db: &Db, enemy: &GuideEnemy, champion: &Champion) -> Result<EnemyKeystone, EngineError> {
@@ -97,7 +93,7 @@ fn enemy_keystone(db: &Db, enemy: &GuideEnemy, champion: &Champion) -> Result<En
     // A keystone numbered 0 counts as none.
     let keystone = match real.filter(|&id| id != 0.0) {
         Some(id) => Some(id),
-        None => predict_keystone(db, Some(champion), role)?.map(f64::from),
+        None => predict_keystone(db, champion, role).map(f64::from),
     };
     let tip = keystone_tip(db, keystone)?;
     Ok(EnemyKeystone {

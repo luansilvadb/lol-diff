@@ -5,7 +5,7 @@ use engine::team::AllyTip;
 use engine::{TextKey, ALLY_RULES};
 use serde_json::{json, Value};
 
-use crate::common::{db, parse};
+use crate::common::{parse, with_pages};
 
 fn ally(keys: &[&str]) -> AllyTip {
     let tips = keys.iter().map(|key| TextKey::new(key.to_string())).collect();
@@ -22,7 +22,7 @@ fn the_tip_to_show_first_is_the_highest_ranked_rule_among_all_allies() {
 
 fn asked(me: Value, enemies: Value) -> LoadingAnswer {
     let request = parse(json!({ "team": { "me": me, "allies": [], "enemies": enemies } }));
-    loading(&db(), &request).unwrap()
+    loading(&with_pages(), &request).unwrap()
 }
 
 #[test]

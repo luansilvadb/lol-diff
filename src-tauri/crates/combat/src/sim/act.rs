@@ -1,6 +1,7 @@
 //! One fighter's step: cast, attack, then whatever its kit does with what just happened.
 
 use super::events::Events;
+use super::landed::Landed;
 use super::ledger::Ledger;
 use super::step::Step;
 use super::{
@@ -25,4 +26,9 @@ pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
     counters::burns(step, i, events);
     stacks::grow(step, i, events);
     triggers::run(step, i, events);
+    step.swings[i] = events.swings;
+    step.keys[i] = events.used.iter().sum();
+    if step.roster.guarded || step.roster.shares_hits {
+        step.landed[i] = Landed::of(events);
+    }
 }

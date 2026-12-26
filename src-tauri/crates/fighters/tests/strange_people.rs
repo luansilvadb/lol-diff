@@ -1,0 +1,49 @@
+//! People no match has, with what no one could hold: the program is built to stop at the first
+//! panic, so what comes out has to be a fighter that can be fought, whatever went in.
+
+mod common;
+
+use combat::{simulate, Scene};
+use common::{each, person, sheets};
+use fighters::{prepare, Person};
+
+/// Levels, minutes and units of growth from nowhere.
+const LEVELS: [u8; 4] = [0, 1, 30, 255];
+const NUMBERS: [f64; 6] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -5.0, 0.0, 1.0e12];
+
+#[test]
+fn everything_there_is_holds_on_anyone() {
+    let gear: Vec<(u32, bool)> = sheets().items().map(|item| (item.id, true)).collect();
+    let runes = sheets().runes().map(|rune| (rune.id, false));
+    let gear: Vec<_> = gear.into_iter().chain(runes).enumerate().collect();
+    let rival = prepare(sheets(), &person("Garen", 11)).expect("a sheet").with(&[]);
+    each(&gear, |&(n, (id, item))| {
+        for (k, champion) in ["Ezreal", "Kassadin", "Jhin"].into_iter().enumerate() {
+            let odd = NUMBERS[(n + k) % NUMBERS.len()];
+            let who = Person {
+                minute: odd,
+                level: LEVELS[(n / 2 + k) % LEVELS.len()],
+                runes: if item { vec![] } else { vec![id; 3] },
+                ranks: (n % 2 == 0).then_some([0, 255, 9, 0]),
+                ..person(champion, 11)
+            };
+            // Six of the same, one of them grown past anything.
+            let held =
+                if item { vec![(id, odd), (id, 0.0), (id, 0.0), (id, 0.0), (id, 0.0), (id, 0.0)] } else { vec![] };
+            let one = prepare(sheets(), &who).expect("a sheet").with(&held);
+            for scene in [Scene::Lane, Scene::TeamFight] {
+                let found = simulate(scene, std::slice::from_ref(&one), std::slice::from_ref(&rival));
+                assert!(found.is_ok(), "{champion} with {id}, minute {odd}: {found:?}");
+            }
+        }
+    });
+}
+
+#[test]
+fn nobody_and_nothing_known_is_told_apart() {
+    assert!(prepare(sheets(), &person("Nobody", 11)).is_none());
+    let lost = Person { runes: vec![0, u32::MAX], shards: vec![7], spells: vec![u32::MAX], ..person("Lux", 11) };
+    let bare = prepare(sheets(), &person("Lux", 11)).expect("a sheet").with(&[]);
+    let found = prepare(sheets(), &lost).expect("a sheet").with(&[(u32::MAX, f64::NAN)]);
+    assert_eq!(found.stats.health, bare.stats.health);
+}

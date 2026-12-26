@@ -22,7 +22,9 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "W", stat: HealingReceived, value: "HealingBonus*100", less: None },
         Some(Of("W", "Duration")),
     )),
+    Piece::Fix(Fix::Over("R", "TotalPercentHPDamage", Of("R", "DurationOfDrainForTooltip"))),
     Piece::Fix(Fix::Drain("R", "TotalPercentHPDamage")),
+    Piece::Fix(Fix::PartAtOnce("R", "TotalPercentHPDamage", Of("R", "PercentOfDamageAndShredUpfront"))),
     // The theft outlasts the drain.
     Piece::Fix(Fix::BoostLasts("R", Armor, Of("R", "ShredDuration"))),
     Piece::Fix(Fix::BoostLasts("R", MagicResist, Of("R", "ShredDuration"))),
@@ -30,4 +32,5 @@ pub const PIECES: &[Piece] = &[
     // Of all that dies near him, the champions are what a fight has.
     Piece::Fix(Fix::When("P", "RegenPercent", Always)),
     Piece::OnCooldown { counted: &[Takedown], cooldown: Said(0), hits: &[Take("P", "RegenPercent")] },
+    Piece::Fix(Fix::Ground("E", Said(0))),
 ];

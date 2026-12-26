@@ -14,7 +14,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Instantly("W", "OuterEdgeTooltip")),
     Piece::Fix(Fix::Explained("W", "healing")),
     // Only for the leap; the time read is the trap's.
-    Piece::Fix(Fix::DropState("R", Untargetable)),
+    Piece::Fix(Fix::StateFor("R", Untargetable, Hundredths(50))),
     Piece::During {
         slot: R,
         seconds: Some(Of("R", "RDuration")),

@@ -2,7 +2,7 @@
 
 use gamedata::kit::{Ability, Kit, Mechanic, Slot, Timing, Trigger, When};
 
-use super::changed;
+use super::{changed, whom};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -27,6 +27,10 @@ pub(crate) fn split<'a>(ctx: &Ctx, kit: &'a Kit) -> (Vec<Key<'a>>, Vec<&'a Abili
         let rank = ctx.who.rank(slot);
         for (n, sheet) in chosen(ctx, kit, slot).into_iter().enumerate() {
             if rank == 0 || changed::out_of_form(ctx.who, kit, slot) {
+                continue;
+            }
+            if ctx.who.alone && whom::needs_a_friend(sheet) {
+                ctx.note(|| LeftOut::new(format!("{slot:?}"), "a key for an ally", Why::NoAlly, 0.0));
                 continue;
             }
             if is_cast(kit, sheet) {

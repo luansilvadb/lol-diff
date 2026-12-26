@@ -69,4 +69,8 @@ pub const PIECES: &[Piece] = &[
     every_nth(&[Attack], Said(10), &[Take("W", "AttackHeal")]),
     // On one enemy, whatever the record is pointed at.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // Wolf pounces at the third attack.
+    Piece::Fix(Fix::Empowers("E", Said(3), Some(Of("E", "TotalDuration")))),
+    Piece::Fix(Fix::NextAttack("E", "BaseBiteDamage")),
+    Piece::Fix(Fix::NextAttack("E", "PercentBiteDamage")),
 ];

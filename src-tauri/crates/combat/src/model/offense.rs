@@ -171,10 +171,14 @@ pub(crate) struct Magazine {
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Stack {
     pub per_attack: f64,
+    pub per_hit: f64,
     pub per_cast: f64,
     pub per_second: f64,
     pub max: f64,
+    /// 0 for those that never go.
+    pub seconds: f64,
     pub each: Bonus,
+    pub at_max: Bonus,
 }
 
 /// Controls and slows, sanitized.

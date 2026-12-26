@@ -7,7 +7,7 @@ import type { MomentContext } from '../../../../src/core/history/moments/types.t
 import type { PlayingGame } from '../../../../src/core/live/types.ts';
 import { answer, db, held, identities, item, questionOf, ranked, withEnemy } from './games.ts';
 
-const context: MomentContext = { release: 1, revision: 1, pages: null };
+const context: MomentContext = { release: 1, revision: 1 };
 const [phage, cleaver, boots] = [item('Phage'), item('Black Cleaver'), item("Sorcerer's Shoes")];
 
 function started(items = [phage]) {

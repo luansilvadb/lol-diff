@@ -17,14 +17,8 @@ pub const PIECES: &[Piece] = &[
     Piece::OnHitShare { slot: W, take: Take("W", "BasicTotalDamage"), share: Said(2), times: None },
     Piece::Fix(Fix::Explained("W", "shield")),
     Piece::Recast { slot: E, times: Said(1), seconds: Some(Of("E", "DiceTimer")), hits: &[Take("E", "BasicDamage")] },
+    // Only with fury, which he keeps for the other two.
     Piece::Fix(Fix::DropBoost("E", Armor)),
-    Piece::Fix(Fix::Shred {
-        at: "E",
-        armor: Some("EnragedArmorShred"),
-        magic_resist: None,
-        percent: true,
-        seconds: Of("E", "ShredTimer"),
-    }),
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
     Piece::Fix(Fix::Every("R", "TotalDamagePerSecond", Said(1), Some(Of("R", "BuffDuration")))),
 ];

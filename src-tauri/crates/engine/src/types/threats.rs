@@ -42,7 +42,4 @@ pub struct Threats {
     pub live: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defence: Option<Defence>,
-    // An ally already applies Grievous Wounds.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ally_grievous: Option<bool>,
 }

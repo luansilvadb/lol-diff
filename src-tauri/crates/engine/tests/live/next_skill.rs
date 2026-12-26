@@ -6,7 +6,7 @@ use engine::{next_skill, JsMap, SkillOrder};
 fn at(level: u32, abilities: Option<[f64; 4]>) -> Option<NextSkill> {
     let order = "Q W E Q Q R Q W Q W R W W E E R E E";
     let levels = Some(order.split(' ').map(String::from).collect());
-    let skills = SkillOrder { max: Vec::new(), levels, known: true };
+    let skills = SkillOrder { max: Vec::new(), levels };
     let abilities: Option<JsMap<Option<f64>>> = abilities.map(|points| {
         ["Q", "W", "E", "R"].iter().zip(points).map(|(key, p)| (key.to_string(), Some(p))).collect()
     });

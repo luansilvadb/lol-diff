@@ -44,8 +44,11 @@ impl Bag {
     pub fn fits(&self, catalog: &Catalog, slots: Slots, used: &[usize], id: u32) -> bool {
         let stays = |at: &usize| !used.contains(at);
         let kept = (0..self.slots.len()).filter(stays);
-        let boots =
-            catalog.is_boots(id) || kept.clone().any(|at| catalog.is_boots(self.slots[at].id));
+        let shod = |at: usize| {
+            let slot = self.slots.get(at);
+            slot.is_some_and(|slot| catalog.is_boots(slot.id))
+        };
+        let boots = catalog.is_boots(id) || kept.clone().any(shod);
         let apart = usize::from(slots.boots_apart && boots);
         kept.count() + 1 - apart <= slots.total
     }
@@ -56,13 +59,17 @@ impl Bag {
         let mine = name(id);
         let since = used
             .iter()
-            .filter(|&&i| mine.is_some() && name(self.slots[i].id) == mine)
-            .map(|&i| self.slots[i].since)
+            .filter_map(|&at| self.slots.get(at))
+            .filter(|slot| mine.is_some() && name(slot.id) == mine)
+            .map(|slot| slot.since)
             .fold(at, f64::min);
         let mut gone = used.to_vec();
         gone.sort_unstable_by(|a, b| b.cmp(a));
+        gone.dedup();
         for position in gone {
-            self.slots.remove(position);
+            if position < self.slots.len() {
+                self.slots.remove(position);
+            }
         }
         self.slots.push(Slot { id, since });
     }
@@ -70,7 +77,7 @@ impl Bag {
     /// Sells the least wanted thing outside `keep`: a starting item first, then a loose part.
     pub fn sell(&mut self, catalog: &Catalog, keep: &[usize]) -> Option<(u32, f64)> {
         let offer = |at: usize| -> Option<(u8, f64, u32, usize)> {
-            let item = catalog.get(self.slots[at].id)?;
+            let item = catalog.get(self.slots.get(at)?.id)?;
             let (rank, share) = match item.kind {
                 Kind::Starter => (0, STARTER_REFUND),
                 // The jungle companion is used up by itself; it gives nothing back.

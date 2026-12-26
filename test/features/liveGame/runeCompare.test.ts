@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { comparePage } from '../../../src/features/liveGame/runeCompare.ts';
-import type { RunePage } from '../../../src/core/recommendation/generatedTypes.ts';
+import type { RunePage } from '../../../src/core/lcu/types.ts';
 import type { LiveRunePage } from '../../../src/core/live/types.ts';
 import { fixture } from '../../helpers.ts';
 

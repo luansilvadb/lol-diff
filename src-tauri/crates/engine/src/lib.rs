@@ -14,9 +14,6 @@ pub mod history;
 pub mod js;
 pub mod knowledge;
 pub mod live;
-pub mod loadout;
-#[doc(hidden)]
-pub mod old_items;
 pub mod plan;
 pub mod roles;
 pub mod runes;
@@ -24,13 +21,12 @@ pub mod screens;
 pub mod team;
 mod types;
 
-pub use counters::{champion_matchups, suggest_counters};
+pub use counters::{champion_matchups, pick_of, suggest_counters, CounterQuery};
 pub use db::Db;
 pub use error::EngineError;
 pub use history::{champion_record, counter_nudge};
 pub use js::{Field, JsMap};
 pub use live::{finished_boots, is_finished_boots, next_purchase, next_skill, plan_item};
-pub use loadout::closest_page;
 pub use roles::infer_roles;
 pub use runes::rune_guide;
 pub use team::{ally_tips, champion_brief, team_notes, ALLY_RULES};

@@ -1,12 +1,12 @@
 # The data robot: every hour it builds the database of champions and items, with their combat
-# sheets and the table of what every champion usually buys, checks it and publishes it to GitHub
-# Pages (src-tauri/crates/gamedata-publisher). The table is used again until the sheets, the items,
-# the numbers or the planner change. The published tree, with the robot's memory, is the orphan
+# sheets, the table of what every champion usually buys and the one of what every pair of champions
+# comes to, checks it and publishes it to GitHub Pages (src-tauri/crates/gamedata-publisher). The
+# tables are used again until the sheets, the items, the numbers or the planner change. The published tree, with the robot's memory, is the orphan
 # branch `gamedata`, created on the first run.
 # The home page of the site (pages/, from the branch the run started on) is published beside it.
 #
 # Sources: the game's files and the client's, as CommunityDragon extracts them, and the Timmsy1998
-# fork of Meraki's champions file, still read for some champion data.
+# fork of Meraki's champions file, still read for the lanes, classes, resource and scaling of champions.
 #
 # Each database format has a folder of its own (`v7/`). The robot writes only its own: the folders
 # of earlier formats stay online as they were, for the apps that still read them.

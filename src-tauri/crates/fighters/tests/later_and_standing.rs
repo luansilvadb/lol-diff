@@ -57,8 +57,9 @@ fn a_part_of_a_champion_nobody_wrote_is_read_the_same() {
         Mechanic::Later { slot, seconds, within, .. } => Some((*slot, *seconds, *within)),
         _ => None,
     });
+    // The longest is the box Shaco's double leaves behind: nine seconds of double and two to arm.
     assert!(keys.all(|(slot, seconds, within)| {
-        slot != Slot::P && seconds > 0.0 && seconds <= 5.0 && within.is_none_or(|radius| radius > 0.0)
+        slot != Slot::P && seconds > 0.0 && seconds <= 11.0 && within.is_none_or(|radius| radius > 0.0)
     }));
 }
 

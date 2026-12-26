@@ -6,6 +6,7 @@ use crate::input::{Effect, Fighter};
 use crate::model::{self, unit::Built};
 use crate::outcome::{Contribution, Outcome, SimError};
 use crate::scene::{self, Scene};
+use crate::sim::chance::sharpness;
 use crate::sim::constants::{MAX_CASTS, MAX_SIDE, MAX_TRIGGERED};
 use crate::sim::ledger::{Ledger, NoLedger};
 use crate::sim::roster::Roster;
@@ -118,24 +119,41 @@ pub(crate) fn fight<L: Ledger>(
             *slot = &team[index];
         }
     }
-    let rhythm = scene::rhythm(scene, &how.tuning);
+    let tuning = how.tuning.sane();
+    let rhythm = scene::rhythm(scene, &tuning);
     let teams = [&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]];
     let stretch = scene::stretch(sides[0].len() + sides[1].len());
-    let Built { units, mods, pools } = model::roster(teams, &rhythm, stretch);
+    let built = model::roster(teams, &rhythm, stretch, tuning.attacking);
+    let Built {
+        units,
+        mods,
+        pools,
+        tags,
+        guarded,
+        shares_hits,
+    } = built;
     let mut roster = Roster {
         units,
         mods,
         pools,
+        tags,
+        guarded,
+        shares_hits,
         split: sides[0].len(),
-        tuning: how.tuning,
+        tuning,
         stretch,
         // Whoever is out of it for the moment is not in the area either.
-        crowd: how.tuning.bunched / stretch,
-        close_call: scene::close_call(scene, &how.tuning),
+        crowd: tuning.bunched / stretch,
+        close_call: scene::close_call(scene, &tuning),
+        sharp: teams.map(|team| sharpness(team.len())),
     };
 
     let opening = scene::opening(scene, &roster, rhythm);
-    let scale = how.scale.clamp(0.01, 1.0);
+    let scale = if how.scale.is_nan() {
+        1.0
+    } else {
+        how.scale.clamp(0.01, 1.0)
+    };
     let measure = run(&roster, &opening, scale, ledger);
     let mut reading = scene::read(&roster, &measure);
     let given: [f64; 2 * MAX_SIDE] =
@@ -167,7 +185,11 @@ pub(crate) fn fight<L: Ledger>(
         mine: back(0),
         theirs: back(1),
     };
-    Ok((outcome, orders))
+    if outcome.in_numbers() {
+        Ok((outcome, orders))
+    } else {
+        Err(SimError::NotANumber)
+    }
 }
 
 /// Indices of the team sorted by content, so float sums always add up in the same order.

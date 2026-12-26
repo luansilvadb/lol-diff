@@ -1,6 +1,6 @@
 //! What the screens ask the engine, one command per screen. All off the main thread: the first
 //! one after a new base reads it. The three that recommend items are asked more than once, each time
-//! for more of the answer: what is there at once, the items worked out, and why each of them.
+//! for more of the answer: what is there at once, what to bring, what to buy, and why each item.
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use ::engine::plan::{draft_question, lane_question};
 use ::engine::screens::{
     champion_page, draft_board, draft_focus, loading, match_screen, roles, Answered, Asker, ChampionAnswer, ChampionRequest,
     DraftBoard, DraftFocus, DraftFocusRequest, DraftRequest, HistoryRequest, LoadingAnswer, LoadingRequest, MatchAnswer,
-    MatchRequest, Progress, RolesAnswer, RolesRequest,
+    MatchRequest, Progress, RolesAnswer, RolesRequest, WhyCard, WhyRequest,
 };
 use tauri::{AppHandle, Manager, State};
 
@@ -63,6 +63,12 @@ pub async fn engine_champion(app: AppHandle, request: ChampionRequest, items: Pr
 #[tauri::command]
 pub async fn engine_match(app: AppHandle, request: MatchRequest, items: Progress) -> Result<Answered<MatchAnswer>> {
     waiting(app, move |engine, data| engine.ask_match(data, &request, items, |db, plan| match_screen(db, &request, plan))).await
+}
+
+/// What a "?" opens: asked first for what is known already, and then for all of it.
+#[tauri::command]
+pub async fn engine_why(app: AppHandle, request: WhyRequest, whole: bool) -> Result<Answered<WhyCard>> {
+    waiting(app, move |engine, data| engine.why(data, &request, whole)).await
 }
 
 #[tauri::command(async)]

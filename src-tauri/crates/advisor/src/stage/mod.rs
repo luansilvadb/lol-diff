@@ -7,7 +7,10 @@
 mod curves;
 mod deadly;
 
+use serde::{Deserialize, Serialize};
+
 use crate::economy::income::gold_at;
+use crate::judge::paired;
 use crate::lane::Lane;
 use curves::{deaths, met};
 use deadly::{chance, DEADLY};
@@ -16,7 +19,8 @@ pub use curves::{people, Met, LANES_LAST};
 pub use deadly::{Deadly, DEADLY_AT};
 
 /// What the match looks like now.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Situation {
     /// Towers destroyed in the match, both sides.
     pub towers_down: u32,
@@ -93,7 +97,7 @@ pub fn encounters(lane: Lane, now: f64, leads: &[f64], minute: f64) -> Met {
 pub fn scene_weights(lane: Lane, now: f64, situation: &Situation, minute: f64) -> [f64; 3] {
     let stage = stage(now, situation, minute);
     let (deaths, chance) = (deaths(lane, stage), chance(&situation.deadly, stage));
-    let mut fights: [f64; 3] = std::array::from_fn(|scene| deaths[scene] / chance[scene]);
-    fights[1] *= encounters(lane, now, &situation.leads, minute).all();
-    fights
+    let [lane_trades, met, teams] = paired(deaths, chance, |deaths, chance| deaths / chance);
+    let met = met * encounters(lane, now, &situation.leads, minute).all();
+    [lane_trades, met, teams]
 }

@@ -26,6 +26,9 @@ pub(crate) struct Payload {
     pub lasting_seconds: f64,
     pub controls: Vec<(ControlKind, f64)>,
     pub slows: Vec<(f64, f64)>,
+    /// `harms` and `blockable`, once it is `sum_up`.
+    pub lands: bool,
+    pub stopped: bool,
 }
 
 impl Payload {
@@ -42,11 +45,36 @@ impl Payload {
         ]
     }
 
+    /// Writes down what there is in it once nothing more goes in. Every use asks, and looking into
+    /// each list again took a twentieth of a large fight.
+    pub fn sum_up(&mut self) {
+        (self.lands, self.stopped) = (self.harms(), self.blockable());
+        for bundle in self.bundles_mut() {
+            bundle.has = Has {
+                foe: !bundle.foe.is_empty(),
+                own: !bundle.own.is_empty(),
+                ally: !bundle.ally.is_empty(),
+                anything: !bundle.is_empty(),
+            };
+        }
+    }
+
     /// Whether anything of it lands on an enemy.
     pub fn harms(&self) -> bool {
         !self.controls.is_empty()
             || !self.slows.is_empty()
             || self.bundles().iter().any(|b| b.harms())
+    }
+
+    /// Whether anything of it makes the next hits on someone do less.
+    pub fn guards(&self) -> bool {
+        let wide = |b: &&Bundle| b.wide.iter().any(|w| !w.parcel.guards.is_empty());
+        let near = |b: &&Bundle| {
+            [&b.own, &b.ally, &b.foe]
+                .iter()
+                .any(|p| !p.guards.is_empty())
+        };
+        self.bundles().iter().any(|b| near(b) || wide(b))
     }
 
     /// Whether spell shields have something to stop: what arrives with the cast itself.
@@ -79,6 +107,16 @@ pub(crate) struct Bundle {
     pub wide: Vec<Wide>,
     pub own: Parcel,
     pub ally: Parcel,
+    pub has: Has,
+}
+
+/// Which parts of a bundle have something in them.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Has {
+    pub foe: bool,
+    pub own: bool,
+    pub ally: bool,
+    pub anything: bool,
 }
 
 #[derive(Clone, Debug)]

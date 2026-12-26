@@ -2,6 +2,7 @@
 //! already summed by whoever translates them, so nothing here ever knows a name.
 
 mod ability;
+mod aim;
 mod bonus;
 mod control;
 mod effect;
@@ -10,19 +11,22 @@ mod fighter;
 mod formula;
 mod packet;
 mod rule;
+mod stacks;
 mod stats;
+mod tag;
 mod trigger;
 
 pub use ability::{Ability, Channel, Recast, Shape, Shared};
+pub use aim::{Aim, AllyPick};
 pub use bonus::Bonus;
 pub use control::{Control, ControlKind, Crowd, Slow};
 pub use effect::Effect;
-pub use event::Event;
+pub use event::{Event, Hitters};
 pub use fighter::Fighter;
 pub use formula::{Formula, Scope, Stat, Term};
-pub use packet::{
-    Aim, AllyPick, BoostStat, DamageType, Delivery, Packet, PacketEffect, Resist, StateKind,
-};
+pub use packet::{BoostStat, DamageType, Delivery, Packet, PacketEffect, Resist, StateKind};
 pub use rule::Rule;
+pub use stacks::Stacks;
 pub use stats::Stats;
+pub use tag::Tag;
 pub use trigger::{Against, Condition, Counted, Filter, RampBy, Strike};

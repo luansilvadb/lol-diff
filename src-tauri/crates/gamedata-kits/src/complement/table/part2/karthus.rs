@@ -1,3 +1,4 @@
+use gamedata::kit::Target;
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
@@ -17,4 +18,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Width("W", Of("W", "TT_WallWidth"))),
     // The blast comes half a second after the mark on the ground, in no file.
     Piece::Fix(Fix::LandsAfter("Q", Hundredths(50))),
+    // Counted at its double, it is for one alone.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
 ];

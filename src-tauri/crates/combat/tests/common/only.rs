@@ -67,6 +67,7 @@ fn rewrite(effect: &mut Effect, wanted: DamageType) {
         }
         Effect::Triggered { does, .. } => turn(does, wanted),
         Effect::Stacking { .. }
+        | Effect::Stacks(_)
         | Effect::Reset { .. }
         | Effect::Amplify { .. }
         | Effect::Execute { .. }

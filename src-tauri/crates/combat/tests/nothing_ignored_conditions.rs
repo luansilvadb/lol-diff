@@ -2,7 +2,7 @@
 
 mod common;
 
-use combat::{Bonus, Condition, Effect, Event, Fighter, RampBy};
+use combat::{Bonus, Condition, Effect, Event, Fighter, RampBy, Tag};
 use common::coverage::{all_matter, duel, kite, mine, Case, Proof};
 use common::dummy::instant_bolt;
 
@@ -52,6 +52,7 @@ fn every_condition_is_read() {
         CloserThan => (Condition::CloserThan(300.0), kite()),
         TargetImpaired => (Condition::TargetImpaired, duel()),
         StacksFull => (Condition::StacksFull, duel()),
+        Tagged => (Condition::Tagged { tag: Tag::Poisoned }, duel()),
         Ramp => (ramp(RampBy::OwnerHealth, 1.0, 0.0), duel()),
     );
     let mut proofs = Vec::new();

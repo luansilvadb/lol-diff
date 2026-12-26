@@ -1,4 +1,8 @@
 use crate::sim::constants::MAX_UNITS;
+use crate::sim::smooth::Bounds;
+
+/// Larger than any one hit, heal or shield: what multiplies it further on stays a number.
+const MOST: f64 = 1.0e9;
 
 /// A formula with everything that cannot change already multiplied in. What is left depends on
 /// who receives it and on how the two are doing at that moment.
@@ -44,11 +48,12 @@ impl Amount {
     /// The amount on `to`, who is missing `missing` of its health; `user` comes from `user()`.
     #[inline]
     pub fn on(&self, user: f64, to: usize, missing: f64) -> f64 {
-        let sum = (user + self.fixed[to] + self.slope[to] * missing).max(0.0);
+        let sum = (user + self.fixed[to] + self.slope[to] * missing).at_least(0.0);
         match self.bounds {
-            Some((floor, ceiling)) => sum.max(floor).min(ceiling),
+            Some((floor, ceiling)) => sum.at_least(floor).at_most(ceiling),
             None => sum,
         }
+        .at_most(MOST)
     }
 
     /// One receiver-independent value, for the rough figures made before the fight.

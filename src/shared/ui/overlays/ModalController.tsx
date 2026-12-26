@@ -6,6 +6,8 @@ export interface ModalSpec {
   title: string;
   body: ReactNode;
   actions?: ReactNode;
+  // A little to read, not a screen of its own.
+  small?: boolean;
   // A question to answer: the button that says yes, named after what it does.
   confirm?: { label: string; yes: () => void };
   // Runs once however the modal is closed (button, backdrop, Escape or code).

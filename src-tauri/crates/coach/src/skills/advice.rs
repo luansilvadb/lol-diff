@@ -1,6 +1,7 @@
 //! The call for one match.
 
 use fighters::Sheets;
+use serde::{Deserialize, Serialize};
 
 use super::choose::{choose, letters};
 use super::orders::Course;
@@ -9,11 +10,13 @@ use crate::advise::field;
 use crate::book::Book;
 use crate::effort::Effort;
 use crate::known::Match;
+use crate::problem::Problem;
 use crate::signals::situation;
 use crate::typical::Typical;
 
 /// The keys to put the points still to come in, as the letters Q, W, E and R.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SkillAdvice {
     /// One letter a point, those that can be spent already first.
     pub order: String,
@@ -44,8 +47,28 @@ pub fn advise_skills_with(
     known: &Match,
     effort: &Effort,
 ) -> Option<SkillAdvice> {
+    try_advise_skills(sheets, typical, known, effort).ok()
+}
+
+/// `advise_skills_with`, telling why when there is no answer.
+pub fn try_advise_skills(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    effort: &Effort,
+) -> Result<SkillAdvice, Problem> {
+    let advice = advice(sheets, typical, known, effort).ok_or(Problem::NoSheet)?;
+    effort.stop.unless(advice)
+}
+
+fn advice(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    effort: &Effort,
+) -> Option<SkillAdvice> {
     let book = Book::new(sheets, typical);
-    let judge = field(&book, known, effort.simulator(), effort.lineups)?;
+    let judge = field(&book, known, effort.how(), effort.lineups)?;
     let minute = judge.me.player.minute;
     let rules = Rules::of(book.champion(&judge.me.champion)?);
     let level = judge.me.level_at(minute);
@@ -55,7 +78,7 @@ pub fn advise_skills_with(
     let ranks = match seen {
         Some(ranks) => ranks,
         None if level <= 1 => [0; 4],
-        None => book.ranks(&judge.me, minute, level)?,
+        None => book.body(&judge.me, minute, true)?.ranks(),
     };
     let course = Course::new(rules, ranks, level);
     let situation = situation(&judge, known, minute);

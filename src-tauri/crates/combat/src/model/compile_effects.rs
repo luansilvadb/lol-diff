@@ -6,6 +6,7 @@ use super::lower::Against;
 use super::offense::{Offense, Proc, Shred, Stack};
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
+use super::sanitize_words::{bonus, condition};
 use super::{compile_counted, compile_defense, compile_extras};
 use crate::input::Effect;
 
@@ -60,12 +61,23 @@ pub(crate) fn lower(
             per_cast: positive(*per_cast),
             per_second: positive(*per_second),
             max: positive(*max),
-            each: *each,
+            each: bonus(each),
+            ..Stack::default()
+        }),
+        Effect::Stacks(stacks) => offense.stacks.push(Stack {
+            per_attack: positive(stacks.per_attack),
+            per_hit: positive(stacks.per_hit),
+            per_cast: positive(stacks.per_cast),
+            per_second: positive(stacks.per_second),
+            max: positive(stacks.max),
+            seconds: ctx.felt(positive(stacks.seconds)),
+            each: bonus(&stacks.each),
+            at_max: bonus(&stacks.at_max),
         }),
         Effect::Reset { by, reset } => offense.resets.push((*by, *reset)),
         Effect::Amplify { share, when } => {
             let share = number(*share, -0.95, 10.0);
-            offense.amps.push((source, share, *when));
+            offense.amps.push((source, share, condition(*when)));
         }
         // One ability's execute is worked into that ability (`compile`).
         Effect::Execute {

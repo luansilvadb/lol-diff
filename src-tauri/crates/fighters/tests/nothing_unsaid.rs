@@ -42,9 +42,12 @@ fn made(champion: &Champion, kit: &Kit, who: &Person) -> String {
 }
 
 /// What only makes a key wait longer than its own cooldown, which is often long enough; a count, which
-/// the person brings; and what belongs to a key that is told to be of no use there.
-fn may_change_nothing(mechanic: &Mechanic, whole: &str) -> bool {
+/// the person brings; what belongs to a key that is told to be of no use there; and what renews
+/// stacks, which the simulator never takes away.
+fn may_change_nothing(kit: &gamedata::kit::Kit, mechanic: &Mechanic, whole: &str) -> bool {
+    let stacks = |of: &Mechanic, slot: gamedata::kit::Slot| matches!(of, Mechanic::Stacking { counted, .. } if counted.contains(&gamedata::kit::Trigger::Cast(slot)));
     match mechanic {
+        Mechanic::Extends { slot, .. } => kit.mechanics.iter().any(|of| stacks(of, *slot)),
         Mechanic::Gate { .. } | Mechanic::Charged { .. } | Mechanic::Counter { .. } => true,
         Mechanic::EnemyStasis { slot, .. } => {
             whole.contains(&format!("from: \"{slot:?}\", what: \"nothing a fight can use\""))
@@ -65,7 +68,7 @@ fn every_mechanic_changes_the_fighter_or_is_told() {
         for (n, mechanic) in kit.mechanics.iter().enumerate() {
             let mut without = kit.clone();
             without.mechanics.remove(n);
-            if !may_change_nothing(mechanic, &whole) && made(champion, &without, &who) == whole {
+            if !may_change_nothing(kit, mechanic, &whole) && made(champion, &without, &who) == whole {
                 dropped.lock().expect("no check panicked").push(format!("{}: {mechanic:?}", champion.id));
             }
         }

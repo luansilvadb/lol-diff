@@ -3,10 +3,15 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use gamedata::{Champion, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, GEAR_FILE, KITS_FILE, TYPICAL_FILE};
+use coach::draft::DraftTable;
+use gamedata::{
+    Champion, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, DRAFT_FILE, GEAR_FILE, KITS_FILE, TYPICAL_FILE,
+};
 use serde::de::DeserializeOwned;
 
 use crate::plan::{Book, BookFiles};
+
+const ENGLISH: &str = "texts/en.json";
 
 fn parse<T: DeserializeOwned>(text: Option<String>) -> Option<T> {
     serde_json::from_str(&text?).ok()
@@ -20,6 +25,9 @@ pub struct Db {
     // Large, and only what to buy needs it: read at the first question about that.
     book: OnceLock<Option<Book>>,
     book_files: Mutex<BookFiles>,
+    // Read at the first draft.
+    draft: OnceLock<Option<DraftTable>>,
+    draft_file: Mutex<Option<String>>,
 }
 
 // The position of each record under its key; a repeated key means the last record.
@@ -32,7 +40,16 @@ impl Db {
         let by_id = index(&raw.champions, |c| c.id.clone());
         let by_key = index(&raw.champions, |c| c.key);
         let item_by_id = index(&raw.items, |i| i.id);
-        Db { raw, by_id, by_key, item_by_id, book: OnceLock::new(), book_files: Mutex::default() }
+        Db {
+            raw,
+            by_id,
+            by_key,
+            item_by_id,
+            book: OnceLock::new(),
+            book_files: Mutex::default(),
+            draft: OnceLock::new(),
+            draft_file: Mutex::default(),
+        }
     }
 
     /// Reads a database folder: `file` gives the text of one of its files. A file missing or
@@ -45,8 +62,8 @@ impl Db {
             runes: parse(file("runes.json")).unwrap_or_default(),
             summoners: parse(file("summoners.json")).unwrap_or_default(),
         });
-        let files = BookFiles { kits: file(KITS_FILE), gear: file(GEAR_FILE), typical: file(TYPICAL_FILE) };
-        Db { book_files: Mutex::new(files), ..db }
+        let files = BookFiles { kits: file(KITS_FILE), gear: file(GEAR_FILE), typical: file(TYPICAL_FILE), names: file(ENGLISH) };
+        Db { book_files: Mutex::new(files), draft_file: Mutex::new(file(DRAFT_FILE)), ..db }
     }
 
     /// What recommendations of items are worked out from; None for a database without it.
@@ -56,6 +73,15 @@ impl Db {
             Book::read(files, self.champions())
         };
         self.book.get_or_init(read).as_ref()
+    }
+
+    /// What every pair of champions comes to; None for a database without it.
+    pub fn draft(&self) -> Option<&DraftTable> {
+        let read = || {
+            let file = std::mem::take(&mut *self.draft_file.lock().unwrap_or_else(PoisonError::into_inner));
+            parse::<DraftTable>(file).filter(DraftTable::is_whole)
+        };
+        self.draft.get_or_init(read).as_ref()
     }
 
     pub fn meta(&self) -> Option<&DbMeta> {

@@ -1,6 +1,7 @@
 //! What `uses` of one ability do: damage now, damage to come, empowered attacks, control, aid.
 
 use super::blow::Blow;
+use super::casting::carrying;
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, reach, strikes, Dose};
 use super::dodge::dodge;
@@ -8,7 +9,7 @@ use super::events::Events;
 use super::harm::{hold, sent};
 use super::inbox::Grant;
 use super::ledger::Ledger;
-use super::smooth::{covered, refreshed};
+use super::smooth::{covered, refreshed, Bounds};
 use super::spread::spread;
 use super::status::{apply, mark};
 use super::step::Step;
@@ -25,14 +26,13 @@ pub(crate) fn release<L: Ledger>(
 ) {
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
-    let mut on = spread(
-        &step.aim[i],
-        cast.range + step.view[i].range,
-        cast.area,
-        roster.crowd,
-    );
+    let range = cast.range + step.view[i].range;
+    let mut on = match cast.needs {
+        None => spread(&step.aim[i], range, cast.area, roster.crowd),
+        Some(tag) => spread(&carrying(step, i, tag), range, cast.area, roster.crowd),
+    };
     dodge(step, i, c, uses, &mut on);
-    if cast.payload.blockable() {
+    if cast.payload.stopped {
         block(step, i, uses, &mut on);
     }
     on.iter_mut().for_each(|hit| *hit *= uses);
@@ -41,6 +41,13 @@ pub(crate) fn release<L: Ledger>(
     events.cast_count += uses * cast.casts;
     for (landed, hit) in events.casts[c].iter_mut().zip(on) {
         *landed += hit * cast.casts;
+    }
+    // What only helps its caster finds enemies too, and does not hit them.
+    if cast.on_hit > 0.0 || cast.payload.lands {
+        for (hits, hit) in events.hits.iter_mut().zip(on) {
+            *hits += hit * cast.casts;
+        }
+        events.hitting += on.iter().sum::<f64>().at_most(uses) * cast.casts;
     }
     deliver(step, (i, c), uses, on, Some(events));
 }
@@ -99,7 +106,7 @@ pub(crate) fn land<L: Ledger>(
     };
     if payload.over_seconds > 0.0 {
         // Uses spread over the step have, on average, ticked for half of it already.
-        let part = (0.5 * dt / payload.over_seconds).min(1.0);
+        let part = (0.5 * dt / payload.over_seconds).at_most(1.0);
         ticked.uses = uses * part;
         ticked.on = on.map(|hit| hit * part);
         // As much as the caster makes of it now, whatever becomes of it later.
@@ -117,7 +124,7 @@ pub(crate) fn land<L: Ledger>(
         hold(step, i, *shared, before, &on);
     }
 
-    apply(step, i, &payload.controls, &payload.slows, &on, by);
+    apply(step, i, &payload.controls, &payload.slows, (&on, uses), by);
     mark(step, i, &on);
     if cast.channel.is_none() {
         gifts(
@@ -162,7 +169,7 @@ fn block<L: Ledger>(step: &mut Step<L>, i: usize, uses: f64, on: &mut [f64; MAX_
         let shield = state.spell_shield + state.veil * covered(state.veil_left, dt);
         let landing = *hit * uses;
         if shield > 0.0 && landing > 0.0 {
-            let blocked = shield.min(landing);
+            let blocked = shield.at_most(landing);
             *hit *= 1.0 - blocked / landing;
             step.grants.push(Grant::Blocked { to, times: blocked });
         }

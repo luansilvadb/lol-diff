@@ -46,4 +46,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("W", Slow)),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     Piece::Fix(Fix::GivenBackByCrit { at: "E", plain: None, critical: "ChampCDRefund" }),
+    // The fury it gives fills the bar he had not filled yet, two fifths of it, which his attacks would have
+    // done by the end: on average half of that.
+    Piece::Fix(Fix::Boost(
+        Gain {
+            at: "R",
+            stat: CritChance,
+            value: "spell.TryndamerePassive:PassiveCritConversionTooltip*20",
+            less: None,
+        },
+        Some(Of("R", "TryndRDuration")),
+    )),
 ];

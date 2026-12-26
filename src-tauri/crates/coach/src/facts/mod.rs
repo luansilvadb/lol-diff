@@ -20,6 +20,7 @@ mod shares;
 
 pub use compare::{compare, Comparison, Group};
 pub use deadly::deadly;
+pub(crate) use deadly::deadly_by;
 pub use deeds::Deeds;
 pub use pace::{pace, LanePace, Pace};
 pub use read::{sample, Tier};

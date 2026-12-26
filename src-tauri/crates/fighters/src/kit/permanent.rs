@@ -74,7 +74,7 @@ pub(super) fn rules<'a>(ctx: &Ctx, kit: &'a Kit, passive: &[&'a Ability], keys: 
                 continue;
             }
             Mechanic::Counter { name, boosts, .. } => (boosts, ctx.who.count(name).unwrap_or(0.0)),
-            Mechanic::InForm { form: None, boosts, .. } => (boosts, 1.0),
+            Mechanic::InForm { form: None, boosts, .. } => (boosts, changed::share(kit)),
             Mechanic::Transform { slot: None, boosts, .. } if changed::into(ctx.who, kit).is_some() => (boosts, 1.0),
             _ => continue,
         };

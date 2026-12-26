@@ -10,6 +10,7 @@ publish = false
 # It knows items and gold, never champions or fights: those are behind the `Judge` trait.
 [dependencies]
 gamedata = { path = "../gamedata" }
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 # Only the benchmark over a real gear.json reads JSON.

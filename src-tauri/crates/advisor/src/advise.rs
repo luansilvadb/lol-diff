@@ -10,7 +10,19 @@ use crate::{Catalog, Config, Judge};
 
 /// The same request and the same judge always give the same advice, on any number of threads.
 pub fn advise(catalog: &Catalog, judge: &dyn Judge, request: &Request, config: &Config) -> Advice {
-    let ctx = Context::new(catalog, request, config);
+    planned(Context::new(catalog, request, config), judge, request)
+}
+
+/// `advise` for whoever only has to know about what will be held when: nothing is asked to tell
+/// apart first items that are as good as each other.
+pub fn sketch(catalog: &Catalog, judge: &dyn Judge, request: &Request, config: &Config) -> Advice {
+    let mut ctx = Context::new(catalog, request, config);
+    ctx.rough = true;
+    planned(ctx, judge, request)
+}
+
+fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
+    let (catalog, config) = (ctx.catalog, ctx.config);
     let mut eval = Evaluator::new(judge, config.threads, ctx.clock.anchors);
     let shape = Shape::new(catalog, &ctx.player, request.candidates.as_deref());
     let Decision {

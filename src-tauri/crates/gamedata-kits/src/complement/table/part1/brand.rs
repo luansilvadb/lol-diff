@@ -1,5 +1,6 @@
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Hit};
 
 use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
@@ -32,4 +33,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("R", "TotalDamage", Said(3))),
     // The pillar rises a moment after the ground glows, in no file.
     Piece::Fix(Fix::LandsAfter("W", Hundredths(63))),
+    // From one who burns, as whoever fights him does, it jumps to those around.
+    Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
 ];

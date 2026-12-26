@@ -26,14 +26,19 @@ const KEPT: f64 = 22.0;
 
 /// The item that this one turned out of, whose growth is followed from the day it was bought.
 fn origin(book: &Book, id: u32) -> u32 {
-    let turned = |from: &&gamedata::gear::ItemSheet| {
-        let mut growths = from.growth.iter();
-        growths.any(|growth| growth.becomes == Some(id))
+    let before = |id: u32| {
+        let turned = |from: &&gamedata::gear::ItemSheet| {
+            let mut growths = from.growth.iter();
+            growths.any(|growth| growth.becomes == Some(id))
+        };
+        book.items.iter().find(turned).map(|from| from.id)
     };
-    match book.items.iter().find(turned) {
-        Some(from) if from.id != id => origin(book, from.id),
-        _ => id,
+    let mut first = id;
+    // Nothing turns more often than this, unless the data goes round in circles.
+    for _ in 0..5 {
+        first = before(first).unwrap_or(first);
     }
+    first
 }
 
 /// The support's item while its quest was still going: the finished forms are chosen at its end.

@@ -6,14 +6,21 @@ use super::lower::Against;
 use super::modifier::Mod;
 use super::offense::Offense;
 use super::unit::{Built, Unit};
-use super::{aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, threat};
-use crate::input::{Effect, Fighter, Stats};
+use super::{
+    aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, sanitize_words, threat,
+};
+use crate::input::{Condition, Effect, Fighter, Stats};
 use crate::outcome::Source;
 use crate::sim::rhythm::Rhythm;
 
 /// `teams` are already in the order the simulation uses, mine first. `stretch` is how many seconds go
-/// by for each one that somebody spends fighting.
-pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm, stretch: f64) -> Built {
+/// by for each one that somebody spends fighting, `attacking` is `Tuning::attacking`.
+pub(crate) fn roster(
+    teams: [&[&Fighter]; 2],
+    rhythm: &Rhythm,
+    stretch: f64,
+    attacking: f64,
+) -> Built {
     let count = teams[0].len() + teams[1].len();
     let mut stats: Vec<Stats> = Vec::with_capacity(count);
     let mut shares = Vec::with_capacity(count);
@@ -39,6 +46,7 @@ pub(crate) fn roster(teams: [&[&Fighter]; 2], rhythm: &Rhythm, stretch: f64) -> 
                 level: fighter.level.max(1),
                 stats: &stats,
                 stretch,
+                attacking,
             };
             let (team, victim) = if i < split {
                 (split, split)
@@ -73,6 +81,7 @@ fn unit(
         .collect();
     let mut offense = Offense::default();
     let mut defense = Defense::default();
+    let mut waiting: Vec<(u32, usize)> = Vec::new();
     for (source, effect) in fighter.effects.iter().enumerate() {
         let source = source.min(usize::from(u8::MAX)) as u8;
         compile_effects::lower(effect, source, ctx, &mut offense, &mut defense);
@@ -86,10 +95,25 @@ fn unit(
             Effect::Triggered { on, when, does } => {
                 let by = Source::Effect(source);
                 let mut cast = compile_cast::lower(does, by, ctx, mods, stance, 0.0);
+                // What goes off by itself has conditions for what a key waits for.
+                let needs = cast.needs.take().map(|tag| Condition::Tagged { tag });
+                let uncapped = sanitize::positive(does.cooldown) <= 0.0;
+                let mut clock = casts.len();
+                if let Some(group) = does.waits_with.filter(|_| !uncapped) {
+                    match waiting.iter().find(|(other, _)| *other == group) {
+                        Some(&(_, first)) => clock = first,
+                        None => waiting.push((group, clock)),
+                    }
+                }
                 cast.trigger = Some(Trigger {
-                    event: *on,
-                    when: when.clone(),
-                    uncapped: sanitize::positive(does.cooldown) <= 0.0,
+                    event: sanitize_words::event(*on),
+                    when: when
+                        .iter()
+                        .map(|when| sanitize_words::condition(*when))
+                        .chain(needs)
+                        .collect(),
+                    uncapped,
+                    clock,
                 });
                 casts.push(cast);
             }
@@ -108,7 +132,8 @@ fn unit(
             }
         }
     }
-    let threat = threat::by_type(&stats, &offense, &casts, victim, rhythm);
+    let (threat, attacking) =
+        threat::paced(&stats, &offense, &casts, (victim, rhythm), ctx.attacking);
     let hurts = threat.iter().sum();
     casts.iter_mut().for_each(|cast| cast.weigh(hurts));
     let start = |given: Option<f64>, usual: f64, full: f64| {
@@ -133,6 +158,7 @@ fn unit(
         stance,
         front: geometry::front(&stats),
         threat,
+        attacking,
         damage_share,
         stats,
         casts,

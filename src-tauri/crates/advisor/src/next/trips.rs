@@ -42,7 +42,9 @@ pub(super) fn trips(
         });
     }
     for (trip, pair) in trips.iter_mut().zip(values(eval, &profiles).chunks(2)) {
-        (trip.path, trip.near) = (pair[0], pair[1]);
+        if let [path, near] = pair {
+            (trip.path, trip.near) = (*path, *near);
+        }
     }
     trips
 }

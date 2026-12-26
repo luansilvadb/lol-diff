@@ -25,7 +25,14 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
                     *pending -= fired;
                     let on = events.attacks.map(|count| count * fired / events.swings);
                     step.volley(i, &proc.hits, &on, Blow::ATTACK, by);
-                    apply(step, i, &proc.crowd.controls, &proc.crowd.slows, &on, by);
+                    apply(
+                        step,
+                        i,
+                        &proc.crowd.controls,
+                        &proc.crowd.slows,
+                        (&on, fired),
+                        by,
+                    );
                 }
             }
             Some(counted) => {

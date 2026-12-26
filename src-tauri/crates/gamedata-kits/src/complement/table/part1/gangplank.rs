@@ -49,4 +49,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::OnlyWith("R", "DeathsDaughterDamage", BALL)),
     // The records time the shot, not the wait before it.
     Piece::Fix(Fix::CastTime("Q", Hundredths(25))),
+    Piece::Fix(Fix::Ground("R", Said(0))),
 ];

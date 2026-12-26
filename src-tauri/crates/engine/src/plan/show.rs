@@ -1,12 +1,16 @@
 //! A recommendation as the build the screens draw.
 
 use super::answer::Plan;
+use super::perks::Perks;
 use super::shelf::is_boots;
 use crate::attributes::ItemNumbers;
 use crate::js::or_zero;
 use crate::live::{best_purchase, cost_within};
 use crate::screens::named_stats;
-use crate::{plan_item, Boots, Build, BuildItem, Db, EngineError, Field, HiddenBoots, ItemIds, NextPurchase, Part, Starter};
+use crate::{
+    plan_item, Boots, Build, BuildItem, Db, EngineError, Field, HiddenBoots, ItemIds, NextPurchase, Part, RecommendedRunes,
+    Spells, Starter,
+};
 
 /// The first items are what a build is about.
 const CORE: usize = 3;
@@ -71,7 +75,26 @@ fn next(db: &Db, plan: &Plan, held: &Inventory) -> Result<Option<NextPurchase>, 
     Ok(chosen)
 }
 
-/// Puts the items of `plan` in `build`; `held` in a running match only.
+// None without a page, or with a rune this base does not have.
+fn runes(db: &Db, perks: &Perks) -> Result<Option<RecommendedRunes>, EngineError> {
+    let trees = &db.runes().trees;
+    if trees.iter().any(|tree| tree.slots.is_empty()) {
+        return Err(EngineError::IncompleteRunes);
+    }
+    let tree = |place: usize| {
+        let id = perks.runes.get(place)?;
+        trees.iter().find(|tree| tree.slots.iter().flatten().any(|rune| rune.id == *id)).map(|tree| tree.id)
+    };
+    // The keystone is the first of its tree's four.
+    Ok(tree(0).zip(tree(4)).map(|(primary_style_id, sub_style_id)| RecommendedRunes {
+        primary_style_id,
+        sub_style_id,
+        selected_perk_ids: perks.runes.iter().chain(&perks.shards).copied().collect(),
+        reasons: perks.reason.iter().map(ToString::to_string).collect(),
+    }))
+}
+
+/// Puts what `plan` recommends in `build`; `held` in a running match only.
 pub(crate) fn put(db: &Db, build: &mut Build, plan: &Plan, held: Option<&Inventory>) -> Result<(), EngineError> {
     let reasons = |id: u32| plan.why.of(id).to_vec();
     let known = |id: &u32| db.item(*id).is_some();
@@ -84,11 +107,13 @@ pub(crate) fn put(db: &Db, build: &mut Build, plan: &Plan, held: Option<&Invento
         reasons: reasons(id),
     };
     let (boots, items): (Vec<u32>, Vec<u32>) = order.iter().partition(|&&id| is_boots(db, id));
+    build.runes = runes(db, &plan.perks)?;
+    build.spells = Spells { ids: plan.perks.spells.clone() };
+    build.skills = plan.skills.shown();
     build.starters = starters(db, plan.start);
     build.boots = boots.first().map(|&id| Boots {
         id,
         upgrade: db.item(id).and_then(|item| item.into.first().copied()).filter(|&id| id != 0),
-        reason: None,
         reasons: reasons(id),
     });
     build.core = items.iter().take(CORE).map(|&id| item(id)).collect();

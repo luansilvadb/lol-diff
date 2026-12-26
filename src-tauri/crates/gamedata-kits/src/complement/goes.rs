@@ -6,6 +6,7 @@ use gamedata::kit::{BoostStat, Help, LeapTo, StateKind, Whom};
 use super::find::{base, Sheet};
 use super::fixes::ability;
 use super::values::{At, Name, Num};
+use crate::sheet::OF_THE_ENEMY;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Goes {
@@ -24,6 +25,10 @@ pub enum Goes {
     /// Each use either helps or harms: the same key does one thing to a friend and another to an
     /// enemy.
     Either(At),
+    /// A state of the enemy that is there for the whole team, whoever caused it: a control the key waits
+    /// for ("Airborne", "Immobilized"), which every one of its kind leaves by itself, or something the
+    /// key leaves ("Poisoned").
+    Shared(At, Name),
     /// What its dash is good for.
     Leap(At, LeapTo),
 }
@@ -73,6 +78,8 @@ pub fn apply(sheet: &mut Sheet, goes: Goes) -> Result<(), String> {
             }
             help(sheet, at, format!("{stat:?}"), whom)?;
         }
+        Goes::Shared(_, state) if !OF_THE_ENEMY.contains(&state) => return Err(format!("no team shares {state}")),
+        Goes::Shared(at, state) => help(sheet, at, state.to_string(), Whom::Team)?,
         Goes::Either(at) => ability(sheet, at)?.either = true,
         Goes::Leap(at, to) => {
             let found = ability(sheet, at)?.dash.as_mut();

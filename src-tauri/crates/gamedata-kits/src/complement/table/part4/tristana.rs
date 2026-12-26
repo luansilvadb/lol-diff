@@ -5,7 +5,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Reach};
 
@@ -34,4 +34,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("E", Hundredths(23))),
     // It is aimed at one, and reaches those around as well.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
+    // The bomb goes off with its fourth stack or when its time is over, not as it lands.
+    Piece::Later {
+        slot: E,
+        seconds: Of("E", "ActiveDuration"),
+        within: None,
+        // Twice: what it does by itself, and what each stack adds to it.
+        hits: &[Take("E", "ActiveDamage"), Take("E", "ActiveDamage")],
+        controls: &[],
+    },
 ];

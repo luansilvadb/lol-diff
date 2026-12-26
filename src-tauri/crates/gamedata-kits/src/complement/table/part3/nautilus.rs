@@ -1,11 +1,11 @@
 use gamedata::kit::ControlKind::{KnockUp, Root, Stun};
 use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::W;
-use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
+use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -25,7 +25,9 @@ pub const PIECES: &[Piece] = &[
     // "Briefly", says the tooltip: about a second.
     Piece::Fix(Fix::DropControl("Q", Stun)),
     Piece::Fix(Fix::AddControl("Q", Stun, Said(1))),
-    Piece::Fix(Fix::Dash { at: "Q", distance: None, blink: false }),
+    // The two meet halfway.
+    Piece::Fix(Fix::Dash { at: "Q", distance: Some(Of("Q", "1150*0.5")), blink: false }),
+    Piece::Goes(Goes::Leap("Q", LeapTo::Enemy)),
     Piece::Fix(Fix::CastTime("W", Said(0))),
     Piece::During {
         slot: W,

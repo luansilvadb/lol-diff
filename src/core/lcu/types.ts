@@ -57,12 +57,14 @@ export interface DraftMember {
   locked: boolean;
 }
 
-export interface ClientRunePage {
-  name?: string;
+// The nine runes of a page, shards last, and its two trees.
+export interface RunePage {
   primaryStyleId: number;
   subStyleId: number;
   selectedPerkIds: number[];
 }
+
+export interface ClientRunePage extends RunePage { name?: string }
 
 export interface Draft {
   gameId: number;

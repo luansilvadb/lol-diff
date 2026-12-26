@@ -79,10 +79,9 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             let amount = lower(ctx, &less.amount, 1);
             let seconds = less.seconds.unwrap_or(lent);
             if less.flat {
-                // Points off the next few hits are a shield of that size.
-                let hits = f64::from(less.hits.unwrap_or(1));
-                let shield = shield::whole(seconds, false);
-                give(out, AllyPick::StrongestInDanger, shield, scaled(amount, hits));
+                // Points off each hit, of the next few or of all of them.
+                let hits = less.hits.map_or(guess::ALL_HITS, f64::from);
+                give(out, AllyPick::StrongestInDanger, PacketEffect::Guard { hits, seconds }, amount);
             } else {
                 let share = amplify::part_taken(less.of);
                 give(

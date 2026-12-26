@@ -4,7 +4,6 @@ use serde::Serialize;
 
 use super::advice::{advice, Advice};
 use super::buy_list::{buy_steps, BuyStep};
-use super::client_pages::{take_client_page, WantedPages};
 use super::kit::{guide_for, keystone_of};
 use super::match_build::match_build;
 use super::match_request::{MatchEnemy, MatchMe, MatchRequest};
@@ -37,7 +36,6 @@ pub struct MatchAnswer {
     pub steps: Vec<BuyStep>,
     pub situational: Vec<ItemOption>,
     pub guide: RuneGuide,
-    pub wanted_pages: Option<WantedPages>,
     pub items: Worked,
 }
 
@@ -65,8 +63,7 @@ fn guide(db: &Db, request: &MatchRequest, build: &Build) -> Result<RuneGuide, En
 
 pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchAnswer, EngineError> {
     let me = &request.me;
-    let mut model = match_build(db, request, plan)?;
-    let wanted_pages = take_client_page(db, &mut model.build, &request.pages);
+    let model = match_build(db, request, plan)?;
     let starting = starting(db, me);
     let shown = model.build.situational.iter().filter(|entry| db.item(entry.id).is_some());
     let situational = shown.map(|entry| option_for(db, me, &model.build, entry.id)).collect::<Result<_, _>>()?;
@@ -78,8 +75,7 @@ pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<Matc
         steps: buy_steps(db, me, &model)?,
         situational,
         guide: guide(db, request, &model.build)?,
-        wanted_pages,
-        items: Worked { progress: Progress::of(Some(plan)), question: Some(plan.question.clone()) },
+        items: Worked { progress: Progress::of(Some(plan)), question: Some(plan.asked()) },
         role: model.role,
         opponent: model.opponent,
         owned: model.owned,

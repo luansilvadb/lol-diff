@@ -1,4 +1,5 @@
-//! Basic attacks as a steady stream: attack speed times the time casting did not hold them up.
+//! Basic attacks as a steady stream: attack speed times the time casting did not hold them up, less
+//! what goes to walking, stepping aside and looking for an opening.
 
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
@@ -8,7 +9,7 @@ use super::extras;
 use super::ledger::Ledger;
 use super::on_hit;
 use super::reflect::reflect;
-use super::smooth::covered;
+use super::smooth::{covered, Bounds};
 use super::status::{mark, slow};
 use super::step::Step;
 use crate::outcome::Source;
@@ -33,7 +34,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     // What is more than the step holds is taken from the next ones.
     let state = &mut step.board.state[i];
     state.busy += held;
-    let busy = state.busy.min(step.dt * able);
+    let busy = state.busy.at_most(step.dt * able);
     state.busy -= busy;
     // Swings that what triggered during the last step gave to this one.
     let owed = std::mem::take(&mut state.extra_swings);
@@ -92,7 +93,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     }
 }
 
-/// Attacks per second right now.
+/// Attacks per second right now, with what is not spent attacking in it.
 pub(crate) fn rate<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
     let unit = &step.roster.units[i];
     let stats = &unit.stats;
@@ -101,10 +102,13 @@ pub(crate) fn rate<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
         stats.attack_speed_ratio,
         step.view[i].bonus.attack_speed,
     );
-    match &unit.offense.magazine {
-        Some(magazine) => magazine.shots / (magazine.shots / rate.max(1.0e-9) + magazine.reload),
+    let rate = match &unit.offense.magazine {
+        Some(magazine) => {
+            magazine.shots / (magazine.shots / rate.at_least(1.0e-9) + magazine.reload)
+        }
         None => rate,
-    }
+    };
+    rate * unit.attacking
 }
 
 /// Seconds a cast holds up the attacks for. The time to the next one goes on running meanwhile, and
@@ -123,8 +127,10 @@ fn sheet<L: Ledger>(step: &Step<L>, i: usize) -> (f64, f64, f64) {
     let stats = &step.roster.units[i].stats;
     let gained = &step.view[i].bonus;
     let damage = stats.base_attack_damage + stats.bonus_attack_damage + gained.attack_damage;
+    // Whatever takes attack damage away, an attack never heals.
+    let damage = damage.at_least(0.0);
     let chance = (stats.crit_chance + gained.crit_chance).clamp(0.0, 1.0);
-    let critical = (stats.crit_damage + gained.crit_damage).max(1.0);
+    let critical = (stats.crit_damage + gained.crit_damage).at_least(1.0);
     (damage, chance, critical)
 }
 
@@ -145,7 +151,7 @@ fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
     }
     let j = aim.first + k;
     let off = flat.on(flat.user(&step.view[j].live()), i, step.view[i].missing);
-    (off / hit).min(*most)
+    (off / hit).at_most(*most)
 }
 
 /// The attack damage itself, at the average of its critical strikes, with the defender's cut on

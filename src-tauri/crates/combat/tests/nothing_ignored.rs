@@ -3,7 +3,10 @@
 
 mod common;
 
-use combat::{Ability, Aim, AllyPick, Channel, PacketEffect, Recast, Shared, Stats, Tuning};
+use combat::{
+    Ability, Aim, AllyPick, Channel, Effect, Event, PacketEffect, Recast, Shared, Stats, Tag,
+    Tuning,
+};
 use common::coverage::{all_matter, all_matter_in, bruiser, duel, mine, pairs, wide, Case};
 use common::dummy::{instant_bolt, packet};
 use common::hurt;
@@ -61,6 +64,12 @@ fn ability(name: &str, base: &Case, change: impl Fn(&mut Ability)) -> common::co
     mine(name, base, |f| change(&mut f.abilities[0]))
 }
 
+fn wait_with(effect: &mut Effect, group: u32) {
+    if let Effect::Triggered { does, .. } = effect {
+        does.waits_with = Some(group);
+    }
+}
+
 #[test]
 fn every_field_of_an_ability_matters() {
     let base = duel();
@@ -103,6 +112,7 @@ fn every_field_of_an_ability_matters() {
         // Losing, or there would be nothing to get away from.
         case.0[0].current_health = Some(700.0);
         case.1[0].stats.health *= 2.0;
+        case.1[0].stats.base_attack_damage *= 2.0;
         case
     };
     let on_hitter = {
@@ -114,6 +124,19 @@ fn every_field_of_an_ability_matters() {
                 damage: combat::Formula::flat(60.0),
             },
         );
+        case
+    };
+    // Two that go off by themselves, one of them ready to share its wait.
+    let twins = {
+        let mut case = duel();
+        let does = Box::new(instant_bolt(150.0, 6.0));
+        let every = Effect::Triggered {
+            on: Event::Every,
+            when: Vec::new(),
+            does,
+        };
+        case.0[0].effects = vec![every.clone(), every];
+        wait_with(&mut case.0[0].effects[0], 7);
         case
     };
     let cases = fields!(Ability:
@@ -152,6 +175,8 @@ fn every_field_of_an_ability_matters() {
         })),
         aimed => ability("aimed", &base, |a| a.aimed = true),
         width => ability("width", &flying, |a| a.width = 400.0),
+        needs => ability("needs", &base, |a| a.needs = Some(Tag::Poisoned)),
+        waits_with => mine("waits with", &twins, |f| wait_with(&mut f.effects[1], 7)),
         shared => ability("shared", &guarded, |a| a.shared = Some(Shared {
             group: 1,
             seconds: 5.0,

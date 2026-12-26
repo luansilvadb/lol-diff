@@ -1,7 +1,7 @@
 // The player's rune page against the suggested one: which trees and runes differ and what the
 // suggestion has in their place. Runes are compared across the whole page, so a player who took
 // the two suggested trees the other way round keeps the runes they got right.
-import type { RunePage } from '../../core/recommendation/generatedTypes.ts';
+import type { RunePage } from '../../core/lcu/types.ts';
 import type { LiveRunePage } from '../../core/live/types.ts';
 import type { PageCompare, RuneSlot } from './types.ts';
 

@@ -5,25 +5,24 @@
 //! then: it is the item's own value and not the path's, and cheap enough for a card on the screen.
 
 mod instead;
+mod look;
 mod parts;
 
-use advisor::{follow, scene_weights, Held, SECONDS_PER_SPEED};
+use advisor::{follow, worth_of};
 use fighters::Sheets;
+use serde::{Deserialize, Serialize};
 
 use crate::advise::opening;
 use crate::book::Book;
 use crate::effort::Effort;
 use crate::known::Match;
+use crate::problem::Problem;
 use crate::typical::Typical;
-use instead::{second, Place};
-use parts::{Parts, Without};
-
-/// Minutes after it is ready at which an item is looked at: about halfway to the next one.
-const SETTLED: f64 = 5.0;
 
 /// Why an item is worth buying. Everything is in seconds of fighting a minute, the unit of
 /// `Answer::gain`.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Why {
     pub item: u32,
     /// The minute it is told at.
@@ -50,16 +49,6 @@ pub struct Why {
     pub calls: usize,
 }
 
-/// `id`, or what it has turned into by then.
-fn grown(book: &Book, held: &Held, id: u32) -> Option<u32> {
-    if held.has(id) {
-        return Some(id);
-    }
-    let sheet = book.items.iter().find(|sheet| sheet.id == id)?;
-    let next = sheet.growth.iter().find_map(|growth| growth.becomes)?;
-    held.has(next).then_some(next)
-}
-
 /// Why `item` is in `order`, the order of an answer to the same match. `None` when it is not, when
 /// the match is not expected to get to it, or when no sheet describes my champion.
 pub fn why(
@@ -70,42 +59,43 @@ pub fn why(
     item: u32,
     effort: &Effort,
 ) -> Option<Why> {
+    let all = why_all(sheets, typical, known, order, &[item], effort);
+    all.ok()?.pop()
+}
+
+/// `why` for several items of `order` at once, in much less time than one by one. The ones it
+/// would have nothing to say of are left out.
+pub fn why_all(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    order: &[u32],
+    items: &[u32],
+    effort: &Effort,
+) -> Result<Vec<Why>, Problem> {
     let book = Book::new(sheets, typical);
-    let asked = opening(&book, known, effort.simulator(), effort.lineups)?;
-    let (judge, request) = (&asked.judge, &asked.request);
-    let path = follow(&book.catalog, request, &effort.planner, order);
-    let &(_, ready) = path.completions().iter().find(|(done, _)| *done == item)?;
-    let minute = ready + SETTLED;
-    let held = path.held_at(&book.catalog, minute);
-    let id = grown(&book, &held, item)?;
-    let others = held.items().iter().copied().filter(|other| other.id != id);
-    let without = Without {
-        id,
-        held: Held::new(others.collect()),
-    };
-    let now = request.player.minute;
-    let weights = scene_weights(judge.me.lane, now, &request.situation, minute);
-    let threads = effort.planner.threads;
-    let parts = Parts::of(judge, (&held, &without), weights, minute, threads);
-    let speed = |id: u32| book.catalog.get(id).map_or(0.0, |item| item.speed);
-    let walking = speed(id) * SECONDS_PER_SPEED;
-    let gain = parts.scenes.iter().sum::<f64>() + walking;
-    let place = Place {
-        held: &without.held,
-        weights,
-        minute,
-    };
-    let (second, more) = second(judge, order, (item, gain), &place, threads);
-    Some(Why {
-        item,
-        minute,
-        gain,
-        scenes: parts.scenes,
-        walking,
-        enemies: parts.enemies,
-        stats: parts.stats,
-        effects: parts.effects,
-        second,
-        calls: parts.calls + more,
-    })
+    let asked = opening(&book, known, effort.how(), effort.lineups).ok_or(Problem::NoSheet)?;
+    let path = follow(&book.catalog, &asked.request, &effort.planner, order);
+    let (judge, threads) = (&asked.judge, effort.planner.threads);
+    let looks = look::looks(&asked, &path, items, threads);
+    let parts = parts::parts(judge, &looks, threads);
+    let seconds = instead::seconds(judge, order, &looks, threads);
+    let all = looks.iter().zip(parts).zip(seconds);
+    let all = all.map(|((look, parts), second)| {
+        let gain = parts.scenes.iter().sum::<f64>() + look.walking;
+        let mine = gain - worth_of(book.catalog.price(look.item));
+        Why {
+            item: look.item,
+            minute: look.minute,
+            gain,
+            scenes: parts.scenes,
+            walking: look.walking,
+            enemies: parts.enemies,
+            stats: parts.stats,
+            effects: parts.effects,
+            second: second.best.map(|(value, id)| (id, mine - value)),
+            calls: parts.calls + second.calls,
+        }
+    });
+    effort.stop.unless(all.collect())
 }

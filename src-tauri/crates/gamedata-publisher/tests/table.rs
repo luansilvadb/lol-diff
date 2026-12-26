@@ -13,6 +13,10 @@ fn made(robot: &Robot) -> usize {
     *robot.table.calls.lock().unwrap()
 }
 
+fn paired(robot: &Robot) -> usize {
+    *robot.table.pairs.lock().unwrap()
+}
+
 #[test]
 fn a_build_from_the_same_sheets_takes_the_table_the_site_has() {
     let mut robot = Robot::new("table-kept");
@@ -91,4 +95,18 @@ fn rates_that_move_keep_the_table_until_somebody_is_played_in_another_lane() {
     robot.later(1);
     robot.check();
     assert_eq!(made(&robot), 2);
+}
+
+#[test]
+fn the_pairs_are_made_again_only_with_the_usual_builds() {
+    let mut robot = Robot::new("pairs-kept");
+    robot.check();
+    robot.edit(|world| world.revision += 1);
+    robot.ids.builder = "builder-2".into();
+    robot.later(1);
+    robot.check();
+    assert_eq!((made(&robot), paired(&robot)), (1, 1));
+    robot.edit(|world| world.version = "15.2.1".into());
+    robot.later(1);
+    assert_eq!((robot.check(), paired(&robot)), (Outcome::Published, 2));
 }

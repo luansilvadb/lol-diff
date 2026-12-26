@@ -96,3 +96,12 @@ fn what_goes_off_with_the_attack_is_told_from_what_lands_with_it() {
     assert_eq!(of("lulu"), [true]);
     assert!(of("aatrox").iter().chain(&of("diana")).all(|on_attack| !on_attack));
 }
+
+#[test]
+fn what_no_file_gives_a_reach_does_not_hit_from_anywhere() {
+    // Around her for as long as it takes, and no record says how far.
+    let taric = kit("taric");
+    assert_eq!(ability(&taric, Slot::R).range, Some(400.0));
+    // It changes only his own next attacks: they go as far as he attacks.
+    assert_eq!(ability(&kit("darius"), Slot::W).range, Some(300.0));
+}

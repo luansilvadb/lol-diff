@@ -1,10 +1,13 @@
 mod args;
 mod build;
 mod cases;
+mod draft;
+mod drafts;
 mod facts;
 mod fights;
 mod load;
 mod look;
+mod matches;
 mod names;
 mod often;
 mod options;
@@ -28,10 +31,17 @@ coach look <file> <output>   the usual builds counted, and those situations with
                          skills and purchases together, in <output>.txt and <output>.json
 coach worth <file or list>   what 1000 gold of each stat gives (list: Kalista bot, Ekko mid)
 coach typical <output> [rounds]   makes the table of usual builds
+coach pairs <output>     makes the table of what every pair of picks comes to
+coach draft <lane> [--vs ...] [--with ...] [--ban champion,...] [champion ...]
+                         the best picks of a draft, and what it says of others
+coach drafts <file> [--beside <file>] [--tuning]
+                         real matches against the notes of a draft: who won, who led each lane
 coach facts <file> [--matches 200 | --all] [--seed N] [--tier iron|gold|diamond] [--threads N]
                          real matches against the simulator
 coach fights <folder> [--all] [--near] [--where | --channels] [--matches N] [--seed N] [--threads N]
                          real fights one by one: does the simulator know who comes out ahead?
+coach matches <folder> [<folder> ...] [--matches N] [--seed N] [--threads N]
+                         public matches: does the bag the engine likes best win more of them?
 coach often <file> [--tier iron|gold|diamond]
                          how often people fight in real matches, and with how many
 coach tune <file or folder> [--matches N] [--seed N] [--threads N]
@@ -39,6 +49,7 @@ coach tune <file or folder> [--matches N] [--seed N] [--threads N]
 A champion may carry a gold lead: --vs mid=Syndra+2000
 LOLDIFF_TYPICAL names another table than target/typical/typical.json,
 LOLDIFF_SHEETS another folder of sheets than target,
+LOLDIFF_DRAFT another table of pairs than target/typical/draft.json,
 LOLDIFF_THREADS how many threads the long commands take";
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -55,8 +66,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ("worth", [what]) => worth::run(what),
         ("typical", [output]) => typical::run(output, None),
         ("typical", [output, rounds]) => typical::run(output, Some(rounds)),
+        ("pairs", [output]) => draft::make(output),
+        ("draft", [lane, rest @ ..]) => draft::run(lane, rest),
+        ("drafts", [file, rest @ ..]) => drafts::run(file, rest),
         ("facts", [file, rest @ ..]) => facts::run(file, rest),
         ("fights", [folder, rest @ ..]) => fights::run(folder, rest),
+        ("matches", [folder, ..]) if !folder.starts_with("--") => matches::run(rest),
         ("often", [file, rest @ ..]) => often::run(file, rest),
         ("tune", [from, rest @ ..]) => tune::run(from, rest),
         _ => Err(USAGE.to_string()),

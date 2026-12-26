@@ -69,15 +69,27 @@ impl<'j> Evaluator<'j> {
         Some(Evaluator::new(judge, self.threads, self.anchors))
     }
 
+    /// One that asks about the match with me as strong as is usual.
+    pub fn usual(&self) -> Option<Evaluator<'j>> {
+        let judge = self.judge.usual()?;
+        Some(Evaluator::new(judge, self.threads, self.anchors))
+    }
+
+    /// Whoever asked has stopped waiting.
+    pub fn stopped(&self) -> bool {
+        self.judge.stopped()
+    }
+
     pub fn get(&self, key: Key) -> f64 {
         self.memo.get(&key).copied().unwrap_or(0.0)
     }
 
     fn ask(&self, key: Key) -> f64 {
-        let Some(held) = self.helds.get(key.held as usize) else {
+        let held = self.helds.get(key.held as usize);
+        let Some((held, &minute)) = held.zip(self.anchors.get(key.anchor)) else {
             return 0.0;
         };
-        let margin = self.judge.margin(held, key.scene, self.anchors[key.anchor]);
+        let margin = self.judge.margin(held, key.scene, minute);
         // One broken answer must not turn every comparison into nonsense.
         if margin.is_finite() {
             margin
@@ -92,7 +104,9 @@ impl<'j> Evaluator<'j> {
         keys.dedup();
         keys.retain(|key| !self.memo.contains_key(key));
         let this = &*self;
-        let answers = parallel::map(self.threads, &keys, |&key| (key, this.ask(key)));
+        // A thread is not worth starting for a single question.
+        let threads = self.threads.min(keys.len() / 2);
+        let answers = parallel::map(threads, &keys, |&key| (key, this.ask(key)));
         self.memo.extend(answers);
     }
 }

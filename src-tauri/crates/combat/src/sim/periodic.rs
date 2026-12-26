@@ -41,6 +41,7 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
                 *on = 0.0;
             }
         }
+        step.caught(i, &mut dose.on);
         let by = cast.by;
         let held = cast.shared.map(|shared| (shared, sent(step, i)));
         let before = drained(step, i, cast);

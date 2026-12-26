@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   Answered, Asker, ChampionAnswer, ChampionRequest, DraftBoard, DraftFocus, DraftFocusRequest, DraftRequest, HistoryRequest,
-  LoadingAnswer, LoadingRequest, MatchAnswer, MatchRequest, Progress, RolesAnswer, RolesRequest,
+  LoadingAnswer, LoadingRequest, MatchAnswer, MatchRequest, Progress, RolesAnswer, RolesRequest, WhyCard, WhyRequest,
 } from '../core/recommendation/generatedTypes.ts';
 
 export interface EngineSource {
@@ -15,6 +15,8 @@ export interface EngineSource {
   match(request: MatchRequest, items: Progress): Promise<Answered<MatchAnswer>>;
   loading(request: LoadingRequest): Promise<Answered<LoadingAnswer>>;
   roles(request: RolesRequest): Promise<Answered<RolesAnswer>>;
+  // What weighed in a choice: what is known of it already or, with `whole`, all of it.
+  why(request: WhyRequest, whole: boolean): Promise<Answered<WhyCard>>;
 }
 
 // The refusal of a request that named saved matches replaced meanwhile (src-tauri/src/error.rs).
@@ -31,4 +33,5 @@ export const engineSource: EngineSource = {
   match: (request, items) => invoke('engine_match', { request, items }),
   loading: (request) => invoke('engine_loading', { request }),
   roles: (request) => invoke('engine_roles', { request }),
+  why: (request, whole) => invoke('engine_why', { request, whole }),
 };

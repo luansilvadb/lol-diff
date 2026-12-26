@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::{advise_with, why, Match};
+use coach::{advise_with, why, why_all, Match};
 use common::{effort, midgame, team, world, Draw, World};
 
 fn drawn(world: &World, seed: u64) -> Match {
@@ -22,11 +22,14 @@ fn every_item_of_an_answer_is_told_apart() {
     for seed in 0..3 {
         let known = drawn(world, 60 + seed);
         let answer = advise_with(sheets, table, &known, &effort).expect("a sheet");
+        let order = &answer.order;
+        let all = why_all(sheets, table, &known, order, order, &effort).expect("a sheet");
         let mut told = 0;
         for &item in &answer.order {
             let Some(why) = why(sheets, table, &known, &answer.order, item, &effort) else {
                 continue;
             };
+            assert_eq!(all.get(told), Some(&why), "asked together and alone");
             told += 1;
             let sum = why.scenes.iter().sum::<f64>() + why.walking;
             assert!((why.gain - sum).abs() < 1e-9, "{why:?}");
@@ -60,6 +63,7 @@ fn every_item_of_an_answer_is_told_apart() {
             );
         }
         assert!(told > 0, "{:?}: nothing to tell", answer.order);
+        assert_eq!(told, all.len());
     }
 }
 

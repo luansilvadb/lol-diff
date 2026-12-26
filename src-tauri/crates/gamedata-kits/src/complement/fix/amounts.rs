@@ -10,6 +10,8 @@ macro_rules! amounts {
             PlusAttack(At, Name),
             /// The hit heals its owner by what it deals.
             Drain(At, Name),
+            /// Of what lands over time, so much lands at once and only the rest takes its time.
+            PartAtOnce(At, Name, Num),
             /// It takes them, but only that share (0..1) of what they add to an attack.
             CritWeight(At, Name, Num),
             /// The hit times that number.

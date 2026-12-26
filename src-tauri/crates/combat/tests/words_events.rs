@@ -67,7 +67,10 @@ fn a_full_bar_of_energy_goes_off_on_an_attack() {
 #[test]
 fn damage_done_or_an_enemy_down_sets_it_off() {
     // A thousand damage each time, out of 3000: a hundredth of 100 000 health.
-    let dealt_share = Event::HealthDealt { share: 0.01 };
+    let dealt_share = Event::HealthDealt {
+        share: 0.01,
+        within: 0.0,
+    };
     near(
         added(turret(), dealt_share, (100.0, 0.0), &body(1.0e5)),
         300.0,

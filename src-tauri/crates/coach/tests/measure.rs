@@ -5,6 +5,7 @@
 
 mod common;
 
+use coach::usual_gold;
 use common::measured::{ask, compare, effort, matches, mean, table};
 use common::world;
 
@@ -18,12 +19,33 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 fn time_and_questions() {
     let Some(world) = world() else { return };
     let table = table();
-    for (name, unknown) in [("everybody known", false), ("only me known", true)] {
+    // In a real match my gold is hardly ever the usual one, and that is more to work out.
+    for (name, unknown, gold, level) in [
+        ("everybody known", false, None, None),
+        ("only me known", true, None, None),
+        ("everybody known, 15% more gold", false, Some(1.15), None),
+        (
+            "everybody known, my level too, 15% more gold",
+            false,
+            Some(1.15),
+            Some(10),
+        ),
+        ("only me known, 15% less gold", true, Some(0.85), None),
+        (
+            "only me known, my level too, 15% less gold",
+            true,
+            Some(0.85),
+            Some(10),
+        ),
+    ] {
         let (mut full, mut kept, mut calls, mut few) = (vec![], vec![], vec![], vec![]);
         for mut known in matches(world) {
             if unknown {
                 (known.allies, known.enemies) = (Vec::new(), Vec::new());
             }
+            let lane = known.me.lane.expect("drawn with a lane");
+            known.me.earned = gold.map(|share| usual_gold(lane, known.minute) * share);
+            known.me.level = level.filter(|_| known.minute > 0.0);
             let (answer, took) = ask(&world.sheets, &table, &known, &effort());
             full.push(took);
             calls.push(answer.calls as f64);
@@ -49,7 +71,7 @@ fn against_a_full_search(name: &str, unknown: bool) {
     let Some(world) = world() else { return };
     let table = table();
     let usual = effort();
-    let mut full = usual;
+    let mut full = usual.clone();
     full.planner.budget = 60_000;
     full.planner.candidates = 24;
     full.planner.boots_candidates = 6;

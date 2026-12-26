@@ -2,19 +2,21 @@
 
 use super::constants::MAX_SIDE;
 use super::ledger::{Deed, Ledger};
+use super::smooth::Bounds;
 use super::step::Step;
 use crate::input::ControlKind;
 use crate::model::aura::stacked;
 use crate::outcome::Source;
 use crate::rules::control::{resisted_slow, shortened};
 
-/// Controls and slows of one source, `on[k]` times on enemy `k`.
+/// Controls and slows of one source, `on[k]` times on enemy `k`, by `uses` of it: one that holds
+/// three enemies, or in two ways at once, still did it once.
 pub(crate) fn apply<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     controls: &[(ControlKind, f64)],
     slows: &[(f64, f64)],
-    on: &[f64; MAX_SIDE],
+    (on, uses): (&[f64; MAX_SIDE], f64),
     by: Source,
 ) {
     if controls.is_empty() && slows.is_empty() {
@@ -22,6 +24,11 @@ pub(crate) fn apply<L: Ledger>(
     }
     let aim = &step.aim[i];
     let strength = step.view[i].out;
+    let holds = |(kind, _): &(ControlKind, f64)| {
+        use ControlKind::{Airborne, Root, Stun};
+        matches!(kind, Stun | Airborne | Root)
+    };
+    let mut reached = 0.0;
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         let j = aim.first + k;
         let hits = times * strength * step.view[j].controllable;
@@ -30,7 +37,7 @@ pub(crate) fn apply<L: Ledger>(
         }
         let held = step.view[j].bonus.tenacity;
         let tenacity = stacked(step.roster.units[j].stats.tenacity, held);
-        step.impaired[i] += times;
+        reached += times;
         for &(kind, seconds) in controls {
             let lasts = match kind {
                 ControlKind::Airborne => seconds,
@@ -48,12 +55,6 @@ pub(crate) fn apply<L: Ledger>(
                 ControlKind::Disarm => inbox.disarm += lasts,
                 ControlKind::Ground => inbox.ground += lasts,
             }
-            if matches!(
-                kind,
-                ControlKind::Stun | ControlKind::Airborne | ControlKind::Root
-            ) {
-                step.immobilized[i] += times;
-            }
             step.control[i] += lasts;
             if L::ACTIVE {
                 step.ledger.add(i, by, Deed::Control, lasts);
@@ -62,6 +63,11 @@ pub(crate) fn apply<L: Ledger>(
         for &(share, seconds) in slows {
             slow(step, j, share, seconds, hits);
         }
+    }
+    let done = reached.at_most(uses);
+    step.impaired[i] += done;
+    if controls.iter().any(holds) {
+        step.immobilized[i] += done;
     }
 }
 
@@ -90,16 +96,16 @@ pub(crate) fn mark<L: Ledger>(step: &mut Step<L>, i: usize, on: &[f64; MAX_SIDE]
 
 pub(crate) fn wound<L: Ledger>(step: &mut Step<L>, j: usize, seconds: f64, hits: f64) {
     let inbox = &mut step.inbox[j];
-    inbox.wound_seconds += seconds * hits.min(1.0);
-    inbox.wound_longest = inbox.wound_longest.max(seconds);
+    inbox.wound_seconds += seconds * hits.at_most(1.0);
+    inbox.wound_longest = inbox.wound_longest.at_least(seconds);
 }
 
 pub(crate) fn slow<L: Ledger>(step: &mut Step<L>, j: usize, share: f64, seconds: f64, hits: f64) {
     let resist = step.roster.units[j].stats.slow_resist;
     let share = resisted_slow(share, stacked(resist, step.view[j].bonus.slow_resist));
-    let lasts = seconds * hits.min(1.0);
+    let lasts = seconds * hits.at_most(1.0);
     let inbox = &mut step.inbox[j];
     inbox.slow_seconds += lasts;
     inbox.slow_weight += lasts * share;
-    inbox.slow_longest = inbox.slow_longest.max(seconds);
+    inbox.slow_longest = inbox.slow_longest.at_least(seconds);
 }

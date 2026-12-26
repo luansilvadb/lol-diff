@@ -87,7 +87,7 @@ fn casting_on_itself_reaches_nobody() {
 fn a_dash_that_needs_an_enemy_helps_nobody_out_of_an_ambush() {
     let mut mine = ranged(1500.0, 80.0, 0.8, 550.0);
     mine.stats.move_speed = 330.0;
-    let mut hunter = melee(2200.0, 160.0, 1.2);
+    let mut hunter = melee(2200.0, 320.0, 1.2);
     hunter.stats.move_speed = 380.0;
     let dash = |needs_enemy: bool| {
         gain(

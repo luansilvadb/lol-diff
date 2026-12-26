@@ -4,7 +4,7 @@
 mod common;
 
 use combat::{Ability, BoostStat, Effect, Event, Fighter, PacketEffect};
-use common::{at_11, cast, close, fighter, on, person};
+use common::{at_11, cast, close, fighter, later, on, person};
 use fighters::Person;
 
 const Q: usize = 0;
@@ -39,6 +39,16 @@ fn what_takes_its_time_lands_later() {
     // A missile is timed by its speed, and what strikes at once by nothing.
     for (champion, key) in [("Ezreal", Q), ("Lux", Q), ("Annie", Q), ("Garen", E)] {
         assert_eq!(lands(champion, key), 0.0, "{champion}");
+    }
+}
+
+#[test]
+fn what_sticks_goes_off_when_its_time_comes() {
+    for (champion, key, seconds) in [("Fizz", R, 2.0), ("Zilean", Q, 3.0), ("Vladimir", R, 4.0)] {
+        let made = fighter(&at_11(champion), &[]);
+        assert_eq!(later(&made, key), [seconds], "{champion}");
+        // The key itself does none of it.
+        assert_eq!(cast(&made, &made.abilities[key]), [0.0; 3], "{champion}");
     }
 }
 
@@ -98,12 +108,15 @@ fn an_ultimate_grows_with_what_was_gathered_for_it() {
     let (early, late) = (below(6).expect("an execution"), below(18).expect("an execution"));
     assert!(early < late && late < 0.3, "{early} and {late}");
     // Cannon Barrage at rank 2: twelve waves of 70, half as many again once Fire at Will is bought.
+    // Whoever is under it walks out: across its 1050 at 380 a second, slowed by 30%, is 3.95 of its
+    // eight seconds.
+    let under = 3.95 / 8.0;
     let waves = |minute: f64| {
         let made = fighter(&Person { minute, ..at_11("Gangplank") }, &[]);
         cast(&made, &made.abilities[R])[1]
     };
-    close(waves(9.0), 12.0 * 70.0);
-    close(waves(17.6), 18.0 * 70.0);
+    close(waves(9.0), 12.0 * 70.0 * under);
+    close(waves(17.6), 18.0 * 70.0 * under);
     // Each upgrade is bought once, which the check of the sheets has to count by.
     let (_, kits) = common::read_kits();
     let odd = kits["gangplank"].review.iter().find(|line| line.contains("implausible"));

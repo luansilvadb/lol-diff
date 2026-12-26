@@ -1,6 +1,7 @@
 // Exports to the League client: the build as an item set in the shop, the rune page and the
 // summoner spells (champion select only).
-import type { Build, RunePage } from '../../core/recommendation/generatedTypes.ts';
+import type { RunePage } from '../../core/lcu/types.ts';
+import type { Build } from '../../core/recommendation/generatedTypes.ts';
 import { exportItemSet, type BlockNames } from '../../core/lcu/itemsets.ts';
 import { exportRunePage, exportSummonerSpells, type ExportResult } from '../../core/lcu/perks.ts';
 import type { ClientService } from '../client/index.ts';

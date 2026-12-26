@@ -48,11 +48,16 @@ macro_rules! keys {
             NoCast(&'static [At]),
             /// Keys whose records give no cast time, which the game then takes as half a second.
             DefaultCast(&'static [At]),
+            /// How far the key reaches, where the record says "anywhere" and leaves the rest to its script.
+            Reaches(At, Num),
             /// The key is aimed as that spell of its own: how far, how fast, at what.
             AimedAs(At, At),
             /// Whom the keys land on, where the records say otherwise: one, for a shot that goes no farther than
             /// the first it meets, or those around, for one that goes off where it lands.
             LandsOn(&'static [At], Target),
+            /// What it leaves on the ground works only on whoever stands in it, who walks out; its damage
+            /// goes on for so many seconds after.
+            Ground(At, Num),
             /// The base attack speed grows by that much per level, and nothing else raises it.
             OwnPace(At, Name),
             /// The attacks are ranged and reach that far, which the champion's record does not say.

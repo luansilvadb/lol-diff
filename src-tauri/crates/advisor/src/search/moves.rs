@@ -42,6 +42,13 @@ impl Offers<'_> {
     }
 }
 
+/// `order` with `id` in the place `at`.
+fn replaced(order: &[u32], at: usize, id: u32) -> Vec<u32> {
+    let places = order.iter().enumerate();
+    let all = places.map(|(place, &old)| if place == at { id } else { old });
+    all.collect()
+}
+
 pub(crate) fn neighbours(
     catalog: &Catalog,
     shape: &Shape,
@@ -67,9 +74,7 @@ pub(crate) fn neighbours(
     let find = |kind: Kind| order.iter().position(|&id| catalog.kind(id) == Some(kind));
     if let Some(boots) = find(Kind::Boots) {
         for &other in &shape.boots {
-            let mut changed = order.to_vec();
-            changed[boots] = other;
-            offers.offer(changed);
+            offers.offer(replaced(order, boots, other));
         }
         if let Some(basic) = shape.basic.filter(|b| !order.contains(b)) {
             for to in 0..boots {
@@ -84,14 +89,11 @@ pub(crate) fn neighbours(
         without.remove(basic);
         offers.offer(without);
     }
-    let places = (0..order.len())
-        .filter(|&at| !catalog.is_boots(order[at]))
-        .take(REPLACED_PLACES);
-    for at in places {
+    let items = order.iter().enumerate();
+    let items = items.filter(|(_, &id)| !catalog.is_boots(id));
+    for (at, _) in items.take(REPLACED_PLACES) {
         for &id in pool.items.iter().take(REPLACEMENTS) {
-            let mut changed = order.to_vec();
-            changed[at] = id;
-            offers.offer(changed);
+            offers.offer(replaced(order, at, id));
         }
     }
     offers.out

@@ -50,4 +50,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Of("R", "CastTime"))),
     // On one enemy, whatever the record is pointed at.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    // How close he has to be to swallow somebody is in no file.
+    Piece::Fix(Fix::Reaches("R", Of("R", "250"))),
 ];

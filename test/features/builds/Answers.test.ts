@@ -34,13 +34,6 @@ test('the latest 64 answers are kept, and keeping one again makes it the latest'
   assert.deepStrictEqual(['q0', 'q1', 'q2', 'q64'].map((key) => answers.peek(key)), [0, undefined, 2, 64]);
 });
 
-test('an answer worked out after a failed read of the client is not kept', () => {
-  const answers = new Answers();
-  answers.keep('q', { pagesUnread: true });
-
-  assert.strictEqual(answers.peek('q'), undefined);
-});
-
 test('what was worked out ahead of a screen goes to its question only', () => {
   const answers = new Answers();
   answers.hand('q', 'part');

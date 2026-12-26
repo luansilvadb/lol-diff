@@ -3,6 +3,7 @@
 use super::aid::likings;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
+use super::smooth::Bounds;
 use super::step::Step;
 use super::tally::Tally;
 use crate::input::AllyPick;
@@ -64,7 +65,7 @@ pub(crate) fn through<L: Ledger>(
 ) {
     let dt = step.dt;
     let team = step.roster.team(side);
-    let inbox = step.inbox[j];
+    let inbox = &step.inbox[j];
     let state = &mut step.board.state[j];
     // A shield cast during the step already stands against its damage.
     let new: f64 = inbox.shield.iter().sum();
@@ -76,18 +77,17 @@ pub(crate) fn through<L: Ledger>(
         state.wards.add(&inbox.ward, inbox.ward_weight / ward);
     }
     let incoming: f64 = inbox.damage.iter().sum();
-    debug_assert!(incoming.is_finite(), "damage must stay finite");
     // By the second, so that what counts as being hurt does not depend on how long the step is.
     state.felt.damage = incoming / dt;
-    state.felt.magic = inbox.magic.min(incoming) / dt;
+    state.felt.magic = inbox.magic.at_most(incoming) / dt;
     state.felt.attacks = inbox.attack_damage.iter().sum::<f64>() / dt;
-    state.felt.shield = new + ward;
+    state.felt.shielded = inbox.shielded;
     let mut credit = [0.0; MAX_SIDE];
-    let magic = inbox.magic.min(incoming);
-    let stood = magic.min(state.magic_barrier);
+    let magic = inbox.magic.at_most(incoming);
+    let stood = magic.at_most(state.magic_barrier);
     state.magic_barrier -= stood;
     let warded = stood + state.wards.absorb(magic - stood, &mut credit);
-    let barred = (incoming - warded).min(state.barrier);
+    let barred = (incoming - warded).at_most(state.barrier);
     state.barrier -= barred;
     let shielded = state
         .shields
@@ -101,8 +101,8 @@ pub(crate) fn through<L: Ledger>(
         tally.prevented[team.start + slot] += part;
     }
     let full = (step.roster.units[j].stats.health + state.extra) * state.up;
-    state.pool += absorbed / full.max(1.0e-9);
-    let mut left = (incoming - absorbed).max(0.0);
+    state.pool += absorbed / full.at_least(1.0e-9);
+    let mut left = (incoming - absorbed).at_least(0.0);
     // What was put off earlier comes due before this step's share joins it.
     let due = state.deferred.tick(dt);
     if let Some((share, seconds)) = step.roster.units[j].defense.defer {

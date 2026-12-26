@@ -55,4 +55,20 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
     // He is gone for a moment before the two of them come back.
     Piece::Fix(Fix::State("R", Untargetable, Some(Hundredths(50)))),
+    // The clone blows up when it dies, and its boxes need two seconds more to shoot.
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "CloneLifetime*0.5"),
+        within: Some(Num::Width("HallucinateGuide")),
+        hits: &[Take("R", "ExplosionTotalDamage")],
+        controls: &[],
+    },
+    Piece::Later {
+        slot: R,
+        seconds: Of("R", "CloneLifetime*0.5+BoxArmTime"),
+        within: Some(Num::Width("HallucinateGuide")),
+        // Twice: the first box, and the other two.
+        hits: &[Take("R", "STDamage"), Take("R", "STDamage")],
+        controls: &[],
+    },
 ];

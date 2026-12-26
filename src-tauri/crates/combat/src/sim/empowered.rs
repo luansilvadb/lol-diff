@@ -16,7 +16,7 @@ pub(crate) fn empowered<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events
     let roster = step.roster;
     for (c, cast) in roster.units[i].casts.iter().enumerate() {
         let payload = &cast.payload;
-        if !payload.next.is_empty() {
+        if payload.next.has.anything {
             let waiting = &mut step.board.memory[i].casts[c].empowered;
             let used = waiting.min(events.swings);
             if used > 0.0 {
@@ -24,7 +24,7 @@ pub(crate) fn empowered<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events
                 carry(step, i, (&payload.next, cast), events, used);
             }
         }
-        if !payload.lasting.is_empty() {
+        if payload.lasting.has.anything {
             let dt = step.dt;
             let left = &mut step.board.memory[i].casts[c].lasting;
             let standing = covered(*left, dt);

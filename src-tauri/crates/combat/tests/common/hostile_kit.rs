@@ -1,0 +1,146 @@
+//! The abilities of a hostile fighter.
+
+use combat::*;
+
+use super::hostile::Hostile;
+
+impl Hostile {
+    fn packet(&mut self) -> Packet {
+        use BoostStat as To;
+        use PacketEffect::*;
+        use StateKind::*;
+        let seconds = self.number(3.0);
+        let stats = [
+            To::AttackDamage,
+            To::AttackSpeed,
+            To::MoveSpeed,
+            To::Armor,
+            To::DamageReduction,
+            To::Health,
+            To::CritDamage,
+            To::AbilityHaste,
+            To::HealingReceived,
+        ];
+        let kinds = [Invulnerable, Untargetable, Undying, Stasis, Evasive];
+        let effects = [
+            Damage(self.kind()),
+            Damage(self.kind()),
+            Heal,
+            Shield {
+                seconds,
+                magic_only: self.yes(),
+            },
+            Boost {
+                stat: self.one(&stats),
+                seconds,
+            },
+            Reduction {
+                stat: Resist::Armor,
+                seconds,
+            },
+            State {
+                kind: self.one(&kinds),
+                seconds,
+            },
+            Cleanse {
+                airborne: self.yes(),
+            },
+            Wound { seconds },
+            Strip {
+                stat: Resist::MagicResist,
+                seconds,
+            },
+            ShieldBreak { seconds },
+            Mana,
+            Refund {
+                abilities: self.mask(),
+                share: self.yes(),
+            },
+            Crit {
+                true_bonus: self.number(0.2),
+            },
+            Retreat,
+            ClearDeferred,
+            PacketEffect::Tag {
+                tag: self.tag(),
+                seconds,
+            },
+            Guard {
+                hits: self.number(3.0),
+                seconds,
+            },
+        ];
+        let aims = [
+            Aim::Enemy,
+            Aim::Enemy,
+            Aim::Caster,
+            Aim::Ally(self.pick()),
+            Aim::Around {
+                radius: self.number(300.0),
+            },
+            Aim::Splash {
+                targets: self.number(2.0),
+            },
+        ];
+        let deliveries = [
+            Delivery::Instant,
+            Delivery::OverTime { seconds },
+            Delivery::NextAttacks {
+                attacks: self.number(2.0),
+            },
+            Delivery::OnAttacks { seconds },
+        ];
+        Packet {
+            effect: self.one(&effects),
+            amount: self.formula(100.0),
+            delivery: self.one(&deliveries),
+            aim: self.one(&aims),
+            crit: self.yes(),
+        }
+    }
+
+    fn packets(&mut self) -> Vec<Packet> {
+        (0..self.rng.below(4)).map(|_| self.packet()).collect()
+    }
+
+    pub fn ability(&mut self) -> Ability {
+        let targets = self.number(3.0);
+        Ability {
+            cooldown: self.number(6.0),
+            charges: self.small(),
+            charge_wait: self.number(1.0),
+            mana_cost: self.number(40.0),
+            cast_time: self.number(0.4),
+            range: self.number(700.0),
+            projectile_speed: self.number(1500.0),
+            shape: self.one(&[Shape::Single, Shape::Area { targets }]),
+            packets: self.packets(),
+            controls: self.controls(),
+            slows: self.slows(),
+            dash: self.number(300.0),
+            dash_needs_enemy: self.yes(),
+            on_hit: self.number(0.5),
+            resets_attack: self.yes(),
+            recast: self.yes().then(|| Recast {
+                times: self.small(),
+                packets: self.packets(),
+            }),
+            channel: self.yes().then(|| Channel {
+                seconds: self.number(2.0),
+                per_second: self.number(2.0),
+                on_hit: self.number(0.3),
+                replaces_attacks: self.yes(),
+            }),
+            aimed: self.yes(),
+            width: self.number(120.0),
+            lands_after: self.number(0.5),
+            shared: self.yes().then(|| Shared {
+                group: 1,
+                seconds: self.number(4.0),
+                share: self.number(0.5),
+            }),
+            needs: self.rng.chance(0.2).then(|| self.tag()),
+            waits_with: self.rng.chance(0.3).then_some(1),
+        }
+    }
+}

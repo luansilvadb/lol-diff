@@ -1,16 +1,11 @@
-//! The one way this crate uses threads: a map whose answers come back in the order asked.
+//! The one way these crates use threads: a map whose answers come back in the order asked.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread::Builder;
 
-/// Fewer items than this per thread are not worth starting one.
-const PER_THREAD: usize = 2;
-
-pub(crate) fn map<T: Sync, R: Send>(
-    threads: usize,
-    items: &[T],
-    work: impl Fn(&T) -> R + Sync,
-) -> Vec<R> {
-    let threads = threads.min(items.len() / PER_THREAD);
+/// `work` over `items` on this many threads at most.
+pub fn map<T: Sync, R: Send>(threads: usize, items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = threads.min(items.len());
     if threads <= 1 {
         return items.iter().map(work).collect();
     }
@@ -27,7 +22,9 @@ pub(crate) fn map<T: Sync, R: Send>(
         }
     };
     let mut done = std::thread::scope(|scope| {
-        let workers: Vec<_> = (1..threads).map(|_| scope.spawn(run)).collect();
+        // A system with no thread left to give makes it slower, and nothing else.
+        let start = |_| Builder::new().spawn_scoped(scope, run).ok();
+        let workers: Vec<_> = (1..threads).filter_map(start).collect();
         let mut done = run();
         for worker in workers {
             match worker.join() {

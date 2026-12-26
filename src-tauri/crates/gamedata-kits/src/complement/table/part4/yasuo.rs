@@ -40,4 +40,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E", "R"])),
     // How long it stands, which no record says.
     Piece::Fix(Fix::ShieldLasts("P", Said(1))),
+    // Only onto somebody in the air, whoever sent them there.
+    Piece::Goes(Goes::Shared("R", "Airborne")),
 ];

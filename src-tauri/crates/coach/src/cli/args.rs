@@ -22,7 +22,7 @@ fn pieces(text: &str) -> impl Iterator<Item = &str> {
 }
 
 /// `lane=champion` or `lane=champion+gold`, one after the other.
-fn team(sheets: &Sheets, text: &str, minute: f64) -> Result<Vec<Seat>, String> {
+pub fn team(sheets: &Sheets, text: &str, minute: f64) -> Result<Vec<Seat>, String> {
     let seat = |piece: &str| {
         let (place, who) = piece
             .split_once('=')

@@ -6,6 +6,9 @@ use crate::catalog::Catalog;
 
 /// No single sale gives back more than this.
 const MOST_REFUND: f64 = 1000.0;
+/// More buys than a whole inventory takes, part by part: a recipe that is broken must not be
+/// bought for ever.
+const MOST_BUYS: usize = 100;
 
 pub(crate) struct Shopper<'a> {
     pub catalog: &'a Catalog,
@@ -75,7 +78,10 @@ impl Shopper<'_> {
 
     /// Spends as much as it can on the order: whole targets first, else their biggest part.
     pub fn visit(&mut self, order: &[u32], at: f64) {
-        while let Some(&target) = order.get(self.next) {
+        for _ in 0..MOST_BUYS {
+            let Some(&target) = order.get(self.next) else {
+                break;
+            };
             if self.bag.has(target) {
                 self.next += 1;
             } else if self.buy(order, target, at) {

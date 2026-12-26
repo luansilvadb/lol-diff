@@ -30,7 +30,7 @@ fn buy_order_puts_boots_second_the_part_to_buy_fits_the_gold_and_uses_owned_part
 }
 
 fn boots(db: &Db, name: &str) -> Boots {
-    Boots { id: id(db, name), upgrade: None, reason: None, reasons: Vec::new() }
+    Boots { id: id(db, name), upgrade: None, reasons: Vec::new() }
 }
 
 #[test]

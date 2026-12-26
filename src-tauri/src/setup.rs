@@ -35,8 +35,8 @@ pub fn setup(app: &mut App) -> Result<()> {
     let webview = paths.webview();
     // Before the windows: it removes old releases and picks the base they will ask for.
     app.manage(database::start(handle.clone(), paths.root.clone(), paths.bundled.clone()));
+    app.manage(EngineHost::new(&paths.root, handle.package_info().version.to_string()));
     app.manage(paths);
-    app.manage(EngineHost::default());
     app.manage(LcuConnection::new()?);
     app.manage(LiveClient::new()?);
     app.manage(Overlay::default());

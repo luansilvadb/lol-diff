@@ -46,7 +46,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     // These and nothing else.
     assert_eq!(
         names(&out),
-        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts", "typical.json"]
+        ["champions.json", "draft.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts", "typical.json"]
     );
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");

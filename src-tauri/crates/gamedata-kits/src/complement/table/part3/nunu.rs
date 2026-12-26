@@ -54,4 +54,10 @@ pub const PIECES: &[Piece] = &[
         controls: &[],
     },
     Piece::Fix(Fix::Drop("R", "MinDamage")),
+    // The third of the damage is what whoever is rolled over takes. Champions meet the ball itself: he
+    // rolls it for some three seconds, which grow it to a little over half, and does nothing else.
+    Piece::Fix(Fix::Drop("W", "NoImpactSnowballDamage")),
+    Piece::Fix(Fix::When("W", "MaximumSnowballDamage", AtBest)),
+    Piece::Fix(Fix::CastTime("W", Said(3))),
+    Piece::Fix(Fix::Reaches("W", Of("W", "MaximumSnowballRollDistance"))),
 ];

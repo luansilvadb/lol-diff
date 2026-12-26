@@ -1,10 +1,10 @@
 use gamedata::kit::BoostStat::{AttackSpeed, Health};
 use gamedata::kit::ControlKind::{Pull, Slow};
 use gamedata::kit::HitKind::{Heal, Physical};
-use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::Always;
+use gamedata::kit::{Refunded, Target};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -34,6 +34,7 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::RechargeByRank("KledRiderQ", "RechargeTime")),
     // Four attacks, the last one with the extra damage, and attacks bring it back.
+    Piece::Fix(Fix::NextAttack("W", "BaseFlatDamage")),
     Piece::Fix(Fix::Empowers("W", Said(4), Some(Of("W", "ActiveDuration")))),
     Piece::Fix(Fix::BoostLasts("W", AttackSpeed, Of("W", "ActiveDuration"))),
     Piece::Fix(Fix::Refund {
@@ -60,4 +61,6 @@ pub const PIECES: &[Piece] = &[
     },
     // It goes that long after the charge, as the tooltip writes in words.
     Piece::Fix(Fix::ShieldLasts("R", Said(2))),
+    // Skaarl stops at the first champion he runs into.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
 ];

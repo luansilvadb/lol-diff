@@ -1,5 +1,4 @@
-// A window is prepared until the engine's first answer, not until the client's rune pages are
-// read.
+// A window is prepared until the engine's first answer, not until all of it is worked out.
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert';
 import { Answers } from '../../../src/features/builds/Answers.ts';
@@ -49,15 +48,6 @@ test('a whole answer is handed to the window and kept, and not asked for again',
   open();
 
   assert.deepStrictEqual([engine.views.handedTo('q'), engine.views.peek('q'), asked()], ['all', 'all', 1]);
-});
-
-test('an answer after a failed read opens the window with it and is not kept', async () => {
-  const { engine, answer, open, after } = setup();
-  open();
-  answer.resolve({ pagesUnread: true } as unknown as string);
-
-  assert.strictEqual(await after(0), true);
-  assert.deepStrictEqual([engine.views.handedTo('q'), engine.views.peek('q')], [{ pagesUnread: true }, undefined]);
 });
 
 test('a failure does not hold the window back', async () => {

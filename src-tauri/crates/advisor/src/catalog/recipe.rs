@@ -22,8 +22,11 @@ impl Catalog {
 
     fn node(&self, id: u32, bag: &[u32], taken: &mut [bool], depth: u8) -> Node {
         if depth > 0 {
-            if let Some(at) = (0..bag.len()).find(|&i| !taken[i] && bag[i] == id) {
-                taken[at] = true;
+            let mut copies = taken.iter_mut().zip(bag).enumerate();
+            if let Some((at, (taken, _))) =
+                copies.find(|(_, (taken, held))| !**taken && **held == id)
+            {
+                *taken = true;
                 return Node {
                     id,
                     owned: Some(at),

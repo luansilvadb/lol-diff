@@ -30,6 +30,9 @@ pub(crate) fn to_allies<L: Ledger>(
 ) {
     let team = step.roster.team(step.roster.side(i));
     let pick = allies.pick;
+    // However many it helped, it helped once.
+    let supports = parcel.heal.is_some() || !parcel.shields.is_empty();
+    let mut helped = 0.0;
     if matches!(pick, AllyPick::All | AllyPick::Others) {
         let near = match allies.zone {
             Some(zone) => within(step, i, zone),
@@ -42,7 +45,11 @@ pub(crate) fn to_allies<L: Ledger>(
             if near > 0.0 && (pick == AllyPick::All || j != i) {
                 let spent = if j == i { 1.0 } else { fighting };
                 put(step, i, j, parcel, by, (uses * near, dealt * near, spent));
+                helped += if j == i { 0.0 } else { uses * near };
             }
+        }
+        if supports {
+            step.supported[i] += helped.min(uses);
         }
         return;
     }
@@ -51,7 +58,11 @@ pub(crate) fn to_allies<L: Ledger>(
         let part = uses * weight;
         if part > 0.0 {
             put(step, i, j, parcel, by, (part, dealt * weight, 1.0));
+            helped += if j == i { 0.0 } else { part };
         }
+    }
+    if supports {
+        step.supported[i] += helped.min(uses);
     }
     // The caster takes what there is no ally to take.
     let kept = 1.0 - presence;

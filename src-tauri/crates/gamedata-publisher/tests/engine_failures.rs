@@ -110,5 +110,5 @@ fn every_usual_build_is_tried_in_a_fight() {
     let unknown = slim.without_sheet("Darius");
     let failures = check_engine(&unknown.db(), None).failures;
     assert!(!failures.is_empty());
-    assert!(failures.iter().all(|f| f.champion.as_deref() == Some("Darius") && f.reason.contains("no answer")));
+    assert!(failures.iter().all(|f| f.champion.as_deref() == Some("Darius") && f.reason.contains("no answer")), "{failures:?}");
 }

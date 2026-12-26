@@ -4,8 +4,8 @@
 mod common;
 
 use combat::{
-    Aim, AllyPick, BoostStat, DamageType, Delivery, Effect, Packet, PacketEffect, Resist, Rule,
-    StateKind,
+    Aim, AllyPick, BoostStat, Condition, DamageType, Delivery, Effect, Packet, PacketEffect,
+    Resist, Rule, StateKind, Tag,
 };
 use common::coverage::{all_matter, duel, in_cast, kite, pairs, Case, Proof};
 use common::dummy::packet;
@@ -84,6 +84,12 @@ fn settings() -> Vec<(String, Setting)> {
         share: 0.6,
         seconds: 5.0,
     }));
+    // Someone who does more to the poisoned.
+    let mut exploiting = hurt_team();
+    exploiting.0[1].effects.push(Effect::Amplify {
+        share: 0.6,
+        when: Condition::Tagged { tag: Tag::Poisoned },
+    });
     let team = hurt_team;
     let me = Aim::Caster;
     variants!(PacketEffect:
@@ -101,6 +107,8 @@ fn settings() -> Vec<(String, Setting)> {
         Refund => set(refund, 3.0, me, two),
         Crit => set(PacketEffect::Crit { true_bonus: 0.3 }, 1.0, Aim::Enemy, team()),
         Retreat => set(PacketEffect::Retreat, 500.0, me, kite()),
+        Tag => set(PacketEffect::Tag { tag: Tag::Poisoned, seconds: 6.0 }, 0.0, Aim::Enemy, exploiting),
+        Guard => set(PacketEffect::Guard { hits: 3.0, seconds: 6.0 }, 60.0, me, team()),
         ClearDeferred => set(PacketEffect::ClearDeferred, 0.0, me, deferring),
     )
 }

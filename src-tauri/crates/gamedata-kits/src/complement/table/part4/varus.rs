@@ -1,12 +1,12 @@
 use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed};
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::Trigger::{Attack, Cast, Hit};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 // All the stacks, which is when he detonates them.
 const FULL: &str = "spell.VarusW:CDRPerBlightStack*300";
@@ -44,4 +44,14 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    // The missing health goes with the next arrow of the Q, on whom that hits.
+    Piece::Primed {
+        counted: &[Cast(W)],
+        needs: Said(1),
+        seconds: None,
+        on: &[Hit(Q)],
+        hits: &[Take("W", "QEmpowerPercentHP")],
+        controls: &[],
+    },
+    Piece::Fix(Fix::Ground("E", Said(0))),
 ];

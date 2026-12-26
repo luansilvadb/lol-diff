@@ -3,24 +3,50 @@
 #![allow(dead_code)]
 
 pub mod made_up;
+#[path = "../../../coach/tests/common/pairs.rs"]
+pub mod pairs;
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
 use engine::builds::Setup;
-use engine::old_items::recommend_build;
 use engine::{Build, BuildRequest, Db, Threats};
 use gamedata::{Champion, Item};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 pub fn db() -> Db {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
     let db = Db::read(|file| fs::read_to_string(dir.join(file)).ok());
     assert!(!db.champions().is_empty() && !db.items().is_empty(), "the test database did not load");
     db
+}
+
+/// The same with these pairs of champions.
+pub fn with_pairs(hand: &pairs::Hand) -> Db {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
+    Db::read(|file| match file {
+        "draft.json" => serde_json::to_string(&hand.table()).ok(),
+        file => fs::read_to_string(dir.join(file)).ok(),
+    })
+}
+
+/// The same with a table that says which runes a few champions usually take.
+pub fn with_pages() -> Db {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
+    let build = |keystone: u32| json!({ "start": [], "order": [], "runes": [keystone, 8139, 8140, 8135, 8226, 8210],
+        "shards": [], "spells": [], "skills": "", "ties": [] });
+    let builds = json!({ "Syndra": { "MIDDLE": build(8112) }, "Zed": { "MIDDLE": build(8112), "JUNGLE": build(8010) } });
+    let typical = json!({ "patch": "1.1", "cast": {}, "builds": builds, "ranks": {} });
+    let gear = json!({ "patch": "1.1", "items": [], "runes": [], "shards": [], "spells": [] });
+    Db::read(|file| match file {
+        "kits.json" => Some("{}".into()),
+        "gear.json" => Some(gear.to_string()),
+        "typical.json" => Some(typical.to_string()),
+        file => fs::read_to_string(dir.join(file)).ok(),
+    })
 }
 
 pub fn champ<'a>(db: &'a Db, id: &str) -> &'a Champion {
@@ -63,15 +89,10 @@ pub fn text<T: Serialize>(value: T) -> String {
     serde_json::to_value(value).ok().and_then(|v| v.as_str().map(String::from)).expect("a string")
 }
 
-/// A build with everything but the items.
+/// A build with nothing recommended yet.
 pub fn setup(db: &Db, request: Value) -> Build {
     let request: BuildRequest = parse(request);
-    Setup::of(db, &request).and_then(|setup| setup.build(db, &request)).expect("a setup")
-}
-
-/// A build with the items of the old engine: goes away with it.
-pub fn build(db: &Db, request: Value) -> Build {
-    recommend_build(db, &parse(request)).expect("a build")
+    Setup::of(db, &request).expect("a setup").build(&request)
 }
 
 pub fn calm() -> Threats {

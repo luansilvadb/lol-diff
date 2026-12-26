@@ -17,6 +17,7 @@
 .modal-head h2 { font-size: 20px; line-height: 26px; }
 .modal-body { overflow: auto; padding: 8px 16px 16px; }
 .modal.confirm { width: min(440px, calc(92vw / var(--zoom))); padding: 8px 8px 0; }
+.modal.small { width: min(600px, calc(94vw / var(--zoom))); max-height: calc(88vh / var(--zoom)); }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 16px 16px; }
 /* The window itself takes the focus when it has no first control: no ring around all of it. */
 .modal:focus-visible { outline: 0; }

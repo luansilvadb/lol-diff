@@ -1,4 +1,4 @@
-//! How far the items of an answer are worked out. A screen draws what is there at once and asks again
+//! How far what an answer recommends is worked out. A screen draws what is there at once and asks again
 //! for the rest.
 
 use serde::{Deserialize, Serialize};
@@ -9,10 +9,13 @@ use crate::plan::{ItemQuestion, Plan};
 #[serde(rename_all = "lowercase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum Progress {
-    /// What the champion usually buys or, in a match, the last recommendation.
+    /// What the champion usually brings and buys or, in a match, the last recommendation.
     #[default]
     Quick,
-    /// Worked out for the question.
+    /// The runes, the spells and the order of the abilities are those of the question. They come
+    /// first: before a match they are what has a deadline, and what to buy depends on them.
+    Runes,
+    /// The items too.
     Items,
     /// With what each item is there for.
     Whole,
@@ -37,8 +40,9 @@ impl Progress {
     /// Without a plan there is nothing more to wait for.
     pub fn of(plan: Option<&Plan>) -> Progress {
         match plan {
+            Some(plan) if plan.settled && !plan.reasoned => Progress::Items,
+            Some(plan) if !plan.settled && plan.equipped => Progress::Runes,
             Some(plan) if !plan.settled => Progress::Quick,
-            Some(plan) if !plan.reasoned => Progress::Items,
             _ => Progress::Whole,
         }
     }

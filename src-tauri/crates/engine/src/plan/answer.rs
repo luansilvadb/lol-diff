@@ -1,12 +1,12 @@
-//! What is recommended: what the champion usually buys, the last recommendation brought up to
-//! date, or a new one, worked out for this very match.
-
-use coach::{advise_with, Effort};
+//! What is recommended: what the champion usually brings and buys, the last recommendation brought
+//! up to date, or a new one, worked out for this very match.
 
 use super::book::Book;
+use super::perks::{usual_perks, Perks};
 use super::question::{ItemQuestion, LastPlan};
-use super::shelf::{is_boots, is_finished, is_start};
-use super::why::Why;
+use super::shelf::{is_boots, is_finished};
+use super::skills::{usual_skills, Skills};
+use super::why::Whys;
 use crate::Db;
 
 /// Places for finished items, boots among them. The lane quest of the bottom lane keeps its boots apart.
@@ -15,6 +15,11 @@ const PLACES: usize = 6;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
     pub question: ItemQuestion,
+    pub perks: Perks,
+    pub skills: Skills,
+    /// Whether `perks` are those of the question. In a match they always are: what was brought was
+    /// brought.
+    pub equipped: bool,
     /// What is still to be completed, in order, boots included.
     pub order: Vec<u32>,
     /// The order with what was already held when it was made, as the player is told it.
@@ -33,20 +38,22 @@ pub struct Plan {
     /// Fights the simulator refused.
     pub refused: usize,
     /// What each item is there for. Until `reasoned`, as told last time in the same match.
-    pub why: Why,
+    pub why: Whys,
     pub reasoned: bool,
+    /// The engine failed at a step of it, so this is all there is to say of the question.
+    pub failed: bool,
 }
 
 fn done(db: &Db, question: &ItemQuestion) -> Vec<u32> {
     question.held().filter(|&id| is_finished(db, id)).collect()
 }
 
-fn whole(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u32> {
+pub(super) fn whole(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u32> {
     done(db, question).into_iter().chain(order.iter().copied()).collect()
 }
 
 /// `order` without what is held, and no longer than there is room for.
-fn pending(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u32> {
+pub(super) fn pending(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u32> {
     let done = done(db, question);
     let shod = done.iter().any(|&id| is_boots(db, id));
     let left = order.iter().copied().filter(|&id| !done.contains(&id) && !(shod && is_boots(db, id)));
@@ -54,53 +61,27 @@ fn pending(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u32> {
     left.take(places.saturating_sub(done.len())).collect()
 }
 
-/// What the champion usually buys: there at once, for any question.
+/// What the champion usually brings and buys: there at once, for any question.
 pub fn usual(db: &Db, book: &Book, question: &ItemQuestion) -> Plan {
     let me = &question.me;
+    let (perks, skills) = (usual_perks(book, question), usual_skills(book, question));
+    let plan = Plan { question: question.clone(), perks, skills, ..Plan::default() };
     let build = me.champion.as_deref().and_then(|id| book.usual(id, me.role.as_deref()));
-    let Some(build) = build else { return Plan { question: question.clone(), ..Plan::default() } };
+    let Some(build) = build else { return plan };
     let order = pending(db, question, &build.order);
     Plan {
         whole: whole(db, question, &order),
         order,
         start: build.start.first().copied(),
         others: build.ties.iter().map(|tied| tied.order.clone()).collect(),
-        question: question.clone(),
-        ..Plan::default()
+        ..plan
     }
 }
 
 impl Plan {
-    /// Worked out by simulating the fights. For a champion without a sheet, what is usual is all
-    /// there is to say.
-    pub fn advise(db: &Db, book: &Book, question: &ItemQuestion, effort: &Effort) -> Plan {
-        let usual = usual(db, book, question);
-        let Some(answer) = advise_with(&book.sheets, &book.typical, &question.known(book), effort) else {
-            return Plan { settled: true, reasoned: true, ..usual };
-        };
-        let mut buy = answer.buy_now.buy;
-        // Plain boots may be a stop of their own on the way: the screens show them as a part of the
-        // pair they become.
-        let order: Vec<u32> = answer.order.into_iter().filter(|&id| is_finished(db, id)).collect();
-        // The starting item comes first in the basket, and is told apart.
-        let opening = buy.first().copied().filter(|&id| is_start(db, id));
-        if opening.is_some() {
-            buy.remove(0);
-        }
-        let ties = usual.others.into_iter().chain([usual.whole]);
-        Plan {
-            whole: whole(db, question, &order),
-            order,
-            start: opening.or(usual.start),
-            buy: Some(buy),
-            others: answer.runner_up.map(|(order, _)| order).into_iter().chain(ties).collect(),
-            previous: Some(answer.previous.into()),
-            settled: true,
-            refused: answer.refused,
-            question: question.clone(),
-            why: Why::default(),
-            reasoned: false,
-        }
+    /// The question with what is assumed to be brought: asked again, it needs nothing else.
+    pub fn asked(&self) -> ItemQuestion {
+        self.perks.on(&self.question)
     }
 
     /// Whether this is an answer to `question` too, asked about the same match: nothing but a

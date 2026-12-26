@@ -14,7 +14,7 @@ fn further_casts_of_the_same_key_land_too() {
         packets: vec![hurt(DamageType::True, 100.0)],
     });
     // Two more in each of 6 casts.
-    near(dealt(&mine) - dealt(&gunner(5.0)), 1200.0, 1.0);
+    near(dealt(&mine) - dealt(&gunner(5.0)), 1200.0, 1.5);
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn damage_can_ride_the_next_attacks_or_spread_over_time() {
     near(
         with_delivery(Delivery::NextAttacks { attacks: 2.0 }),
         6.0 * 200.0,
-        1.0,
+        1.5,
     );
     near(
         with_delivery(Delivery::OverTime { seconds: 2.0 }),

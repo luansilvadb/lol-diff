@@ -29,6 +29,27 @@ pub(crate) fn into<'a>(who: &Who, kit: &'a Kit) -> Option<Changed<'a>> {
     second(kit).filter(|_| !who.alone)
 }
 
+/// Whether `slot` swaps the champion between two forms that each have keys worth going back for.
+pub(super) fn swaps(kit: &Kit, slot: Slot) -> bool {
+    let others = |forms: &[String]| {
+        kit.abilities.iter().any(|a| a.slot != slot && a.form.as_ref().is_some_and(|form| forms.contains(form)))
+    };
+    kit.mechanics.iter().any(|m| match m {
+        Mechanic::Transform { slot: Some(of), forms, seconds: None, .. } => *of == slot && others(forms),
+        _ => false,
+    })
+}
+
+/// The share of a fight that what only one form has is there: half, for one that goes from a form to
+/// the other to use the keys of both.
+pub(super) fn share(kit: &Kit) -> f64 {
+    if [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().any(|slot| swaps(kit, slot)) {
+        0.5
+    } else {
+        1.0
+    }
+}
+
 /// Whether `slot` only works in the form the champion is not in.
 pub(super) fn out_of_form(who: &Who, kit: &Kit, slot: Slot) -> bool {
     let wants = |m: &Mechanic| matches!(m, Mechanic::NeedsForm { slot: of } if *of == slot);

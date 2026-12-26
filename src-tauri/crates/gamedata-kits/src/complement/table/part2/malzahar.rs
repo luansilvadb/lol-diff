@@ -36,4 +36,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Of("R", "CCDuration"))),
     // Both portals open first.
     Piece::Fix(Fix::LandsAfter("Q", Of("Q", "DelayPostCast"))),
+    // Whoever he lets go is still in the middle of the zone, and is out of it a second later.
+    Piece::Fix(Fix::Scale("R", "ZoneDamageTooltip", Hundredths(70))),
+    Piece::Fix(Fix::Over("R", "ZoneDamageTooltip", Of("R", "3.5"))),
 ];

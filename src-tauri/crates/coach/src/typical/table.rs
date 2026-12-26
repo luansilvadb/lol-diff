@@ -81,6 +81,11 @@ impl Build {
 }
 
 impl Typical {
+    /// What this champion buys in this very lane.
+    pub(crate) fn own(&self, champion: &str, lane: Lane) -> Option<&Build> {
+        self.builds.get(champion)?.get(lane_name(lane))
+    }
+
     /// What this champion usually buys here; in a lane it is never seen in, what it buys
     /// elsewhere.
     pub fn build(&self, champion: &str, lane: Lane) -> Option<&Build> {
@@ -91,7 +96,7 @@ impl Typical {
     pub(crate) fn ranks(&self, champion: &str, level: u8) -> Option<[u8; 4]> {
         let ranks = self.ranks.get(champion)?;
         ranks
-            .get(usize::from(level.max(1)) - 1)
+            .get(usize::from(level.saturating_sub(1)))
             .or(ranks.last())
             .copied()
     }

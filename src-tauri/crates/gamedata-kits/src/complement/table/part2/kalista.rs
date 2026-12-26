@@ -1,9 +1,11 @@
 use gamedata::kit::ControlKind::KnockBack;
 use gamedata::kit::Slot::{E, Q};
+use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 use gamedata::kit::When::WithAlly;
+use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach, Said};
 
@@ -41,11 +43,14 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
         lasts: None,
     },
-    // Fate's Call throws that ally.
-    Piece::Fix(Fix::Conditional("R", KnockBack)),
+    // Fate's Call throws that ally: a moment out of reach in her arms, and then among the enemies.
+    Piece::Fix(Fix::Certain("R", KnockBack)),
+    Piece::Fix(Fix::State("R", Untargetable, Some(Said(1)))),
+    Piece::Goes(Goes::State("R", Untargetable, Whom::OtherAlly)),
     Piece::Fix(Fix::NoCast(&["R"])),
     // The bound ally is thrown along a line.
     Piece::Fix(Fix::AimedAs("R", "KalistaRMis")),
     // The words speak of the dash of the passive, not of one of its own.
     Piece::Fix(Fix::DropDash("Q")),
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Ally)),
 ];

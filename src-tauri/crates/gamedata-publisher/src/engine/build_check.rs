@@ -11,7 +11,6 @@ pub(super) fn build(db: &Db, champion: &str, role: Option<&str>, enemy: Option<&
         role: role.map(String::from),
         enemy_id: enemy.map(String::from),
         enemy_ids: enemy.map(String::from).into_iter().collect(),
-        overrides: Default::default(),
         pages: Default::default(),
     };
     let plan = db.book().map(|book| usual(db, book, &lane_question(db, &request)));

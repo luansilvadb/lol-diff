@@ -41,7 +41,7 @@ pub(super) fn walk(course: &Course, keys: &[usize]) -> Vec<(u8, Ranks)> {
     let mut out: Vec<(u8, Ranks)> = Vec::new();
     for (at, &key) in keys.iter().enumerate() {
         ranks = course.after(ranks, at, key);
-        let level = course.levels[at];
+        let level = course.level(at);
         match out.last_mut().filter(|(last, _)| *last == level) {
             Some(last) => last.1 = ranks,
             None => out.push((level, ranks)),

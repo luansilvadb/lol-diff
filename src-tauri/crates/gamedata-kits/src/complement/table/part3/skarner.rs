@@ -5,7 +5,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -35,4 +35,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::StateFor("E", SlowImmune, Of("E", "ChargeDuration"))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    Piece::Goes(Goes::Width("E", Of("E", "GrabHitboxRadius*2"))),
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Num::Reach("E")), blink: false }),
 ];

@@ -31,3 +31,11 @@ test('an item takes its effects from the texts of the language, without the sour
   assert.deepStrictEqual(data.item(1)?.effects, [{ name: 'A', text: 'Lasts 25 seconds.' }]);
   assert.strictEqual(data.item(2)?.effects, undefined);
 });
+
+test('an effect without a name is told by its item', () => {
+  const texts = { 1: { name: 'Um', plaintext: '', description: '', effects: [{ name: 'Lâmina', text: '' }, { name: '', text: '' }] } };
+  const db = fixture<Db>({ meta: null, champions: [], items: [item(1, 'legendary')], runes: { trees: [], shards: [] }, summoners: [] });
+  const data = new GameData(db, fixture<DbTexts>({ champions: {}, items: texts, runes: {}, summoners: {} }), (rel) => rel);
+
+  assert.deepStrictEqual([data.effectName(1, 0), data.effectName(1, 1), data.effectName(1, 7), data.effectName(9, 0)], ['Lâmina', 'Um', 'Um', '?']);
+});
