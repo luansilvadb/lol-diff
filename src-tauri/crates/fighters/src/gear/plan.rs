@@ -61,7 +61,8 @@ pub(crate) fn shard<'a>(ctx: &Ctx, sheet: &'a ShardSheet) -> Plan<'a> {
 
 /// A summoner spell is one thing to press; `None` when it does nothing in a fight.
 pub(crate) fn spell<'a>(ctx: &Ctx, sheet: &'a SpellSheet) -> Option<Late<'a, Ability>> {
-    let pieces: Vec<&'a Piece> = sheet.pieces.iter().map(|piece| piece.for_owner(ctx.who.ranged)).collect();
+    let pieces = sheet.pieces.iter().map(|piece| piece.for_owner(ctx.who.ranged));
+    let pieces: Vec<&'a Piece> = pieces.filter(|piece| keep::known(ctx, piece)).collect();
     let (cooldown, range) = (sheet.cooldown, sheet.range);
     let charges = sheet.charges.as_ref();
     pieces.iter().for_each(|piece| shared::told(ctx, piece));

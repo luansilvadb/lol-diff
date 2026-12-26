@@ -33,8 +33,6 @@ impl From<(f64, f64, f64, u8, [u32; 3], Vec<u32>)> for Seen {
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Played {
-    #[serde(default)]
-    pub tier: String,
     pub champion: String,
     /// As `gamedata::ROLES` names it.
     pub lane: String,

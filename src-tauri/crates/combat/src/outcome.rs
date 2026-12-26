@@ -53,8 +53,9 @@ pub struct Contribution {
     /// Basic attacks it made and abilities it used by key, while alive.
     pub attacks: f64,
     pub casts: f64,
-    /// Seconds it was in the fight and alive, counted from the first blow it gave or took: what the
-    /// two above are to be divided by to be held against real fights.
+    /// Seconds it was in the fight and alive, counted from the first blow it gave or took. They are
+    /// denser than those of a match, where people walk and wait between blows too: what can be held
+    /// against real fights is a whole fight, never a second of it.
     pub seconds: f64,
 }
 

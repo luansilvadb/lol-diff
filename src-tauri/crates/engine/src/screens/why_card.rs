@@ -40,6 +40,8 @@ pub struct WhyFactor {
     pub kind: FactorKind,
     pub champion: Option<String>,
     pub weight: f64,
+    /// What it weighs in each of `WhyCard::fights`.
+    pub fights: [f64; 3],
 }
 
 /// Something of the item: its stats or one of its effects; of a build, one of its items.
@@ -53,6 +55,8 @@ pub struct WhyPart {
     /// Its place among those the texts tell of the item, for its name in other languages.
     pub place: Option<usize>,
     pub weight: f64,
+    /// What it weighs in each of `WhyCard::fights`.
+    pub fights: [f64; 3],
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

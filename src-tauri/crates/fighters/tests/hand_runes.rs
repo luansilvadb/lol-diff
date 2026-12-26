@@ -2,15 +2,15 @@
 
 mod common;
 
-use combat::{Aim, BoostStat, Condition, Counted, Effect, Event, Fighter, PacketEffect};
-use common::{cast, close, fighter, on, person, TEN_LEVELS};
+use combat::{Ability, Aim, AllyPick, BoostStat, Condition, Counted, Effect, Event, Fighter, PacketEffect};
+use common::{cast, close, fighter, on, person, triggered, TEN_LEVELS};
 use fighters::Person;
 
 fn with(champion: &str, rune: u32, items: &[&str]) -> Fighter {
     fighter(&Person { runes: vec![rune], ..person(champion, 11) }, items)
 }
 
-fn sets_off(fighter: &Fighter) -> (&combat::Ability, &[Condition]) {
+fn sets_off(fighter: &Fighter) -> (&Ability, &[Condition]) {
     let found = fighter.effects.iter().find_map(|effect| match effect {
         Effect::Triggered { does, when, .. } => Some((&**does, when.as_slice())),
         _ => None,
@@ -62,7 +62,7 @@ fn grasp_after_four_seconds_of_fighting() {
     let health = garen.stats.health;
     assert!(health >= 690.0 + 98.0 * TEN_LEVELS, "what it has piled up is on top");
     close(cast(&garen, grasp)[1], 0.035 * health);
-    let heal = grasp.packets.iter().find(|packet| packet.effect == combat::PacketEffect::Heal);
+    let heal = grasp.packets.iter().find(|packet| packet.effect == PacketEffect::Heal);
     close(on(&garen, &heal.expect("it heals").amount), 0.013 * health);
     assert!(matches!(when, [Condition::AfterSeconds(_)]));
 }
@@ -74,7 +74,7 @@ fn press_the_attack_on_the_third_attack() {
     let (burst, _) = sets_off(&garen);
     close(cast(&garen, burst)[0], 40.0 + 120.0 * 10.0 / 17.0);
     let third = |on: &Event| matches!(on, Event::Nth { counted: Counted::ATTACKS, every: 3, .. });
-    let raises = |ability: &combat::Ability| {
+    let raises = |ability: &Ability| {
         let more = PacketEffect::Boost { stat: BoostStat::Damage, seconds: 60.0 };
         ability.packets.iter().any(|packet| {
             packet.effect == more && packet.aim == Aim::Caster && (on(&garen, &packet.amount) - 0.08).abs() < 1e-9
@@ -109,13 +109,34 @@ fn a_comet_near_or_far_is_one_comet() {
     assert!(matches!(waits[..], [Some(a), Some(b)] if a == b), "{waits:?}");
 }
 
+fn guardian(alone: bool) -> Fighter {
+    fighter(&Person { runes: vec![8465], alone, ..person("Lux", 11) }, &[])
+}
+
 #[test]
 fn guardian_waits_for_the_damage_it_says() {
-    let lux = with("Lux", 8465, &[]);
-    let on = lux.effects.iter().find_map(|effect| match effect {
-        Effect::Triggered { on, .. } => Some(*on),
-        _ => None,
-    });
-    // So much damage within 2.5 s, not the first blow.
-    assert!(matches!(on, Some(Event::HurtBy { damage, within: 2.5 }) if damage > 50.0), "{on:?}");
+    let lux = guardian(false);
+    let shields = |does: &Ability| does.packets.iter().any(|p| matches!(p.effect, PacketEffect::Shield { .. }));
+    let found: Vec<_> = triggered(&lux).filter(|(_, _, does)| shields(does)).collect();
+    // 50 to 165 over 18 levels within 2.5 s, not the first blow; or a blow that would be the last.
+    let [(Event::HealthBelow(_), _, last), (Event::HurtBy { damage, within: 2.5 }, _, hurt)] = found[..] else {
+        panic!("{found:?}")
+    };
+    close(*damage, 50.0 + 115.0 * 10.0 / 17.0);
+    // One shield however it goes off: 40 to 150 every 75 to 40 s, for her and whoever is within 350.
+    assert!(last.waits_with.is_some() && last.waits_with == hurt.waits_with);
+    for guard in [last, hurt] {
+        close(guard.cooldown, 75.0 - 35.0 * 10.0 / 17.0);
+        assert_eq!((guard.range, guard.width), (0.0, 350.0));
+        let [shield] = &guard.packets[..] else { panic!("{:?}", guard.packets) };
+        assert_eq!(shield.aim, Aim::Ally(AllyPick::All));
+        close(on(&lux, &shield.amount), 40.0 + 110.0 * 10.0 / 17.0);
+    }
+}
+
+#[test]
+fn guardian_shields_nobody_who_guards_nobody() {
+    let bare = fighter(&person("Lux", 11), &[]);
+    assert_eq!(guardian(true).effects, bare.effects);
+    assert_ne!(guardian(false).effects, bare.effects);
 }

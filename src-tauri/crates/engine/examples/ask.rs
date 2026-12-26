@@ -2,7 +2,7 @@
 //! question is one of
 //!
 //! - a file of the folder `reports` or `failures` of the app: what somebody disagreed with, or what
-//!   the engine failed at
+//!   the engine failed at, which it will do again
 //! - a saved question by itself
 //! - a file of moments, and the time of the match it was on screen at
 //! - a champion
@@ -13,10 +13,14 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use engine::plan::{card, effort, usual, whole_card, ItemQuestion, ItemSeat, Perks, Plan};
-use engine::screens::{Progress, WhyRequest};
-use engine::Db;
+use engine::plan::{card, effort, usual, whole_card, Perks, Plan};
+use engine::screens::{champion_page, draft_board, draft_focus, loading, match_screen, roles, Progress, ScreenRequest, WhyRequest};
+use engine::{Db, EngineError};
+use saved::{asked, Asked};
 use serde_json::{json, Value};
+
+#[path = "ask/saved.rs"]
+mod saved;
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -24,87 +28,6 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 fn base() -> PathBuf {
     let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/data");
     std::env::var_os("LOLDIFF_BASE").map_or(own, PathBuf::from)
-}
-
-fn seconds(clock: &str) -> Option<f64> {
-    let (minutes, seconds) = clock.split_once(':')?;
-    Some(minutes.parse::<f64>().ok()? * 60.0 + seconds.parse::<f64>().ok()?)
-}
-
-// The app writes a question as what changed from the one before (core/history/moments/changes.ts):
-// null for what is gone, and a list by the places that changed.
-fn change(value: &mut Value, changed: &Value) {
-    let Value::Object(changed) = changed else {
-        *value = changed.clone();
-        return;
-    };
-    for (key, new) in changed {
-        let place = match &mut *value {
-            Value::Array(list) => key.parse().ok().and_then(|at: usize| list.get_mut(at)),
-            Value::Object(map) if new.is_null() => {
-                map.remove(key);
-                None
-            }
-            Value::Object(map) => Some(map.entry(key.as_str()).or_insert(Value::Null)),
-            _ => None,
-        };
-        match place {
-            Some(old) if old.is_null() => *old = new.clone(),
-            Some(old) => change(old, new),
-            None => {}
-        }
-    }
-}
-
-// The last one recorded by then: a recommendation that did not change is not recorded again, and
-// one that answers the question before it says so instead of repeating it.
-fn on_screen(moments: &[Value], until: f64) -> Option<Value> {
-    let by_then = moments.iter().filter(|moment| moment["t"].as_f64().is_some_and(|t| t <= until));
-    by_then.fold(None, |last: Option<Value>, moment| {
-        let advice = &moment["advice"];
-        match (advice.get("question"), advice.get("changed"), last) {
-            (Some(question), _, _) => Some(question.clone()),
-            (None, Some(changed), Some(mut last)) => {
-                change(&mut last, changed);
-                Some(last)
-            }
-            (_, _, last) => last,
-        }
-    })
-}
-
-/// What is asked and, of a report, the item it is about and what was on screen.
-struct Asked {
-    question: ItemQuestion,
-    about: Option<WhyRequest>,
-}
-
-fn asked(args: &[String]) -> Result<Asked, Box<dyn Error>> {
-    let what = args.first().ok_or("a file or a champion")?;
-    if !what.ends_with(".json") {
-        let me = ItemSeat { champion: Some(what.clone()), role: args.get(1).cloned(), ..ItemSeat::default() };
-        return Ok(Asked { question: ItemQuestion { me, ..ItemQuestion::default() }, about: None });
-    }
-    let saved: Value = serde_json::from_str(&std::fs::read_to_string(what)?)?;
-    for said in ["note", "error"] {
-        if let Some(text) = saved[said].as_str().filter(|text| !text.is_empty()) {
-            println!("{said}: {text}");
-        }
-    }
-    if saved["base"].is_object() {
-        println!("base: {}", saved["base"]);
-    }
-    if saved["request"].is_object() {
-        let about: WhyRequest = serde_json::from_value(saved["request"].clone())?;
-        return Ok(Asked { question: about.question.clone(), about: Some(about) });
-    }
-    let until = args.get(1).and_then(|clock| seconds(clock)).unwrap_or(f64::MAX);
-    let question = match (saved["moments"].as_array(), saved.get("question")) {
-        (Some(moments), _) => on_screen(moments, until).ok_or("no recommendation with its question by then")?,
-        (None, Some(question)) => question.clone(),
-        (None, None) => saved,
-    };
-    Ok(Asked { question: serde_json::from_value(question)?, about: None })
 }
 
 fn names(db: &Db, ids: &[u32]) -> String {
@@ -134,15 +57,35 @@ fn told(db: &Db, plan: &Plan) {
     }
 }
 
+/// The answer of a whole screen, over as much of its recommendation as there is.
+fn answered(db: &Db, screen: &ScreenRequest, plan: Option<&Plan>) -> Result<Value, EngineError> {
+    let none = Plan { settled: true, reasoned: true, ..Plan::default() };
+    Ok(match screen {
+        ScreenRequest::Draft { request, history } => json!(draft_board(db, request, history)?),
+        ScreenRequest::Focus { request, history } => json!(draft_focus(db, request, history, plan)?),
+        ScreenRequest::Champion(request) => json!(champion_page(db, request, plan)?),
+        ScreenRequest::Match(request) => json!(match_screen(db, request, plan.unwrap_or(&none))?),
+        ScreenRequest::Loading(request) => json!(loading(db, request)?),
+        ScreenRequest::Roles(request) => json!(roles(db, request)),
+    })
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let threads = args.last().and_then(|text| text.parse().ok()).unwrap_or(8);
     args.retain(|arg| arg.parse::<usize>().is_err());
     let db = Db::read(|file| std::fs::read_to_string(base().join(file)).ok());
+    let (Asked { question, about, screen }, effort) = (asked(&args)?, effort(threads));
+    let shown = |plan: Option<&Plan>| -> Result<(), EngineError> {
+        let Some(screen) = &screen else { return Ok(()) };
+        let answer = answered(&db, screen, plan)?;
+        println!("the screen: {answer}");
+        Ok(())
+    };
+    let Some(question) = question else { return Ok(shown(None)?) };
     let begun = Instant::now();
     let book = db.book().ok_or("the base has no sheets or no table of usual builds")?;
     println!("sheets read in {:.1?}", begun.elapsed());
-    let (Asked { question, about }, effort) = (asked(&args)?, effort(threads));
     // Nobody chooses runes in a match, and a report says which there were.
     let brought = question.me.runes.is_some() || question.minute > 0.0;
     for round in ["first", "again"] {
@@ -150,10 +93,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut plan = Plan { equipped: brought, ..usual(&db, book, &question) };
         println!("{round}: usual in {:.1?}", begun.elapsed());
         told(&db, &plan);
+        shown(Some(&plan))?;
         while Progress::of(Some(&plan)) != Progress::Whole {
             let begun = Instant::now();
             plan = plan.further(&db, book, &effort).ok_or("nobody called it off")?;
             println!("{:?} in {:.1?}, {} fights refused", Progress::of(Some(&plan)), begun.elapsed(), plan.refused);
+            shown(Some(&plan))?;
         }
         told(&db, &plan);
         let first = || WhyRequest { question: plan.asked(), order: plan.order.clone(), item: plan.order.first().copied() };

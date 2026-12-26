@@ -75,7 +75,8 @@ pub fn going_sledding(r: &Reader, out: &mut Out) -> Read<()> {
     let sturdier = grant(GearStat::Health, r.calc("BonusHealthBuff")?, lasts);
     let reach = r.v("MoveSpeedRange")?;
     let cooldown = r.cooldown()?;
-    out.piece(r.name, Trigger::Impair, On::OwnerAndAlly, vec![sturdier, run]).radius(reach).cooldown(cooldown);
+    let both = out.piece(r.name, Trigger::Impair, On::OwnerAndAlly, vec![sturdier, run]);
+    both.radius(reach).cooldown(cooldown).with_ally();
     out.review(format!("{}: the move speed runs down over its duration", r.name));
     Ok(())
 }

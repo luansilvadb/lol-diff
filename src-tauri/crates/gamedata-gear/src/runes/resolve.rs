@@ -41,12 +41,13 @@ pub fn guardian(r: &Reader, out: &mut Out) -> Read<()> {
     let shield = r.hit(HitKind::Shield, "ShieldCalc")?;
     let guard: Effect = crate::make::shield(shield, DamageFilter::All, Some(r.v("ShieldDuration")?));
     let cooldown = r.calc("CooldownCalc")?;
-    let reach = r.v("SnuggleRange")?;
+    // Whoever stands this near is guarded, and gets the shield with the owner.
+    let near = r.v("SnuggleRange")?;
     // A lethal blow sets it off however small it is.
-    let last = out.piece(r.name, Trigger::Lethal, On::OwnerAndAlly, vec![guard.clone()]);
-    last.cooldown(cooldown.clone()).radius(reach);
-    let piece = out.piece(r.name, Trigger::DamageTaken, On::OwnerAndAlly, vec![guard]);
-    piece.cooldown(cooldown).radius(reach);
+    let last = out.piece(r.name, Trigger::Lethal, On::Allies, vec![guard.clone()]);
+    last.cooldown(cooldown.clone()).radius(near).with_ally();
+    let piece = out.piece(r.name, Trigger::DamageTaken, On::Allies, vec![guard]);
+    piece.cooldown(cooldown).radius(near).with_ally();
     let enough = Condition::DamageWithin {
         first: r.v("ThresholdMin")?,
         last: r.v("ThresholdMax")?,
@@ -54,6 +55,6 @@ pub fn guardian(r: &Reader, out: &mut Out) -> Read<()> {
     };
     piece.when(enough);
     out.unresolved(r.name, "damage taken by the guarded ally sets it off too, which no trigger tells");
-    out.review(format!("{}: nothing goes off without an ally guarded", r.name));
+    out.unresolved(r.name, "an ability cast on an ally guards it from farther away, which no word tells");
     Ok(())
 }

@@ -76,5 +76,7 @@
 {"id":6620,"nameEn":"Echoes of Helia","gold":{"base":500,"purchasable":true,"total":2200,"sell":1540},"into":[],"category":"legendary"},
 {"id":8010,"nameEn":"Bloodletter's Curse","gold":{"base":750,"purchasable":true,"total":2900,"sell":2030},"into":[],"category":"legendary"},
 {"id":3179,"nameEn":"Umbral Glaive","gold":{"base":750,"purchasable":true,"total":2800,"sell":1960},"into":[],"category":"legendary"},
-{"id":3877,"nameEn":"Bloodsong","gold":{"base":0,"purchasable":true,"total":400,"sell":160},"into":[],"category":"support"}
+{"id":3877,"nameEn":"Bloodsong","gold":{"base":0,"purchasable":true,"total":400,"sell":160},"into":[],"category":"support"},
+{"id":2138,"nameEn":"Elixir of Iron","gold":{"base":500,"purchasable":true,"total":500,"sell":200},"into":[],"category":"consumable"},
+{"id":3876,"nameEn":"Solstice Sleigh","gold":{"base":0,"purchasable":true,"total":400,"sell":160},"into":[],"category":"support"}
 ]

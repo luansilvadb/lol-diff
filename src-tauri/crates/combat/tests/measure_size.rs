@@ -4,7 +4,7 @@
 mod common;
 
 use combat::{simulate_tuned, Fighter, Scene, Tuning};
-use common::dummy::{all_of, dummy, gunner, near, tireless};
+use common::dummy::{all_of, dummy, gunner, near};
 use common::ranged;
 
 fn stretch(people: f64) -> f64 {
@@ -50,7 +50,7 @@ fn only_a_large_fight_keeps_each_one_fighting_for_longer() {
     let real = [(1, 4.7), (2, 5.0), (3, 5.1), (4, 6.5)];
     let tuning = Tuning {
         escape: 0.0,
-        ..tireless()
+        ..Tuning::default()
     };
     let fought = |each: usize| {
         let sides = [vec![common::dummy::turret(); each], vec![dummy(); each]];

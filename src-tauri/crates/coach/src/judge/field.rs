@@ -48,17 +48,22 @@ impl Field<'_, '_> {
         Some(body.with(&actor.held_at(self.judge.book, self.minute)))
     }
 
+    /// Those with somebody to fight. Whoever has no sheet cannot be there, and a fight against
+    /// nobody would count as a fault in the sheets of those who can.
     fn fights(&self, scene: Scene, all: Shared) -> Vec<Fight> {
         let team = |ids: &[usize], alone: bool| -> Vec<Fighter> {
             let there = ids.iter().filter_map(|&at| self.fighter(at, alone));
             there.collect()
         };
         let fight = |(sides, share): (Sides, f64)| {
-            let allies = team(&sides.allies, false);
             let theirs = team(&sides.enemies, sides.enemies.len() == 1);
-            Fight::new(scene, sides, share, allies, theirs)
+            if theirs.is_empty() {
+                return None;
+            }
+            let allies = team(&sides.allies, false);
+            Some(Fight::new(scene, sides, share, allies, theirs))
         };
-        merged(all).into_iter().map(fight).collect()
+        merged(all).into_iter().filter_map(fight).collect()
     }
 
     /// Me and whoever shares my lane against whoever is in it.

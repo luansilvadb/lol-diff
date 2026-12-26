@@ -62,11 +62,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let turn = memory.turn.as_ref().map_or(f64::INFINITY, |t| t.at_hand());
         let ready = memory.refill.at_hand().at_most(turn);
         *want = ready.at_most(gate * usable * dt * memory.pace) * cast.worth;
-        let aiming = match cast.waits {
-            Waits::Foe => roster.tuning.aiming,
-            _ => 0.0,
-        };
-        seconds += *want * (cast.cast_time.at_most(WINDOW) + aiming);
+        seconds += *want * cast.cast_time.at_most(WINDOW);
         mana += *want * cast.mana_cost;
     }
     // Neither the time of the step nor the mana can be overspent. Time shrinks everything

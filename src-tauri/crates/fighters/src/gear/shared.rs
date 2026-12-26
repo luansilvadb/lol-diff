@@ -27,11 +27,12 @@ pub(super) fn stacks(piece: &Piece) -> Option<u32> {
 }
 
 /// The number by which the pieces of one name that wait as long wait together: a rune that does one
-/// thing or another by how far the target is still does only one of them.
+/// thing or another by how far the target is, or that either of two things sets off, still does it
+/// only once.
 pub(super) fn wait(piece: &Piece, pieces: &[&Piece]) -> Option<u32> {
     let twin = |other: &&&Piece| {
         let apart = other.trigger != piece.trigger || other.conditions != piece.conditions;
-        apart && other.trigger != Trigger::Lethal && other.cooldown == piece.cooldown
+        apart && other.cooldown == piece.cooldown
     };
     let waits = piece.cooldown.is_some() && pieces.iter().any(|other| twin(&other));
     waits.then(|| group(&piece.name))

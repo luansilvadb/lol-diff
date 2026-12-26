@@ -11,7 +11,8 @@
 //! - `perks` and `skills`: its runes and summoner spells, and its order of abilities
 //! - `memory`: what one question of a match has to know of those before
 //! - `why` and `reasons`: what each item is there for, told by the same fights, and the words for it
-//! - `card` and `words`: the same for the one item a player asks about, with the rest of the match
+//! - `card`, `parts` and `words`: the same for the one item a player asks about, with the rest of the
+//!   match
 //! - `show`: a recommendation as the build the screens draw
 
 mod answer;
@@ -19,6 +20,7 @@ mod asked;
 mod book;
 mod card;
 mod memory;
+mod parts;
 mod perks;
 mod question;
 mod reasons;

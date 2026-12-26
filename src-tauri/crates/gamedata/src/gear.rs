@@ -38,6 +38,9 @@
 //!   target and also splashes it (Luden's Echo), each enemy splashed takes one repeat away.
 //! - A `Restore` that is a share of the mana restores the same share of energy.
 //! - `HealingReceived` covers shields, and `HealShieldPower` the owner's own heals too.
+//! - The owner's part of an `OwnerAndAlly` or `Allies` piece is there with nobody else around. Where
+//!   the game asks for an ally before anything happens, `Piece::with_ally` says so; `Support` and
+//!   `AllyDamage` say as much by themselves.
 //!
 //! # What does not add up
 //!

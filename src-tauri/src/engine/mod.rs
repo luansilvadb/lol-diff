@@ -13,7 +13,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ::engine::plan::{ItemQuestion, Plan};
-use ::engine::screens::{Answered, Asker, MatchRequest, Progress, WhyCard, WhyRequest};
+use ::engine::screens::{Answered, Asker, MatchRequest, Progress, ScreenRequest, WhyCard, WhyRequest};
 use ::engine::{finished_boots, Db, EngineError};
 
 use crate::database::{GameData, Shown};
@@ -77,33 +77,39 @@ impl EngineHost {
         self.loaded(&data.shown().ok_or(Error::NoDatabase("there is none yet"))?)
     }
 
-    // A failure of the engine is an error like any other, and the app goes on.
-    fn told<T>(&self, loaded: &Loaded, answer: impl FnOnce() -> Told<T>) -> Result<Answered<T>> {
+    // A failure of the engine is an error like any other, and the app goes on. `asked` and the
+    // question of `plan` are what it takes to look into it.
+    fn told<T>(
+        &self, loaded: &Loaded, asked: impl FnOnce() -> ScreenRequest, plan: Option<&Plan>, answer: impl FnOnce() -> Told<T>,
+    ) -> Result<Answered<T>> {
         let told = caught(answer).map_err(|error| {
-            self.desk.failures.keep(loaded.id(), &error, Situation::default());
+            let question = plan.map(|plan| &plan.question);
+            self.desk.failures.keep(loaded.id(), &error, Situation { question, screen: Some(asked()), ..Situation::default() });
             Error::NoAnswer(error)
         })?;
         Ok(loaded.answered(told?))
     }
 
-    /// Asks over the base on screen.
-    pub fn ask<T>(&self, data: &GameData, question: impl FnOnce(&Db) -> Told<T>) -> Result<Answered<T>> {
-        let loaded = self.shown(data)?;
-        self.told(&loaded, || question(&loaded.db))
-    }
-
-    /// The same for an answer with items: `asked` is what they are worked out for, as far as
-    /// `wanted`.
-    pub fn ask_items<T>(
-        &self, data: &GameData, asked: impl FnOnce(&Db) -> Option<ItemQuestion>, by: Asker, wanted: Progress,
-        answer: impl FnOnce(&Db, Option<&Plan>) -> Told<T>,
+    /// Asks over the base on screen. `asked`: all that `answer` goes by, for when it fails.
+    pub fn ask<T>(
+        &self, data: &GameData, asked: impl FnOnce() -> ScreenRequest, answer: impl FnOnce(&Db) -> Told<T>,
     ) -> Result<Answered<T>> {
         let loaded = self.shown(data)?;
-        let plan = match (loaded.over(), asked(&loaded.db)) {
+        self.told(&loaded, asked, None, || answer(&loaded.db))
+    }
+
+    /// The same for an answer with items: `question` is what they are worked out for, as far as
+    /// `wanted`.
+    pub fn ask_items<T>(
+        &self, data: &GameData, asked: impl FnOnce() -> ScreenRequest, question: impl FnOnce(&Db) -> Option<ItemQuestion>,
+        by: Asker, wanted: Progress, answer: impl FnOnce(&Db, Option<&Plan>) -> Told<T>,
+    ) -> Result<Answered<T>> {
+        let loaded = self.shown(data)?;
+        let plan = match (loaded.over(), question(&loaded.db)) {
             (Some(over), Some(question)) => Some(self.desk.before(&over, by, &question, wanted)?),
             _ => None,
         };
-        self.told(&loaded, || answer(&loaded.db, plan.as_ref()))
+        self.told(&loaded, asked, plan.as_ref(), || answer(&loaded.db, plan.as_ref()))
     }
 
     /// The same for the running match, whose last recommendation weighs in the next one.
@@ -111,10 +117,11 @@ impl EngineHost {
         &self, data: &GameData, request: &MatchRequest, wanted: Progress, answer: impl FnOnce(&Db, &Plan) -> Told<T>,
     ) -> Result<Answered<T>> {
         let loaded = self.shown(data)?;
+        let plan = loaded.over().map(|over| self.desk.playing(&over, request, wanted));
         // Without a plan there is nothing more to wait for.
-        let none = || Plan { settled: true, reasoned: true, ..Plan::default() };
-        let plan = loaded.over().map_or_else(none, |over| self.desk.playing(&over, request, wanted));
-        self.told(&loaded, || answer(&loaded.db, &plan))
+        let none = Plan { settled: true, reasoned: true, ..Plan::default() };
+        let asked = || ScreenRequest::Match(request.clone());
+        self.told(&loaded, asked, plan.as_ref(), || answer(&loaded.db, plan.as_ref().unwrap_or(&none)))
     }
 
     /// What weighed in a recommendation on screen, as far as it is known or, with `whole`, all of it.

@@ -1,10 +1,10 @@
 //! A running match as a screen sends it: what the player, the allies and the enemies show.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{Db, EnemyScore, HiddenBoots, ItemIds, JsMap};
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MatchMe {
@@ -39,7 +39,7 @@ pub struct MatchMe {
     pub dead: bool,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MatchAlly {
@@ -59,7 +59,7 @@ pub struct MatchAlly {
     pub spells: Vec<Option<f64>>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MatchEnemy {
@@ -81,7 +81,7 @@ pub struct MatchEnemy {
     pub spells: Vec<Option<f64>>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct MatchRequest {

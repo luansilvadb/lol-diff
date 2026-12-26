@@ -92,8 +92,11 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         gifts(step, i, &cast.payload.now, cast.pick, by, dose);
         if channel.on_hit > 0.0 {
             let hits = on_hit::apply(step, i, &on, channel.on_hit, blow);
-            for (landed, hit) in events.casts[c].iter_mut().zip(on) {
-                *landed += hit * channel.on_hit;
+            // Only the keys have a place in `casts`.
+            if cast.trigger.is_none() {
+                for (landed, hit) in events.casts[c].iter_mut().zip(on) {
+                    *landed += hit * channel.on_hit;
+                }
             }
             on_hit::note(step, (i, c), Some(&mut *events), hits);
         }

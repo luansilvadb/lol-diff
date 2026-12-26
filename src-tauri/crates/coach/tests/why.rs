@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::{advise_with, why, why_all, Match};
+use coach::{advise_with, gains, why, why_all, Gain, Lane, Match, Seat, Why};
 use common::{effort, midgame, team, world, Draw, World};
 
 fn drawn(world: &World, seed: u64) -> Match {
@@ -65,6 +65,61 @@ fn every_item_of_an_answer_is_told_apart() {
         assert!(told > 0, "{:?}: nothing to tell", answer.order);
         assert_eq!(told, all.len());
     }
+}
+
+/// Each line of a card joins two things, and is as thick as what one of them does in the other.
+#[test]
+fn what_each_thing_does_is_told_apart_by_kind_of_fight() {
+    let Some(world) = world() else { return };
+    let (sheets, table, effort) = (&world.sheets, &world.typical, effort());
+    for seed in 60..63 {
+        let known = drawn(world, seed);
+        let answer = advise_with(sheets, table, &known, &effort).expect("a sheet");
+        let order = &answer.order;
+        let all = why_all(sheets, table, &known, order, order, &effort).expect("a sheet");
+        assert!(!all.is_empty(), "{order:?}: nothing to tell");
+        let alone = gains(sheets, table, &known, order, order, &effort).expect("a sheet");
+        let same = |why: &Why| Gain {
+            item: why.item,
+            gain: why.gain,
+            scenes: why.scenes,
+        };
+        assert_eq!(alone, all.iter().map(same).collect::<Vec<_>>());
+        for why in all {
+            let near = |one: f64, other: f64| assert!((one - other).abs() < 1e-9, "{why:?}");
+            let apart = &why.by_scene;
+            near(apart.stats.iter().sum(), why.stats);
+            let lists = [
+                (&apart.enemies, &why.enemies),
+                (&apart.effects, &why.effects),
+            ];
+            for (apart, whole) in lists {
+                assert_eq!(apart.len(), whole.len());
+                for ((name, by_scene), (same, sum)) in apart.iter().zip(whole) {
+                    assert_eq!(name, same);
+                    near(by_scene.iter().sum(), *sum);
+                }
+            }
+            if let [(_, effect)] = apart.effects.as_slice() {
+                for (scene, gain) in why.scenes.iter().enumerate() {
+                    near(apart.stats[scene] + effect[scene], *gain);
+                }
+            }
+            // Whoever is not in my lane has no part in its trades.
+            for (name, [lane, ..]) in &apart.enemies {
+                let there = |seat: &&Seat| seat.champion.as_ref() == Some(name);
+                let seat = known.enemies.iter().find(there).expect("one of the five");
+                if !shares_lane(known.me.lane, seat.lane) {
+                    near(*lane, 0.0);
+                }
+            }
+        }
+    }
+}
+
+fn shares_lane(mine: Option<Lane>, theirs: Option<Lane>) -> bool {
+    let pair = |lane| matches!(lane, Some(Lane::Bottom | Lane::Support));
+    mine == theirs || (pair(mine) && pair(theirs))
 }
 
 #[test]

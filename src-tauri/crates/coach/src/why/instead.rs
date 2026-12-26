@@ -88,9 +88,10 @@ fn ranked(judge: &MatchJudge, asked: &[Asked], threads: usize) -> Vec<Vec<(f64, 
     let mut left = fought.into_iter();
     let each = asked.iter().map(|one| {
         let base = left.next().unwrap_or(0.0);
-        // A few of the fights stand for all of them.
+        // A few of the fights stand for all of them, where there is any.
         let counts: f64 = one.fights.iter().map(|(weight, _)| weight).sum();
-        let scale = one.look.weights.iter().sum::<f64>() / counts;
+        let often = one.look.weights.iter().sum::<f64>();
+        let scale = if counts > 0.0 { often / counts } else { 0.0 };
         let values = one.ids.iter().zip(left.by_ref().take(one.ids.len()));
         let mut all: Vec<(f64, u32)> = values
             .map(|(&id, with)| {

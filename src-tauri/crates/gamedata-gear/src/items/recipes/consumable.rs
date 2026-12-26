@@ -37,9 +37,9 @@ pub fn elixir_of_iron(r: &Reader, out: &mut Out) -> Read<()> {
     ];
     let level = buy_level(r)?;
     out.piece(r.name, Trigger::Active, On::Owner, effects).active().when(level);
-    // The trail lasts as long as the elixir.
+    // The trail lasts as long as the elixir, and speeds up only those who come behind.
     let trail = ally_boost(BoostStat::MoveSpeed, constant(r.effect(4)?), seconds);
-    out.piece(r.name, Trigger::Active, On::Allies, vec![trail]).active();
+    out.piece(r.name, Trigger::Active, On::Ally, vec![trail]).active().with_ally();
     Ok(())
 }
 

@@ -21,7 +21,7 @@ pub struct DraftBoard {
     pub all: Vec<CounterPick>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DraftFocusRequest {

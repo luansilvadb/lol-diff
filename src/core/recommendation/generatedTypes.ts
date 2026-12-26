@@ -197,7 +197,11 @@ export type FactorKind = "enemy" | "allies" | "gold" | "lead";
 /**
  * Something of the match.
  */
-export type WhyFactor = { kind: FactorKind, champion: string | null, weight: number, };
+export type WhyFactor = { kind: FactorKind, champion: string | null, weight: number, 
+/**
+ * What it weighs in each of `WhyCard::fights`.
+ */
+fights: [number, number, number], };
 
 /**
  * Something of the item: its stats or one of its effects; of a build, one of its items.
@@ -214,7 +218,11 @@ effect: string | null,
 /**
  * Its place among those the texts tell of the item, for its name in other languages.
  */
-place: number | null, weight: number, };
+place: number | null, weight: number, 
+/**
+ * What it weighs in each of `WhyCard::fights`.
+ */
+fights: [number, number, number], };
 
 export type WhySecond = { id: number, 
 /**

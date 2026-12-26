@@ -103,8 +103,56 @@ impl Fight {
         })
     }
 
-    /// The same fight with nobody in my place.
+    /// The same fight with nobody in my place: none, where I was all my side had.
     pub fn without(&self, ring: &Ring) -> f64 {
+        if self.alone() {
+            return 0.0;
+        }
         ring.margin(self.scene, &self.sides, &self.allies, &self.theirs)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use combat::SimError;
+
+    use super::super::ring::How;
+    use super::*;
+
+    fn fight(allies: usize) -> Fight {
+        let team = |many: usize| vec![Fighter::default(); many];
+        let sides = Sides {
+            allies: (0..allies).collect(),
+            enemies: vec![1],
+            finds: false,
+        };
+        Fight::new(Scene::TeamFight, sides, 1.0, team(allies), team(1))
+    }
+
+    fn ring(how: &How) -> Ring {
+        let people = ["Ally", "Enemy"].map(str::to_string).to_vec();
+        Ring::new(how.clone(), "Me".to_string(), people)
+    }
+
+    #[test]
+    fn without_me_a_side_that_was_only_me_does_not_fight() {
+        let how = How::default();
+        assert_eq!(fight(0).without(&ring(&how)), 0.0);
+        assert_eq!(how.refused.list(), []);
+        fight(1).without(&ring(&how));
+        assert_eq!(how.refused.list(), [], "with an ally there is somebody");
+    }
+
+    #[test]
+    fn a_fight_refused_with_people_on_both_sides_is_still_told() {
+        let how = How {
+            simulator: |_, _, _| Err(SimError::NotANumber),
+            ..How::default()
+        };
+        fight(1).margin(&Fighter::default(), &ring(&how));
+        fight(1).without(&ring(&how));
+        assert_eq!(how.refused.count(), 2);
+        let told = how.refused.list();
+        assert!(told.iter().all(|one| one.theirs == ["Enemy"]), "{told:?}");
     }
 }

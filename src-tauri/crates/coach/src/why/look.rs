@@ -2,12 +2,15 @@
 
 use std::sync::Arc;
 
-use advisor::{scene_weights, Held, Scene, Timeline, SECONDS_PER_SPEED};
+use advisor::{follow, scene_weights, Held, Scene, Timeline, SECONDS_PER_SPEED};
 
-use crate::advise::Question;
+use crate::advise::{opening, Question};
 use crate::book::Book;
+use crate::effort::Effort;
 use crate::judge::{counted, Fight, MatchJudge, Stage};
+use crate::known::Match;
 use crate::parallel;
+use crate::problem::Problem;
 
 /// Minutes after it is ready at which an item is looked at: about halfway to the next one.
 const SETTLED: f64 = 5.0;
@@ -37,8 +40,21 @@ fn grown(book: &Book, held: &Held, id: u32) -> Option<u32> {
     held.has(next).then_some(next)
 }
 
-/// Those of `items` that `path` gets to in this match.
-pub(super) fn looks<'b>(
+/// The match, and those of `items` it gets to when I buy in this `order`.
+pub(super) fn looked<'b>(
+    book: &'b Book<'b>,
+    known: &Match,
+    order: &[u32],
+    items: &[u32],
+    effort: &Effort,
+) -> Result<(Question<'b>, Vec<Look<'b>>), Problem> {
+    let asked = opening(book, known, effort.how(), effort.lineups).ok_or(Problem::NoSheet)?;
+    let path = follow(&book.catalog, &asked.request, &effort.planner, order);
+    let looks = looks(&asked, &path, items, effort.planner.threads);
+    Ok((asked, looks))
+}
+
+fn looks<'b>(
     asked: &Question<'b>,
     path: &Timeline,
     items: &[u32],

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::roles::RolePick;
 use crate::{infer_roles, Db, JsMap};
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RolesRequest {
     pub teams: Vec<Vec<RolePick>>,

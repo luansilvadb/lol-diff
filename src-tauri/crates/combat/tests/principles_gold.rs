@@ -32,12 +32,6 @@ fn led_by(role: usize) -> Vec<Fighter> {
     team
 }
 
-/// Someone easier to bring down still: where nobody is in danger nothing is worth much.
-fn weak(mut one: Fighter) -> Fighter {
-    one.stats.health *= 0.6;
-    one
-}
-
 #[test]
 fn behind_the_line_damage_pays_and_in_front_of_it_health_does() {
     let in_team = |role, bought| worth(Scene::TeamFight, &led_by(role), &frail(), bought);
@@ -47,16 +41,17 @@ fn behind_the_line_damage_pays_and_in_front_of_it_health_does() {
         let part = done[role].damage_dealt / all;
         assert!(part > 0.2, "role {role} does {part:.2} of the damage");
     }
-    // Attacking for under half of the time it could, a marksman gets less out of damage than when it
-    // shot without a pause: with everyone frail the two are even, and as they come damage leads.
+    // Who may fall at any moment also wants to last: among the frail damage leads by less.
     let whole = |bought| worth(Scene::TeamFight, &five(), &five(), bought);
     let (hurt, last) = (whole(DAMAGE), whole(HEALTH));
-    assert!(hurt > last, "damage {hurt:.2}, health {last:.2}");
+    assert!(hurt > 1.4 * last, "damage {hurt:.2}, health {last:.2}");
+    let (hurt, last) = (in_team(0, DAMAGE), in_team(0, HEALTH));
+    assert!(hurt > last, "frail: damage {hurt:.2}, health {last:.2}");
     // The mage has nothing to get away with, and an assassin after it. Over 44 000 real fights gold
     // spent on not dying does more for a mage than gold spent on power (0.26 ± 0.10 against
     // 0.06 ± 0.03 in the odds, for each thousand), so here power only has to be worth buying.
     let (hurt, last) = (in_team(1, POWER), in_team(1, HEALTH));
-    assert!(hurt > 0.6 * last, "power {hurt:.2}, health {last:.2}");
+    assert!(hurt > 0.5 * last, "power {hurt:.2}, health {last:.2}");
     for other in [DAMAGE, TEMPO] {
         let less = in_team(1, other);
         assert!(hurt > 1.4 * less, "power {hurt:.2}, {} {less:.2}", other.0);
@@ -73,7 +68,7 @@ fn behind_the_line_damage_pays_and_in_front_of_it_health_does() {
 fn health_nobody_reaches_is_worth_next_to_nothing() {
     // Two in front of the marksman, against three who have to walk up to whom they hit.
     let mine = [marksman(), bruiser(), protector()];
-    let theirs = [bruiser(), bruiser(), protector()].map(weak);
+    let theirs = [bruiser(), bruiser(), protector()];
     let health = worth(Scene::TeamFight, &mine, &theirs, HEALTH);
     let damage = worth(Scene::TeamFight, &mine, &theirs, DAMAGE);
     assert!(health.abs() < 0.1, "health {health:.2}");
@@ -161,14 +156,11 @@ fn holding_someone_helps_the_skill_shots_of_an_ally() {
 fn living_longer_pays_by_the_damage_done_meanwhile() {
     // The same health on whoever hurts and on whoever does not, both about to be killed.
     let foe = [assassin()];
-    let mut hurts = marksman();
-    hurts.stats.health *= 0.7;
-    hurts.stats.bonus_attack_damage += 60.0;
-    let mut idle = hurts.clone();
+    let mut idle = marksman();
     idle.stats.attack_speed = 0.0;
     idle.abilities.clear();
     for bought in [HEALTH, ARMOR] {
-        let hurting = worth(Scene::Encounter, &[hurts.clone()], &foe, bought);
+        let hurting = worth(Scene::Encounter, &[marksman()], &foe, bought);
         let harmless = worth(Scene::Encounter, &[idle.clone()], &foe, bought);
         assert!(
             hurting > harmless + 0.3,

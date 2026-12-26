@@ -6,9 +6,11 @@ mod common;
 use std::time::Instant;
 
 use combat::{
-    simulate, simulate_explained, simulate_steady, simulate_tuned, simulate_with_steps, Fighter,
-    Outcome, Scene, SimError, Tuning,
+    simulate, simulate_explained, simulate_steady, simulate_tuned, simulate_with_steps, Ability,
+    Channel, Counted, DamageType, Effect, Event, Fighter, Formula, Outcome, Scene, SimError,
+    Tuning, MAX_CASTS,
 };
+use common::dummy::{dealt, near, turret, with};
 use common::hostile::Hostile;
 use common::profiles::{bruiser, five};
 use common::rng::Rng;
@@ -33,7 +35,7 @@ fn numbers(outcome: &Outcome) -> bool {
 fn holds(mine: &[Fighter], theirs: &[Fighter]) {
     for scene in SCENES {
         let mut odd = Tuning::default();
-        (odd.attacking, odd.aiming, odd.fight_seconds) = (f64::NAN, f64::INFINITY, -1.0);
+        (odd.kite_speed, odd.dodging, odd.fight_seconds) = (f64::NAN, f64::INFINITY, -1.0);
         let answers = [
             simulate(scene, mine, theirs),
             simulate_steady(scene, mine, theirs),
@@ -98,6 +100,45 @@ fn the_plain_edges_hold() {
             holds(&vec![one.clone(); 5], &vec![other.clone(); 5]);
             holds(&vec![one.clone(); 5], &five());
         }
+    }
+}
+
+#[test]
+fn what_goes_off_by_itself_may_come_after_the_last_key() {
+    let some = Ability {
+        cooldown: 5.0,
+        range: 5000.0,
+        ..Ability::default()
+    };
+    let resetting = Ability {
+        resets_attack: true,
+        ..some.clone()
+    };
+    let spinning = Ability {
+        channel: Some(Channel {
+            seconds: 2.0,
+            per_second: 3.0,
+            on_hit: 1.0,
+            replaces_attacks: false,
+        }),
+        ..some
+    };
+    let hit = Effect::OnHit {
+        kind: DamageType::True,
+        damage: Formula::flat(50.0),
+    };
+    let plain = with(turret(), hit);
+    for does in [resetting, spinning] {
+        let effect = Effect::Triggered {
+            on: Event::Counted(Counted::ATTACKS),
+            when: Vec::new(),
+            does: Box::new(does),
+        };
+        let first = with(plain.clone(), effect);
+        let mut last = first.clone();
+        last.abilities = vec![Ability::default(); MAX_CASTS];
+        assert!(dealt(&first) > dealt(&plain) + 100.0);
+        near(dealt(&last), dealt(&first), 1.0e-6);
     }
 }
 

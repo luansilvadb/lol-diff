@@ -101,21 +101,23 @@ with 85% of their health when `current_health` does not say.
 
 **Casting and attacking** (`sim/attacking.rs`). The wait for the next attack goes on during a cast,
 which only holds the attack up by what goes past it: `0.5 x cast^2 x attacks a second` on average, or
-the cast less half a wait when it is longer than one. Besides its cast, an ability used on enemies takes
-`aiming` seconds, to line it up and before the next key. And nobody attacks whenever it could: whoever
-lives off its attacks does in `attacking` of that time, and whoever does less than 35% of its damage
-with them in less, in proportion (`model/threat.rs`): a mage stands where its abilities reach and its
-attacks do not. It is read off the sheet, for any champion, and it is what the worth of attack speed
-and of effects on attacks hangs from.
-
-| Attacks a second, from the first to the last blow | Marksman | Mage | Assassin | Fighter | Tank | Support |
-|---|---|---|---|---|---|---|
-| recorded, before / after 14 minutes | 0.38 / 0.44 | 0.22 / 0.14 | 0.28 / 0.25 | 0.38 / 0.34 | 0.29 / 0.30 | 0.24 / 0.22 |
-| here, before this rule | 0.76 / 1.02 | 0.60 / 0.62 | 0.59 / 0.60 | 0.67 / 0.71 | 0.54 / 0.54 | 0.59 / 0.61 |
-| here, now | 0.40 / 0.57 | 0.28 / 0.26 | 0.32 / 0.32 | 0.38 / 0.43 | 0.30 / 0.32 | 0.28 / 0.30 |
-
-Abilities are still about twice as frequent here as recorded (0.8 a second against 0.3 to 0.4). Nobody stands still for longer than a second for a
+the cast less half a wait when it is longer than one. Nobody stands still for longer than a second for a
 heal or a shield worth less than what it would do meanwhile (`Cast::weigh`): at even, half of the times.
+
+Nothing is taken off for walking, waiting and looking for an opening. The seconds of a fight here have
+none of that in them, so by the second people attack twice as often as in recorded fights; by the fight,
+which is what somebody dies of, they attack as often:
+
+| By each person of 2 / 3–4 / 5–6 / 7+, in a fight in which someone died | Before 14 minutes | After |
+|---|---|---|
+| attacks, recorded | 2.6 / 2.8 / 3.2 / 3.8 | 2.5 / 2.4 / 2.6 / 3.3 |
+| attacks, here | 3.2 / 2.7 / 3.2 / 3.8 | 3.5 / 2.2 / 2.5 / 3.6 |
+| seconds from the first to the last blow, recorded | 6.3 / 6.8 / 8.6 / 10.4 | 5.8 / 6.6 / 7.8 / 10.5 |
+| seconds, here | 4.5 / 4.2 / 5.0 / 5.8 | 4.4 / 3.3 / 3.6 / 4.8 |
+
+Two rules that took it off once more, for the pace by the second to match, left 1.9 of 3 attacks and
+guessed one fewer of 100 even fights right, so they are gone. Still off: after 14 minutes mages and
+supports attack here nearly twice as often as they do.
 
 **When it lands** (`model/compile_time.rs`, `sim/late.rs`). Damage spread over a channel
 (`Delivery::OverTime` as long as `cast_time`) starts with it. `lands_after` holds back all an ability
@@ -124,8 +126,7 @@ caster being alive.
 
 **Whom people hit** (`sim/aim.rs`, `sim/focus.rs`). From range, those behind draw `back_focus` of the
 attention of those in front. At arm's length one hits whoever one gets to, which is already where
-people stand. Then by `threat^0.25`, read off the sheets before the fight, with each one attacking as
-often as it will. The threat of a triggered
+people stand. Then by `threat^0.25`, read off the sheets before the fight. The threat of a triggered
 effect counts as often as it is expected to go off (`model/threat.rs`), not always. Of the attention
 on enemies out of reach, three quarters are lost looking for an opening. Control aimed at someone who
 leaves the fight (`Stasis`) moves on to the others, as damage does. Whoever is back in the middle of a
@@ -171,10 +172,9 @@ triggered effect applies counts too, but sets no other effect off, or it would f
 | `bunched` | 0.6 | 0.1–1 | share of the others in reach of an area that stand where it lands, all fighting |
 | `between_fights` | 60 | 30–180 | seconds between two fights, over which what was spent comes back |
 
-Two more are fields of `Tuning` and not in `KNOBS`, since recorded fights tell them and no search is to
-move them: `attacking` (0.45) and `aiming` (0.75 s). The 0.85 and 3.5 above are read off matches decoded
-second by second (below), and so were the two lengths, raised since: with attacks as seldom as they
-really are the same fight needs longer to kill as many. `back_focus`, `dodging`, `bunched` and `STINT` off who hurt whom in some 40 000 real fights, on two
+The 0.85 and 3.5 above are read off matches decoded second by second (below), and so were the two
+lengths, raised since from 6.5 and 4.5: a 4v4 or more then has 3.2 deaths and not 2.9, of really 3.4.
+`back_focus`, `dodging`, `bunched` and `STINT` off who hurt whom in some 40 000 real fights, on two
 thirds of the matches, and tried once on the others. The rest are plausible guesses that the facts do
 not contradict, `escape` the least certain. `coach tune` asks for none of them to move; that it used
 to ask for lane fights without end that nobody leaves came from how it read the margin (`coach`,
@@ -186,9 +186,9 @@ who is watched and protected most.
 amounts stop at a billion, a negative one that makes no sense is nothing, and loops have an end. If no
 number comes out all the same, the answer is `SimError::NotANumber` (`tests/hostile.rs`).
 
-**Time** (`sim/grid.rs`). 32 steps to 30 s, each longer than the last, from 0.28 s to 2.2 s. Health is
-read as it will be halfway through the step, and a cooldown that comes back inside one is spent from
-then on, not from its start.
+**Time** (`sim/grid.rs`). 34 steps to 30 s: of 0.25 s up to 2 s, 0.5 s up to 8 s, 1 s up to 14 s and 2 s
+from there. Health is read as it will be halfway through the step, and a cooldown that comes back inside
+one is spent from then on, not from its start.
 
 Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner spells included) and
 24 `Effect::Triggered` (`MAX_TRIGGERED`) per fighter. Lists name abilities by position; a mask has bit `n` for
@@ -433,15 +433,15 @@ both, whichever goes off. For a rune that hurts an enemy or helps an ally, or do
   starts as a step ends or as the next one begins no longer moves a 5v5: it did by 3 s, for lasting
   three times too long.
 - Who dies is hardly told within a team. After 14 minutes, in even fights of 4v4 or more, simulated and
-  real: marksman 52 and 51%, mage 49 and 49, assassin 58 and 50, fighter 45 and 52, tank 34 and 52,
-  support 43 and 47. Tanks die too seldom in fights of every size.
-- Large fights are still too gentle: a 4v4 or more is 2.8 x 1.2 deaths and really 3.4 x 1.1 (it was
-  2.0 x 0.8). In the duels in which somebody really fell, the loser dies in 27 of 100 here.
+  real: marksman 60 and 51%, mage 55 and 49, assassin 64 and 50, fighter 53 and 52, tank 42 and 52,
+  support 50 and 47. Tanks die too seldom in fights of every size.
+- The winners of large fights lose too many: a 4v4 or more is 3.2 x 1.5 deaths and really 3.4 x 1.1. In
+  the duels in which somebody really fell, the loser dies in 42 of 100 here.
 - What puts more deaths in them also makes them last longer on the clock than the decoded ones (below).
 - Backing off faster can cost a team: those after someone turn to who is left. It hurts by over 0.1 s
   in 7% of 5v5, where it is the tough one who gets away.
-- A floor under health (`Undying`) is told to within a step: 0.3 s at first, 0.6 s after 5 s, 1 s after
-  11 s.
+- A floor under health (`Undying`) is told to within a step: a quarter of a second for the first
+  two, half until 8 s, one until 14 s, two after that.
 - What is thrown at the last one there, in the step in which it leaves (`Stasis`), is lost instead of
   kept. Where both of a 2v2 can leave it may decide who wins: in one of 600 random fights 200 more
   health cost 3 s, and the steps as they are and 20 times finer disagree on the winner. That happened
@@ -490,13 +490,13 @@ minutes into deaths has to use these. These two were measured before durations r
 Against 44 champions worked out by hand (8 s, a target of 2500 health that stands still): within 12%
 in 31, from 23; mean error 14.4% → 10.1%. What is left is in the sheets.
 
-Guessed right, of 100 even fights, by the simulator alone and what it adds to gold, levels and numbers,
-before and after attacks and deaths were brought closer to the recorded ones:
+Guessed right, of 100, by the simulator alone and what it adds to gold, levels and numbers, in 150 814
+fights of 2026, with the two rules that made people attack less and without them:
 
-| | 1v1 | 2v2 | 3v3 | 4v4 or more | uneven |
-|---|---|---|---|---|---|
-| before | 69.8 ±0.9, +2.7 | 64.0 ±1.2, +0.7 | 62.9 ±1.9, +1.1 | 63.3 ±1.8, −0.2 | 85.9 ±0.4, +0.1 |
-| now | 69.2 ±0.9, +2.6 | 63.1 ±1.2, +1.1 | 62.1 ±1.9, +0.8 | 61.8 ±1.8, −0.1 | 85.8 ±0.4, +0.0 |
+| | 1v1 | 2v2 | 3v3 | 4v4 or more | all even | uneven |
+|---|---|---|---|---|---|---|
+| with | 74.3 ±0.6, +2.6 | 65.9 ±0.8, +1.3 | 63.2 ±1.2, +0.2 | 61.7 ±1.1, +0.3 | 69.1 ±0.4, +1.7 | 87.0 ±0.2, +0.1 |
+| without, now | 75.0 ±0.6, +2.7 | 67.6 ±0.8, +1.5 | 64.8 ±1.2, −0.3 | 63.2 ±1.1, +0.4 | 70.3 ±0.4, +1.8 | 87.1 ±0.2, +0.1 |
 
 The two tables of channels and of shares above were measured before that.
 
@@ -507,38 +507,52 @@ The two tables of channels and of shares above were measured before that.
 
 | Criterion | Asked | Before | Now | Now, `simulate_steady` |
 |---|---|---|---|---|
-| 1% nudges, p99.9, seed 31 (lane / ambush / 2v2 / 5v5) | ≤ 0.2 s | 0.31 / 0.29 / 0.25 / 0.31 | 0.22 / 0.22 / 0.25 / **0.41** | 0.23 / 0.27 / 0.25 / 0.31 |
-| same, seeds 77 and 1234, worst of the two | ≤ 0.2 s | 0.30 / 0.29 / 0.37 / 0.30 | 0.24 / 0.24 / 0.25 / **0.41** | 0.21 / 0.23 / 0.23 / 0.37 |
-| largest jump, three seeds (lane / ambush / 2v2 / 5v5) | < 1.5 s in a duel | 0.83 / 0.72 / 1.19 / 0.65 | 1.21 / 0.81 / 1.69 / 1.36 | 0.79 / 0.57 / 0.59 / 0.63 |
-| gain error against 20x finer steps, p90, worst purchase | ≤ 0.2 s | 0.18 / 0.15 / 0.21 / 0.24 s | 0.10 / 0.11 / 0.16 / 0.25 s | not measured |
-| margin error against 20x finer steps, mean of 600 fights | | 0.39 / 0.33 / 0.48 / 0.67 s | 0.18 / 0.20 / 0.34 / 0.83 s | not measured |
-| wrong sign, range | ≤ 1.5% | 3.1 / 0.9 / 2.7 / 2.4% | 0.9 / 2.7 / 1.8 / 0.0% | not measured |
-| wrong sign, other purchases over 1.5% | none | ambush haste 1.6% | none | not measured |
-| range that hurts by over 0.1 s, of 600 fights | seldom | 3.0 / 2.8 / 2.2 / 2.5% | 2.0 / 2.2 / 1.2 / 2.3% | not measured |
-| µs per fight (lane / 2v2 / ambush / 5v5), least of ten, side by side on a busy machine | ≤ 30 / 68 / 33 / 235 when idle | 33 / 76 / 36 / 287 | 33 / 73 / 38 / 291 | not measured |
+| 1% nudges, p99.9, seed 31 (lane / ambush / 2v2 / 5v5) | ≤ 0.2 s | 0.31 / 0.29 / 0.25 / 0.31 | 0.32 / 0.41 / 0.30 / **0.60** | 0.33 / 0.38 / 0.28 / 0.48 |
+| same, seeds 77 and 1234, worst of the two | ≤ 0.2 s | 0.30 / 0.29 / 0.37 / 0.30 | 0.32 / 0.35 / 0.36 / **0.61** | 0.29 / 0.34 / 0.45 / 0.52 |
+| largest jump, three seeds (lane / ambush / 2v2 / 5v5) | < 1.5 s in a duel | 0.83 / 0.72 / 1.19 / 0.65 | 1.20 / 1.16 / 1.97 / 2.28 | 1.27 / 0.87 / 1.48 / 0.86 |
+| gain error against 20x finer steps, p90, worst purchase | ≤ 0.2 s | 0.18 / 0.15 / 0.21 / 0.24 s | 0.18 / 0.20 / 0.26 / **0.41** s | not measured |
+| margin error against 20x finer steps, mean of 600 fights (now of 2400) | | 0.39 / 0.33 / 0.48 / 0.67 s | 0.31 / 0.32 / 0.45 / 1.13 s | not measured |
+| wrong sign, range | ≤ 1.5% | 3.1 / 0.9 / 2.7 / 2.4% | 2.4 / 2.9 / 3.4 / 1.6% | not measured |
+| wrong sign, other purchases over 1.5% | none | ambush haste 1.6% | 2v2 move speed 1.6% | not measured |
+| range that hurts by over 0.1 s, of 600 fights | seldom | 3.0 / 2.8 / 2.2 / 2.5% | 1.8 / 2.5 / 1.2 / 3.5% | not measured |
+| µs per fight (lane / 2v2 / ambush / 5v5), least of four, side by side on a busy machine | ≤ 30 / 68 / 33 / 235 when idle | 38 / 87 / 42 / 344 | 38 / 89 / 41 / 335 | not measured |
 
-Idle, "before" took 237 in 5v5, so "now" is some 240: 2% over what was asked. Move speed hurts in 4.5% of
-5v5 (7.2% before) and 1.3% of 2v2, haste in 1.7% of 5v5, everything else in under 1%.
+Idle, "before" took 237 in 5v5, so "now" is some 231. Move speed hurts in 4.5% of 5v5 (7.2% before) and
+1.2% of 2v2, haste in 1.0 to 1.7% of each, everything else in under 1%.
 
 What things are worth in seconds, before → now, mean of 300 fights with the thing on one fighter
 (`value_report`):
 
 | | lane 1v1 | ambush | lane 2v2 | 5v5 |
 |---|---|---|---|---|
-| 1000 gold of health | 0.88 → 0.71 | 1.09 → 0.93 | 0.93 → 0.81 | 1.30 → 1.31 |
-| 1000 gold of attack damage | 0.66 → 0.46 | 0.81 → 0.60 | 0.78 → 0.57 | 1.12 → 1.12 |
-| 1000 gold of armor | 0.86 → 0.61 | 1.14 → 0.84 | 0.94 → 0.69 | 1.46 → 1.31 |
-| heal of 300 to all within 550, 2.5 s late, cooldown 90 | 0.37 → 0.38 | 0.58 → 0.61 | 1.08 → 1.05 | 5.08 → 5.22 |
-| slow of 30% for 3 s, cooldown 15 | 0.24 → 0.17 | 0.28 → 0.19 | 0.37 → 0.24 | 0.22 → 0.24 |
+| 1000 gold of health | 0.88 → 1.01 | 1.09 → 1.24 | 0.93 → 1.09 | 1.30 → 1.74 |
+| 1000 gold of attack damage | 0.66 → 0.79 | 0.81 → 0.94 | 0.78 → 0.98 | 1.12 → 1.61 |
+| 1000 gold of armor | 0.86 → 1.05 | 1.14 → 1.36 | 0.94 → 1.16 | 1.46 → 2.09 |
+| heal of 300 to all within 550, 2.5 s late, cooldown 90 | 0.37 → 0.47 | 0.58 → 0.70 | 1.08 → 1.32 | 5.08 → 6.82 |
+| slow of 30% for 3 s, cooldown 15 | 0.24 → 0.24 | 0.28 → 0.26 | 0.37 → 0.39 | 0.22 → 0.34 |
 
-## Limits of the tests looser than they were
+## Limits of the tests
+
+Looser than they were:
 
 | Test | Was | Is | Why |
 |---|---|---|---|
-| `principles_gold`, power against as much gold of health for a mage | over 1.4 x | over 0.6 x | measured 0.67 to 0.84: more people die in a large fight than did here, so not dying is worth more |
-| `principles_gold`, the same of attack damage for a marksman | over 1.4 x | over 1 x | attacking as seldom as it does, damage gives it less |
+| `principles_gold`, power against as much gold of health for a mage | over 1.4 x | over 0.5 x | measured 0.59: more people die in a large fight than did here, so not dying is worth more |
+| `principles_gold`, the same of attack damage for a marksman, everyone frail | over 1.4 x | over 1 x | measured 1.20, for the same reason; as the five come it is 1.54, and has to be over 1.4 |
 | `principles_stats`, stasis with an ally against alone | +0.10 | +0.05 | 0.06 with any number of steps |
-| `properties_continuity`, 5v5, p99.9 | 0.32 s | 0.44 s | more people die in a 5v5, so there is more to move |
-| `hand_duels`, stacks that ramp up, a time | ±1e-6 s | ±0.01 s | they fall inside a step |
-| `hand_duels`, haste, of 4200 damage | ±20 | ±22 | a cast begun before the 30 s end |
-| `mechanics_abilities`, two of 1200 damage | ±1 | ±1.5 | a cast begun before the 30 s end |
+| `principles_gold`, holding someone for the skill shot of an ally | slow of 50%, target at 480 | 70%, at 600 | `dodging` went from 0.7 to 0.55: fewer are walked out of |
+| `words_area`, an area that takes its time | target at 350 | at 400 | the same |
+
+Not met, and left as they were:
+
+| Test | Asked | Here |
+|---|---|---|
+| `principles_gold`, health of a marksman nobody reaches | under 0.1 s | 0.20 s |
+| `measure_loss`, damage at once against the same over 12 s | over 1.1 x | 1.05 x |
+| `principles_stats`, stasis with an ally hitting | over 0.5 s | 0.27 s |
+| `properties_continuity`, p99.9 of 150 fights (lane / ambush / 2v2 / 5v5) | 0.33 / 0.32 / 0.32 / 0.32 s | 0.36 / 0.67 / 0.32 / 0.64 s |
+| `properties_grid`, damage effect in 2v2, attack damage in 5v5 | 0.2, 0.22 s | 0.26, 0.44 s |
+
+Fights last longer than when these were set and more people die in them, so everything is worth more
+seconds (above) and moves by more. With lengths of 6.5 and 4.5 s the first two and the 2v2 of the last
+are met again, and the others are not.

@@ -3,14 +3,14 @@
 
 use coach::draft::{Draft, Taken};
 use coach::Lane;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::team::{Pick, TeamQuery};
 use crate::{CounterQuery, Db, Field, JsMap, LearningEntry, Names, Pool};
 
 const TEAM: usize = 5;
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DraftSeat {
@@ -26,7 +26,7 @@ pub struct DraftSeat {
     pub hovering: bool,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DraftRequest {

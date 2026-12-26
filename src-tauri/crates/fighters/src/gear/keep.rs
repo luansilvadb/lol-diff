@@ -13,6 +13,11 @@ use crate::left_out::{LeftOut, Why};
 /// Whether the piece can count at all for this owner, at this minute.
 pub(super) fn known(ctx: &Ctx, piece: &Piece) -> bool {
     let who = ctx.who;
+    if piece.with_ally && who.alone {
+        let size = size::of_piece(ctx, piece);
+        ctx.note(|| LeftOut::new(&piece.name, "what takes an ally beside the owner", Why::NoAlly, size));
+        return false;
+    }
     piece.conditions.iter().all(|condition| match condition {
         Condition::UsesMana => who.uses_mana,
         Condition::Manaless => !who.uses_mana,

@@ -25,8 +25,9 @@ fn whole(item: Option<&str>) -> WhyCard {
 }
 
 fn weights(card: &WhyCard) -> Vec<f64> {
-    let factors = card.factors.iter().map(|factor| factor.weight);
-    factors.chain(card.fights).chain(card.parts.iter().map(|part| part.weight)).collect()
+    let factors = card.factors.iter().map(|factor| (factor.weight, factor.fights));
+    let ends = factors.chain(card.parts.iter().map(|part| (part.weight, part.fights)));
+    ends.flat_map(|(weight, fights)| std::iter::once(weight).chain(fights)).chain(card.fights).collect()
 }
 
 #[test]
@@ -55,8 +56,35 @@ fn an_item_is_told_by_shares_of_what_it_gives() {
 }
 
 #[test]
+fn what_joins_two_things_is_what_one_does_in_the_other() {
+    // Early enough for the lane to count.
+    let mut asked = request(Some("Infinity Edge"));
+    asked.question.minute = 3.0;
+    let card = whole_card(db(), db().book().unwrap(), &asked, &effort()).unwrap();
+    let near = |one: f64, other: f64| assert!((one - other).abs() < 1e-6, "{one} and {other}: {card:?}");
+    // The item is its stats alone, so they do in each fight all that it does.
+    card.parts[0].fights.into_iter().zip(card.fights).for_each(|(stats, fight)| near(stats, fight));
+    for factor in &card.factors {
+        let enemy = factor.kind == FactorKind::Enemy;
+        if enemy && factor.fights.iter().all(|&weight| weight > 0.0) {
+            near(factor.fights.iter().sum(), factor.weight);
+        }
+        // Whoever I do not lane against has no part in the lane, however much both of them weigh.
+        let seat = asked.question.enemies.iter().find(|seat| seat.champion == factor.champion);
+        if enemy && seat.expect("one of the five").role != asked.question.me.role {
+            assert_eq!(factor.fights[0], 0.0, "{factor:?}");
+        }
+    }
+    assert!(card.fights[0] > 0.0 && card.factors.iter().any(|factor| factor.fights[0] > 0.0), "{card:?}");
+}
+
+#[test]
 fn a_build_is_told_by_its_items() {
     let card = whole(None);
+    for (scene, fight) in card.fights.into_iter().enumerate() {
+        let items: f64 = card.parts.iter().map(|part| part.fights[scene]).sum();
+        assert!((items - fight).abs() < 1e-6, "{card:?}");
+    }
     let items: Vec<_> = card.parts.iter().map(|part| part.item).collect();
     assert_eq!(items, request(None).order.into_iter().map(Some).collect::<Vec<_>>());
     assert!((card.parts.iter().map(|part| part.weight).sum::<f64>() - 1.0).abs() < 1e-6);

@@ -1,7 +1,7 @@
 //! When a piece goes off, and everything it then does put into one triggered effect.
 
 use combat::{Ability, Delivery, Effect, Event, PacketEffect};
-use gamedata::gear::{Effect as Does, Piece, Trigger};
+use gamedata::gear::{Effect as Does, Piece};
 
 use super::aims::How;
 use super::carry::carry;
@@ -18,7 +18,7 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
     let mut out = stacking::effects(ctx, pieces);
     let mut done = vec![false; pieces.len()];
     for (n, piece) in pieces.iter().enumerate() {
-        if done[n] || !keep::holds(ctx, piece) || told_twice(piece, pieces) {
+        if done[n] || !keep::holds(ctx, piece) {
             continue;
         }
         let Some(on) = event(ctx, piece) else {
@@ -75,15 +75,6 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         }
     }
     out
-}
-
-/// The same thing on the same wait, which a deadly blow sets off as well as something that comes
-/// sooner: only the one that comes sooner is kept, or it would work twice.
-fn told_twice(piece: &Piece, pieces: &[&Piece]) -> bool {
-    let twin = |other: &&&Piece| {
-        other.trigger != Trigger::Lethal && other.effects == piece.effects && other.cooldown == piece.cooldown
-    };
-    piece.trigger == Trigger::Lethal && piece.cooldown.is_some() && pieces.iter().any(|other| twin(&other))
 }
 
 /// A fighter walks into a fight with its Energized attack ready.

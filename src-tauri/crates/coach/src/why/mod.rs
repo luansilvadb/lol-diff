@@ -4,20 +4,33 @@
 //! Everything is told at one moment, a little after the item is ready, with what I will be holding
 //! then: it is the item's own value and not the path's, and cheap enough for a card on the screen.
 
+mod gains;
 mod instead;
 mod look;
 mod parts;
+mod versions;
 
-use advisor::{follow, worth_of};
+use advisor::worth_of;
 use fighters::Sheets;
 use serde::{Deserialize, Serialize};
 
-use crate::advise::opening;
+pub use gains::{gains, Gain};
+
 use crate::book::Book;
 use crate::effort::Effort;
 use crate::known::Match;
 use crate::problem::Problem;
 use crate::typical::Typical;
+
+/// What each of these does in lane trades, encounters and team fights, in the order `Why` tells
+/// the whole of it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ByScene {
+    pub enemies: Vec<(String, [f64; 3])>,
+    pub stats: [f64; 3],
+    pub effects: Vec<(String, [f64; 3])>,
+}
 
 /// Why an item is worth buying. Everything is in seconds of fighting a minute, the unit of
 /// `Answer::gain`.
@@ -41,12 +54,20 @@ pub struct Why {
     /// By effect, how much of the gain goes away without it, most first. They need not add up:
     /// two effects may do the same work, or one may need the other.
     pub effects: Vec<(String, f64)>,
+    /// `enemies`, `stats` and `effects`, by kind of fight.
+    pub by_scene: ByScene,
     /// The best other item to have in its place at that minute, and how far behind it is, price
     /// counted. Below 0 it is ahead: the order chose this one for the whole match, and by then the
     /// other would do as well or better.
     pub second: Option<(u32, f64)>,
     /// Fights run.
     pub calls: usize,
+}
+
+fn whole(all: &[(String, [f64; 3])]) -> Vec<(String, f64)> {
+    let whole = all.iter();
+    let whole = whole.map(|(name, by_scene)| (name.clone(), by_scene.iter().sum()));
+    whole.collect()
 }
 
 /// Why `item` is in `order`, the order of an answer to the same match. `None` when it is not, when
@@ -74,14 +95,13 @@ pub fn why_all(
     effort: &Effort,
 ) -> Result<Vec<Why>, Problem> {
     let book = Book::new(sheets, typical);
-    let asked = opening(&book, known, effort.how(), effort.lineups).ok_or(Problem::NoSheet)?;
-    let path = follow(&book.catalog, &asked.request, &effort.planner, order);
+    let (asked, looks) = look::looked(&book, known, order, items, effort)?;
     let (judge, threads) = (&asked.judge, effort.planner.threads);
-    let looks = look::looks(&asked, &path, items, threads);
     let parts = parts::parts(judge, &looks, threads);
     let seconds = instead::seconds(judge, order, &looks, threads);
     let all = looks.iter().zip(parts).zip(seconds);
     let all = all.map(|((look, parts), second)| {
+        let by_scene = parts.by_scene;
         let gain = parts.scenes.iter().sum::<f64>() + look.walking;
         let mine = gain - worth_of(book.catalog.price(look.item));
         Why {
@@ -90,9 +110,10 @@ pub fn why_all(
             gain,
             scenes: parts.scenes,
             walking: look.walking,
-            enemies: parts.enemies,
-            stats: parts.stats,
-            effects: parts.effects,
+            enemies: whole(&by_scene.enemies),
+            stats: by_scene.stats.iter().sum(),
+            effects: whole(&by_scene.effects),
+            by_scene,
             second: second.best.map(|(value, id)| (id, mine - value)),
             calls: parts.calls + second.calls,
         }

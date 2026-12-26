@@ -3,14 +3,14 @@
 #![allow(dead_code, unused_imports)] // Each test file uses its own part.
 
 mod look;
+mod settled;
 
 use std::sync::OnceLock;
 
-use combat::{
-    simulate_tuned, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike, Tuning,
-};
+use combat::{simulate, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike};
 use fighters::{prepare, worth, Person, Sheets};
 pub use look::{key, later, triggered};
+pub use settled::settled;
 
 /// `LOLDIFF_SHEETS` is another folder of `kits/` and `gear/` than target, as it is for the coach: new
 /// sheets are tried before they take the place of the ones in use.
@@ -140,10 +140,9 @@ pub fn on_hits(fighter: &Fighter) -> [f64; 3] {
 }
 
 /// Damage a second the simulator gives the fighter's attacks alone, once in reach of a target
-/// that stands still: from the time it takes to deal with 350 more health. They come all the time
-/// they can, which nobody does in a match, or there would be no adding them up by hand. The times of
-/// this scene are as measured, without the short trade a lane mixes in, and both fights end well
-/// before the 30 s past which the simulator stops and only estimates what is left.
+/// that stands still: from the time it takes to deal with 350 more health. The times of this scene
+/// are as measured, without the short trade a lane mixes in, and both fights end well before the
+/// 30 s past which the simulator stops and only estimates what is left.
 pub fn attacking(fighter: &Fighter, armor: f64) -> f64 {
     let bare = Fighter { abilities: Vec::new(), ..fighter.clone() };
     let seconds = |health: f64| {
@@ -151,8 +150,7 @@ pub fn attacking(fighter: &Fighter, armor: f64) -> f64 {
             Stats { health, base_health: health, armor, base_armor: armor, move_speed: 330.0, ..Stats::default() };
         let still = Fighter { stats, level: 11, ..Fighter::default() };
         let sides = (std::slice::from_ref(&bare), std::slice::from_ref(&still));
-        let all_the_time = Tuning { attacking: 1.0, aiming: 0.0, ..Tuning::default() };
-        simulate_tuned(Scene::TeamFight, sides.0, sides.1, &all_the_time).expect("both sides stand").time_to_kill
+        simulate(Scene::TeamFight, sides.0, sides.1).expect("both sides stand").time_to_kill
     };
     350.0 / (seconds(750.0) - seconds(400.0))
 }

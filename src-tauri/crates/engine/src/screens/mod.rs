@@ -18,6 +18,7 @@ mod match_screen;
 mod options;
 mod progress;
 mod roles;
+mod screen_request;
 #[cfg(test)]
 mod typescript;
 mod why_card;
@@ -39,4 +40,5 @@ pub(crate) use options::named_stats;
 pub use options::{option_for, reasons_for, ItemOption, Why};
 pub use progress::{Asker, Progress, Worked};
 pub use roles::{roles, RolesAnswer, RolesRequest};
+pub use screen_request::ScreenRequest;
 pub use why_card::{FactorKind, WhyCard, WhyFactor, WhyPart, WhyRequest, WhySecond};

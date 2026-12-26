@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::Barrier;
 
 use super::*;
 
@@ -11,6 +12,41 @@ fn a_failure_says_what_went_wrong_and_where_even_on_another_thread() {
     let error = caught(work).unwrap_err();
     assert!(error.contains("failures.rs"), "{error}");
     assert_eq!(caught(|| 7), Ok(7));
+}
+
+#[test]
+fn two_failures_at_once_are_told_apart() {
+    // Dropped while its thread fails: nobody is caught before both have said what went wrong.
+    struct Meet<'a>(&'a Barrier);
+    impl Drop for Meet<'_> {
+        fn drop(&mut self) {
+            self.0.wait();
+        }
+    }
+    let both = Barrier::new(2);
+    let fail = |what: &'static str| {
+        let work = || -> () {
+            let _meet = Meet(&both);
+            panic!("{what} went wrong")
+        };
+        caught(work).unwrap_err()
+    };
+    std::thread::scope(|scope| {
+        let all = ["the draft", "the match"].map(|what| (what, scope.spawn(move || fail(what))));
+        for (what, failed) in all {
+            let error = failed.join().unwrap();
+            assert!(error.contains("failures.rs") && error.contains(what), "{what}: {error}");
+        }
+    });
+}
+
+#[test]
+fn failures_of_the_same_moment_are_as_many_files() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("test-failures").join("same");
+    let _ = std::fs::remove_dir_all(&folder);
+    let failures = Failures::new(folder.clone(), "1.2.3".into());
+    (0..KEPT).for_each(|_| failures.keep((3, 1), "something", Situation::default()));
+    assert_eq!(files::list(&folder).unwrap().len(), KEPT);
 }
 
 #[test]

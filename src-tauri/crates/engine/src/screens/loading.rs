@@ -8,7 +8,7 @@ use crate::runes::{EnemyKeystone, GuideEnemy};
 use crate::team::{AllyTip, Pick, TeamNotes, TeamQuery};
 use crate::{team_notes, Db, EngineError, TextKey, ALLY_RULES};
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LoadingRequest {
     pub team: TeamQuery,

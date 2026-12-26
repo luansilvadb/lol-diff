@@ -123,7 +123,7 @@ pub(crate) fn fight<L: Ledger>(
     let rhythm = scene::rhythm(scene, &tuning);
     let teams = [&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]];
     let stretch = scene::stretch(sides[0].len() + sides[1].len());
-    let built = model::roster(teams, &rhythm, stretch, tuning.attacking);
+    let built = model::roster(teams, &rhythm, stretch);
     let Built {
         units,
         mods,

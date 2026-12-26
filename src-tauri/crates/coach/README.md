@@ -21,6 +21,7 @@ panics, whatever comes in, and what cannot be answered is a `Problem`:
 | `try_advise_perks(` the same `)` | `Result<PerkAdvice, Problem>`: runes, stat shards and summoner spells, and the best page with another keystone |
 | `try_advise_skills(` the same `)` | `Result<SkillAdvice, Problem>`: the keys to rank up from here on, whatever was ranked up so far |
 | `why_all(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Why>, Problem>`: what each of `items` is in `order` for, all at once |
+| `gains(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Gain>, Problem>`: what `why_all` says each of `items` gives, without the reasons |
 | `generate_from(&Sheets, &Gear, &Making, report)` | `Result<Made, Problem>`: the table of a patch |
 | `draft::measure(&Sheets, &Typical, threads)` | `DraftTable`: what every pair of champions comes to |
 | `DraftTable::notes(&Draft)`, `note(&Draft, champion)` | `Vec<Note>`, best first, or one of them: seconds a minute over the usual pick |
@@ -44,7 +45,10 @@ nothing, in the place of the problem.
   fault in a sheet of somebody there.
 - **For a card of an item**, `Why` has: `scenes` (lane, encounters, team fights), `enemies` (by
   name, most first), `stats` against `effects` (by name, most first) and `second` (what would take
-  its place, and how far behind it is). Of a whole build it takes 0.10 to 0.15 s.
+  its place, and how far behind it is). `by_scene` tells `enemies`, `stats` and `effects` again, in
+  each kind of fight. `why_all` takes 0.10 to 0.15 s for a whole build, and `gains` a small part of
+  that: it tells only what each item gives and in which fights, enough to see what a change of the
+  match does to it.
 
 `explain_match`, `appraise_match`, `settle_perks`, `worth`, and all of `facts`, `clashes` and
 `tune` are for development.

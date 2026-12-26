@@ -19,8 +19,6 @@ pub(crate) struct Unit {
     pub front: f64,
     /// Rough damage per second by type if left to work.
     pub threat: [f64; 3],
-    /// Share of the time it could attack in which it does.
-    pub attacking: f64,
     /// Extra share of damage granted by allies.
     pub damage_share: f64,
     pub casts: Vec<Cast>,

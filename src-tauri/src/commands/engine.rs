@@ -8,7 +8,7 @@ use ::engine::plan::{draft_question, lane_question};
 use ::engine::screens::{
     champion_page, draft_board, draft_focus, loading, match_screen, roles, Answered, Asker, ChampionAnswer, ChampionRequest,
     DraftBoard, DraftFocus, DraftFocusRequest, DraftRequest, HistoryRequest, LoadingAnswer, LoadingRequest, MatchAnswer,
-    MatchRequest, Progress, RolesAnswer, RolesRequest, WhyCard, WhyRequest,
+    MatchRequest, Progress, RolesAnswer, RolesRequest, ScreenRequest, WhyCard, WhyRequest,
 };
 use tauri::{AppHandle, Manager, State};
 
@@ -36,7 +36,8 @@ pub fn engine_history(engine: Host<'_>, request: HistoryRequest) -> u32 {
 #[tauri::command(async)]
 pub fn engine_draft(data: Base<'_>, engine: Host<'_>, request: DraftRequest) -> Result<Answered<DraftBoard>> {
     let history = engine.history.of(request.history)?;
-    engine.ask(&data, |db| draft_board(db, &request, &history))
+    let asked = || ScreenRequest::Draft { request: request.clone(), history: history.to_vec() };
+    engine.ask(&data, asked, |db| draft_board(db, &request, &history))
 }
 
 #[tauri::command]
@@ -45,8 +46,9 @@ pub async fn engine_focus(
 ) -> Result<Answered<DraftFocus>> {
     waiting(app, move |engine, data| {
         let history = engine.history.of(request.draft.history)?;
-        let asked = |db: &_| draft_question(db, &request);
-        engine.ask_items(data, asked, by, items, |db, plan| draft_focus(db, &request, &history, plan))
+        let asked = || ScreenRequest::Focus { request: request.clone(), history: history.to_vec() };
+        let question = |db: &_| draft_question(db, &request);
+        engine.ask_items(data, asked, question, by, items, |db, plan| draft_focus(db, &request, &history, plan))
     })
     .await
 }
@@ -54,8 +56,9 @@ pub async fn engine_focus(
 #[tauri::command]
 pub async fn engine_champion(app: AppHandle, request: ChampionRequest, items: Progress) -> Result<Answered<ChampionAnswer>> {
     waiting(app, move |engine, data| {
-        let asked = |db: &_| Some(lane_question(db, &request));
-        engine.ask_items(data, asked, Asker::Page, items, |db, plan| champion_page(db, &request, plan))
+        let asked = || ScreenRequest::Champion(request.clone());
+        let question = |db: &_| Some(lane_question(db, &request));
+        engine.ask_items(data, asked, question, Asker::Page, items, |db, plan| champion_page(db, &request, plan))
     })
     .await
 }
@@ -73,10 +76,10 @@ pub async fn engine_why(app: AppHandle, request: WhyRequest, whole: bool) -> Res
 
 #[tauri::command(async)]
 pub fn engine_loading(data: Base<'_>, engine: Host<'_>, request: LoadingRequest) -> Result<Answered<LoadingAnswer>> {
-    engine.ask(&data, |db| loading(db, &request))
+    engine.ask(&data, || ScreenRequest::Loading(request.clone()), |db| loading(db, &request))
 }
 
 #[tauri::command(async)]
 pub fn engine_roles(data: Base<'_>, engine: Host<'_>, request: RolesRequest) -> Result<Answered<RolesAnswer>> {
-    engine.ask(&data, |db| Ok(roles(db, &request)))
+    engine.ask(&data, || ScreenRequest::Roles(request.clone()), |db| Ok(roles(db, &request)))
 }

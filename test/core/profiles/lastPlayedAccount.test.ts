@@ -3,14 +3,13 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { nodeStorage } from '../../helpers.ts';
+import { nodeStorage, tempDir } from '../../helpers.ts';
 import { lastPlayedAccount } from '../../../src/core/profiles/lastPlayedAccount.ts';
 import en from '../../../src/lang/en.json';
 import ptBR from '../../../src/lang/pt-BR.json';
 
-const profilesDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lolh-profiles-'));
+const profilesDir = () => tempDir('lolh-profiles-');
 
 // Writes `<dir>/<folder>/account.json`; `mtime` (a Date) sets its modification time.
 function writeAccount(dir, folder, content, mtime = null) {

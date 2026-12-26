@@ -112,7 +112,6 @@ fn every_field_of_an_ability_matters() {
         // Losing, or there would be nothing to get away from.
         case.0[0].current_health = Some(700.0);
         case.1[0].stats.health *= 2.0;
-        case.1[0].stats.base_attack_damage *= 2.0;
         case
     };
     let on_hitter = {

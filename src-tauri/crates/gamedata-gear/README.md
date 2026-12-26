@@ -34,6 +34,14 @@ gives two pieces. Where no text settles it, `out.review(...)` says what was assu
 A bonus that decays evenly to nothing is written at the half it averages (`wearing_off`, as in
 Stridebreaker's speed). A shield is not: `decays` tells which of them fade.
 
+## What takes an ally
+
+The owner's part of `On::OwnerAndAlly` and `On::Allies` is there with nobody near: Font of Life heals
+its owner in a duel, and so do Locket and the Heal spell. `.with_ally()` is for what does not happen at
+all without an ally: Guardian, the Solstice Sleigh and the trail of the Elixir of Iron, none of which
+gives anything to one who fights alone. What `Trigger::Support` sets off needs no such word. Look for
+"near allies", "guarded" or "allied champions" in the game's text, against "you and" or "yourself".
+
 ## Attacks that carry on-hit effects
 
 | Effect | Means |

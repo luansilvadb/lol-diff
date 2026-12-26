@@ -1,8 +1,7 @@
 //! What is measured of each fighter, and what makes one impossible.
 
 use combat::{
-    simulate_tuned, Ability, Aim, DamageType, Delivery, Effect, Fighter, Formula, Packet, PacketEffect, Scene, Stats,
-    Tuning,
+    simulate, Ability, Aim, DamageType, Delivery, Effect, Fighter, Formula, Packet, PacketEffect, Scene, Stats,
 };
 use fighters::worth;
 
@@ -74,10 +73,8 @@ pub fn of(fighter: &Fighter) -> Result<Measures, String> {
     possible(fighter)?;
     let fight = |enemy: &Fighter| {
         let sides = (std::slice::from_ref(fighter), std::slice::from_ref(enemy));
-        // What a sheet can do is measured, not how much of the time people leave it unused.
-        let all_the_time = Tuning { attacking: 1.0, aiming: 0.0, ..Tuning::default() };
         // The one scene whose times are as measured, as long as the shorter one is read.
-        simulate_tuned(Scene::TeamFight, sides.0, sides.1, &all_the_time).map_err(|why| why.to_string())
+        simulate(Scene::TeamFight, sides.0, sides.1).map_err(|why| why.to_string())
     };
     let still = fight(&dummy())?;
     let mut tireless = enemy();

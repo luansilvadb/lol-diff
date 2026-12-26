@@ -4,9 +4,10 @@ mod common;
 
 use std::collections::BTreeMap;
 
-use coach::{try_advise, Effort, Item, Lane, Match, Problem, Seat, Stop};
+use coach::{try_advise, why_all, Effort, Extra, Item, Lane, Match, Problem, Seat, Stop, Typical};
 use common::ask::{ask, drawn, least};
-use common::{effort, world};
+use common::{effort, kits, world, LANES};
+use fighters::Sheets;
 
 const BAD: [f64; 4] = [f64::NAN, f64::INFINITY, -5.0, 1e12];
 
@@ -109,4 +110,46 @@ fn a_lane_without_a_champion_is_still_a_match() {
     known.allies.clear();
     let said = ask(&world.sheets, &world.typical, &known, &least());
     assert_eq!(said, [None; 4]);
+}
+
+/// The lane's cast stands in for whoever nobody knows. When it has no sheet, or there is no cast,
+/// some fights have nobody to fight: no fault in the sheets of those who are there.
+#[test]
+fn a_fight_against_nobody_is_not_a_refused_one() {
+    let Some(world) = world() else { return };
+    let drawn = drawn(world);
+    let gone = drawn.enemies[0].champion.clone().expect("somebody");
+    let mut kits = kits().expect("read before");
+    kits.retain(|id, _| !id.eq_ignore_ascii_case(&gone));
+    let sheets = Sheets::new(&world.champions, kits, world.gear.clone());
+    let only = Extra {
+        champion: gone,
+        share: 1.0,
+    };
+    let cast = LANES.map(|(_, lane)| (lane.to_string(), vec![only.clone()]));
+    let known = Match {
+        me: drawn.me,
+        ..Match::default()
+    };
+    for cast in [BTreeMap::new(), BTreeMap::from(cast)] {
+        let table = Typical {
+            cast,
+            ..Typical::default()
+        };
+        let answer = try_advise(&sheets, &table, &known, &least()).expect("an answer");
+        assert_eq!(answer.refused, 0, "{:?}", table.cast.keys());
+        let all = why_all(
+            &sheets,
+            &table,
+            &known,
+            &answer.order,
+            &answer.order,
+            &least(),
+        );
+        let mut seconds = all
+            .expect("reasons")
+            .into_iter()
+            .filter_map(|why| why.second);
+        assert!(seconds.all(|(_, behind)| behind.is_finite()));
+    }
 }

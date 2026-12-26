@@ -16,6 +16,10 @@ pub struct Piece {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
     pub on: On,
+    /// Nothing of it happens to an owner who fights alone: an ally guarded, near or behind is what
+    /// it takes. Without this, the owner's part of `on` needs nobody.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub with_ally: bool,
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooldown: Option<Formula>,

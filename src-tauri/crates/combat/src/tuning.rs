@@ -10,14 +10,11 @@ pub struct Knob {
 }
 
 macro_rules! knobs {
-    ([$($(#[$doc:meta])* $name:ident = $value:literal in $least:literal..=$most:literal;)+]
-     [$($(#[$why:meta])* $seen:ident = $found:literal;)+]) => {
-        /// A value for every knob, and what was read straight off recorded fights, which no search is
-        /// to move; `default()` is what `simulate` uses.
+    ($($(#[$doc:meta])* $name:ident = $value:literal in $least:literal..=$most:literal;)+) => {
+        /// A value for every knob; `default()` is what `simulate` uses.
         #[derive(Clone, Copy, Debug, PartialEq)]
         pub struct Tuning {
             $($(#[$doc])* pub $name: f64,)+
-            $($(#[$why])* pub $seen: f64,)+
         }
 
         /// Every knob, in the order `Tuning::get` and `Tuning::set` count them.
@@ -27,7 +24,7 @@ macro_rules! knobs {
 
         impl Default for Tuning {
             fn default() -> Self {
-                Self { $($name: $value,)+ $($seen: $found,)+ }
+                Self { $($name: $value,)+ }
             }
         }
 
@@ -40,7 +37,6 @@ macro_rules! knobs {
 }
 
 knobs! {
-    [
     /// Attention a back liner draws against a front liner's 1, from a ranged attacker. From a melee
     /// one it draws the same as anyone it gets to: over the damage that each of 60 000 real deaths
     /// took from each enemy, turning melee fighters to the front line only made the shares worse.
@@ -69,15 +65,6 @@ knobs! {
     /// Seconds between one fight and the next, over which what was spent comes back: what takes
     /// longer than that is there in only some of the fights.
     between_fights = 60.0 in 30.0..=180.0;
-    ]
-    [
-    /// Share of the time someone could attack in which it does, if attacks are what it lives off:
-    /// the rest goes to walking, stepping aside and looking for an opening.
-    attacking = 0.45;
-    /// Seconds that an ability used on enemies takes besides its cast: to line it up, and between
-    /// one key and the next.
-    aiming = 0.75;
-    ]
 }
 
 impl Tuning {
@@ -88,8 +75,6 @@ impl Tuning {
         for (own, usual) in self.slots().into_iter().zip(usual.slots()) {
             *own = sane(*own, *usual);
         }
-        self.attacking = sane(self.attacking, usual.attacking);
-        self.aiming = sane(self.aiming, usual.aiming);
         // Only a length can be without end: a fight may be sure to go on to the last one standing.
         for length in [
             &mut self.fight_seconds,
@@ -106,7 +91,6 @@ impl Tuning {
             &mut self.escape,
             &mut self.dodging,
             &mut self.bunched,
-            &mut self.aiming,
         ] {
             *other = other.min(100.0);
         }

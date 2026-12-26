@@ -8,7 +8,7 @@ use crate::counters::Matchups;
 use crate::plan::Plan;
 use crate::{champion_matchups, BuildRequest, Db, EngineError, Field};
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ChampionRequest {

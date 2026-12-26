@@ -47,6 +47,8 @@ pub trait PieceExt {
     fn radius(&mut self, units: f64) -> &mut Self;
     fn range(&mut self, units: f64) -> &mut Self;
     fn active(&mut self) -> &mut Self;
+    /// Nothing of it happens to an owner who fights alone.
+    fn with_ally(&mut self) -> &mut Self;
     /// What a second owner's copy leaves on a unit within `seconds` of the first.
     fn less_after(&mut self, seconds: f64, share: f64) -> &mut Self;
     /// A second owner's copy does nothing to a unit that has the first one's.
@@ -81,6 +83,11 @@ impl PieceExt for Piece {
 
     fn active(&mut self) -> &mut Self {
         self.active = true;
+        self
+    }
+
+    fn with_ally(&mut self) -> &mut Self {
+        self.with_ally = true;
         self
     }
 

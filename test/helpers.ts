@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { afterAll } from 'vitest';
 import { indexDatabase } from '../src/core/data/store.ts';
 import type { Storage } from '../src/core/shared/storage.ts';
 import type { Db } from '../src/core/data/types.ts';
@@ -36,7 +37,19 @@ export function nodeStorage(root: string): Storage {
   };
 }
 
-export const tempDir = (prefix = 'lolh-') => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+const temporary: string[] = [];
+
+export function tempDir(prefix = 'lolh-'): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  temporary.push(dir);
+  return dir;
+}
+
+// Each test file reads this module anew, so this runs once at the end of each. Not after each test:
+// what a test left on its way to the disk would make the folder again.
+afterAll(() => {
+  for (const dir of temporary) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+});
 
 // Test fixtures hold only the fields a test is about; this types them as the full shape.
 export const fixture = <T>(value: unknown): T => value as T;

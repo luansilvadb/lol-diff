@@ -6,8 +6,9 @@ import { drawWhy, LITTLE } from '../../../src/features/builds/whyGraph.ts';
 import { fixture } from '../../helpers.ts';
 
 const card = (values: Partial<WhyCard>) => fixture<WhyCard>({ known: true, factors: [], fights: [0.1, 0.02, 0.88], parts: [], because: [], second: null, ...values });
-const factor = (champion: string, weight: number) => ({ kind: 'enemy' as const, champion, weight });
-const part = (item: number, weight: number) => ({ item, effect: null, place: null, weight });
+type Fights = [number, number, number];
+const factor = (champion: string, weight: number, fights: Fights = [0, 0, 0]) => ({ kind: 'enemy' as const, champion, weight, fights });
+const part = (item: number, weight: number, fights: Fights = [0, 0, 0]) => ({ item, effect: null, place: null, weight, fights });
 
 test('what weighed is lit, and what hardly counted is not', () => {
   const { factors, fights, parts } = drawWhy(card({ factors: [factor('Zed', 0.7), factor('Lulu', LITTLE / 2)], parts: [part(1, LITTLE), part(2, 0)] }));
@@ -17,12 +18,16 @@ test('what weighed is lit, and what hardly counted is not', () => {
   assert.deepStrictEqual(parts.map((at) => at.lit), [true, false]);
 });
 
-test('every factor meets every fight and every fight every part, as thick as the lesser of the two', () => {
-  const { lines } = drawWhy(card({ factors: [factor('Zed', 0.7), factor('Lulu', 0.01)], parts: [part(1, 0.6)] }));
+test('every factor meets every fight and every fight every part, as thick as the engine measured the two together', () => {
+  // Zed weighs a lot, and so do the team fights: just not in one another.
+  const factors = [factor('Zed', 0.4, [0.08, 0.3, 0.02]), factor('Lulu', 0.01, [0, 0, 0.01])];
+  const { lines } = drawWhy(card({ factors, parts: [part(1, 0.6, [0.1, 0, 0.5]), part(2, 0.4, [0, 0.02, 0.38])] }));
 
-  assert.strictEqual(lines.length, 2 * 3 + 3 * 1);
-  const weight = (key: string) => lines.find((line) => line.key === key)?.weight;
-  assert.deepStrictEqual([weight('m0-2'), weight('m1-2'), weight('m0-0'), weight('i2-0')], [0.7, 0.01, 0.1, 0.6]);
+  assert.strictEqual(lines.length, 2 * 3 + 3 * 2);
+  const line = (key: string) => lines.find((at) => at.key === key);
+  assert.deepStrictEqual(['m0-0', 'm0-1', 'm0-2', 'm1-2'].map((key) => line(key)?.weight), [0.08, 0.3, 0.02, 0.01]);
+  assert.deepStrictEqual(['i0-0', 'i1-0', 'i2-0', 'i1-1', 'i2-1'].map((key) => line(key)?.weight), [0.1, 0, 0.5, 0.02, 0.38]);
+  assert.deepStrictEqual([line('m0-1')?.lit, line('m0-2')?.lit], [true, false]);
   // The heavier are drawn last, over the others.
   assert.deepStrictEqual(lines.map((line) => line.weight), lines.map((line) => line.weight).sort((a, b) => a - b));
 });
