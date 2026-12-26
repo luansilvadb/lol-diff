@@ -37,3 +37,8 @@ counts! { [strikes keys growth life whole] }
 pub const fn every_nth(counted: &'static [Trigger], every: Num, hits: &'static [Take]) -> Piece {
     Piece::EveryNth { counted, every, hits, per_stack: &[], controls: &[] }
 }
+
+/// Something the match gives once, which the champion had or not.
+pub const fn had_or_not(name: Name) -> Piece {
+    Piece::Counter { name, stacks: None, per: &[], max: Some(Num::Said(1)), boosts_of: None, gains: &[] }
+}

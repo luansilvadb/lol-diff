@@ -7,7 +7,7 @@
 //! is in each fight, what is assumed of whoever is unknown, and what everyone else will hold
 //! later on.
 //!
-//! The app calls [`advise_match`] with a [`Match`] and a [`Typical`] table, which [`generate`]
+//! The app calls [`try_advise`] with a [`Match`] and a [`Typical`] table, which [`generate`]
 //! makes for every patch.
 
 // A panic takes the whole app down with it. What is only for development may still have one.
@@ -48,19 +48,17 @@ mod typical;
 mod why;
 mod worth;
 
-pub use advise::{advise_match, advise_with, try_advise};
+pub use advise::{advise_with, try_advise};
 pub use advisor::economy::income::gold_at as usual_gold;
 pub use advisor::{Config, Lane};
 pub use answer::{Answer, Matchup, Reasons};
 pub use effort::{Effort, Stop};
 pub use judge::Refusal;
 pub use known::{main_lane, Item, Match, Seat};
-pub use perks::{
-    advise_perks, advise_perks_with, settle_perks, try_advise_perks, Page, PerkAdvice,
-};
+pub use perks::{advise_perks_with, settle_perks, try_advise_perks, Page, PerkAdvice};
 pub use problem::Problem;
 pub use reasons::{appraise_match, explain_match};
-pub use skills::{advise_skills, advise_skills_with, try_advise_skills, SkillAdvice};
+pub use skills::{advise_skills_with, try_advise_skills, SkillAdvice};
 pub use typical::{
     generate, generate_from, Build, Change, Extra, Made, Making, Progress, Tied, Typical, ROUNDS,
 };

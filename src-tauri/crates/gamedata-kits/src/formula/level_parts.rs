@@ -5,8 +5,9 @@ use gamedata::kit::Formula;
 use serde_json::Value as Json;
 
 use super::context::Context;
-use super::part::{data, field, text};
+use super::part::{data, text};
 use super::{algebra, curve};
+use crate::node::field;
 
 /// The value of a data value that does not change with the rank.
 fn flat(ctx: &Context, name: &str) -> Result<f64, String> {

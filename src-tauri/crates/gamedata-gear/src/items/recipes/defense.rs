@@ -1,6 +1,6 @@
 //! Damage taken less, reflected, and debuffs on whoever is near.
 
-use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, On, Trigger, UtilityKind};
+use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, On, Trigger};
 use gamedata::kit::{BoostStat, HitKind, Scope, StateKind};
 
 use crate::calc::constant;
@@ -130,12 +130,5 @@ pub fn activate_quicksilver(r: &Reader, out: &mut Out) -> Read<()> {
     let free = Effect::Cleanse { suppression: true, airborne: false };
     let speed = boost(BoostStat::MoveSpeed, r.num("MoveSpeed")?, Some(r.v("MSDuration")?));
     out.piece("Quicksilver", Trigger::Active, On::Owner, vec![free, speed]).active().cooldown(r.cooldown()?);
-    Ok(())
-}
-
-pub fn unsinkable(r: &Reader, out: &mut Out) -> Read<()> {
-    // The stats already carry the slow resistance.
-    r.v("SlowResistTooltip")?;
-    out.utility(UtilityKind::Mobility, r.name, None);
     Ok(())
 }

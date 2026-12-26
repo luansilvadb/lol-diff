@@ -25,7 +25,7 @@ fn object<'a>(node: &'a Json, key: &str) -> impl Iterator<Item = (&'a String, &'
     node.get(key).and_then(Json::as_object).into_iter().flatten()
 }
 
-fn array<'a>(node: &'a Json, key: &str) -> &'a [Json] {
+pub fn array<'a>(node: &'a Json, key: &str) -> &'a [Json] {
     node.get(key).and_then(Json::as_array).map_or(&[], Vec::as_slice)
 }
 

@@ -36,11 +36,6 @@ pub struct SkillAdvice {
 
 /// Which ability to rank up at each level from here on, whatever was ranked up so far. `None` when
 /// no sheet describes my champion.
-pub fn advise_skills(sheets: &Sheets, typical: &Typical, known: &Match) -> Option<SkillAdvice> {
-    advise_skills_with(sheets, typical, known, &Effort::default())
-}
-
-/// `advise_skills` with a say in how much work it may take.
 pub fn advise_skills_with(
     sheets: &Sheets,
     typical: &Typical,

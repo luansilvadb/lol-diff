@@ -1,7 +1,7 @@
 //! Mechanics that change what one key does: they go into the ability itself.
 
 use combat::{Aim, BoostStat as Fight, Channel, Delivery, Packet, PacketEffect, Recast, StateKind};
-use gamedata::kit::{BoostStat, Kit, Mechanic, Stat, StatRef, Timing, Trigger};
+use gamedata::kit::{BoostStat, Kit, Mechanic, Slot, Stat, StatRef, Timing, Trigger};
 
 use super::hits::{self, Way};
 use super::keys::Key;
@@ -14,23 +14,26 @@ use crate::words;
 
 pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: &Way, out: &mut combat::Ability) {
     use Mechanic as M;
+    if key_of(mechanic) != Some(key.slot) {
+        return;
+    }
     let rank = key.rank;
     let from = format!("{:?}", key.slot);
     match mechanic {
-        M::Recast { slot, times, hits, .. } if *slot == key.slot => {
+        M::Recast { times, hits, .. } => {
             let packets = hits.iter().map(|hit| (hit.source.as_str(), hits::packet(ctx, hit, way, 1.0))).collect();
             out.recast = Some(Recast { times: *times, packets: whom::sent(ctx, kit, Some(key.slot), packets) });
         }
-        M::Boomerang { slot, .. } if *slot == key.slot => {
+        M::Boomerang { .. } => {
             // Its hits are what each weapon thrown does, counted there.
             let thrown = |delivery| matches!(delivery, Delivery::NextAttacks { .. } | Delivery::OnAttacks { .. });
             out.packets.retain(|p| !(matches!(p.effect, PacketEffect::Damage(_)) && thrown(p.delivery)));
         }
-        M::RapidFire { slot, per_second, seconds, on_hit_share, replaces_attacks, total } if *slot == key.slot => {
+        M::RapidFire { per_second, seconds, on_hit_share, replaces_attacks, total, .. } => {
             let shots = total.as_ref().map(|total| number(ctx, total, rank) / seconds.max(0.1));
             channel(out, shots.unwrap_or(*per_second), *seconds, *on_hit_share, *replaces_attacks);
         }
-        M::Transform { slot: Some(slot), boosts, attack_range, .. } if *slot == key.slot => {
+        M::Transform { boosts, attack_range, .. } => {
             let seconds = way.seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
             let before = out.packets.len();
             for raised in boosts {
@@ -47,11 +50,11 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
                 }
             }
         }
-        M::Steal { slot, stats, share, seconds } if *slot == key.slot => {
+        M::Steal { stats, share, seconds, .. } => {
             let seconds = seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
             out.packets.extend(stats.iter().flat_map(|stat| stolen(*stat, *share, seconds)));
         }
-        M::During { slot, on, hits, controls, boosts, states, .. } if *slot == key.slot => {
+        M::During { on, hits, controls, boosts, states, .. } => {
             let seconds = Some(way.seconds.unwrap_or(guess::LASTING_SECONDS));
             let lasts = Way { seconds, given: seconds, attacks: None, ..*way };
             if on.contains(&Trigger::Attack) {
@@ -66,15 +69,13 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             }
             out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &from, s, rank, lasts.seconds)));
         }
-        M::Weaken { slot, seconds, boosts } if *slot == key.slot => {
+        M::Weaken { seconds, boosts, .. } => {
             let seconds = number(ctx, seconds, rank);
             out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
         }
-        M::KeepsDamage { slot, .. } | M::Banks { slot, .. } if *slot == key.slot => {
-            kept::put(ctx, &from, key, mechanic, out);
-        }
-        M::OnHitShare { slot, .. } if *slot == key.slot => out.on_hit = blows::shares(ctx, kit, key.sheet, rank),
-        M::Cleanse { slot, only_slows } if *slot == key.slot => {
+        M::KeepsDamage { .. } | M::Banks { .. } => kept::put(ctx, &from, key, mechanic, out),
+        M::OnHitShare { .. } => out.on_hit = blows::shares(ctx, kit, key.sheet, rank),
+        M::Cleanse { only_slows, .. } => {
             let effect = if *only_slows {
                 PacketEffect::Boost { stat: Fight::SlowResist, seconds: 1.0 }
             } else {
@@ -82,16 +83,16 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             };
             out.packets.push(boost::packet(effect, combat::Formula::flat(1.0), Aim::Caster));
         }
-        M::EnemyStasis { slot, seconds } if *slot == key.slot => {
+        M::EnemyStasis { seconds, .. } => {
             let seconds = number(ctx, seconds, rank);
             out.controls.push(combat::Control { kind: combat::ControlKind::Airborne, seconds });
             ctx.note(|| LeftOut::new(&from, "the enemy cannot be hurt meanwhile", Why::NoWord, seconds));
         }
-        M::BlocksFirst { slot, seconds } if *slot == key.slot => {
+        M::BlocksFirst { seconds, .. } => {
             let state = PacketEffect::State { kind: StateKind::SpellShield, seconds: number(ctx, seconds, rank) };
             out.packets.push(boost::packet(state, combat::Formula::default(), Aim::Caster));
         }
-        M::SpendsCharges { slot, .. } if *slot == key.slot => {
+        M::SpendsCharges { .. } => {
             // What the sheet gives for each charge is already counted for all of them.
             let by_charge = key.sheet.hits.iter().any(|hit| hit.timing == Timing::PerStack);
             let held = if by_charge { 1 } else { cooldown::held(key.sheet, rank).unwrap_or(1).max(1) };
@@ -100,14 +101,37 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
                 packet.amount = scaled(std::mem::take(&mut packet.amount), f64::from(held));
             }
         }
-        M::Drain { slot: Some(slot), seconds, share, .. } if *slot == key.slot => {
+        M::Drain { seconds, share, .. } => {
             let seconds = boost::seconds(ctx, seconds.as_ref(), rank, way.seconds.unwrap_or(guess::LASTING_SECONDS));
             let effect = PacketEffect::Boost { stat: Fight::Omnivamp, seconds };
             out.packets.push(boost::packet(effect, lower(ctx, share, rank), Aim::Caster));
         }
-        M::Milestone { slot: Some(slot), .. } if *slot == key.slot => milestone::on_key(ctx, kit, mechanic, way, out),
-        M::Evolves { slot, .. } if *slot == key.slot => milestone::evolved(ctx, mechanic, way, out),
+        M::Milestone { .. } => milestone::on_key(ctx, kit, mechanic, way, out),
+        M::Evolves { .. } => milestone::evolved(ctx, mechanic, way, out),
         _ => {}
+    }
+}
+
+/// The key whose ability a mechanic changes: `extend` does nothing with one that is not here.
+fn key_of(mechanic: &Mechanic) -> Option<Slot> {
+    use Mechanic as M;
+    match mechanic {
+        M::Recast { slot, .. }
+        | M::Boomerang { slot, .. }
+        | M::RapidFire { slot, .. }
+        | M::Steal { slot, .. }
+        | M::During { slot, .. }
+        | M::Weaken { slot, .. }
+        | M::KeepsDamage { slot, .. }
+        | M::Banks { slot, .. }
+        | M::OnHitShare { slot, .. }
+        | M::Cleanse { slot, .. }
+        | M::EnemyStasis { slot, .. }
+        | M::BlocksFirst { slot, .. }
+        | M::SpendsCharges { slot, .. }
+        | M::Evolves { slot, .. } => Some(*slot),
+        M::Transform { slot, .. } | M::Drain { slot, .. } | M::Milestone { slot, .. } => *slot,
+        _ => None,
     }
 }
 

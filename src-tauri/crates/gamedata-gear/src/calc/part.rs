@@ -1,17 +1,10 @@
 //! One part of a calculation. A part this code does not know leaves the whole value unresolved.
 
 use gamedata::kit::{Factor, Formula};
+use gamedata_kits::node::{field, kind};
 use serde_json::Value as Json;
 
 use super::{algebra, level, stat, Calc};
-
-pub fn kind(node: &Json) -> &str {
-    node.get("__type").and_then(Json::as_str).unwrap_or("untyped")
-}
-
-fn field<'a>(node: &'a Json, key: &str) -> Result<&'a Json, String> {
-    node.get(key).ok_or_else(|| format!("{} without {key}", kind(node)))
-}
 
 fn name<'a>(node: &'a Json, key: &str) -> Result<&'a str, String> {
     field(node, key)?.as_str().ok_or_else(|| format!("{key} of {} is not a name", kind(node)))

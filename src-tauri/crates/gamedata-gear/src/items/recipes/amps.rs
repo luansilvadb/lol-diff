@@ -122,7 +122,7 @@ pub fn shield_reaver(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
-pub fn night_vigil(r: &Reader, out: &mut Out) -> Read<()> {
+pub fn ultimate_haste(r: &Reader, out: &mut Out) -> Read<()> {
     let haste = vec![grant(GearStat::UltimateHaste, r.num("UltimateHaste")?, None)];
     out.piece(r.name, Trigger::Always, On::Owner, haste);
     Ok(())

@@ -25,6 +25,8 @@ mod index;
 
 pub use index::{recipe, unnamed};
 
+use gamedata::gear::UtilityKind;
+
 use crate::make::{Out, Read, Reader, Recipe};
 
 // Three elixirs and the control ward share one heading and name none of their numbers.
@@ -55,5 +57,11 @@ fn active(r: &Reader, out: &mut Out) -> Read<()> {
 
 /// Effects that only announce another one, which does the work.
 fn announced(_: &Reader, _: &mut Out) -> Read<()> {
+    Ok(())
+}
+
+/// Effects no fight counts: the sheet only names them.
+fn other_utility(r: &Reader, out: &mut Out) -> Read<()> {
+    out.utility(UtilityKind::Other, r.name, None);
     Ok(())
 }

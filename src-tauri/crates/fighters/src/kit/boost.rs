@@ -4,6 +4,9 @@ use combat::{Aim, AllyPick, BoostStat as Fight, Delivery, Packet, PacketEffect, 
 use gamedata::gear::Shred;
 use gamedata::kit::{Boost, BoostStat, Formula, State, StateKind};
 
+use super::hits::Way;
+use super::keys::Key;
+use super::{for_good, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
@@ -57,6 +60,29 @@ pub(crate) fn taken(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64
     let (stat, share) = stat(ctx, from, boost, rank)?;
     let amount = scaled(lower(ctx, &boost.amount, rank), -share);
     Some(packet(PacketEffect::Boost { stat, seconds }, amount, Aim::Enemy))
+}
+
+/// What the sheet of a key raises for a while and the states it gives, each with whom it is for.
+pub(super) fn gifts(ctx: &Ctx, from: &str, key: &Key, way: &Way) -> Vec<whom::Gift> {
+    let (sheet, rank) = (key.sheet, key.rank);
+    let mut out = Vec::new();
+    let lasts = way.seconds.unwrap_or(guess::LASTING_SECONDS);
+    for raised in sheet.boosts.iter().filter(|raised| !for_good::stays(sheet, raised)) {
+        if raised.conditional {
+            ctx.note(|| LeftOut::new(from, format!("{:?}", raised.stat), Why::Conditional, 0.0));
+            continue;
+        }
+        if raised.duration.is_none() && way.seconds.is_none() {
+            ctx.note(|| LeftOut::new(from, format!("how long {:?} lasts", raised.stat), Why::Guessed, lasts));
+        }
+        let packet = own(ctx, from, raised, rank, seconds(ctx, raised.duration.as_ref(), rank, lasts));
+        out.extend(packet.map(|packet| (whom::named(sheet, &raised.stat), packet)));
+    }
+    for given in &sheet.states {
+        let packet = state(ctx, from, given, rank, way.seconds);
+        out.extend(packet.map(|packet| (whom::named(sheet, &given.kind), packet)));
+    }
+    out
 }
 
 /// How long a boost lasts, `otherwise` when it does not say.

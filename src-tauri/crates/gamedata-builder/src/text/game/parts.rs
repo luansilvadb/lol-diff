@@ -1,6 +1,7 @@
 //! One part of a formula as an amount. A part that depends on what happens in the match, or that
 //! this code does not know, leaves the formula unsolved: no number is made up.
 
+use gamedata_kits::node::kind;
 use serde_json::Value as Json;
 
 use super::amount::{Amount, Scope, Span, Stat};
@@ -8,10 +9,6 @@ use super::levels::{breakpoints, interpolation};
 use super::lookup;
 use super::Unsolved;
 use crate::model::GameItem;
-
-pub(super) fn kind(node: &Json) -> &str {
-    node.get("__type").and_then(Json::as_str).unwrap_or("untyped")
-}
 
 fn field<'a>(node: &'a Json, key: &str) -> Result<&'a Json, Unsolved> {
     node.get(key).ok_or_else(|| Unsolved::Other(format!("{} without {key}", kind(node))))

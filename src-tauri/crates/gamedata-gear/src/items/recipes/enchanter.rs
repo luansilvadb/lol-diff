@@ -122,12 +122,6 @@ pub fn life_from_death(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
-pub fn hexcharged(r: &Reader, out: &mut Out) -> Read<()> {
-    let haste = vec![grant(GearStat::UltimateHaste, r.num("UltimateHaste")?, None)];
-    out.piece(r.name, Trigger::Always, On::Owner, haste);
-    Ok(())
-}
-
 pub fn overdrive(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = Some(r.v("HasteDuration")?);
     let attack = r.split("BonusASMelee", "BonusASRanged")? / 100.0;

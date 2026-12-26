@@ -17,13 +17,20 @@ fn scales_with_mana(effect: &Effect, markup: &Markup) -> bool {
     by_value || regex!(r"(?i)(Attack Damage|Ability Power) equal to #[0-9]+% (bonus |max )?Mana").is_match(&effect.bare)
 }
 
-pub fn refine_flags(flags: &OrderedMap<bool>, effects: &[Markup], values: &OrderedMap<f64>) -> OrderedMap<bool> {
+// Healing in a fight; not regeneration out of combat (Warmog's Armor) or a revive.
+fn heals(had: bool, text: &str) -> bool {
+    (had || regex!(r"(?i)\bheals? you(rself)?\b|\bheal #[0-9]+ Health|omnivamp").is_match(text))
+        && !regex!(r"(?i)have not taken damage|resurrect|lethal damage").is_match(text)
+}
+
+// The flags the full texts settle, whatever was read before.
+fn settled(flags: &OrderedMap<bool>, effects: &[Markup], values: &OrderedMap<f64>) -> [(&'static str, bool); 10] {
     let read: Vec<Effect> = effects.iter().map(Effect::of).collect();
     let text = read.iter().map(|effect| effect.bare.as_str()).collect::<Vec<_>>().join(" ");
     let has = |pattern: &Regex| pattern.is_match(&text);
     let had = |flag: &str| flags.get(flag) == Some(&true);
     let value = |key: &str| values.get(key).is_some_and(|v| *v != 0.0);
-    let rules = [
+    [
         ("maxHpDamage", value("targetHp") || (had("maxHpDamage") && has(regex!(r"(?i)(target's|enemy's|their) (\w+ )?health")))),
         ("onHitDamage", had("onHitDamage") || value("onHit") || read.iter().any(damage::attack_takes_health)),
         ("burn", had("burn") || has(regex!(r"(?i)\bburns?\b")) || read.iter().any(damage::over_time)),
@@ -31,18 +38,16 @@ pub fn refine_flags(flags: &OrderedMap<bool>, effects: &[Markup], values: &Order
         // Armor and magic resist reduction help different damage.
         ("armorShred", value("armorShred") || (had("armorShred") && !value("mrShred") && has(regex!(r"(?i)armor")))),
         ("mrShred", value("mrShred") || (had("armorShred") && has(regex!(r"(?i)magic resist")))),
-        // Healing in a fight; not regeneration out of combat (Warmog's Armor) or a revive.
-        (
-            "healSelf",
-            (had("healSelf") || has(regex!(r"(?i)\bheals? you(rself)?\b|\bheal #[0-9]+ Health|omnivamp")))
-                && !has(regex!(r"(?i)have not taken damage|resurrect|lethal damage")),
-        ),
+        ("healSelf", heals(had("healSelf"), &text)),
         ("execute", has(regex!(r"(?i)\bexecutes? (them|(enemy )?champions)"))),
         ("onHitAmp", has(regex!(r"(?i)appl(y|ies) on-hit effects"))),
         ("manaScaling", read.iter().zip(effects).any(|(effect, markup)| scales_with_mana(effect, markup))),
-    ];
+    ]
+}
+
+pub fn refine_flags(flags: &OrderedMap<bool>, effects: &[Markup], values: &OrderedMap<f64>) -> OrderedMap<bool> {
     let mut out = flags.clone();
-    for (flag, on) in rules {
+    for (flag, on) in settled(flags, effects, values) {
         if on {
             out.insert(flag.to_string(), true);
         } else {

@@ -102,12 +102,6 @@ pub fn inspiring_speech(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
-pub fn cryocombustion(r: &Reader, out: &mut Out) -> Read<()> {
-    let haste = vec![grant(GearStat::UltimateHaste, r.num("UltimateHaste")?, None)];
-    out.piece(r.name, Trigger::Always, On::Owner, haste);
-    Ok(())
-}
-
 pub fn frostfire_tempest(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("Duration")?;
     let storm = hit(HitKind::Magic, r.num("DamagePerSecond")?, "DamagePerSecond");
@@ -117,11 +111,6 @@ pub fn frostfire_tempest(r: &Reader, out: &mut Out) -> Read<()> {
     out.piece(r.name, Trigger::UltimateCast, On::Around, effects).radius(reach).cooldown(r.cooldown()?);
     let ready = r.v("ReadyDuration")?;
     out.review(format!("{}: the storm waits up to {ready} s for a champion to come near", r.name));
-    Ok(())
-}
-
-pub fn pledge(r: &Reader, out: &mut Out) -> Read<()> {
-    out.utility(UtilityKind::Other, r.name, None);
     Ok(())
 }
 

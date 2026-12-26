@@ -6,14 +6,7 @@ use serde_json::Value as Json;
 use super::context::Context;
 use super::level_parts::by_level;
 use super::{algebra, calc, stats};
-
-pub fn kind(node: &Json) -> &str {
-    node.get("__type").and_then(Json::as_str).unwrap_or("untyped")
-}
-
-pub fn field<'a>(node: &'a Json, key: &str) -> Result<&'a Json, String> {
-    node.get(key).ok_or_else(|| format!("{} without {key}", kind(node)))
-}
+use crate::node::{field, kind};
 
 pub fn text<'a>(node: &'a Json, key: &str) -> Result<&'a str, String> {
     field(node, key)?.as_str().ok_or_else(|| format!("{key} of {} is not a name", kind(node)))

@@ -37,10 +37,8 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         }
         // Those the same thing sets off act at once, and share the wait.
         let together = |other: &Piece| {
-            other.trigger == piece.trigger
-                && other.conditions == piece.conditions
-                && other.cooldown == piece.cooldown
-                && other.shared == piece.shared
+            (&other.trigger, &other.conditions, &other.cooldown, &other.shared)
+                == (&piece.trigger, &piece.conditions, &piece.cooldown, &piece.shared)
         };
         let mut does = Ability {
             cooldown: hasted(ctx, piece, pieces),

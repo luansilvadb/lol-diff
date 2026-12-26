@@ -5,7 +5,7 @@ use std::ops::Range;
 use lazy_regex::regex;
 
 use super::tokens::Sentence;
-use super::words::{markers, Marker};
+use super::words::{floor_boundary, lower, markers, Marker};
 
 /// The numbers of a span: those inside it, or the one just before it.
 pub fn numbers<'a>(sentence: &'a Sentence, span: &Range<usize>) -> Vec<Marker<'a>> {
@@ -23,7 +23,19 @@ pub fn numbers<'a>(sentence: &'a Sentence, span: &Range<usize>) -> Vec<Marker<'a
 pub fn following(sentence: &Sentence, found: &[Marker], i: usize, span_end: usize) -> String {
     let next = found.get(i + 1).map_or((span_end + 40).min(sentence.text.len()), |m| m.range.start);
     let start = found.get(i).map_or(span_end, |m| m.range.end);
-    sentence.text.get(start..floor(sentence, next)).unwrap_or_default().to_lowercase()
+    sentence.text.get(start..floor_boundary(sentence, next)).unwrap_or_default().to_lowercase()
+}
+
+/// Whether the words `between` two numbers of a span make the second the same hit at its best.
+pub fn second_is_best(sentence: &Sentence, span: &Range<usize>, between: &str) -> bool {
+    match between.trim().trim_start_matches('%').trim() {
+        // "@Min@ to @Max@".
+        "to" | "-" => true,
+        // "between @Min@ and @Max@": one hit, somewhere in that range.
+        "and" => lower(sentence, 0..span.end).contains("between"),
+        // "… per Fury (max: @X@)": the cap is another number, not more of the first.
+        _ => between.to_lowercase().contains("(max"),
+    }
 }
 
 // The game names what is only about others, or what the champion pays, after them.
@@ -35,12 +47,7 @@ pub fn not_against_champions(name: &str) -> bool {
 
 // "@A@% to @B@% max Health": both ends are a share of what is named after the second.
 pub fn shared_words(sentence: &Sentence, end: usize, span_end: usize) -> Option<String> {
-    let ahead = sentence.text.get(end..floor(sentence, span_end + 80))?.to_lowercase();
+    let ahead = sentence.text.get(end..floor_boundary(sentence, span_end + 80))?.to_lowercase();
     let range = regex!(r"^\s*%?\s*(?:to|-)\s*@[^@]+@").find(&ahead)?;
     ahead.get(range.end()..).map(str::to_string)
-}
-
-// The nearest character boundary at or before `at`.
-fn floor(sentence: &Sentence, at: usize) -> usize {
-    (0..=at.min(sentence.text.len())).rev().find(|i| sentence.text.is_char_boundary(*i)).unwrap_or(0)
 }

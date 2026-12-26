@@ -7,6 +7,7 @@ mod champion;
 /// Items', runes', shards' and summoner spells' sheets, made by `gamedata-gear` (`GEAR_FILE`).
 pub mod gear;
 mod item;
+mod js_number;
 /// Champions' combat sheets, made by `gamedata-kits` (`KITS_FILE`).
 pub mod kit;
 mod locales;
@@ -19,6 +20,7 @@ mod typescript;
 
 pub use champion::{Champion, ChampionScaling, ChampionSpell, DamageType, Role, ROLES};
 pub use item::{GoldValue, Item, ItemEffectText, ItemFeatures};
+pub use js_number::number_to_string;
 pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};

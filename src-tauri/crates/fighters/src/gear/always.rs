@@ -1,7 +1,7 @@
 //! Pieces that hold all the time: most are stats, the rest lasting effects.
 
 use combat::{Against, AllyPick, Effect, Event, Rule as Fight};
-use gamedata::gear::{Condition, DamageFilter, Effect as Does, GearStat, On, Piece};
+use gamedata::gear::{Condition, Convert, DamageFilter, Effect as Does, GearStat, On, Piece};
 use gamedata::kit::StateKind;
 
 use super::aims::How;
@@ -10,7 +10,7 @@ use super::plan::Group;
 use super::wait::hasted;
 use super::{amplify, keep, shared, trigger};
 use crate::context::Ctx;
-use crate::formula::{lower, number};
+use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::late::Late;
 use crate::stats::{How as Way, Rule};
@@ -87,18 +87,18 @@ fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
             one(Effect::Rule(Fight::Haste { abilities: ctx.who.casts.immobilizing, haste }))
         }
         Does::ForAttacks { effects, .. } => opening_speed(ctx, effects),
-        Does::Convert(convert) => kept_up(ctx, piece, &live, |ctx, how, out| {
-            // A stat that follows the fight is renewed all along it.
-            let physical = convert.to == GearStat::AdaptiveForce && ctx.known().physical;
-            if let Some((stat, unit)) = words::grant(convert.to, physical) {
-                let amount = crate::formula::scaled(lower(ctx, &convert.amount, 1), unit);
-                let seconds = how.seconds.unwrap_or(1.0);
-                let effect = combat::PacketEffect::Boost { stat, seconds };
-                out.packets.push(crate::kit::packet(effect, amount, combat::Aim::Caster));
-            }
-        }),
+        Does::Convert(convert) => kept_up(ctx, piece, &live, |ctx, how, out| follow(ctx, convert, how, out)),
         _ => kept_up(ctx, piece, &live, |ctx, how, out| carry(ctx, does, how, out)),
     }
+}
+
+/// A stat that follows the fight, renewed all along it.
+fn follow(ctx: &Ctx, convert: &Convert, how: &How, out: &mut combat::Ability) {
+    let physical = convert.to == GearStat::AdaptiveForce && ctx.known().physical;
+    let Some((stat, unit)) = words::grant(convert.to, physical) else { return };
+    let amount = scaled(lower(ctx, &convert.amount, 1), unit);
+    let effect = combat::PacketEffect::Boost { stat, seconds: how.seconds.unwrap_or(1.0) };
+    out.packets.push(crate::kit::packet(effect, amount, combat::Aim::Caster));
 }
 
 /// Something that holds only while the conditions do: given again every second.

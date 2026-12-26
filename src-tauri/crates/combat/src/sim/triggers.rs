@@ -13,7 +13,7 @@ use super::spread::spread;
 use super::step::Step;
 use super::trigger_events::happened;
 use crate::input::{Condition, Event};
-use crate::model::cast::Trigger;
+use crate::model::cast::{Cast, Trigger};
 
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
@@ -31,20 +31,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             refill.pass(regained * step.dt);
         }
         let (count, landed) = happened(step, i, c, (cast, trigger), events);
-        // What goes off on its own needs its holder up.
-        let mut gate = own_gate(step, i, trigger) * step.board.state[i].up;
-        // What is aimed at enemies with none of them in reach is kept, not thrown away.
-        if cast.payload.lands && landed.is_none() {
-            gate *= step.aim[i].open(cast.range + step.view[i].range);
-        }
-        let mut uses = count * gate;
-        if !trigger.uncapped {
-            uses = uses.min(step.board.memory[i].casts[trigger.clock].refill.at_hand());
-        }
-        let state = &step.board.state[i];
-        if cast.mana_cost > 0.0 {
-            uses = uses.min(state.mana / cast.mana_cost);
-        }
+        let uses = let_through(step, i, (cast, trigger), count, landed.is_some());
         if uses <= 0.0 {
             continue;
         }
@@ -73,6 +60,32 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         }
         deliver(step, (i, c), uses, on, None);
     }
+}
+
+/// How many of the `count` times its event happened it goes off: as many as its conditions, its
+/// cooldown and the mana allow.
+fn let_through<L: Ledger>(
+    step: &Step<L>,
+    i: usize,
+    (cast, trigger): (&Cast, &Trigger),
+    count: f64,
+    landed: bool,
+) -> f64 {
+    let state = &step.board.state[i];
+    // What goes off on its own needs its holder up.
+    let mut gate = own_gate(step, i, trigger) * state.up;
+    // What is aimed at enemies with none of them in reach is kept, not thrown away.
+    if cast.payload.lands && !landed {
+        gate *= step.aim[i].open(cast.range + step.view[i].range);
+    }
+    let mut uses = count * gate;
+    if !trigger.uncapped {
+        uses = uses.min(step.board.memory[i].casts[trigger.clock].refill.at_hand());
+    }
+    if cast.mana_cost > 0.0 {
+        uses = uses.min(state.mana / cast.mana_cost);
+    }
+    uses
 }
 
 /// The part of the conditions that does not depend on whom it lands on.

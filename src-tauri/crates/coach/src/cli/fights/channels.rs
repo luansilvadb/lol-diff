@@ -1,26 +1,23 @@
 //! `coach fights --channels`: what a point of the simulator is worth in real life, by where it
 //! comes from.
 
-use coach::clashes::{parted, yields, Reading, Score, Yields};
+use coach::clashes::{parted, yields, Reading, Yields};
 use coach::Typical;
 use combat::Tuning;
 use fighters::Sheets;
 
 use super::show::told;
 use crate::cli::load::{root, write};
-
-fn cell(score: &Score) -> String {
-    format!("{:+.2} ±{:.2}", score.mean, score.doubt)
-}
+use crate::cli::show::with_doubt;
 
 fn table(kind: &Yields) {
     println!("\n{}: {} fights", kind.name, kind.fights);
     println!("| | moves a fight by | goes with the rest | gives | beside every other |");
     println!("|---|---|---|---|---|");
-    println!("| the whole margin | | | {} | |", cell(&kind.whole));
+    println!("| the whole margin | | | {} | |", with_doubt(&kind.whole));
     println!(
         "| damage to one, and lasting | | | | {} |",
-        cell(&kind.core)
+        with_doubt(&kind.core)
     );
     for one in &kind.channels {
         println!(
@@ -28,8 +25,8 @@ fn table(kind: &Yields) {
             one.name,
             one.moves,
             one.with_rest,
-            cell(&one.gives),
-            cell(&one.beside_all)
+            with_doubt(&one.gives),
+            with_doubt(&one.beside_all)
         );
     }
 }

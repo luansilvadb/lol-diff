@@ -25,7 +25,6 @@ pub struct Moment {
     /// The place of the match in the list.
     pub game: u32,
     pub minute: f64,
-    pub tier: String,
     /// The first five and the last five, and whether the first won.
     pub sides: [Vec<Person>; 2],
     pub first_won: bool,
@@ -81,7 +80,6 @@ fn moment(book: &Book, (at, game): (u32, &Game), minute: f64) -> Option<Moment> 
     Some(Moment {
         game: at,
         minute,
-        tier: one.tier.clone(),
         sides: [first, second],
         first_won: one.win,
     })

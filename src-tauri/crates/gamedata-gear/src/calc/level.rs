@@ -1,14 +1,11 @@
 //! Values that grow with the champion's level, listed for levels 1 to 20.
 
+use gamedata_kits::node::number_or_zero;
 use serde_json::Value as Json;
 
 const LEVELS: u32 = 20;
 /// The level the game's two-point curves end at; past it they keep their pace.
 const CURVE_END: f64 = 18.0;
-
-fn number(node: &Json, key: &str) -> f64 {
-    node.get(key).and_then(Json::as_f64).unwrap_or(0.0)
-}
 
 /// From `start` at level 1 to `end` at level 18, straight or along the curve stats grow on.
 pub fn between(start: f64, end: f64, like_stats: bool, past_end: bool) -> Vec<f64> {
@@ -31,8 +28,8 @@ pub fn between(start: f64, end: f64, like_stats: bool, past_end: bool) -> Vec<f6
 pub fn interpolation(node: &Json) -> Vec<f64> {
     let flag = |key: &str, default: bool| node.get(key).and_then(Json::as_bool).unwrap_or(default);
     between(
-        number(node, "mStartValue"),
-        number(node, "mEndValue"),
+        number_or_zero(node, "mStartValue"),
+        number_or_zero(node, "mEndValue"),
         flag("mScaleByStatProgressionMultiplier", false),
         flag("mScalePastDefaultMaxLevel", true),
     )
@@ -42,14 +39,14 @@ pub fn interpolation(node: &Json) -> Vec<f64> {
 /// and may add once.
 pub fn breakpoints(node: &Json) -> Vec<f64> {
     let breaks = node.get("mBreakpoints").and_then(Json::as_array).map_or(&[][..], Vec::as_slice);
-    let mut value = number(node, "mLevel1Value");
-    let mut step = number(node, "mInitialBonusPerLevel");
+    let mut value = number_or_zero(node, "mLevel1Value");
+    let mut step = number_or_zero(node, "mInitialBonusPerLevel");
     let mut levels = vec![value];
     for level in 2..=LEVELS {
         let mut once = 0.0;
         for b in breaks.iter().filter(|b| b.get("mLevel").and_then(Json::as_u64) == Some(u64::from(level))) {
-            step = number(b, "mBonusPerLevelAtAndAfter");
-            once += number(b, "mAdditionalBonusAtThisLevel");
+            step = number_or_zero(b, "mBonusPerLevelAtAndAfter");
+            once += number_or_zero(b, "mAdditionalBonusAtThisLevel");
         }
         value += step + once;
         levels.push(value);

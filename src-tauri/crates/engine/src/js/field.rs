@@ -22,10 +22,6 @@ impl<T> Field<T> {
     pub fn is_absent(&self) -> bool {
         matches!(self, Field::Absent)
     }
-
-    pub fn is_null(&self) -> bool {
-        matches!(self, Field::Null)
-    }
 }
 
 impl<T> From<Option<T>> for Field<T> {

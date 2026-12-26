@@ -33,11 +33,6 @@ pub fn shared_riches(_: &Reader, _: &mut Out) -> Read<()> {
     Ok(())
 }
 
-pub fn upgrade(r: &Reader, out: &mut Out) -> Read<()> {
-    out.utility(UtilityKind::Other, r.name, None);
-    Ok(())
-}
-
 pub fn blessing_of_the_mountain(r: &Reader, out: &mut Out) -> Read<()> {
     let less = r.split_num("MeleeShieldDRPercentage", "RangedShieldDRPercentage")?;
     let linger = r.v("ShieldLingerAfterInitiallyPopped")?;

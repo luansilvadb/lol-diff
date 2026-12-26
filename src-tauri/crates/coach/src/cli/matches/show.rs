@@ -4,10 +4,7 @@ use coach::clashes::Score;
 use coach::matches::{Later, Verdict, PIECES};
 
 use super::report::{Half, Report};
-
-fn told(score: &Score) -> String {
-    format!("{:+.2} ±{:.2}", score.mean, score.doubt)
-}
+use crate::cli::show::with_doubt;
 
 fn row(cells: &[String]) {
     println!("| {} |", cells.join(" | "));
@@ -37,14 +34,14 @@ fn verdict(half: &str, all: &Verdict) {
     ];
     head(&[&columns[..], &[defense, damage, effects]].concat());
     for line in &all.lines {
-        let [defense, damage, effects] = line.parts.each_ref().map(told);
+        let [defense, damage, effects] = line.parts.each_ref().map(with_doubt);
         row(&[
             line.name.clone(),
             line.bags.to_string(),
-            told(&line.team),
-            told(&line.counted),
+            with_doubt(&line.team),
+            with_doubt(&line.counted),
             format!("{:.1}", line.apart),
-            told(&line.duel),
+            with_doubt(&line.duel),
             defense,
             damage,
             effects,
@@ -53,7 +50,7 @@ fn verdict(half: &str, all: &Verdict) {
     println!("\n1000 gold of plain numbers in a bag of the same price: matches won, and seconds");
     head(&["bags", defense, "seconds", "as counted", damage, "seconds"]);
     for gold in &all.gold {
-        let [won, paid] = gold.points.each_ref().map(told);
+        let [won, paid] = gold.points.each_ref().map(with_doubt);
         let [slow, quick] = gold.seconds.map(|seconds| format!("{seconds:.2}"));
         let counted = format!("{:.2}", gold.defense_counted);
         row(&[gold.name.clone(), won, slow, counted, paid, quick]);
@@ -67,7 +64,7 @@ fn later(half: &str, all: &[Later]) {
     let [defense, damage, effects] = PIECES;
     head(&["bought", "now too", defense, damage, effects]);
     for one in all {
-        let [defense, damage, effects] = one.parts.each_ref().map(told);
+        let [defense, damage, effects] = one.parts.each_ref().map(with_doubt);
         let when = format!("{} to {}", one.from, one.to);
         let now = match one.equal {
             coach::matches::Equal::Purse => "the price",
@@ -106,7 +103,7 @@ pub fn report(all: &Report) {
         "both",
     ]);
     for (equal, shares) in &all.defense {
-        let cell = |one: &Option<Score>| one.as_ref().map_or("no telling".to_string(), told);
+        let cell = |one: &Option<Score>| one.as_ref().map_or("no telling".to_string(), with_doubt);
         let [fit, hidden, both] = shares.each_ref().map(cell);
         row(&[equal.name().to_string(), fit, hidden, both]);
     }

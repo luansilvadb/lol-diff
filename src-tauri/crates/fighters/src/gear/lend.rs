@@ -1,13 +1,14 @@
 //! Damage, heals, kit bonuses and stats inside a piece, delivered the way the piece lends them.
 
 use combat::{Ability, Aim, AllyPick, Delivery, Packet, PacketEffect};
-use gamedata::gear::{GearStat, Grant, On};
+use gamedata::gear::{DamageFilter, GearStat, Grant, On};
 use gamedata::kit::{Boost, Hit, HitKind, Timing, When};
 
 use super::aims::How;
 use super::carry::give;
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
+use crate::guess;
 use crate::kit;
 use crate::left_out::{LeftOut, Why};
 use crate::words;
@@ -65,6 +66,17 @@ pub(super) fn hit_on(ctx: &Ctx, hit: &Hit, kind: HitKind, how: &How, out: &mut A
     for aim in aims {
         out.packets.push(Packet { effect, amount: amount.clone(), delivery, aim, crit });
     }
+}
+
+/// A shield for `seconds` against one kind of damage, or against all of it.
+pub(super) fn shield_on(ctx: &Ctx, hit: &Hit, of: DamageFilter, seconds: f64, how: &How, out: &mut Ability) {
+    if hit.when != When::Always {
+        return;
+    }
+    let share = if of == DamageFilter::Physical { guess::PHYSICAL_SHIELD } else { 1.0 };
+    let magic_only = hit.magic_only || of == DamageFilter::Magic;
+    let amount = scaled(lower(ctx, &hit.formula, 1), share * hit.count);
+    give(ctx, how, out, AllyPick::StrongestInDanger, (PacketEffect::Shield { seconds, magic_only }, amount));
 }
 
 /// A stat for a while.

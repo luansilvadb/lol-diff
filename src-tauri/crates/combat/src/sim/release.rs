@@ -1,7 +1,6 @@
 //! What `uses` of one ability do: damage now, damage to come, empowered attacks, control, aid.
 
 use super::blow::Blow;
-use super::casting::carrying;
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, reach, strikes, Dose};
 use super::dodge::dodge;
@@ -13,6 +12,7 @@ use super::smooth::{covered, refreshed, Bounds};
 use super::spread::spread;
 use super::status::{apply, mark};
 use super::step::Step;
+use super::waits::carrying;
 use super::{late, on_hit};
 use crate::model::cast::Cast;
 

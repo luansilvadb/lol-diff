@@ -44,8 +44,8 @@ fn stats(word: &str, stat: BoostStat) -> Vec<BoostStat> {
     }
 }
 
-/// The stats named right after the number.
-pub fn after(after: &str) -> Vec<BoostStat> {
+// The stats named right after the number.
+fn after(after: &str) -> Vec<BoostStat> {
     let head = regex!(r"^\s*%?\s*(?:bonus |decaying |of bonus |total |maximum |max )*");
     let rest = &after[head.find(after).map_or(0, |m| m.end())..];
     let ends = |word: &str| rest.strip_prefix(word).is_some_and(|r| !r.starts_with(char::is_alphabetic));
@@ -58,8 +58,8 @@ pub fn after(after: &str) -> Vec<BoostStat> {
     found.map_or_else(Vec::new, |(word, stat)| stats(word, stat))
 }
 
-/// The stats of "increasing his maximum Health by", `before` ending where the number starts.
-pub fn before(before: &str) -> Vec<BoostStat> {
+// The stats of "increasing his maximum Health by", `before` ending where the number starts.
+fn before(before: &str) -> Vec<BoostStat> {
     let pattern = regex!(
         r"\b(?:increas\w+|gains?|gaining|grants?)\b[^.]{0,80}?\b(maximum health|max health|armor and magic resist(?:ance)?|armor|magic resist(?:ance)?|attack speed|move speed|movement speed|attack damage|ability power|attack range|armor penetration|magic penetration) by (?:an additional )?$"
     );
@@ -67,6 +67,24 @@ pub fn before(before: &str) -> Vec<BoostStat> {
     let Some(word) = found else { return Vec::new() };
     let short = word.trim_start_matches("maximum ").trim_start_matches("max ");
     NAMED.into_iter().find(|(name, _)| *name == short).map_or_else(Vec::new, |(name, stat)| stats(name, stat))
+}
+
+/// The stats a number is a bonus of. `before` and `after` are the words around it, `clause` the last
+/// clause of `before`.
+pub fn near(before: &str, after: &str, clause: &str) -> Vec<BoostStat> {
+    let reduced = regex!(r"\breduc(?:es?|ing) (?:incoming )?damage (?:taken )?by\s*$").is_match(before);
+    let mut found = if reduced { vec![BoostStat::DamageReduction] } else { self::after(after) };
+    if found.is_empty() {
+        found = self::before(before);
+    }
+    // Health is a bonus only when gained: not healed, not a ratio, not part of a damage.
+    let gained = regex!(r"\b(?:gain\w*|grant\w*|giv\w+|increas\w+|consum\w+|with)\b").is_match(clause)
+        && !regex!(
+            r"\b(?:heal\w*|restor\w+|regain\w*|recover\w*|regenerat\w+|for every|for each|damage is increased)\b"
+        )
+        .is_match(clause);
+    found.retain(|stat| *stat != BoostStat::Health || gained);
+    found
 }
 
 // "30% Armor" is a share of what the champion has.

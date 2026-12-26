@@ -1,13 +1,13 @@
 //! One effect of a piece as part of what a triggered effect or a button does.
 
 use combat::{Ability, Aim, AllyPick, BoostStat, Delivery, Formula, Packet, PacketEffect, Shape};
-use gamedata::gear::{Amplify, DamageFilter, Effect as Does, On, Refunded};
-use gamedata::kit::{HitKind, Slot, StateKind, When};
+use gamedata::gear::{Amplify, Effect as Does, On, Refunded};
+use gamedata::kit::{HitKind, Slot, StateKind};
 
 use super::aims::How;
 use super::amplify;
 use super::hits;
-use super::lend::{boost, grant, hit_on};
+use super::lend::{boost, grant, hit_on, shield_on};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, share_of};
 use crate::guess;
@@ -29,13 +29,8 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             hit_on(ctx, hit, kind, how, out);
         }
         Does::Shield { hit, of, seconds, decays } => {
-            let share = if *of == DamageFilter::Physical { guess::PHYSICAL_SHIELD } else { 1.0 };
-            let magic_only = hit.magic_only || *of == DamageFilter::Magic;
             let seconds = shield::seconds(seconds.unwrap_or(guess::SHIELD_SECONDS), *decays);
-            if hit.when == When::Always {
-                let amount = scaled(lower(ctx, &hit.formula, 1), share * hit.count);
-                give(out, AllyPick::StrongestInDanger, PacketEffect::Shield { seconds, magic_only }, amount);
-            }
+            shield_on(ctx, hit, *of, seconds, how, out);
         }
         Does::Control(control) => {
             kit::held(ctx, how.name, std::slice::from_ref(control), 1).join(out);

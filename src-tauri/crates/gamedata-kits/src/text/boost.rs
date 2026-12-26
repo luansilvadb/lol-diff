@@ -1,6 +1,8 @@
 //! Bonuses the ability gives the champion or an ally, for how long.
 
-use gamedata::kit::{Boost, Formula, Slot, Unresolved};
+use std::ops::Range;
+
+use gamedata::kit::{Boost, BoostStat, Formula, Slot, Unresolved};
 use lazy_regex::regex;
 
 use super::subject;
@@ -71,6 +73,12 @@ fn triggered(whole: &str) -> bool {
         .is_match(whole)
 }
 
+// Only a lost resist is told: walking slower while casting is no bonus.
+fn loses(before: &str, named: &[BoostStat]) -> bool {
+    regex!(r"\b(?:but loses|(?:he|she) loses)\b").is_match(before)
+        && named.iter().all(|stat| matches!(stat, BoostStat::Armor | BoostStat::MagicResist))
+}
+
 pub struct Boosts<'a> {
     ctx: &'a Context<'a>,
     slot: Slot,
@@ -83,68 +91,62 @@ pub struct Boosts<'a> {
 }
 
 impl Boosts<'_> {
-    fn one(&mut self, sentence: &Sentence, marker: &Marker, timed: Option<&Formula>) {
-        let after = lower(sentence, marker.range.end..sentence.text.len());
-        let before = lower(sentence, 0..marker.range.start);
-        let reduced = regex!(r"\breduc(?:es?|ing) (?:incoming )?damage (?:taken )?by\s*$").is_match(&before);
-        let mut named = if reduced { vec![gamedata::kit::BoostStat::DamageReduction] } else { named::after(&after) };
-        if named.is_empty() {
-            named = named::before(&before);
+    // Whether it ends by itself: a bonus of a place or a state lasts as long as that does.
+    fn runs_out(&self, sentence: &Sentence, whole: &str) -> bool {
+        let permanent = (sentence.passive || self.slot == Slot::P) && !triggered(whole);
+        let idle = whole.contains("not taking damage") && sentence.passive;
+        !(permanent || idle || situational(whole) || self.holding || held(whole))
+    }
+
+    // Whether it takes something a fight does not assume.
+    fn unassumed(&self, sentence: &Sentence, before: &str, whole: &str) -> bool {
+        sentence.upgraded || situational(whole) || low_health(before) || stacked(whole) || self.posthumous
+    }
+
+    fn keep(&mut self, mut boost: Boost, runs_out: bool) {
+        let known = |b: &Boost| b.stat == boost.stat && b.amount == boost.amount;
+        if boost.amount.terms.is_empty() || self.boosts.iter().any(known) {
+            return;
         }
-        let lost = regex!(r"\b(?:but loses|(?:he|she) loses)\b").is_match(&before);
-        // Only a lost resist is told: walking slower while casting is no bonus.
-        use gamedata::kit::BoostStat::{Armor, MagicResist};
-        let lost = lost && named.iter().all(|s| matches!(s, Armor | MagicResist));
-        if named.is_empty() || !(lost || gives(sentence, marker.range.start)) || subject::summoned(&before) {
+        if runs_out && boost.duration.is_none() {
+            boost.duration = lasting::of(self.ctx, boost.stat, self.slot);
+        }
+        // Without a duration it must not pass for permanent: a fight assumes none of it.
+        if runs_out && boost.duration.is_none() {
+            let why = "it is not permanent, and the game gives no duration".to_string();
+            self.unresolved.push(Unresolved { what: format!("boost {:?}", boost.stat), why });
+            boost.conditional = true;
+        }
+        self.boosts.push(boost);
+    }
+
+    fn one(&mut self, sentence: &Sentence, marker: &Marker, timed: Option<&Formula>) {
+        let Range { start, end } = marker.range;
+        let after = lower(sentence, end..sentence.text.len());
+        let before = lower(sentence, 0..start);
+        let mut named = named::near(&before, &after, &clause_before(sentence, start));
+        let lost = loses(&before, &named);
+        if named.is_empty() || !(lost || gives(sentence, start)) || subject::summoned(&before) {
             return;
         }
         let Ok(value) = formula::shown(self.ctx, marker.name) else { return };
         let percent = value.percent || after.trim_start().starts_with('%');
+        named.retain(|stat| *stat != BoostStat::DamageReduction || percent);
         let whole = lower(sentence, 0..sentence.text.len());
         // "10% bonus Health from all sources" raises what is bought, not the whole.
         let bonus = regex!(r"^\s*%?\s*of (?:(?:his|her|their|its) )?bonus\b").is_match(&after)
             || whole.contains("from all sources")
             || lost;
-        let permanent = (sentence.passive || self.slot == Slot::P) && !triggered(&whole);
-        // Health is a bonus only when gained: not healed, not a ratio, not part of a damage.
-        let clause = clause_before(sentence, marker.range.start);
-        let gained = regex!(r"\b(?:gain\w*|grant\w*|giv\w+|increas\w+|consum\w+|with)\b").is_match(&clause)
-            && !regex!(
-                r"\b(?:heal\w*|restor\w+|regain\w*|recover\w*|regenerat\w+|for every|for each|damage is increased)\b"
-            )
-            .is_match(&clause);
-        named.retain(|stat| *stat != gamedata::kit::BoostStat::Health || gained);
-        named.retain(|stat| *stat != gamedata::kit::BoostStat::DamageReduction || percent);
+        // The words after the number time it; an earlier "for" belongs to something else.
+        let own = seconds_after(self.ctx, sentence, "for|over|lasts|lasting", end).map(|(_, s)| s);
+        let duration = own.or_else(|| timed.cloned());
+        let runs_out = self.runs_out(sentence, &whole);
+        let conditional = self.unassumed(sentence, &before, &whole);
+        let ally = allied(sentence, start);
         for stat in named {
-            let (stat, mut amount) = named::amount(&value, stat, percent, bonus);
-            if lost {
-                amount = algebra::scale(amount, -1.0);
-            }
-            let ally = allied(sentence, marker.range.start);
-            let known = |b: &Boost| b.stat == stat && b.amount == amount;
-            if amount.terms.is_empty() || self.boosts.iter().any(known) {
-                continue;
-            }
-            let found = || lasting::of(self.ctx, stat, self.slot);
-            // The words after the number time it; an earlier "for" belongs to something else.
-            let own = seconds_after(self.ctx, sentence, "for|over|lasts|lasting", marker.range.end).map(|(_, s)| s);
-            // A bonus of a place or a state lasts as long as that does: no time of its own.
-            let idle = whole.contains("not taking damage") && sentence.passive;
-            let lent = !permanent && !idle && !situational(&whole) && !self.holding && !held(&whole);
-            let duration = own.or_else(|| timed.cloned()).or_else(|| lent.then(found).flatten());
-            // Without a duration it must not pass for permanent: a fight assumes none of it.
-            let untimed = duration.is_none() && lent;
-            if untimed {
-                let why = "it is not permanent, and the game gives no duration".to_string();
-                self.unresolved.push(Unresolved { what: format!("boost {stat:?}"), why });
-            }
-            let conditional = untimed
-                || sentence.upgraded
-                || situational(&whole)
-                || low_health(&before)
-                || stacked(&whole)
-                || self.posthumous;
-            self.boosts.push(Boost { stat, amount, duration, ally, conditional });
+            let (stat, amount) = named::amount(&value, stat, percent, bonus);
+            let amount = if lost { algebra::scale(amount, -1.0) } else { amount };
+            self.keep(Boost { stat, amount, duration: duration.clone(), ally, conditional }, runs_out);
         }
     }
 }

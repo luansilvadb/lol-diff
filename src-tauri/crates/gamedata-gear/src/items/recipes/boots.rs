@@ -21,7 +21,7 @@ pub fn noxian_haste(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 /// The slow resistance is already among the stats.
-pub fn fleetfooted(r: &Reader, out: &mut Out) -> Read<()> {
+pub fn slow_resist(r: &Reader, out: &mut Out) -> Read<()> {
     r.v("SlowResistTooltip")?;
     out.utility(UtilityKind::Mobility, r.name, None);
     Ok(())

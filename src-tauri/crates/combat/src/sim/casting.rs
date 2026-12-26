@@ -2,18 +2,13 @@
 //! cooldown later. A use comes out over a short window, so a hair more haste or health never moves
 //! a whole burst from one side of a death to the other.
 
-use super::aim::Aim;
-use super::constants::{COVERED, MAX_CASTS, MAX_SIDE, WINDOW};
+use super::constants::{MAX_CASTS, WINDOW};
 use super::events::Events;
 use super::ledger::Ledger;
 use super::release::release;
-use super::smooth::{covered, ramp, Bounds};
-use super::state::State;
+use super::smooth::{covered, Bounds};
 use super::step::Step;
-use super::stored;
-use super::tags::tagged;
-use crate::input::Tag;
-use crate::model::amount::Live;
+use super::{stored, waits};
 use crate::model::cast::Waits;
 use crate::rules::pace::MAX_HASTE;
 
@@ -23,15 +18,12 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     if casts.is_empty() {
         return;
     }
-    let (view, aim, dt) = (&step.view[i], &step.aim[i], step.dt);
+    let (view, dt) = (&step.view[i], step.dt);
     let state = &step.board.state[i];
     let able = view.free * (1.0 - covered(state.silence, dt));
     let grounded = covered(state.ground, dt);
-    // What a cleanse would give back, without and with what only the air holds.
-    let controlled = [false, true].map(|airborne| held(state, dt, airborne));
     let haste = roster.units[i].stats.ability_haste.clamp(0.0, MAX_HASTE);
     let quicker = (100.0 + haste + view.bonus.ability_haste.at_least(0.0)) / (100.0 + haste);
-    let need = step.under_fire[roster.side(i)];
 
     let stats = &roster.units[i].stats;
     let state = &mut step.board.state[i];
@@ -57,27 +49,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         if let Some(turn) = &mut memory.turn {
             turn.pass(roster.regained(1.0 / cast.wait, 1.0) * dt);
         }
-        let mut gate = match cast.waits {
-            Waits::Foe => match cast.needs {
-                None => aim.open(cast.range + view.range),
-                Some(tag) => carrying(step, i, tag).open(cast.range + view.range),
-            },
-            Waits::Fight => need.at_least(aim.open(roster.units[i].reach + view.range)),
-            Waits::Threat => need,
-            // Whether the caster, or anyone on the team for an aid to allies, lacks cover.
-            Waits::Wound => match cast.pick {
-                Some(_) => {
-                    let team = roster.team(roster.side(i));
-                    need * team.map(|j| room(step, j, cast.aid)).fold(0.0, f64::max)
-                }
-                None => need * room(step, i, cast.aid),
-            },
-            Waits::Controlled => {
-                let mut friendly = cast.payload.friendly();
-                controlled[usize::from(friendly.any(|p| p.cleanse == Some(true)))]
-            }
-        };
-        gate *= stored::ready(step, i, c);
+        let gate = waits::met(step, i, cast) * stored::ready(step, i, c);
         let memory = &step.board.memory[i].casts[c];
         // The gate limits the flow, not the amount stored, or the step length would change how
         // fast a half-open gate drains the tank.
@@ -100,16 +72,8 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     // Neither the time of the step nor the mana can be overspent. Time shrinks everything
     // together; missing mana only what costs some.
     let state = &mut step.board.state[i];
-    let time = if seconds > time_left {
-        time_left / seconds
-    } else {
-        1.0
-    };
-    let paid = if mana * time > state.mana {
-        state.mana / (mana * time)
-    } else {
-        1.0
-    };
+    let time = enough(seconds, time_left);
+    let paid = enough(mana * time, state.mana);
     state.mana = (state.mana - mana * time * paid).at_least(0.0);
 
     for (c, (want, cast)) in wants.iter().zip(casts).enumerate().take(keyed) {
@@ -133,62 +97,27 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         }
         release(step, i, c, uses, events);
     }
-    for &(by, reset) in &roster.units[i].offense.resets {
+    reset(step, i, keyed, events);
+}
+
+/// The share of what is `asked` that there is enough for.
+fn enough(asked: f64, there: f64) -> f64 {
+    if asked > there {
+        there / asked
+    } else {
+        1.0
+    }
+}
+
+/// Gives back the abilities that using another one resets, among the first `keyed`.
+fn reset<L: Ledger>(step: &mut Step<L>, i: usize, keyed: usize, events: &Events) {
+    let unit = &step.roster.units[i];
+    for &(by, reset) in &unit.offense.resets {
         let (by, reset) = (usize::from(by), usize::from(reset));
         if by < keyed && reset < keyed {
             let memory = &mut step.board.memory[i].casts[reset];
-            let given = events.used[by] / casts[by].casts;
+            let given = events.used[by] / unit.casts[by].casts;
             memory.refill.restore(given);
         }
     }
-}
-
-/// Whom something that needs `tag` on them can go to.
-pub(crate) fn carrying<L: Ledger>(step: &Step<L>, i: usize, tag: Tag) -> Aim {
-    let aim = &step.aim[i];
-    let mut on = [0.0; MAX_SIDE];
-    for (k, on) in on.iter_mut().enumerate().take(aim.count) {
-        *on = tagged(step.roster, step.board, step.dt, aim.first + k, tag);
-    }
-    aim.only(on)
-}
-
-/// How much of the step is lost to control: what a cleanse would give back.
-fn held(state: &State, dt: f64, airborne: bool) -> f64 {
-    let stun = state.stun - if airborne { 0.0 } else { state.airborne };
-    let controls = [stun.at_least(0.0), state.root, state.silence, state.disarm];
-    let longest = controls.into_iter().fold(state.ground, f64::max);
-    covered(longest, dt).at_least(state.slow_share * covered(state.slow_left, dt))
-}
-
-/// 1 for someone with no unused heals or shields, 0 for someone with plenty: casting more on them
-/// would only waste it and the mana. `aid` is what one use would add: the band is never narrower
-/// than twice that, or each cast would overshoot the last correction and the flow would swing.
-fn room<L: Ledger>(step: &Step<L>, i: usize, aid: f64) -> f64 {
-    let state = &step.board.state[i];
-    let cover = state.mending.total() + state.shields.total() + state.wards.total();
-    let plenty = (COVERED * step.roster.units[i].stats.health).at_least(2.0 * aid);
-    1.0 - ramp(cover + coming(step, i), 0.0, plenty)
-}
-
-/// Shields about to come up on their own at the pace health is falling, by the part of the step
-/// they will be there for: someone right at the line is as covered as someone right past it.
-fn coming<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
-    let (unit, state) = (&step.roster.units[i], &step.board.state[i]);
-    let falling = state.losing * step.dt;
-    if falling <= 0.0 {
-        return 0.0;
-    }
-    let calm = Live::default();
-    let max = (unit.stats.health + state.extra) * state.up;
-    let lines = step.board.memory[i].lifelines.iter();
-    lines
-        .zip(&unit.defense.lifelines)
-        .filter(|(unused, _)| **unused > 0.0)
-        .map(|(unused, line)| {
-            let past = (line.below * max + falling - state.health) / falling;
-            let shield = line.shield.on(line.shield.user(&calm), i, 1.0 - line.below);
-            unused * past.clamp(0.0, 1.0) * shield * (1.0 + unit.stats.heal_shield_power)
-        })
-        .sum()
 }

@@ -7,6 +7,7 @@ mod coverage;
 mod error;
 mod formula;
 mod game;
+pub mod node;
 mod readable;
 mod review;
 mod sheet;

@@ -15,10 +15,6 @@ impl Counted {
         attacks: true,
         abilities: 0,
     };
-    pub const CASTS: Self = Self {
-        attacks: false,
-        abilities: u16::MAX,
-    };
     pub const ANY: Self = Self {
         attacks: true,
         abilities: u16::MAX,

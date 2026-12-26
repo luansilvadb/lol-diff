@@ -26,9 +26,9 @@ panics, whatever comes in, and what cannot be answered is a `Problem`:
 | `DraftTable::notes(&Draft)`, `note(&Draft, champion)` | `Vec<Note>`, best first, or one of them: seconds a minute over the usual pick |
 | `counters::counters(&DraftTable, champion, lane)` | `Vec<Versus>`: everyone of the lane, from the best to face to the worst |
 
-Only my champion is needed in a `Match`. The same match gets the same answer. `advise_match`,
-`advise_with`, `advise_perks`, `advise_skills`, `why` and `generate` are the same with an `Option`,
-or nothing, in the place of the problem.
+Only my champion is needed in a `Match`. The same match gets the same answer. `advise_with`,
+`advise_perks_with`, `advise_skills_with`, `why` and `generate` are the same with an `Option`, or
+nothing, in the place of the problem.
 
 - **Calling it off**: keep a copy of `effort.stop` (a `Stop`) and `pull()` it from any thread. No
   fight is run after that, and the call comes back with `Problem::Stopped` in a few hundredths of a

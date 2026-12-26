@@ -23,7 +23,6 @@ pub(crate) struct Offense {
     /// Share of the on-hit effects that each attack applies once more.
     pub again: f64,
     pub execute: f64,
-    pub execute_source: u8,
     pub anti_heal: f64,
     pub slow_on_hit: Option<(f64, f64)>,
     /// Share of extra speed and the seconds from the start it lasts.

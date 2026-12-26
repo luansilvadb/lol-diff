@@ -83,10 +83,7 @@ pub(crate) fn lower(
         Effect::Execute {
             below,
             ability: None,
-        } => {
-            offense.execute = offense.execute.max(number(*below, 0.0, 0.9));
-            offense.execute_source = source;
-        }
+        } => offense.execute = offense.execute.max(number(*below, 0.0, 0.9)),
         Effect::Execute { .. } => {}
         Effect::Shred {
             armor,

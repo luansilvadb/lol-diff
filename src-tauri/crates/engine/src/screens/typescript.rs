@@ -39,7 +39,7 @@ fn declarations() -> Vec<String> {
         TeamNotes, KeystoneTip, EnemyKeystone, RuneGuide,
         // What the screens ask and are answered.
         Answered<()>, SeenItem, ItemSeat, LastPlan, ItemQuestion, Progress, Asker, Worked,
-        Pick, TeamQuery, ClientPage, HistoryRequest, Kit, KitAnswer, DraftSeat, DraftRequest, DraftBoard,
+        Pick, TeamQuery, ClientPage, HistoryRequest, Kit, DraftSeat, DraftRequest, DraftBoard,
         DraftFocusRequest, DraftFocus, ChampionRequest, ChampionAnswer, MatchMe, MatchAlly, MatchEnemy, MatchRequest,
         ItemOption, AdviceState, Advice, StepState, StepPart, BuyStep, MatchAnswer, LoadingRequest, LoadingAnswer,
         RolePick, RolesRequest, RolesAnswer, WhyRequest, FactorKind, WhyFactor, WhyPart, WhySecond, WhyCard

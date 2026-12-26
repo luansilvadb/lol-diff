@@ -7,7 +7,7 @@ mod choose;
 mod orders;
 mod rules;
 
-pub use advice::{advise_skills, advise_skills_with, try_advise_skills, SkillAdvice};
+pub use advice::{advise_skills_with, try_advise_skills, SkillAdvice};
 pub(crate) use choose::{choose, letters};
 pub(crate) use orders::Course;
 pub(crate) use rules::{Ranks, Rules};

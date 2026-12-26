@@ -8,6 +8,7 @@ mod stat;
 pub use algebra::{add, clamp, constant, factor, mul, scale, stat as stat_formula};
 
 use gamedata::kit::Formula;
+use gamedata_kits::node::kind;
 use serde_json::Value as Json;
 
 use crate::record::Record;
@@ -62,7 +63,7 @@ impl Calc<'_> {
     }
 
     fn calculation(&self, node: &Json, depth: u8) -> Result<Formula, String> {
-        match part::kind(node) {
+        match kind(node) {
             "GameCalculationModified" => {
                 let name = node.get("mModifiedGameCalculation").and_then(Json::as_str).ok_or("nothing to modify")?;
                 let inner = self.named(name, depth + 1)?;

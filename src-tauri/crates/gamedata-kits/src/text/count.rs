@@ -61,52 +61,51 @@ fn empowered_attacks(ctx: &Context, tooltip: &Tooltip, index: usize) -> Option<F
     repeats::next_attacks(ctx, &here.text).or_else(|| repeats::next_attacks(ctx, &before.filter(|_| follows)?.text))
 }
 
-/// How many times the hit lands on one target.
-pub fn of(ctx: &Context, tooltip: &Tooltip, hit: Counted) -> (f64, Option<Formula>) {
-    let Counted { index, span, standing, timing, source } = hit;
-    let Some(sentence) = tooltip.sentences.get(index) else {
-        return ONCE;
+// Whether one landing is all there is, whatever is counted near the hit.
+fn once(tooltip: &Tooltip, sentence: &Sentence, hit: &Counted) -> bool {
+    let first_only = |of: &Sentence| {
+        regex!(r"only (?:take|takes|be|deal)[^.]{0,30}(?:first|once)").is_match(&lower(of, 0..of.text.len()))
     };
+    let ahead = lower(sentence, 0..hit.span.start);
+    hit.standing == When::Total
+        || matches!(hit.timing, Timing::Every { .. } | Timing::PerStack)
+        || first_only(sentence)
+        || tooltip.sentences.get(hit.index + 1).is_some_and(first_only)
+        // "The first bounce to hit each enemy": the ones after it are their own hit.
+        || regex!(r"\bthe first (?:bounce|hit|missile|strike|shot|wave)\b").is_match(&ahead)
+}
+
+// The shots of a volley, where each of them deals the hit.
+fn volley(ctx: &Context, tooltip: &Tooltip, sentence: &Sentence, span: &Range<usize>) -> Option<Formula> {
     let whole = lower(sentence, 0..sentence.text.len());
-    let first_only = |text: &str| regex!(r"only (?:take|takes|be|deal)[^.]{0,30}(?:first|once)").is_match(text);
-    let following = tooltip.sentences.get(index + 1).map(|s| s.text.to_lowercase()).unwrap_or_default();
-    if standing == When::Total || first_only(&whole) || first_only(&following) {
-        return ONCE;
-    }
     let (before, after) = around(sentence, span);
     let past_first =
         regex!(r"\bper (?:bolt|shot|missile|orb|sphere|arrow|dagger) (?:past|beyond|after) the first").is_match(&after);
-    if matches!(timing, Timing::Every { .. } | Timing::PerStack) {
-        return ONCE;
-    }
-    // "The first bounce to hit each enemy": the ones after it are their own hit.
-    let ahead = tooltip.sentences.get(index).map(|s| lower(s, 0..span.start)).unwrap_or_default();
-    if regex!(r"\bthe first (?:bounce|hit|missile|strike|shot|wave)\b").is_match(&ahead) {
-        return ONCE;
-    }
-    if let Some(many) = sentence.text.get(..span.start).and_then(|ahead| repeats::next_either(ctx, ahead)) {
-        return plain(many);
-    }
-    if matches!(timing, Timing::NextAttack) {
-        if let Some(many) = empowered_attacks(ctx, tooltip, index) {
-            return plain(many);
-        }
-    }
+    let subsequent = regex!(r"\bsubsequent (?:hits|missiles|shots)\b").is_match(&before);
+    // "Throws two daggers, dealing X damage each": a written few, or the rest of a volley.
+    let few = subsequent || regex!(r"\b(?:throws|tosses|launches|fires|hurls) (?:two|three|2|3) \w+").is_match(&whole);
+    let thrown = few && after.contains("damage each");
     let each = regex!(
         r"\beach (?:dealing|deals|of which)|\beach (?:shot|bolt|missile|sphere|orb|dagger|blade|arrow|slash|strike|bullet|feather|pellet|rocket|wave)\b|\bper (?:shot|bullet|wave)\b"
     );
-    // "Throws two daggers, dealing X damage each": a written few, or the rest of a volley.
-    let few = regex!(r"\b(?:throws|tosses|launches|fires|hurls) (?:two|three|2|3) \w+").is_match(&whole)
-        || regex!(r"\bsubsequent (?:hits|missiles|shots)\b").is_match(&before);
-    let thrown = few && after.contains("damage each");
-    if !past_first && !thrown && !each.is_match(&before) && !each.is_match(&after) {
-        return repeats::said(ctx, tooltip, sentence, span, source).map_or(ONCE, plain);
+    if !(past_first || thrown || each.is_match(&before) || each.is_match(&after)) {
+        return None;
     }
-    let Some(mut many) = counted(ctx, tooltip) else {
-        return repeats::said(ctx, tooltip, sentence, span, source).map_or(ONCE, plain);
-    };
-    if past_first || regex!(r"\bsubsequent (?:hits|missiles|shots)\b").is_match(&before) {
-        many = algebra::add(many, algebra::constant(-1.0));
+    let many = counted(ctx, tooltip)?;
+    Some(if past_first || subsequent { algebra::add(many, algebra::constant(-1.0)) } else { many })
+}
+
+/// How many times the hit lands on one target.
+pub fn of(ctx: &Context, tooltip: &Tooltip, hit: Counted) -> (f64, Option<Formula>) {
+    let Some(sentence) = tooltip.sentences.get(hit.index) else { return ONCE };
+    if once(tooltip, sentence, &hit) {
+        return ONCE;
     }
-    plain(many)
+    let ahead = sentence.text.get(..hit.span.start).unwrap_or_default();
+    let next_attack = matches!(hit.timing, Timing::NextAttack);
+    let many = repeats::next_either(ctx, ahead)
+        .or_else(|| next_attack.then(|| empowered_attacks(ctx, tooltip, hit.index)).flatten())
+        .or_else(|| volley(ctx, tooltip, sentence, hit.span))
+        .or_else(|| repeats::said(ctx, tooltip, sentence, hit.span, hit.source));
+    many.map_or(ONCE, plain)
 }

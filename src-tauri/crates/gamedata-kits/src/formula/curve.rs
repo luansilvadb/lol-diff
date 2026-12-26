@@ -2,13 +2,11 @@
 
 use serde_json::Value as Json;
 
+use crate::node::number_or_zero;
+
 pub const LEVELS: u64 = 20;
 /// The level the game's two-point curves end at; past it they keep their pace.
 const CURVE_END: f64 = 18.0;
-
-fn number(node: &Json, key: &str) -> f64 {
-    node.get(key).and_then(Json::as_f64).unwrap_or(0.0)
-}
 
 /// A start, a step per level, and breakpoints that change the step or add once. A breakpoint
 /// that names no step stops the growth: the game writes only what differs from zero.
@@ -33,10 +31,10 @@ pub fn breakpoints(node: &Json) -> Vec<f64> {
         .map(|b| {
             let level = b.get("mLevel").and_then(Json::as_u64).unwrap_or(0);
             let step = b.get("mBonusPerLevelAtAndAfter").and_then(Json::as_f64);
-            (level, step, number(b, "mAdditionalBonusAtThisLevel"))
+            (level, step, number_or_zero(b, "mAdditionalBonusAtThisLevel"))
         })
         .collect();
-    steps(number(node, "mLevel1Value"), number(node, "mInitialBonusPerLevel"), &breaks)
+    steps(number_or_zero(node, "mLevel1Value"), number_or_zero(node, "mInitialBonusPerLevel"), &breaks)
 }
 
 /// From `start` at level 1 to `end` at level 18: straight, or along the curve stats grow on.
@@ -60,8 +58,8 @@ pub fn between(start: f64, end: f64, like_stats: bool, past_end: bool) -> Vec<f6
 pub fn interpolation(node: &Json) -> Vec<f64> {
     let flag = |key: &str, default: bool| node.get(key).and_then(Json::as_bool).unwrap_or(default);
     between(
-        number(node, "mStartValue"),
-        number(node, "mEndValue"),
+        number_or_zero(node, "mStartValue"),
+        number_or_zero(node, "mEndValue"),
         flag("mScaleByStatProgressionMultiplier", false),
         flag("mScalePastDefaultMaxLevel", true),
     )

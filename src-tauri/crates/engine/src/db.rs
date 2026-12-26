@@ -20,7 +20,6 @@ fn parse<T: DeserializeOwned>(text: Option<String>) -> Option<T> {
 pub struct Db {
     raw: RawDatabase,
     by_id: HashMap<String, usize>,
-    by_key: HashMap<u32, usize>,
     item_by_id: HashMap<u32, usize>,
     // Large, and only what to buy needs it: read at the first question about that.
     book: OnceLock<Option<Book>>,
@@ -38,12 +37,10 @@ fn index<'a, T: 'a, K: std::hash::Hash + Eq>(records: &'a [T], key: impl Fn(&'a 
 impl Db {
     pub fn new(raw: RawDatabase) -> Self {
         let by_id = index(&raw.champions, |c| c.id.clone());
-        let by_key = index(&raw.champions, |c| c.key);
         let item_by_id = index(&raw.items, |i| i.id);
         Db {
             raw,
             by_id,
-            by_key,
             item_by_id,
             book: OnceLock::new(),
             book_files: Mutex::default(),
@@ -106,10 +103,6 @@ impl Db {
 
     pub fn champion(&self, id: &str) -> Option<&Champion> {
         self.by_id.get(id).and_then(|&at| self.raw.champions.get(at))
-    }
-
-    pub fn champion_by_key(&self, key: u32) -> Option<&Champion> {
-        self.by_key.get(&key).and_then(|&at| self.raw.champions.get(at))
     }
 
     pub fn item(&self, id: u32) -> Option<&Item> {

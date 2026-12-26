@@ -19,7 +19,7 @@ use serde_json::Value as Json;
 use crate::auto;
 use crate::detect::{self, Finding};
 use crate::make::{run, Out, Subject};
-use crate::record::Record;
+use crate::record::{array, Record};
 use crate::sources::Sources;
 
 struct Listed {
@@ -27,10 +27,6 @@ struct Listed {
     name: String,
     tree: u32,
     row: u8,
-}
-
-fn array<'a>(node: &'a Json, key: &str) -> &'a [Json] {
-    node.get(key).and_then(Json::as_array).map_or(&[], Vec::as_slice)
 }
 
 fn listed(app: &Json) -> Vec<Listed> {

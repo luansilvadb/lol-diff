@@ -60,11 +60,6 @@ pub struct PerkAdvice {
 
 /// The runes, shards and spells to bring to this match. `None` when no sheet describes my
 /// champion. The same match always gets the same answer.
-pub fn advise_perks(sheets: &Sheets, typical: &Typical, known: &Match) -> Option<PerkAdvice> {
-    advise_perks_with(sheets, typical, known, &Effort::default())
-}
-
-/// `advise_perks` with a say in how much work it may take.
 pub fn advise_perks_with(
     sheets: &Sheets,
     typical: &Typical,

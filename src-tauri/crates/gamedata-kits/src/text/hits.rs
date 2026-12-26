@@ -5,8 +5,9 @@ use std::ops::Range;
 use gamedata::kit::{Formula, Hit, HitKind, Unresolved, When};
 use lazy_regex::regex;
 
-use super::span::{following, not_against_champions, numbers, shared_words};
+use super::span::{following, not_against_champions, numbers, second_is_best, shared_words};
 use super::tokens::{Sentence, Tag, Tooltip};
+use super::words::{lower, Marker};
 use super::{count, qualifiers, spent, subject, timing, when};
 use crate::formula::{self, algebra, Context};
 
@@ -30,73 +31,64 @@ pub struct Reading {
 }
 
 impl Reading {
-    fn one_span(&mut self, ctx: &Context, tooltip: &Tooltip, index: usize, kind: HitKind, span: &Range<usize>) {
-        let Some(sentence) = tooltip.sentences.get(index) else {
-            return;
-        };
+    fn unread(&mut self, kind: HitKind, source: &str, why: String) {
+        self.unresolved.push(Unresolved { what: format!("{kind:?} {source}"), why });
+    }
+
+    // None when nothing in the span is about a champion.
+    fn standing(&mut self, sentence: &Sentence, index: usize, span: &Range<usize>) -> Option<When> {
         let previous = self.last.filter(|(at, ..)| *at == index).map(|(_, standing, end)| (standing, end));
-        let found_here = when::carried(sentence, span, previous).or_else(|| when::of(sentence, span));
-        let Some(mut standing) = found_here else { return };
+        let standing = when::carried(sentence, span, previous).or_else(|| when::of(sentence, span))?;
         self.last = Some((index, standing, span.end));
-        if standing != When::Total && subject::bystanders(sentence, span) {
-            standing = When::IfCondition;
-        }
-        let span_text = sentence.text.get(span.clone()).unwrap_or_default().to_lowercase();
+        let elsewhere = standing != When::Total && subject::bystanders(sentence, span);
+        Some(if elsewhere { When::IfCondition } else { standing })
+    }
+
+    // What the span adds up to in each standing, named after its first number there.
+    fn amounts<'a>(
+        &mut self,
+        ctx: &Context,
+        sentence: &'a Sentence,
+        kind: HitKind,
+        span: &Range<usize>,
+        standing: When,
+    ) -> Vec<(Formula, When, &'a str)> {
         let found = numbers(sentence, span);
-        let mut parts: Vec<(Formula, When, &str)> = Vec::new();
+        let capped = lower(sentence, span.clone()).contains("(max");
+        let mut amounts: Vec<(Formula, When, &str)> = Vec::new();
         let mut previous_end = None;
         for (i, marker) in found.iter().enumerate() {
             let after = following(sentence, &found, i, span.end);
-            // "@Min@ to @Max@": the second is the same hit at its best.
             let between = previous_end.and_then(|end| sentence.text.get(end..marker.range.start));
-            let best = between.is_some_and(|b| match b.trim().trim_start_matches('%').trim() {
-                "to" | "-" => true,
-                "and" => ranged(sentence, span),
-                _ => false,
-            });
             previous_end = Some(marker.range.end);
-            if not_against_champions(marker.name) || spent::no_hit(sentence, marker.range.start, kind) {
-                continue;
-            }
-            let value = match formula::shown(ctx, marker.name) {
-                Ok(value) => value,
+            let amount = match worth(ctx, sentence, kind, span, marker, &after) {
+                Ok(Some(amount)) => amount,
+                Ok(None) => continue,
                 Err(why) => {
-                    self.unresolved.push(Unresolved { what: format!("{kind:?} {}", marker.name), why });
+                    self.unread(kind, marker.name, why);
                     continue;
                 }
             };
-            let lead = sentence.text.get(span.start..marker.range.start).unwrap_or_default().to_lowercase();
-            let amplifies =
-                ["healing by ", "shielding by ", "damage is increased by "].iter().any(|w| lead.ends_with(w));
-            if amplifies {
-                continue;
-            }
-            let named = shared_words(sentence, marker.range.end, span.end).unwrap_or_else(|| after.clone());
-            let amount = match qualifiers::amount(&value, &named, &span_text, kind) {
-                qualifiers::Amount::Of(amount) => amount,
-                qualifiers::Amount::NotAHit => continue,
-                qualifiers::Amount::UnnamedShare => {
-                    let why = "a percentage of something the sheet does not express".to_string();
-                    self.unresolved.push(Unresolved { what: format!("{kind:?} {}", marker.name), why });
-                    continue;
-                }
-            };
-            // "… per Fury (max: @X@)": the cap is another number, not more of the first.
-            let capped = between.is_some_and(|b| b.to_lowercase().contains("(max"));
-            let standing = if best || capped { When::AtBest } else { standing };
             // What each point of the resource adds is already in the cap the span names.
-            if span_text.contains("(max") && regex!(r"^[^.,(]{0,30}\bper fury\b").is_match(&after) {
+            if capped && regex!(r"^[^.,(]{0,30}\bper fury\b").is_match(&after) {
                 continue;
             }
-            match parts.iter_mut().find(|(_, s, _)| *s == standing) {
+            let best = between.is_some_and(|between| second_is_best(sentence, span, between));
+            let standing = if best { When::AtBest } else { standing };
+            match amounts.iter_mut().find(|(_, s, _)| *s == standing) {
                 Some((sum, ..)) => *sum = algebra::add(std::mem::take(sum), amount),
-                None => parts.push((amount, standing, marker.name)),
+                None => amounts.push((amount, standing, marker.name)),
             }
         }
-        for (amount, standing, source) in parts {
+        amounts
+    }
+
+    fn one_span(&mut self, ctx: &Context, tooltip: &Tooltip, index: usize, kind: HitKind, span: &Range<usize>) {
+        let Some(sentence) = tooltip.sentences.get(index) else { return };
+        let Some(standing) = self.standing(sentence, index, span) else { return };
+        for (amount, standing, source) in self.amounts(ctx, sentence, kind, span, standing) {
             if amount.terms.is_empty() {
-                let why = "the game's value is zero at every rank".to_string();
-                self.unresolved.push(Unresolved { what: format!("{kind:?} {source}"), why });
+                self.unread(kind, source, "the game's value is zero at every rank".to_string());
                 continue;
             }
             let timing = timing::of(ctx, sentence, span);
@@ -124,9 +116,30 @@ impl Reading {
     }
 }
 
-// "between @Min@ and @Max@": one hit, somewhere in that range.
-fn ranged(sentence: &Sentence, span: &Range<usize>) -> bool {
-    sentence.text.get(..span.end).is_some_and(|t| t.to_lowercase().contains("between"))
+// What one number of the span is worth, None when it is no hit by itself.
+fn worth(
+    ctx: &Context,
+    sentence: &Sentence,
+    kind: HitKind,
+    span: &Range<usize>,
+    marker: &Marker,
+    after: &str,
+) -> Result<Option<Formula>, String> {
+    if not_against_champions(marker.name) || spent::no_hit(sentence, marker.range.start, kind) {
+        return Ok(None);
+    }
+    let value = formula::shown(ctx, marker.name)?;
+    let lead = lower(sentence, span.start..marker.range.start);
+    let amplifies = ["healing by ", "shielding by ", "damage is increased by "].iter().any(|w| lead.ends_with(w));
+    if amplifies {
+        return Ok(None);
+    }
+    let shared = shared_words(sentence, marker.range.end, span.end);
+    match qualifiers::amount(&value, shared.as_deref().unwrap_or(after), &lower(sentence, span.clone()), kind) {
+        qualifiers::Amount::Of(amount) => Ok(Some(amount)),
+        qualifiers::Amount::NotAHit => Ok(None),
+        qualifiers::Amount::UnnamedShare => Err("a percentage of something the sheet does not express".to_string()),
+    }
 }
 
 pub fn read(ctx: &Context, tooltip: &Tooltip) -> Reading {

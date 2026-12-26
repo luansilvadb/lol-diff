@@ -1,8 +1,13 @@
 //! Answers as text.
 
+use coach::clashes::Score;
 use coach::{Answer, Matchup, Reasons};
 
 use super::names::Names;
+
+pub fn with_doubt(score: &Score) -> String {
+    format!("{:+.2} ±{:.2}", score.mean, score.doubt)
+}
 
 pub fn boots(names: &Names, answer: &Answer) -> String {
     match answer.boots {

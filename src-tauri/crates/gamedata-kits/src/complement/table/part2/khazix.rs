@@ -3,17 +3,12 @@ use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Trigger::{Attack, Cast};
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{had_or_not, Fix, Num, Piece, Take};
 
 use Num::{Of, Reach, Said};
 
 const CLAWS: &str = "EvolvedReaperClaws";
 const SPIKES: &str = "EvolvedSpikeRacks";
-
-// One of the evolutions the ultimate gives with each rank: had or not.
-const fn evolution(name: &'static str) -> Piece {
-    Piece::Counter { name, stacks: None, per: &[], max: Some(Said(1)), boosts_of: None, gains: &[] }
-}
 
 pub const PIECES: &[Piece] = &[
     // Each vanishing readies his next attack.
@@ -36,9 +31,10 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropControl("R", Slow)),
     Piece::Fix(Fix::Explained("R", "refund")),
     Piece::Recast { slot: R, times: Said(1), seconds: Some(Of("R", "RecastWindow")), hits: &[] },
-    evolution(CLAWS),
+    // Two of the evolutions, one of which the ultimate gives with each rank.
+    had_or_not(CLAWS),
     Piece::QuickerBy { slot: Q, name: CLAWS, every: Said(1), less: ("Q", "EvolutionIsolationCDRPercentage") },
-    evolution(SPIKES),
+    had_or_not(SPIKES),
     Piece::Fix(Fix::AddSlow { at: "W", percent: "SlowPercentage", seconds: Of("W", "SlowDuration") }),
     Piece::Milestone {
         name: SPIKES,

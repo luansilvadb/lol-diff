@@ -251,7 +251,7 @@ Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner 
 | `NthAttack`, `NthHit` | `Event::Nth{counted, by, every, within, rest}`: that many hits on the same enemy, counted only off cooldown. Without a cooldown or a window, `Effect::EveryNth` |
 | `Energized`, `EnergizedOrAbility` | `Event::Energized` (only attacks let it go) |
 | `HealthDealt` | `Event::HealthDealt{share, within}`: to one enemy, inside the window |
-| `Hit`, `AbilityHit`, `UltimateHit` | `Counted::ANY`, `CASTS`, `ability(r)` |
+| `Hit`, `AbilityHit`, `UltimateHit` | `Counted::ANY`, a mask of the abilities that damage, `ability(r)` |
 | `Cast`, `UltimateCast`, `SummonerCast` | `Event::Cast(mask)` |
 | `Damage`, `PhysicalDamage`, `MagicDamage` | `Counted` over the owner's sources of that kind |
 | `DamageTaken` (and by kind), `AttackTaken` | `Event::Hurt(Against)`; so much within so long: `Event::HurtBy{damage, within}`; damage back: `Effect::Reflect` |
@@ -325,8 +325,8 @@ team write only the `Caster` packet of an `OwnerAndAlly`, or it counts twice.
 | `Empower` | `Effect::EveryNth` carrying the extra hits |
 
 Mechanic `Trigger`: `Attack` → `Counted::ATTACKS`; `Cast(s)`, `Hit(s)` → `Counted::ability(s)`;
-`AnyCast`, `AbilityHit` → `Counted::CASTS`; `Takedown` → `Event::Takedown`; `Attacked` →
-`Event::Hurt`.
+`AnyCast`, `AbilityHit` → a `Counted` mask of the champion's abilities, or of those that damage;
+`Takedown` → `Event::Takedown`; `Attacked` → `Event::Hurt`.
 
 Ability fields: `cooldown_by_attack_speed` → `Rule::Tempo`; basic or ultimate haste, and
 `BasicCooldownRate` → `Rule::Haste`; `empowered` → `Delivery::NextAttacks`; `Timing::Over`,

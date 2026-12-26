@@ -33,18 +33,23 @@ pub(super) fn first_item(catalog: &Catalog, order: &[u32]) -> Option<u32> {
     order.iter().copied().find(|&id| !catalog.is_boots(id))
 }
 
-/// The best path of each of the first items, and then whatever else is best, `count` in all.
-/// `nodes` come best first.
-pub(super) fn leaders(catalog: &Catalog, nodes: Vec<Node>, count: usize) -> Vec<Node> {
+/// Picks out, of paths that come best first, the best one of each of the first items to be kept.
+fn leading(catalog: &Catalog) -> impl FnMut(&Node) -> bool + '_ {
     let mut begun: Vec<Option<u32>> = Vec::new();
-    let (mut first, rest): (Vec<Node>, Vec<Node>) = nodes.into_iter().partition(|node| {
+    move |node| {
         let item = first_item(catalog, &node.order);
         let leads = begun.len() < FIRST_KEPT && !begun.contains(&item);
         if leads {
             begun.push(item);
         }
         leads
-    });
+    }
+}
+
+/// The best path of each of the first items, and then whatever else is best, `count` in all.
+/// `nodes` come best first.
+pub(super) fn leaders(catalog: &Catalog, nodes: Vec<Node>, count: usize) -> Vec<Node> {
+    let (mut first, rest): (Vec<Node>, Vec<Node>) = nodes.into_iter().partition(leading(catalog));
     let left = count.saturating_sub(first.len());
     first.extend(rest.into_iter().take(left));
     first
@@ -60,73 +65,79 @@ fn width(level: usize, calls: usize, budget: usize) -> usize {
     }
 }
 
+/// Each path with each of the targets it may take next.
+fn longer(catalog: &Catalog, shape: &Shape, pool: &Pool, paths: &[Node]) -> Vec<Vec<u32>> {
+    let mut orders = Vec::new();
+    for node in paths {
+        for &id in pool.items.iter().chain(&pool.boots) {
+            if shape.allows(catalog, &node.order, id) {
+                let mut order = node.order.clone();
+                order.push(id);
+                orders.push(order);
+            }
+        }
+    }
+    orders
+}
+
+/// The better order of each set of targets, best first.
+fn best_orders(catalog: &Catalog, orders: Vec<Vec<u32>>, found: Vec<f64>) -> Vec<Node> {
+    let mut by_set: BTreeMap<Vec<u32>, Node> = BTreeMap::new();
+    for (order, value) in orders.into_iter().zip(found) {
+        let mut set = order.clone();
+        set.sort_unstable();
+        let better = by_set.get(&set).is_none_or(|old| {
+            value > old.value
+                || value == old.value && order_key(catalog, &order) < order_key(catalog, &old.order)
+        });
+        if better {
+            by_set.insert(set, Node { order, value });
+        }
+    }
+    let mut nodes: Vec<Node> = by_set.into_values().collect();
+    nodes.sort_by(|a, b| {
+        b.value
+            .total_cmp(&a.value)
+            .then_with(|| order_key(catalog, &a.order).cmp(&order_key(catalog, &b.order)))
+    });
+    nodes
+}
+
+/// Leaves the `keep` best paths, and those that stay however they look. `nodes` come best first.
+fn narrow(catalog: &Catalog, shape: &Shape, nodes: &mut Vec<Node>, keep: usize) {
+    let mut leads = leading(catalog);
+    let (mut place, mut boots) = (0, 0);
+    nodes.retain(|node| {
+        let has = shape.needs_boots && shape.shod(catalog, &node.order);
+        // Asked of every path: it has to see them all to know which one is the first of an item.
+        let first = leads(node);
+        let stays = place < keep || first || (has && boots < BOOTS_KEPT);
+        boots += usize::from(stays && has);
+        place += 1;
+        stays
+    });
+}
+
 pub(crate) fn beam(ctx: &Context, eval: &mut Evaluator, shape: &Shape, pool: &Pool) -> Vec<Node> {
-    let catalog = ctx.catalog;
-    let moves: Vec<u32> = pool.items.iter().chain(&pool.boots).copied().collect();
     let mut frontier = vec![Node {
         order: Vec::new(),
         value: 0.0,
     }];
     for level in 0..shape.length().min(DEPTH) {
-        let mut orders = Vec::new();
-        for node in &frontier {
-            for &id in &moves {
-                if shape.allows(catalog, &node.order, id) {
-                    let mut order = node.order.clone();
-                    order.push(id);
-                    orders.push(order);
-                }
-            }
-        }
+        let orders = longer(ctx.catalog, shape, pool, &frontier);
         if orders.is_empty() || eval.stopped() {
             break;
         }
-        let screened: Vec<(Profile, f64)> = orders
+        let looks = orders
             .iter()
-            .map(|order| screen(ctx, eval, order, pool.rate))
-            .collect();
-        let (profiles, ready): (Vec<Profile>, Vec<f64>) = screened.into_iter().unzip();
+            .map(|order| screen(ctx, eval, order, pool.rate));
+        let (profiles, ready): (Vec<Profile>, Vec<f64>) = looks.unzip();
         let found = values(eval, &profiles);
-        let finished = ready.iter().all(|&at| at > ctx.horizon());
-
-        let mut by_set: BTreeMap<Vec<u32>, Node> = BTreeMap::new();
-        for (order, value) in orders.into_iter().zip(found) {
-            let mut set = order.clone();
-            set.sort_unstable();
-            let better = by_set.get(&set).is_none_or(|old| {
-                value > old.value
-                    || value == old.value
-                        && order_key(catalog, &order) < order_key(catalog, &old.order)
-            });
-            if better {
-                by_set.insert(set, Node { order, value });
-            }
-        }
-        let mut nodes: Vec<Node> = by_set.into_values().collect();
-        nodes.sort_by(|a, b| {
-            b.value
-                .total_cmp(&a.value)
-                .then_with(|| order_key(catalog, &a.order).cmp(&order_key(catalog, &b.order)))
-        });
+        frontier = best_orders(ctx.catalog, orders, found);
         let keep = width(level, eval.calls(), ctx.config.budget);
-        let mut boots = 0;
-        let mut place = 0;
-        let mut begun: Vec<Option<u32>> = Vec::new();
-        nodes.retain(|node| {
-            let has = shape.needs_boots && shape.shod(catalog, &node.order);
-            let first = first_item(catalog, &node.order);
-            let leads = begun.len() < FIRST_KEPT && !begun.contains(&first);
-            if leads {
-                begun.push(first);
-            }
-            let stays = place < keep || leads || (has && boots < BOOTS_KEPT);
-            boots += usize::from(stays && has);
-            place += 1;
-            stays
-        });
-        frontier = nodes;
+        narrow(ctx.catalog, shape, &mut frontier, keep);
         // Nothing further would be ready before the horizon: it cannot change the value.
-        if finished {
+        if ready.iter().all(|&at| at > ctx.horizon()) {
             break;
         }
     }

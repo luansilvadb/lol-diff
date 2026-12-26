@@ -28,10 +28,18 @@ export interface Asked {
   championId?: string;
 }
 
+function ownChampion(model: DraftModel, data: GameData): string | null {
+  const me = model.allies.find((a) => a.isMe);
+  return me && data.champ(me.championId) ? me.championId : null;
+}
+
+// The list of another lane, or of a draft of another kind, is another list.
+const listBefore = (last: DraftScreen | undefined, source: Source, { myRole }: DraftModel) =>
+  (last?.source === source && last.model.myRole === myRole ? last.all : []);
+
 export function draftQuestion(engine: EngineService, data: GameData, asked: Asked): Question<DraftScreen> {
   const { source, model, marked, championId } = asked;
-  const me = model.allies.find((a) => a.isMe);
-  const mine = me && data.champ(me.championId) ? me.championId : null;
+  const mine = ownChampion(model, data);
   const preview = previewOf(model, asked.preview);
   const depends = engine.depends();
   const keyFor = (about: string | null) => `draft ${depends} ${JSON.stringify([about, source, model, marked, preview])}`;
@@ -42,9 +50,7 @@ export function draftQuestion(engine: EngineService, data: GameData, asked: Aske
     ask: async (publish, last) => {
       const input = draftInput(model, marked);
       const board = await engine.draftBoard(input);
-      // The list of another lane, or of a draft of another kind, is another list.
-      const same = last?.source === source && last.model.myRole === model.myRole;
-      const all = steadyOrder(board.all, same ? last.all : []);
+      const all = steadyOrder(board.all, listBefore(last, source, model));
       const focus = championId ?? focusOf(mine, preview, all);
       const screen = (answer: DraftFocus): DraftScreen => ({ ...answer, source, model, opponent: board.opponent, all, mine, focus });
       const kept = last?.focus === focus ? last.kit : null;
@@ -54,8 +60,9 @@ export function draftQuestion(engine: EngineService, data: GameData, asked: Aske
         (partial) => publish(screen(steady({ ...partial, kit: partial.kit ?? kept }, kept))));
       // The board and the focus must have been worked out over the same data.
       if (engine.depends() !== depends) throw new StaleBase();
-      if (answer.kitError) console.error('[engine]', answer.kitError);
-      return screen(answer.kitError ? { ...answer, kit: kept } : answer);
+      if (!answer.kitError) return screen(answer);
+      console.error('[engine]', answer.kitError);
+      return screen({ ...answer, kit: kept });
     },
   };
 }

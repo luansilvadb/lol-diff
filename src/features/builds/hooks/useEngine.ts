@@ -3,28 +3,36 @@
 // shown as unanswered: its answer is there on the first render.
 import { useEffect, useRef, useState } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
+import type { Answers } from '../Answers.ts';
 import { EngineService } from '../EngineService.ts';
 import type { Question } from '../question.ts';
 import { StaleBase } from '../StaleBase.ts';
 
+interface Shown<T> { value: T | undefined; error: unknown }
+
 // `of` is the question `value` answers: it may still be the one before.
-interface State<T> { of: string | null; value: T | undefined; error: unknown }
+interface State<T> extends Shown<T> { of: string | null }
 
 const NONE = { of: null, value: undefined, error: null };
 
+function shownFor<T>(key: string | null, state: State<T>, views: Answers): Shown<T> {
+  if (key === null) return { value: undefined, error: null };
+  // Worked out ahead for this question, it beats the answer to another one left on screen: a window
+  // that turns to another champion is the same instance.
+  const value = views.peek<T>(key) ?? (state.of === key ? state.value : views.handedTo<T>(key) ?? state.value);
+  return { value, error: value === undefined ? state.error : null };
+}
+
 // null asks nothing.
-export function useEngine<T>(question: Question<T> | null): { value: T | undefined; error: unknown } {
+export function useEngine<T>(question: Question<T> | null): Shown<T> {
   const engine = useService(EngineService);
   const key = question?.key ?? null;
   const [state, setState] = useState<State<T>>(NONE);
   const latest = useRef(key);
   latest.current = key;
-  const shown = useRef<T>(undefined);
-  let value: T | undefined;
-  // Worked out ahead for this question, it beats the answer to another one left on screen: a window
-  // that turns to another champion is the same instance.
-  if (key !== null) value = engine.views.peek<T>(key) ?? (state.of === key ? state.value : engine.views.handedTo<T>(key) ?? state.value);
-  shown.current = value;
+  const shown = shownFor(key, state, engine.views);
+  const last = useRef<T>(undefined);
+  last.current = shown.value;
   useEffect(() => {
     // Asking nothing forgets the answer: the next one starts from a blank.
     if (!question) { setState(NONE); return; }
@@ -41,7 +49,7 @@ export function useEngine<T>(question: Question<T> | null): { value: T | undefin
       if (wanted) show(partial);
       return wanted;
     };
-    ask(publish, shown.current).then(
+    ask(publish, last.current).then(
       (answer) => {
         for (const also of [key, ...(alsoFor?.(answer) ?? [])]) engine.views.keep(also, answer);
         publish(answer);
@@ -56,5 +64,5 @@ export function useEngine<T>(question: Question<T> | null): { value: T | undefin
     // The key stands for everything `ask` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, engine]);
-  return { value, error: value === undefined && key !== null ? state.error : null };
+  return shown;
 }

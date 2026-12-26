@@ -38,11 +38,7 @@ fn rising(r: &Reader, out: &mut Out, per_second: &str, cap: &str) -> Read<f64> {
     Ok(full)
 }
 
-pub fn suffering(r: &Reader, out: &mut Out) -> Read<()> {
-    rising(r, out, "DamageIncreasePerSecond", "DamageIncreaseMax").map(|_| ())
-}
-
-pub fn madness(r: &Reader, out: &mut Out) -> Read<()> {
+pub fn rising_damage(r: &Reader, out: &mut Out) -> Read<()> {
     rising(r, out, "DamageIncreasePerSecond", "DamageIncreaseMax").map(|_| ())
 }
 

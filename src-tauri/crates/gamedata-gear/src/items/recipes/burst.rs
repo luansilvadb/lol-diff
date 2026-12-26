@@ -71,12 +71,6 @@ pub fn hatefog(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
-pub fn scorn(r: &Reader, out: &mut Out) -> Read<()> {
-    let haste = vec![grant(GearStat::UltimateHaste, r.num("UltimateHaste")?, None)];
-    out.piece(r.name, Trigger::Always, On::Owner, haste);
-    Ok(())
-}
-
 // The owner's damage to a marked enemy is raised.
 fn mark(r: &Reader, seconds: f64) -> Read<Effect> {
     let amount = r.num("DamageAmp")?;

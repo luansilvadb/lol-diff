@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 gamedata = { path = "../gamedata" }
-# Only the game's string table and its inclusions.
+# Only the game's string table, its inclusions and how a node of its records is read.
 gamedata-kits = { path = "../gamedata-kits" }
 # Patterns are checked when the crate compiles, so building them cannot fail at run time.
 lazy-regex = "3"

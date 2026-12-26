@@ -4,14 +4,11 @@ use combat::{Aim, Delivery, Packet, PacketEffect, Shape};
 use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, When};
 
 use super::keys::Key;
-use super::{
-    aura, boost, changed, control, cooldown, extends, for_good, hits, kept, leap, refunds, shared, slot, whom,
-};
+use super::{aura, boost, changed, control, cooldown, extends, hits, kept, leap, refunds, shared, slot, whom};
 use crate::around;
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::left_out::{LeftOut, Why};
 
 pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
     let (sheet, rank) = (key.sheet, key.rank);
@@ -49,23 +46,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         }
     }
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
-    let lasts = way.seconds.unwrap_or(guess::LASTING_SECONDS);
-    for raised in sheet.boosts.iter().filter(|raised| !for_good::stays(sheet, raised)) {
-        if raised.conditional {
-            ctx.note(|| LeftOut::new(&from, format!("{:?}", raised.stat), Why::Conditional, 0.0));
-            continue;
-        }
-        if raised.duration.is_none() && way.seconds.is_none() {
-            ctx.note(|| LeftOut::new(&from, format!("how long {:?} lasts", raised.stat), Why::Guessed, lasts));
-        }
-        let seconds = boost::seconds(ctx, raised.duration.as_ref(), rank, lasts);
-        let packet = boost::own(ctx, &from, raised, rank, seconds);
-        gifts.extend(packet.map(|packet| (whom::named(sheet, &raised.stat), packet)));
-    }
-    for given in &sheet.states {
-        let packet = boost::state(ctx, &from, given, rank, way.seconds);
-        gifts.extend(packet.map(|packet| (whom::named(sheet, &given.kind), packet)));
-    }
+    gifts.extend(boost::gifts(ctx, &from, key, &way));
     out.packets.extend(whom::settle(ctx, &from, gifts));
     let mut shreds: Vec<Packet> =
         sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)).collect();

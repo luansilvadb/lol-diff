@@ -28,47 +28,67 @@ pub(crate) fn to_allies<L: Ledger>(
     by: Source,
     (uses, dealt): (f64, f64),
 ) {
-    let team = step.roster.team(step.roster.side(i));
-    let pick = allies.pick;
+    let helped = match allies.pick {
+        AllyPick::All | AllyPick::Others => to_all(step, i, parcel, allies, by, (uses, dealt)),
+        pick => to_one(step, i, parcel, pick, by, (uses, dealt)),
+    };
     // However many it helped, it helped once.
-    let supports = parcel.heal.is_some() || !parcel.shields.is_empty();
-    let mut helped = 0.0;
-    if matches!(pick, AllyPick::All | AllyPick::Others) {
-        let near = match allies.zone {
-            Some(zone) => within(step, i, zone),
-            None => [1.0; MAX_SIDE],
-        };
-        // It goes off once for everyone, and whoever is out of the fight just then sees a shield run
-        // out unused. What is healed is still there when they come back.
-        let fighting = 1.0 / step.roster.stretch;
-        for (j, near) in team.zip(near) {
-            if near > 0.0 && (pick == AllyPick::All || j != i) {
-                let spent = if j == i { 1.0 } else { fighting };
-                put(step, i, j, parcel, by, (uses * near, dealt * near, spent));
-                helped += if j == i { 0.0 } else { uses * near };
-            }
-        }
-        if supports {
-            step.supported[i] += helped.min(uses);
-        }
-        return;
+    if parcel.heal.is_some() || !parcel.shields.is_empty() {
+        step.supported[i] += helped.min(uses);
     }
+}
+
+/// The whole of it for everyone near. Returns how much of it helped someone other than `i`.
+fn to_all<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    parcel: &Parcel,
+    allies: Allies,
+    by: Source,
+    (uses, dealt): (f64, f64),
+) -> f64 {
+    let near = match allies.zone {
+        Some(zone) => within(step, i, zone),
+        None => [1.0; MAX_SIDE],
+    };
+    // It goes off once for everyone, and whoever is out of the fight just then sees a shield run
+    // out unused. What is healed is still there when they come back.
+    let fighting = 1.0 / step.roster.stretch;
+    let mut helped = 0.0;
+    for (j, near) in step.roster.team(step.roster.side(i)).zip(near) {
+        if near > 0.0 && (allies.pick == AllyPick::All || j != i) {
+            let spent = if j == i { 1.0 } else { fighting };
+            put(step, i, j, parcel, by, (uses * near, dealt * near, spent));
+            helped += if j == i { 0.0 } else { uses * near };
+        }
+    }
+    helped
+}
+
+/// Split among those it is best spent on. Returns how much of it helped someone other than `i`.
+fn to_one<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    parcel: &Parcel,
+    pick: AllyPick,
+    by: Source,
+    (uses, dealt): (f64, f64),
+) -> f64 {
     let (weights, presence) = likings(step.roster, &step.board.state, step.view, i, pick);
-    for (weight, j) in weights.iter().zip(team) {
+    let mut helped = 0.0;
+    for (weight, j) in weights.iter().zip(step.roster.team(step.roster.side(i))) {
         let part = uses * weight;
         if part > 0.0 {
             put(step, i, j, parcel, by, (part, dealt * weight, 1.0));
             helped += if j == i { 0.0 } else { part };
         }
     }
-    if supports {
-        step.supported[i] += helped.min(uses);
-    }
     // The caster takes what there is no ally to take.
     let kept = 1.0 - presence;
     if kept > 0.0 {
         put(step, i, i, parcel, by, (uses * kept, dealt * kept, 1.0));
     }
+    helped
 }
 
 /// How something for one ally is split among the team of `i` by whom it is best spent on, and how

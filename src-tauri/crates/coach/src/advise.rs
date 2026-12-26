@@ -148,11 +148,6 @@ fn boots(catalog: &Catalog, order: &[u32], ready: &[(u32, f64)]) -> Option<(u32,
 
 /// What to buy in this match. `None` when no sheet describes my champion. The same match always
 /// gets the same answer.
-pub fn advise_match(sheets: &Sheets, typical: &Typical, known: &Match) -> Option<Answer> {
-    advise_with(sheets, typical, known, &Effort::default())
-}
-
-/// `advise_match` with a say in how much work it may take.
 pub fn advise_with(
     sheets: &Sheets,
     typical: &Typical,

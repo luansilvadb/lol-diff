@@ -45,6 +45,20 @@ fn plain_case(whole: &str) -> bool {
         || regex!(r"^\s*when (?:\S+ ){1,3}(?:lands|arrives|ends|expires)\b|\bwhen (?:used|cast) on an enemy\b").is_match(whole)
 }
 
+// A cap or a total restates the hits next to it.
+fn restates(before: &str, inside: &str) -> bool {
+    let summed = regex!(
+        r"\b(?:total damage|for a total of|total of|in total|maximum total|up to a (?:max|maximum) of|max(?:imum)? damage(?: per \w+)?:)|\(\s*max(?:imum)?\b"
+    );
+    summed.is_match(before) || regex!(r"\(\s*total\s*$").is_match(before) || regex!(r"^\s*total\b").is_match(inside)
+}
+
+fn at_best(before: &str, inside: &str, after: &str) -> bool {
+    regex!(r"\b(?:increased to|increases to|increasing to|up to|max|maximum|enhanced to|rising to|amplified to|(?:critically strikes?|crits?) for)\b").is_match(before)
+        || regex!(r"^\s*(?:max|maximum)\b").is_match(inside)
+        || regex!(r"^[^.,]{0,25}\binstead\b").is_match(after)
+}
+
 /// None when the number is only about minions, monsters or structures.
 pub fn of(sentence: &Sentence, span: &Range<usize>) -> Option<When> {
     let previous = sentence.spans.iter().map(|s| s.range.end).filter(|e| *e <= span.start).max();
@@ -57,27 +71,18 @@ pub fn of(sentence: &Sentence, span: &Range<usize>) -> Option<When> {
     if for_non_champions(&before, &inside, &after, &whole) {
         return None;
     }
-    // A cap or a total restates the hits next to it.
-    let summed = regex!(
-        r"\b(?:total damage|for a total of|total of|in total|maximum total|up to a (?:max|maximum) of|max(?:imum)? damage(?: per \w+)?:)|\(\s*max(?:imum)?\b"
-    );
-    if summed.is_match(&before)
-        || regex!(r"\(\s*total\s*$").is_match(&before)
-        || regex!(r"^\s*total\b").is_match(&inside)
-    {
+    if restates(&before, &inside) {
         return Some(When::Total);
     }
     // "Up to 5 times" caps how often, not the number that follows.
     let before = regex!(r"\bup to (?:\d+|@[^@]+@) [a-z]+").replace_all(&before, "").into_owned();
-    let second_of_two = before.trim() == "and" && lower(sentence, 0..span.start).contains("between");
-    // "<tag>Min</tag> to <tag>Max</tag>": the second is the same hit at its best.
-    let range_end = previous.is_some() && before.trim() == "to";
-    if second_of_two
-        || range_end
-        || regex!(r"\b(?:increased to|increases to|increasing to|up to|max|maximum|enhanced to|rising to|amplified to|(?:critically strikes?|crits?) for)\b").is_match(&before)
-        || regex!(r"^\s*(?:max|maximum)\b").is_match(&inside)
-        || regex!(r"^[^.,]{0,25}\binstead\b").is_match(&after)
-    {
+    let second_of_two = match before.trim() {
+        // "<tag>Min</tag> to <tag>Max</tag>": the second is the same hit at its best.
+        "to" => previous.is_some(),
+        "and" => lower(sentence, 0..span.start).contains("between"),
+        _ => false,
+    };
+    if second_of_two || at_best(&before, &inside, &after) {
         return Some(When::AtBest);
     }
     let elsewhere = regex!(

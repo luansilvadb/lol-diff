@@ -5,7 +5,8 @@ use serde_json::Value as Json;
 
 use super::algebra;
 use super::context::{Context, DEEPEST};
-use super::part::{kind, part, sum, text};
+use super::part::{part, sum, text};
+use crate::node::kind;
 
 #[derive(Clone, Debug, Default)]
 pub struct Calculated {

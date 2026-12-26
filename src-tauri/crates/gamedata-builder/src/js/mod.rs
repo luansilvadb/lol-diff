@@ -4,8 +4,9 @@ mod json;
 mod number;
 mod object;
 
+pub use gamedata::number_to_string;
 pub use json::stringify;
-pub use number::{max, number_to_string, parse_number, round};
+pub use number::{max, parse_number, round};
 pub use object::entries;
 
 /// White space and line terminators as `\s` and `trim()` see them: Unicode's White_Space, but

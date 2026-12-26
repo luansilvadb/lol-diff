@@ -23,6 +23,12 @@ pub fn lower(sentence: &Sentence, range: Range<usize>) -> String {
     sentence.text.get(range).unwrap_or_default().to_lowercase()
 }
 
+/// The nearest character boundary at or before `at`. The standard library only has its own from
+/// Rust 1.91 on.
+pub fn floor_boundary(sentence: &Sentence, at: usize) -> usize {
+    (0..=at.min(sentence.text.len())).rev().find(|i| sentence.text.is_char_boundary(*i)).unwrap_or(0)
+}
+
 /// The words between the last comma-like break before `at` and `at`.
 pub fn clause_before(sentence: &Sentence, at: usize) -> String {
     let head = lower(sentence, 0..at);

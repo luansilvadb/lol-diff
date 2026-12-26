@@ -9,7 +9,7 @@ use super::control_kind::{kind, mention};
 use super::control_values::{duration, strength};
 use super::subject;
 use super::tokens::{Sentence, Tag, Tooltip};
-use super::words::lower;
+use super::words::{floor_boundary, lower};
 use crate::formula::Context;
 
 #[derive(Default)]
@@ -33,7 +33,7 @@ fn conditional(sentence: &Sentence, span: &Range<usize>) -> bool {
 
 impl Controls {
     fn one(&mut self, ctx: &Context, tooltip: &Tooltip, sentence: &Sentence, span: &Range<usize>) {
-        let end = floor(sentence, span.end + 30);
+        let end = floor_boundary(sentence, span.end + 30);
         let Some(found) = kind(lower(sentence, span.start..end).trim_start()) else {
             return;
         };
@@ -84,10 +84,6 @@ impl Controls {
             }
         }
     }
-}
-
-fn floor(sentence: &Sentence, at: usize) -> usize {
-    (0..=at.min(sentence.text.len())).rev().find(|i| sentence.text.is_char_boundary(*i)).unwrap_or(0)
 }
 
 pub fn read(ctx: &Context, tooltip: &Tooltip) -> Controls {

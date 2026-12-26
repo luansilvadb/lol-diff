@@ -129,11 +129,6 @@ export type HistoryRequest = { entries: LearningEntry[], };
 
 export type Kit = { build: Build, guide: RuneGuide, };
 
-/**
- * A kit, or why there is none: the rest of the screen still has its answer.
- */
-export type KitAnswer = { kit: Kit | null, kitError: string | null, items: Worked, };
-
 export type DraftSeat = { championId: string | null, role: Role | null, isMe: boolean, hovering: boolean, };
 
 export type DraftRequest = { live: boolean, allies: Array<DraftSeat>, enemies: Array<DraftSeat>, bans: Array<string>, myRole: Role, marked: string | null, pool: Record<string, string[]>, mastery: Record<number, number>, pickableIds: number[], history: number, };

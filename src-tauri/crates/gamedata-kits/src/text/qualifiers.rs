@@ -57,14 +57,36 @@ impl From<Option<Formula>> for Amount {
     }
 }
 
+// A share of attack damage or of ability power, None when the number is no share of either.
+fn power(value: &Calculated, after: &str, span: &str, shown: bool) -> Option<Amount> {
+    let pattern = regex!(
+        r"^\s*%?\s*(?:of\s+)?(?:(?:his|her|its|their|your)\s+)?(?:(bonus|total|base|ally)\s+)?(ad|attack damage|ap|ability power)\b"
+    );
+    let found = pattern.captures(after)?;
+    let part = found.get(1).map(|m| m.as_str());
+    if !shown && part != Some("ally") {
+        return None;
+    }
+    // "110% AD physical damage" hits; "gains 20% Attack Damage" does not.
+    if !span.contains("damage ") && !span.ends_with("damage") {
+        return Some(Amount::NotAHit);
+    }
+    let scope = match part {
+        Some("bonus") => Scope::Bonus,
+        Some("base") => Scope::Base,
+        _ => Scope::Total,
+    };
+    let ap = matches!(found.get(2).map(|m| m.as_str()), Some("ap" | "ability power"));
+    let stat = if ap { Stat::AbilityPower } else { Stat::AttackDamage };
+    Some(Amount::Of(share(value.formula.clone(), stat, scope, false)))
+}
+
 /// `after` is the lowercase text after the marker, `span` the whole tagged text.
 pub fn amount(value: &Calculated, after: &str, span: &str, kind: HitKind) -> Amount {
     if let Some(of_health) = health(value, after, kind) {
         return of_health.into();
     }
-    if regex!(r"^\s*%?\s*(?:less|reduced|increased|more|bonus damage|damage reduction)\b").is_match(after)
-        && after.trim_start().starts_with('%')
-    {
+    if regex!(r"^\s*%\s*(?:less|reduced|increased|more|bonus damage|damage reduction)\b").is_match(after) {
         return Amount::NotAHit;
     }
     // "Critically strikes for 160% damage" is 160% of attack damage.
@@ -73,23 +95,8 @@ pub fn amount(value: &Calculated, after: &str, span: &str, kind: HitKind) -> Amo
     if damage && shown && regex!(r"^\s*%?\s*damage\b").is_match(after) {
         return Amount::Of(share(value.formula.clone(), Stat::AttackDamage, Scope::Total, false));
     }
-    if let Some(found) =
-        regex!(r"^\s*%?\s*(?:of\s+)?(?:(?:his|her|its|their|your)\s+)?(?:(bonus|total|base|ally)\s+)?(ad|attack damage|ap|ability power)\b")
-            .captures(after)
-            .filter(|c| shown || c.get(1).is_some_and(|m| m.as_str() == "ally"))
-    {
-        // "110% AD physical damage" hits; "gains 20% Attack Damage" does not.
-        if !span.contains("damage ") && !span.ends_with("damage") {
-            return Amount::NotAHit;
-        }
-        let scope = match found.get(1).map(|m| m.as_str()) {
-            Some("bonus") => Scope::Bonus,
-            Some("base") => Scope::Base,
-            _ => Scope::Total,
-        };
-        let ap = matches!(found.get(2).map(|m| m.as_str()), Some("ap" | "ability power"));
-        let stat = if ap { Stat::AbilityPower } else { Stat::AttackDamage };
-        return Amount::Of(share(value.formula.clone(), stat, scope, false));
+    if let Some(of_power) = power(value, after, span, shown) {
+        return of_power;
     }
     let dealt = regex!(
         r"^\s*%?\s*(?:of\s+)?(?:the\s+)?(?:(?:physical |magic |post-mitigation )?damage (?:dealt|done|(?:he|she|they|it) deals?|(?:dealt )?as\b)|damage dealt)"
