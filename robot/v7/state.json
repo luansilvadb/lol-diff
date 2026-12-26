@@ -1,0 +1,42 @@
+{
+  "fingerprint": {
+    "builder": "2b1a57255e1ffc10a36d73ffcd371d7bd85c9cfe",
+    "version": "16.24.1",
+    "sources": {
+      "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
+      "https://raw.communitydragon.org/json/16.24/game/": "cde509b5f6204b323d6b6d9effad17c5807754e2b25f63344c7d6687b7db0c18",
+      "https://raw.communitydragon.org/json/16.24/game/data/maps/shipping/map11/": "97938180a9db3223859fb2be0647f2c24a7d094d83d2f5bd78c3af259ae101bb",
+      "https://raw.communitydragon.org/json/16.24/game/en_us/data/menu/en_us/": "5ab731796a2260583df72e7b0694002a5c150426f3caa3a74794d1ee50f16c67",
+      "https://raw.communitydragon.org/json/16.24/game/pt_br/data/menu/en_us/": "4ac33a751638fef989c6afefbb3502a0af260005d819868d61d68ab1c31bd27b",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/default/v1/": "9ace9a3ab4663092b1a697593c4bdbb769a5f672b7e1525113b22a1fc067dfc5",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/default/v1/champions/": "c4b207858d9556707895770189fe5232d1e3c92b1af261d5b662d9b8f3cf02c3",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/pt_br/v1/": "6e7e9ca857b7b4c0ca7373401a07db8a26d904448c1e1773c86a8731cdf8fee3",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/pt_br/v1/champions/": "135c5d253db67c3e4a9b2473507fa571478759af94ebd0939879232f8f8a63c1",
+      "https://raw.communitydragon.org/json/16.24/plugins/rcp-fe-lol-champion-statistics/global/default/": "5e0184575ff41fbd4089230396e8a0bfbd0d2f9dd0460db894b8406da4540fd7",
+      "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"703ab78ea37a2890bc138d39f0664ed92dcbc0923121dcc0d6aaaeeb88ce46bd\""
+    }
+  },
+  "checkedAt": 1798279022,
+  "outage": null,
+  "held": null,
+  "suspended": null,
+  "pinned": false,
+  "rolledBack": [],
+  "table": {
+    "madeFrom": "eae4aa26dc10195d19eb8d4eeab5b37982a1b1672270332360a7e9a40376cc70",
+    "file": {
+      "path": "typical.json",
+      "sha256": "9728c2914de36c62fe65534f5b65e43b2566ca7fa1ade1b73dd0f83f48f73db2",
+      "size": 84571
+    }
+  },
+  "draft": {
+    "madeFrom": "d5f2af868d33944329840eedb92bd453af14934b10e0f7050b3a5c6c3b8a864d",
+    "file": {
+      "path": "draft.json",
+      "sha256": "6901a957afab346d3574a2eb6d2b9e57c90e89a7a5984fdd6c320bcef83914c3",
+      "size": 688272
+    }
+  },
+  "warnedAt": {}
+}
