@@ -1,6 +1,6 @@
 {
   "fingerprint": {
-    "builder": "ac21b5a1fce293d09cb08e9b1165eb517660365d",
+    "builder": "724ef6fc634cffe4c21cceca2421b674d6df87cb",
     "version": "16.24.1",
     "sources": {
       "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
@@ -16,19 +16,33 @@
       "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"3538f2c13b8ce5edcccda99aaa17e4dd5d99ece45a30961feacd270a7203fcfd\""
     }
   },
-  "checkedAt": 1798382122,
+  "checkedAt": 1798415551,
   "outage": null,
   "held": null,
   "suspended": null,
   "pinned": false,
   "rolledBack": [],
   "table": {
-    "madeFrom": "825fcff2de4f0df2209a36c3126a8ed0b98319e34fd9db63613f60f275fb30f3",
+    "madeFrom": "a597dedd150ce595ef8e3b8035dc681ce8b820e7047a522e4f88c6d6a2d63b67",
     "file": {
       "path": "typical.json",
-      "sha256": "d4369ba5f593410686a37dc76f0ac7b08abf1105cb899ddd77cd8435112df437",
-      "size": 283102
+      "sha256": "920cfef57d2e30d2fcd2ccb2abd067fc788b766e7472f8da6eaf8f05ca9096dd",
+      "size": 308337
     }
   },
-  "warnedAt": {}
+  "warnedAt": {},
+  "sheetsTold": [
+    "champion Briar: left-out R: Fear: left out of the fight (Conditional)",
+    "champion Caitlyn: lost Q: no longer counts: area",
+    "champion LeeSin: left-out R: KnockUp: left out of the fight (Conditional)",
+    "champion Naafiri: lost R: no longer counts: a shield, effect Shield",
+    "champion Naafiri: missing R: a shield: not in the sheet",
+    "champion Nunu: unread R: ceiling: only the most it can do is said; counted as that",
+    "champion Orianna: lost Q: no longer counts: area",
+    "champion Sejuani: lost R: no longer counts: area",
+    "champion Vi: lost W: no longer counts: attack speed, boost AttackSpeed",
+    "champion Vi: missing W: attack speed: not in the sheet",
+    "champion Viego: lost R: no longer counts: area",
+    "champion XinZhao: lost R: no longer counts: boost DamageReduction, damage reduction, more damage"
+  ]
 }
