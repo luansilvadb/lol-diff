@@ -49,6 +49,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             times(sheet, at, name, &grown)?;
             hits(sheet, at, name)?.into_iter().for_each(|h| h.crit = true);
         }
+        Fix::CritSplit(at, name, part) => super::critical::split(sheet, at, name, part)?,
         Fix::OnHit(at, name) => hits(sheet, at, name)?.into_iter().for_each(|h| h.on_hit = true),
         Fix::Scale(at, name, by) => {
             let by = algebra::constant(sheet.number(by)?);

@@ -28,6 +28,8 @@ pub(crate) struct Board {
     pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
     pub drift: [[f64; MAX_SIDE]; MAX_SIDE],
     pub retreated: [[f64; MAX_SIDE]; MAX_SIDE],
+    /// Seconds each pair still has out of everybody else's reach.
+    pub apart: [[f64; MAX_SIDE]; MAX_SIDE],
     /// How many of each team died during the last step.
     pub fallen: [f64; 2],
     /// Healing each team gave one another during it.
@@ -69,6 +71,7 @@ impl Board {
             distance: opening.distance,
             drift: [[0.0; MAX_SIDE]; MAX_SIDE],
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
+            apart: [[0.0; MAX_SIDE]; MAX_SIDE],
             fallen: [0.0; 2],
             nursed: [0.0; 2],
             landed: Default::default(),

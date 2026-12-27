@@ -33,6 +33,7 @@ pub(crate) fn counting<'a>(ctx: &Ctx, from: &str, hits: &'a [Hit], rank: u8) -> 
         match hit.when {
             When::Always => out.push((hit, 1.0)),
             When::WithAlly if !ctx.who.alone => out.push((hit, 1.0)),
+            When::PerExtra if !ctx.who.alone => out.push((hit, guess::AREA_TARGETS - 1.0)),
             When::AtBest if !hits.iter().any(ordinary) => {
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::BestCase, size(ctx, hit, rank)));
                 out.push((hit, guess::AT_BEST));
@@ -42,7 +43,7 @@ pub(crate) fn counting<'a>(ctx: &Ctx, from: &str, hits: &'a [Hit], rank: u8) -> 
             When::IfCondition | When::WithAlly => {
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::Conditional, size(ctx, hit, rank)));
             }
-            When::AtBest | When::Total => {}
+            When::AtBest | When::Total | When::PerExtra => {}
         }
     }
     out

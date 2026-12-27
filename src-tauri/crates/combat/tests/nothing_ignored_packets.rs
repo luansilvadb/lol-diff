@@ -99,6 +99,8 @@ fn every_resistance_cut_and_state_matters() {
         Stasis => state(StateKind::Stasis),
         Evasive => state(StateKind::Evasive),
         Invisible => state(StateKind::Invisible),
+        Walled => state(StateKind::Walled),
+        Shrouded => state(StateKind::Shrouded),
     );
     let mut dying = base.clone();
     dying.0[0].current_health = Some(300.0);

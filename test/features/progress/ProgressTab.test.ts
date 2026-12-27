@@ -22,34 +22,34 @@ test('a base without a measurement opens the tab and says so, without a number',
 });
 
 test('the title counts who passes among all the champions of the base', () => {
-  assert.match(words(tab([LATEST])), /^1 de 6 campeões já passa as builds humanas .* 1 passa 1 empata 1 ainda perde 3 sendo medidos Todos Topo Selva Meio Atirador Suporte Seu pool/);
-  assert.match(words(tab([LATEST], 'en')), /^1 of 6 champions already beats human builds .* 1 passes 1 ties 1 still loses 3 being measured All /);
-  assert.match(words(tab([reading('2027-01-01', {})])), /^0 de 6 campeões já passam/);
+  assert.match(words(tab([LATEST])), /^1 de 6 campeões já passou as builds humanas Confiança: o quanto dá para confiar que a build do motor é melhor que a da maioria\. 1 passaram 2 ainda não 3 sendo medidos Todos/);
+  assert.match(words(tab([LATEST], 'en')), /^1 of 6 champions has already passed human builds Confidence: how much you can trust that the engine build is better than most\. 1 passed 2 not yet 3 being measured All /);
+  assert.match(words(tab([reading('2027-01-01', {})])), /^0 de 6 campeões já passaram/);
 });
 
 test('each portrait says in words where the champion stands', () => {
   assert.deepStrictEqual(cells(tab([LATEST])), [
-    'passes Annie: Pronto para usar', 'ties Olaf: Vale o mesmo que as builds de sempre', 'loses Zac: Espere melhorias',
-    'measuring Jinx: Sendo medido', 'measuring Vi: Sendo medido', 'measuring Zoé: Campeão novo',
+    'passes Annie: 99% de confiança', 'ties Olaf: 81% de confiança', 'loses Zac: 1% de confiança',
+    'measuring Jinx: Sendo medido', 'measuring Vi: Sendo medido', 'measuring Zoé: Sendo medido',
   ]);
 });
 
 test('by lane and in the pool the portrait names the lane it speaks of', () => {
-  assert.deepStrictEqual(cells(tab([LATEST], 'pt-BR', 'SUPPORT')), ['loses Annie, Suporte: Espere melhorias']);
-  assert.deepStrictEqual(cells(tab([LATEST], 'pt-BR', 'pool', POOL)), ['passes Annie, Meio: Pronto para usar', 'loses Annie, Suporte: Espere melhorias']);
+  assert.deepStrictEqual(cells(tab([LATEST], 'pt-BR', 'SUPPORT')), ['loses Annie, Suporte: 1% de confiança']);
+  assert.deepStrictEqual(cells(tab([LATEST], 'pt-BR', 'pool', POOL)), ['passes Annie, Meio: 99% de confiança', 'loses Annie, Suporte: 1% de confiança']);
   assert.match(words(tab([LATEST], 'pt-BR', 'pool')), /Seu pool está vazio\./);
 });
 
 test('what changed needs two readings', () => {
   assert.doesNotMatch(words(tab([LATEST])), /O que mudou/);
-  assert.match(words(tab([BEFORE, LATEST])), /O que mudou Annie empatava, agora passa \+1,4 Vi passava, agora volta a ser medido Zac ainda perde −0,5$/);
+  assert.match(words(tab([BEFORE, LATEST])), /O que mudou Annie 94% → 99% Olaf 79% → 81% Vi sendo medido de novo$/);
   assert.match(words(tab([LATEST, LATEST])), /O que mudou Nenhum resultado mudou\.$/);
 });
 
-test('the ranks have only what was measured, and a tie is written as one', () => {
-  assert.match(words(tab([LATEST])), /Por elo vitórias a mais em 100 partidas humano motor Esmeralda \+1,4 Elo alto empate$/);
+test('the ranks show confidence, and those without an answer say so', () => {
+  assert.match(words(tab([LATEST])), /Por elo Esmeralda 99% Elo alto 84%/);
   const wide = reading('2027-01-01', {}, { DIAMOND: { wins: 2, margin: 5, matches: 10 }, mystery: { wins: 9, margin: 1, matches: 10 } });
-  assert.match(words(tab([wide])), /motor Diamante medindo$/);
+  assert.match(words(tab([wide])), /Por elo Diamante Sendo medido/);
 });
 
 test('without ranks or a second reading the album has the whole width', () => {

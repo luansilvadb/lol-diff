@@ -4,7 +4,7 @@ use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
+use super::super::super::piece::{CritPart, Fix, Gain, Goes, Num, Piece};
 
 use Num::{Hundredths, Of, Past, Said};
 
@@ -25,6 +25,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CooldownByAttackSpeed { at: "Q", per_bonus: Hundredths(60), at_most: Hundredths(67) }),
     // The reach of the thrust.
     Piece::Fix(Fix::DropDash("Q")),
+    Piece::Fix(Fix::CritSplit("Q", "TotalDamage", CritPart::AttackDamage)),
     // Lost before he can dash through the same enemy again.
     Piece::Fix(Fix::When("E", "BonusDamagePerStack", IfCondition)),
     Piece::Fix(Fix::Explained("E", "mechanic")),

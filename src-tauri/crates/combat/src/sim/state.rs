@@ -8,9 +8,9 @@ use super::veil::Veil;
 use crate::input::ControlKind;
 
 /// Where a slow and Grievous Wounds stand among what holds someone back.
-pub(crate) const SLOW: usize = 6;
-pub(crate) const WOUND: usize = 7;
-pub(crate) const HOLDS: usize = 8;
+pub(crate) const SLOW: usize = 7;
+pub(crate) const WOUND: usize = 8;
+pub(crate) const HOLDS: usize = 9;
 
 /// What changes on a fighter from step to step (abilities and effects keep their own memory).
 #[derive(Clone, Copy, Debug, Default)]
@@ -30,7 +30,7 @@ pub(crate) struct State {
     pub holds: Timers<HOLDS>,
     pub slow_share: f64,
     /// Seconds left of each `StateKind`, by its position.
-    pub kinds: Timers<8>,
+    pub kinds: Timers<10>,
     /// Spell shields.
     pub veil: Veil,
     /// Shred stacks each enemy put here.
@@ -52,6 +52,13 @@ pub(crate) struct State {
     pub extra_swings: f64,
     /// Seconds of casting that are left of the long casts begun.
     pub casting: Burning,
+    /// The same of those it has to stand still for.
+    pub planted: Burning,
+    /// Channels still to be over if nobody stopped any, the share of them that goes on, and how surely
+    /// somebody stopped it during the last step.
+    pub channels: Burning,
+    pub unbroken: f64,
+    pub stopped: f64,
     /// In how many of the fights it still stands, once something that would have kept it up was not
     /// ready in the others. `health` is the mean over all of them.
     pub up: f64,
@@ -79,6 +86,12 @@ impl State {
     #[inline]
     pub fn held(&self, by: ControlKind) -> f64 {
         self.holds.left[by as usize]
+    }
+
+    /// Seconds in which it can do nothing, asleep or not.
+    pub fn stunned(&self) -> f64 {
+        self.held(ControlKind::Stun)
+            .max(self.held(ControlKind::Sleep))
     }
 
     pub fn slowed(&self) -> f64 {

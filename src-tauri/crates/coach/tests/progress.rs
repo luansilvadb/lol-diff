@@ -16,6 +16,7 @@ fn found(at: &str) -> Value {
         "champions": {
             "Annie": {
                 "middle": { "verdict": "passes", "wins": 2.345_67, "margin": 1.0, "matches": 900, "untried": false,
+                    "runes_wins": 1.234_56, "runes_margin": 0.5,
                     "items": { "3161": 4 } },
                 "support": { "verdict": "measuring", "wins": 1.0, "margin": 9.0, "matches": 120, "untried": false },
                 "top": { "verdict": "measuring", "wins": 1.0, "margin": 40.0, "matches": 5, "untried": false },
@@ -37,7 +38,7 @@ fn only_what_the_app_shows_is_kept_with_two_decimals_at_most() {
         "tiers": { "high": { "wins": 0.0, "margin": 1.24, "matches": 4000 } },
         "champions": {
             "Annie": {
-                "middle": { "verdict": "passes", "wins": 2.35, "margin": 1.0, "matches": 900 },
+                "middle": { "verdict": "passes", "wins": 2.35, "margin": 1.0, "runes_wins": 1.23, "runes_margin": 0.5, "matches": 900 },
                 // 1 in 10 of her matches; the 5 in the top lane are not.
                 "support": { "verdict": "measuring", "wins": 1.0, "margin": 9.0, "matches": 120 },
             },
@@ -96,8 +97,8 @@ fn run(found: &Path, output: &Path) -> bool {
     told.expect("the command runs").status.success()
 }
 
-fn folder() -> PathBuf {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("progress");
+fn folder(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("a folder of its own");
     folder
@@ -105,14 +106,14 @@ fn folder() -> PathBuf {
 
 #[test]
 fn the_command_adds_a_reading_each_time_and_never_begins_again() {
-    let folder = folder();
+    let folder = folder("progress-command");
     let (measured, output) = (folder.join("conselho.json"), folder.join("progress.json"));
     let write = |value: Value| std::fs::write(&measured, value.to_string()).expect("written");
     let days = || {
         let text = std::fs::read_to_string(&output).expect("it is there");
-        let kept: ProgressFile = serde_json::from_str(&text).expect("it reads");
-        let days = kept.readings.into_iter().map(|one| one.at);
-        days.collect::<Vec<_>>()
+        let kept: Value = serde_json::from_str(&text).expect("it reads");
+        kept["readings"].as_array().expect("readings are a list").iter()
+            .map(|one| one["at"].as_str().expect("a day").to_string()).collect::<Vec<_>>()
     };
     write(found("2027-01-10"));
     assert!(run(&measured, &output));
@@ -132,22 +133,32 @@ fn the_command_adds_a_reading_each_time_and_never_begins_again() {
     );
 }
 
-/// There is none until the first real measurement.
+/// A long history keeps full detail only for the newest measurement.
 #[test]
-fn the_readings_kept_with_the_code_are_sound_and_small() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/progress.json");
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return;
-    };
-    let kept: ProgressFile = serde_json::from_str(&text).expect("it reads");
-    assert_eq!(
-        serde_json::to_string(&kept).expect("it is JSON"),
-        text.trim_end()
-    );
-    assert!(kept.readings.is_sorted_by(|one, next| one.at <= next.at));
-    let each = text.len() / kept.readings.len().max(1);
-    assert!(each < 24_000, "{each} bytes a reading");
-    for one in kept.readings {
-        assert_eq!(summed(one.clone()).expect("it is sound"), one);
+fn twelve_readings_stay_under_160_kibibytes() {
+    // Leaves room for multiple lanes per champion in the current 173-champion base.
+    const LIMIT: u64 = 160 * 1024;
+    let folder = folder("progress-twelve");
+    let (measured, output) = (folder.join("conselho.json"), folder.join("progress.json"));
+    for day in 1..=12 {
+        let mut value = found(&format!("2027-01-{day:02}"));
+        let champions = value["champions"].as_object_mut().expect("champions are an object");
+        for n in 0..173 {
+            champions.insert(format!("Champion{n:03}"), json!({
+                "middle": { "verdict": "passes", "wins": 1.23, "margin": 0.5,
+                    "runes_wins": 1.1, "runes_margin": 0.7, "matches": 900 }
+            }));
+        }
+        std::fs::write(&measured, value.to_string()).expect("the reading is written");
+        assert!(run(&measured, &output));
     }
+    let size = std::fs::metadata(&output).expect("the file is there").len();
+    println!("12 readings use {size} bytes; limit {LIMIT} bytes");
+    assert!(size <= LIMIT, "{size} bytes is above the {LIMIT}-byte limit");
+    let saved: Value = serde_json::from_slice(&std::fs::read(&output).expect("the file reads")).expect("the file is JSON");
+    let readings = saved["readings"].as_array().expect("readings are a list");
+    assert_eq!(readings.len(), 12);
+    assert_eq!(readings[0].as_object().expect("summary is an object").len(), 2);
+    assert!(readings[0]["champions"]["Champion000"]["middle"].is_array());
+    assert!(readings[11]["total"].is_object());
 }

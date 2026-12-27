@@ -17,6 +17,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // Channeled for three seconds, in words, before it lands.
     Piece::Fix(Fix::CastTime("R", Said(3))),
+    Piece::Fix(Fix::Channeled("R")),
     // Across the way, which is what has to be walked around.
     Piece::Goes(Goes::Width("W", Of("W", "TT_WallWidth"))),
     // The blast comes half a second after the mark on the ground, in no file.

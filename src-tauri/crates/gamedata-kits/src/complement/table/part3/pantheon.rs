@@ -11,6 +11,8 @@ use Num::{Hundredths, Of, Said};
 pub const PIECES: &[Piece] = &[
     // The passive makes the next basic ability the Mortal Will version listed on each key.
     Piece::Empower { counted: &[Attack, AnyCast], every: Of("P", "ActionsToEmpower") },
+    // Only the wiki says it: he comes from the fountain with all of them.
+    Piece::Fix(Fix::ComesCounted("P")),
     // Tapped, as in a fight; held it only reaches further.
     Piece::Fix(Fix::Drop("Q", "HoldDamageCalc")),
     Piece::Fix(Fix::Refund {

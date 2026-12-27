@@ -12,8 +12,11 @@ pub struct Ability {
     pub charge_wait: f64,
     pub mana_cost: f64,
     pub cast_time: f64,
+    pub channeled: Channeled,
     /// How much of `cast_time` it is only held for, walking and aiming: nobody sees it coming yet.
     pub held: f64,
+    /// How much of `cast_time` it stands still, its aim set: it walks nowhere and is seen all along.
+    pub rooted: f64,
     pub range: f64,
     /// Units per second; 0 for something that lands at once.
     pub projectile_speed: f64,
@@ -48,6 +51,17 @@ pub struct Ability {
     /// For what goes off by itself: those of one fighter with the same number share one cooldown,
     /// and any of them going off keeps them all waiting.
     pub waits_with: Option<u32>,
+}
+
+/// How a cast that takes a while is held.
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+pub struct Channeled {
+    /// Seconds the caster is still at it once `cast_time` is over and what it does has begun.
+    pub after: f64,
+    /// The caster cannot walk until all of it is over.
+    pub stands: bool,
+    /// Whoever stuns, silences or knocks up the caster ends it, and what had yet to land is lost.
+    pub breaks: bool,
 }
 
 /// Whoever got something of the same `group` in the last `seconds` gets only `share` of the next:

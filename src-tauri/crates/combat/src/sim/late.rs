@@ -20,6 +20,16 @@ pub(crate) struct Late {
     out: f64,
 }
 
+impl Late {
+    /// Leaves `part` of what `slot` has on its way.
+    pub fn cut(&mut self, slot: usize, part: f64) {
+        if self.slot == slot {
+            self.uses *= part;
+            self.on = self.on.map(|hit| hit * part);
+        }
+    }
+}
+
 /// Keeps what takes longer than what is left of the step, and lands the rest at once: a long step
 /// would hold back even what takes no time to speak of.
 pub(crate) fn wait<L: Ledger>(

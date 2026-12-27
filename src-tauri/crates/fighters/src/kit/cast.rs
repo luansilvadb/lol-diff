@@ -1,12 +1,12 @@
 //! An ability of the sheet as one the simulator casts.
 
-use combat::{Aim, Delivery, Packet, PacketEffect, Shape};
+use combat::{Aim, Channeled, Delivery, Packet, PacketEffect, Shape};
 use gamedata::kit::{Ability, Kit, Mechanic, Slot, Target, Timing, When};
 
 use super::keys::Key;
 use super::{
-    aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, refunds, shared, slot,
-    whom,
+    aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, ramps, refunds, shared,
+    shove, slot, whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -14,7 +14,11 @@ use crate::formula::{number, scaled};
 use crate::guess;
 
 pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
-    let held = charge::held(ctx, key.sheet, key.rank);
+    charged(ctx, kit, key, charge::usual(ctx, key.sheet, key.rank))
+}
+
+/// The key, held as `held` says when it is held at all.
+pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) -> combat::Ability {
     let key = &Key { sheet: held.as_ref().unwrap_or(key.sheet), ..*key };
     let (sheet, rank) = (key.sheet, key.rank);
     let from = format!("{:?}", key.slot);
@@ -23,6 +27,12 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         mana_cost: price::reserve(sheet, rank),
         cast_time: seconds(ctx, key),
         held: charge::unseen(held.as_ref()),
+        channeled: sheet.channel.map_or_else(Default::default, |channel| Channeled {
+            after: channel.after.unwrap_or(0.0),
+            stands: !channel.walks,
+            breaks: channel.breaks,
+        }),
+        rooted: charge::rooted(held.as_ref()),
         range: reach(sheet),
         projectile_speed: sheet.missile_speed.unwrap_or(0.0),
         aimed: sheet.aimed,
@@ -52,6 +62,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         }
     }
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
+    out.packets.extend(shove::thrown(sheet));
     gifts.extend(boost::gifts(ctx, &from, key, &way));
     out.packets.extend(whom::settle(ctx, &from, gifts));
     let mut shreds: Vec<Packet> =
@@ -67,6 +78,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
             slot::extend(ctx, kit, key, mechanic, &way, &mut out);
         }
     }
+    ramps::strengthen(ctx, kit, key, &mut out);
     extends::stretch(ctx, kit, key.slot, &mut out.packets);
     shared::leave(sheet, &mut out);
     out.shape = shape(sheet, &out);

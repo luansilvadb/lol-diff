@@ -34,6 +34,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     Piece::Extends { slot: E, on: &[Hit(Q), Hit(R)], seconds: ("E", "Duration") },
     Piece::Fix(Fix::CastTime("R", Of("R", "CCDuration"))),
+    Piece::Fix(Fix::Channeled("R")),
     // Both portals open first.
     Piece::Fix(Fix::LandsAfter("Q", Of("Q", "DelayPostCast"))),
     // Whoever he lets go is still in the middle of the zone, and is out of it a second later.

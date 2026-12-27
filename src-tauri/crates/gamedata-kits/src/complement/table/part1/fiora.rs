@@ -44,6 +44,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Weaken {
         slot: W,
         seconds: Of("W", "CCDuration"),
-        takes: &[Gain { at: "W", stat: AttackSpeed, value: "AttackSlowPercent*100", less: None }],
+        takes: &[Gain { at: "W", stat: AttackSpeed, value: "AttackSlowPercent*-100", less: None }],
     },
 ];

@@ -8,7 +8,7 @@ mod keys;
 mod life;
 mod strikes;
 
-pub use super::fix::Fix;
+pub use super::fix::{CritPart, Fix};
 pub use super::goes::Goes;
 pub use super::values::{At, Gain, Name, Num, Take};
 use counts::counts;

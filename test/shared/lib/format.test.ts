@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
-import { fmtFixed, fmtGold, fmtSigned, kdaRatio, leadTone } from '../../../src/shared/lib/format.ts';
+import { fmtFixed, fmtGold, fmtSigned, fmtWinRate, kdaRatio, leadTone, rateFromOffset } from '../../../src/shared/lib/format.ts';
 
 test('a gold amount in the thousands is shortened and a negative one keeps its sign', () => {
   assert.strictEqual(fmtGold(2340, 'en-GB'), '2.3k');
@@ -39,4 +39,12 @@ test('a number given to a translation is written for the language, a string as i
 
 test('a lead has the class of the side it favours', () => {
   assert.deepStrictEqual([300, 0, -1].map(leadTone), ['ahead', '', 'behind']);
+});
+
+test('a note is told as a win rate, and what was not measured has none', () => {
+  assert.deepStrictEqual([fmtWinRate(4, 'en'), fmtWinRate(-1, 'en'), fmtWinRate(-0.8, 'pt-BR'), fmtWinRate(null, 'en')], ['54%', '49%', '49%', '—']);
+});
+
+test('a win rate stays within the readable percent range', () => {
+  assert.deepStrictEqual([rateFromOffset(100), rateFromOffset(-100), rateFromOffset(0)], [99, 1, 50]);
 });

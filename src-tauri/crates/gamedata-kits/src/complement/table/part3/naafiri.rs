@@ -2,11 +2,11 @@ use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
-use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
-use Num::{Channel, Of, Said};
+use Num::{Channel, Of, Said, Wait};
 
 pub const PIECES: &[Piece] = &[
     // The packmates strike about as fast as Naafiri: every attack of hers is one of each. They have 80
@@ -61,6 +61,7 @@ pub const PIECES: &[Piece] = &[
     // She stands still to single the enemy out, and only then leaps.
     Piece::Fix(Fix::CastTime("R", Channel("R"))),
     // Only the second cast, which a takedown opens, shields.
-    Piece::Fix(Fix::When("R", "ShieldTotal", IfCondition)),
+    Piece::Fix(Fix::Renewed("R", Takedown)),
+    Piece::OnCooldown { counted: &[Takedown], cooldown: Wait("NaafiriW"), hits: &[Take("R", "ShieldTotal")] },
     Piece::Goes(Goes::Width("Q", Of("Q", "150"))),
 ];

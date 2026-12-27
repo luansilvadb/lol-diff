@@ -117,6 +117,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         cast_time: if passive { 0.0 } else { numbers::cast_time(spell) },
         quicker_cast: None,
         charge: numbers::charge(spell, &plain),
+        channel: if passive { None } else { numbers::channel(spell) },
         range,
         missile_speed,
         target,
@@ -128,6 +129,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         hits,
         helps,
         either: false,
+        banks: false,
         controls,
         boosts,
         states: effects.states,
@@ -137,6 +139,8 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         empowered: effects.empowered,
         shreds: effects.shreds,
         refunds: effects.refunds,
+        own_blow: false,
+        comes_counted: false,
         unresolved,
     }
 }

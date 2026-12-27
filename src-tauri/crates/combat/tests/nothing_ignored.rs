@@ -138,6 +138,8 @@ fn every_field_of_an_ability_matters() {
         wait_with(&mut case.0[0].effects[0], 7);
         case
     };
+    let mut slow = flying.clone();
+    slow.0[0].abilities[0].cast_time = 2.0;
     let cases = fields!(Ability:
         cooldown => ability("cooldown", &base, |a| a.cooldown = 2.0),
         charges => ability("charges", &base, |a| a.charges = 3),
@@ -148,11 +150,13 @@ fn every_field_of_an_ability_matters() {
         },
         mana_cost => ability("mana cost", &base, |a| a.mana_cost = 0.0),
         cast_time => ability("cast time", &base, |a| a.cast_time = 2.0),
+        channeled => ability("channeled", &base, |a| a.channeled.after = 2.0),
         held => {
             let mut seen = base.clone();
             (seen.0[0].abilities[0].aimed, seen.0[0].abilities[0].cast_time) = (true, 1.0);
             ability("held", &seen, |a| a.held = 1.0)
         },
+        rooted => ability("rooted", &slow, |a| a.rooted = 2.0),
         range => ability("range", &far, |a| a.range = 900.0),
         projectile_speed => ability("projectile", &base, |a| a.projectile_speed = 200.0),
         shape => ability("shape", &pairs(), |a| a.shape = wide()),

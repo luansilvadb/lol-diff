@@ -6,7 +6,9 @@ use combat::{
     Against, Control, ControlKind, Counted, Crowd, DamageType, Effect, Fighter, Filter, Formula,
     Rule,
 };
-use common::coverage::{all_matter, duel, in_cast, kite, mine, pairs, Case, Proof};
+use common::coverage::{
+    all_matter, attacks_and_casts, duel, in_cast, kite, mine, pairs, Case, Proof,
+};
 use common::dummy::{flat, packet};
 
 fn prepared(ready: impl Fn(&mut Fighter)) -> Case {
@@ -36,7 +38,7 @@ fn sated() -> Case {
 }
 
 /// The first ability counts on each enemy.
-fn counting() -> Case {
+fn counting_each() -> Case {
     prepared(|f| {
         f.effects.push(Effect::EveryNth {
             counted: Counted::ability(0),
@@ -45,6 +47,20 @@ fn counting() -> Case {
             hits: flat(100.0),
             per_stack: Vec::new(),
             crowd: Crowd::default(),
+        })
+    })
+}
+
+/// Every fifth attack or ability hurts a lot more.
+fn counting_all() -> Case {
+    prepared(|f| {
+        f.effects.push(Effect::EveryNth {
+            counted: attacks_and_casts(),
+            every: 5,
+            per_target: false,
+            hits: flat(300.0),
+            per_stack: Vec::new(),
+            crowd: Default::default(),
         })
     })
 }
@@ -70,7 +86,9 @@ fn every_rule_matters() {
         Defer => (Rule::Defer { share: 0.5, seconds: 5.0 }, duel()),
         Redirect => (Rule::Redirect { share: 0.6, of: combat::AllyPick::All }, pairs()),
         Overheal => (Rule::Overheal { cap: Formula::flat(600.0) }, sated()),
-        HitsMore => (Rule::HitsMore { abilities: 0b1, hits: 3.0 }, counting()),
+        HitsMore => (Rule::HitsMore { abilities: 0b1, hits: 3.0 }, counting_each()),
+        ComesCounted => (Rule::ComesCounted { counted: attacks_and_casts(), already: 4.0 }, counting_all()),
+        CountsTimes => (Rule::CountsTimes { ability: 0, times: 3.0 }, counting_all()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()
@@ -139,6 +157,7 @@ fn every_kind_of_control_matters() {
         Silence => (ControlKind::Silence, casting.clone()),
         Disarm => (ControlKind::Disarm, casting),
         Ground => (ControlKind::Ground, dashing),
+        Sleep => (ControlKind::Sleep, duel()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()

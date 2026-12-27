@@ -67,6 +67,13 @@ macro_rules! keys {
                 slot: Slot,
                 seconds: (At, Name),
             },
+            Isolates {
+                slot: Slot,
+                seconds: (At, Name),
+            },
+            Shatters {
+                slot: Slot,
+            },
             Extends {
                 slot: Slot,
                 on: &'static [Trigger],

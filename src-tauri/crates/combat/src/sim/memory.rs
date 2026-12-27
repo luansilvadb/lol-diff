@@ -52,12 +52,25 @@ impl Burning {
         self.uses = total;
     }
 
+    /// What `tick` would deliver in the next `dt` seconds.
+    pub fn within(&self, dt: f64) -> f64 {
+        if self.uses <= 0.0 {
+            return 0.0;
+        }
+        self.uses * (dt / self.left).min(1.0)
+    }
+
+    /// How much of the next `dt` seconds they take, when they are seconds themselves.
+    pub fn share(&self, dt: f64) -> f64 {
+        (self.within(dt) / dt).min(1.0)
+    }
+
     /// The uses delivered in the next `dt` seconds.
     pub fn tick(&mut self, dt: f64) -> f64 {
         if self.uses <= 0.0 {
             return 0.0;
         }
-        let part = self.uses * (dt / self.left).min(1.0);
+        let part = self.within(dt);
         self.uses -= part;
         self.left = (self.left - dt).max(0.0);
         part
@@ -140,7 +153,11 @@ impl Memory {
                 .iter()
                 .map(|proc| (Refill::new(rhythm.ready(proc.recharge, 1.0), 1.0, 0.0), 0.0))
                 .collect(),
-            cycles: vec![[0.0; MAX_SIDE]; offense.cycles.len()],
+            cycles: offense
+                .cycles
+                .iter()
+                .map(|c| [c.already; MAX_SIDE])
+                .collect(),
             stored: vec![[0.0; MAX_SIDE]; offense.stored.len()],
             marks: vec![[0.0; MAX_SIDE]; offense.marks.len()],
             burns: vec![[0.0; MAX_SIDE]; offense.burns.len()],

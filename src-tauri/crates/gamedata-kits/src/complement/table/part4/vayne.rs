@@ -1,6 +1,6 @@
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::StateKind::Invisible;
-use gamedata::kit::Trigger::{Attack, Cast};
+use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
@@ -19,6 +19,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropState("R", Invisible)),
     Piece::Fix(Fix::NoCast(&["R", "Q"])),
     Piece::Fix(Fix::Drop("R", "TumbleCDReduction")),
+    Piece::Extends { slot: R, on: &[Takedown], seconds: ("R", "DurationToAdd") },
     Piece::During {
         slot: R,
         seconds: Some(Of("R", "BaseDuration")),

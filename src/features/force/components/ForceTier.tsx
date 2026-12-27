@@ -1,5 +1,5 @@
-// One group of the list: what it means and its champions, whose faces get smaller and fade from the
-// best group to the worst. Only the two best say their figures; the others are said on choosing.
+// One group of the list: every portrait says its rate, the two best groups also draw the four
+// moments, and only the best one has names.
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import type { Standing } from '../standings.ts';
 import type { Tier } from '../tiers.ts';
@@ -9,7 +9,7 @@ interface Props { tier: Tier; list: Standing[]; chosen: string; peak: number; on
 
 export function ForceTier({ tier, list, chosen, peak, onChoose }: Props) {
   const { t } = useTranslator();
-  const said = tier === 'broken' ? 'all' : tier === 'good' ? 'figures' : 'none';
+  const said = tier === 'broken' ? 'all' : tier === 'good' ? 'figures' : 'rate';
   return (
     <section className={`force-tier ${tier}`}>
       <div className="force-tier-text">

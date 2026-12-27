@@ -34,6 +34,13 @@ pub(crate) struct Parcel {
     pub retreat: Option<Box<Amount>>,
     pub clear_deferred: bool,
     pub guards: Vec<Guard>,
+    /// Units it is moved towards the giver's team and away from it, and seconds out of everybody
+    /// else's reach with the giver.
+    pub pull: Option<Box<Amount>>,
+    pub push: Option<Box<Amount>>,
+    pub isolates: f64,
+    /// Destroys shields.
+    pub shatters: bool,
     /// Whom its heal and shields are shared with, and how many times one use puts it.
     pub shared: Option<(Shared, f64)>,
 }
@@ -49,7 +56,9 @@ impl Parcel {
         let touches = self.states.is_empty() && self.cleanse.is_none();
         let rest = self.wound <= 0.0 && self.mana.is_none() && self.refunds.is_empty();
         let guards = !self.guards.is_empty() || self.clear_deferred;
-        !(nothing && touches && rest && self.retreat.is_none() && !guards)
+        let thrown = self.pull.is_some() || self.push.is_some();
+        let moves = self.retreat.is_some() || thrown || self.isolates > 0.0;
+        !(nothing && touches && rest) || moves || guards || self.shatters
     }
 
     /// Whether all it does is lift controls.

@@ -17,8 +17,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Add("P", Magic, "PBaseDamage", Always)),
     Piece::Fix(Fix::PerAttack("P", "PBaseDamage")),
     Piece::Fix(Fix::Add("P", Magic, "PCurrentPerStackDamage", Always)),
+    // The seeker leaves two at once.
     Piece::EveryNth {
-        counted: &[Attack, Hit(W)],
+        counted: &[Attack, Hit(W), Hit(W)],
         every: Past("P", "PMaxStacks"),
         hits: &[Take("P", "PExecutePercentage")],
         per_stack: &[Take("P", "PCurrentPerStackDamage")],

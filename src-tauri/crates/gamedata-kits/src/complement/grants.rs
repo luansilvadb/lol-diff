@@ -48,7 +48,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let seconds = seconds.map(|n| sheet.number(n)).transpose()?.map(algebra::constant);
             let states = &mut ability(sheet, at)?.states;
             states.retain(|s| s.kind != kind);
-            states.push(State { kind, seconds });
+            states.push(State { kind, seconds, within: None });
         }
         Fix::Shred { at, armor, magic_resist, percent, seconds } => {
             let scale = if percent { 0.01 } else { 1.0 };

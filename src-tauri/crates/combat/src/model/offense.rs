@@ -32,6 +32,8 @@ pub(crate) struct Offense {
     /// Share of extra speed and the seconds from the start it lasts.
     pub speed: Vec<(f64, f64)>,
     pub empower: Empower,
+    /// Abilities a use of which counts for so many where uses are counted.
+    pub times: Vec<(u8, f64)>,
 }
 
 /// Stacks on whoever it hits, each taking a share of its resistances.
@@ -87,6 +89,7 @@ pub(crate) struct Cycle {
     pub source: u8,
     pub counted: Counted,
     pub every: f64,
+    pub already: f64,
     pub per_target: bool,
     /// Enemies its hits land on beside the one that was counted on, in place of it; 0 for that one.
     pub beside: f64,
@@ -179,6 +182,7 @@ pub(crate) struct Stack {
     pub per_attack: f64,
     pub per_hit: f64,
     pub per_cast: f64,
+    pub abilities: u16,
     pub per_second: f64,
     pub max: f64,
     /// 0 for those that never go.

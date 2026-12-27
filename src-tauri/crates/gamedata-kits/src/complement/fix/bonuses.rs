@@ -23,6 +23,12 @@ macro_rules! bonuses {
                 share: Num,
             },
             State(At, StateKind, Option<Num>),
+            /// Only enemies that near can touch the champion meanwhile.
+            OnlyNear {
+                at: At,
+                within: Num,
+                seconds: Num,
+            },
             /// The target loses armor, magic resist or both.
             Shred {
                 at: At,

@@ -60,6 +60,9 @@ pub(crate) struct View {
     pub undying: f64,
     /// Share of the basic attacks aimed at it that miss.
     pub dodge: f64,
+    /// Share of the step in which what flies at it is stopped, and in which only those near touch it.
+    pub walled: f64,
+    pub shrouded: f64,
     pub stacks: f64,
     /// Whether its stacks are at their most.
     pub full: f64,
@@ -119,7 +122,7 @@ pub(crate) fn look(
         let still = is(StateKind::Stasis);
         let stasis = still * away;
         let gone = is(StateKind::Untargetable).at_least(stasis);
-        let stunned = covered(state.held(ControlKind::Stun), dt);
+        let stunned = covered(state.stunned(), dt);
         // The fights in which it fell go on only while someone else is up.
         let others = roster.team(roster.side(i)).filter(|&j| j != i);
         let slack = LAST_BREATH * unit.stats.health;
@@ -135,6 +138,8 @@ pub(crate) fn look(
         // What it owes for having acted too long is not paid by standing still.
         let moves = able * (up * (1.0 - stasis) + (1.0 - up) * allies);
         view.dodge = is(StateKind::Evasive);
+        view.walled = is(StateKind::Walled);
+        view.shrouded = is(StateKind::Shrouded);
         view.undying = is(StateKind::Undying);
         let burst: f64 = unit
             .offense
@@ -143,7 +148,8 @@ pub(crate) fn look(
             .map(|(share, seconds)| share * covered(seconds - from, dt))
             .sum();
         let slowed = 1.0 - state.slow_share * covered(state.slowed(), dt);
-        let held = (1.0 - covered(state.held(ControlKind::Root), dt)) * moves;
+        let rooted = covered(state.held(ControlKind::Root), dt);
+        let held = (1.0 - rooted) * (1.0 - state.planted.share(dt)) * moves;
         let base = unit.stats.move_speed + view.bonus.flat_move_speed;
         let raw = base * (1.0 + view.bonus.move_speed + burst);
         view.pace = soft_capped(raw);

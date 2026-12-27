@@ -14,7 +14,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         Piece::Evolves { slot, stat, bonus, at, hits, states, refund } => {
             let scope = if bonus { Scope::Bonus } else { Scope::Total };
             let states = states.iter().map(|(kind, seconds)| {
-                Ok(State { kind: *kind, seconds: seconds.map(|n| time(sheet, n)).transpose()? })
+                Ok(State { kind: *kind, seconds: seconds.map(|n| time(sheet, n)).transpose()?, within: None })
             });
             let states = states.collect::<Result<Vec<_>, String>>()?;
             let share = refund.map(|(at, name)| sheet.formula(at, name)).transpose()?;

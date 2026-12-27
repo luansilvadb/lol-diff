@@ -19,9 +19,7 @@ pub enum Verdict {
     Measuring,
 }
 
-/// `wins` is how many more matches in 100 are won by whoever builds as the engine says, and
-/// `margin` half the width of the interval that holds the truth 19 times in 20. Missing where too
-/// few matches were seen to tell.
+/// `wins` and `margin` describe the items; the optional rune pair describes the runes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ProgressLane {
@@ -32,6 +30,12 @@ pub struct ProgressLane {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub margin: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub runes_wins: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub runes_margin: Option<f64>,
     #[serde(default)]
     pub matches: u32,
     /// The engine recommends something that almost nobody has done: there is nothing to judge it by.

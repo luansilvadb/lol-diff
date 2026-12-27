@@ -4,7 +4,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, CritPart, Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -24,6 +24,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "ChainLightningDamage")],
         times: None,
     },
+    // Only the ordinary attack can crit; Thundering Smash's bonus damage cannot.
+    Piece::Fix(Fix::CritSplit("Q", "CalculatedDamage", CritPart::BaseAttack)),
     // A second bite on the wound also deals and heals this.
     Piece::Fix(Fix::OnlyMore { at: "W", of: "EmpoweredDamage", over: "TotalDamage" }),
     Piece::Mark {

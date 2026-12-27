@@ -14,6 +14,8 @@ macro_rules! amounts {
             PartAtOnce(At, Name, Num),
             /// It takes them, but only that share (0..1) of what they add to an attack.
             CritWeight(At, Name, Num),
+            /// Split one damage formula so only the selected terms use the critical multiplier.
+            CritSplit(At, Name, CritPart),
             /// The hit times that number.
             Scale(At, Name, Num),
             /// The hit grows by up to `most` of itself with the health missing (of the target, or the

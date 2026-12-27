@@ -8,7 +8,7 @@ use super::state::Shown;
 use crate::error::Result;
 
 /// A base is whole without `force`: the screen it feeds is not offered then.
-const DATA: [&str; 6] = ["meta", "champions", "items", "runes", "summoners", "force"];
+const DATA: [&str; 5] = ["meta", "champions", "items", "runes", "summoners"];
 /// Used when the base has no texts in the language asked for.
 const FALLBACK_TEXTS: &str = "texts/en.json";
 /// How far the engine has come against the builds people make: older bases lack it.
@@ -36,6 +36,7 @@ pub fn payload(shown: &Shown, lang: &str, finished_boots: &[u32]) -> Result<Stri
     for name in DATA {
         body += &format!(",\"{name}\":{}", file(shown, &format!("{name}.json"))?);
     }
+    body += &format!(",\"force\":{}", optional(shown, "force.json"));
     body += &format!(",\"progress\":{}", optional(shown, PROGRESS));
     // Only a path the manifest lists is read, whatever the window sends.
     let asked = format!("texts/{lang}.json");
@@ -105,6 +106,24 @@ mod tests {
         assert_eq!(read(&base, "en")["champions"], json!([1]));
         fs::remove_file(base.dir.join("progress.json")).unwrap();
         assert_eq!(read(&base, "en")["champions"], json!([1]));
+    }
+
+    #[test]
+    fn a_broken_force_file_does_not_break_the_answer() {
+        let base = shown("broken-force", &[("champions.json", "[1]"), ("force.json", "{\"fights\":" )]);
+        let answer = read(&base, "en");
+        assert_eq!(answer["force"], Value::Null);
+        assert_eq!(answer["champions"], json!([1]));
+    }
+
+    #[test]
+    fn two_broken_optional_files_leave_the_rest_of_the_answer() {
+        let base = shown("both-broken", &[
+            ("champions.json", "[1]"), ("force.json", "{\"fights\":"), ("progress.json", "{\"readings\":["),
+        ]);
+        let answer = read(&base, "en");
+        assert_eq!((answer["force"].clone(), answer["progress"].clone()), (Value::Null, Value::Null));
+        assert_eq!(answer["champions"], json!([1]));
     }
 
     #[test]

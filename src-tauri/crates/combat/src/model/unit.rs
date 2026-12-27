@@ -18,6 +18,8 @@ pub(crate) struct Unit {
     pub reach: f64,
     /// 1 for who fights in the front line, 0 for who stands behind it.
     pub front: f64,
+    /// While it is shrouded, how near an enemy has to be to touch it.
+    pub shroud: f64,
     /// Rough damage per second by type if left to work.
     pub threat: [f64; 3],
     /// Extra share of damage granted by allies.
@@ -38,6 +40,8 @@ pub(crate) struct Lingering {
     /// Over time, or by slowing down whom the rest of the same shot is aimed at.
     pub ticking: Slots,
     pub channels: Slots,
+    /// Channels that whoever stuns or silences their caster ends.
+    pub breaks: Slots,
     /// On the attacks that come after.
     pub attacks: Slots,
 }
@@ -51,6 +55,7 @@ impl Lingering {
         Self {
             ticking: those(|cast| cast.shot.is_some() || cast.payload.over_seconds > 0.0),
             channels: those(|cast| cast.channel.is_some()),
+            breaks: those(|cast| cast.breaks),
             attacks: those(|cast| {
                 cast.payload.next.has.anything || cast.payload.lasting.has.anything
             }),
@@ -69,6 +74,8 @@ pub(crate) struct Built {
     pub guarded: bool,
     pub shares_hits: bool,
     pub veiled: bool,
+    /// Whether anyone can be out of the reach of some enemies and not of others.
+    pub secludes: bool,
 }
 
 /// The same change of an attribute, coming from more than one owner of what allies share.
@@ -122,6 +129,15 @@ impl Built {
                 let mut all = cast.payload.friendly();
                 all.any(|parcel| parcel.states.iter().any(veils))
             });
+        let isolates = |cast: &Cast| {
+            let mut foes = cast
+                .payload
+                .bundles()
+                .into_iter()
+                .filter_map(|b| b.foe.as_ref());
+            foes.any(|parcel| parcel.isolates > 0.0)
+        };
+        let secludes = units.iter().any(|unit| unit.shroud > 0.0) || casts().any(isolates);
         let tag = |(id, modifier): (usize, &Mod)| match modifier.stat {
             ModStat::Tag(tag) => Some((id, tag)),
             _ => None,
@@ -135,6 +151,7 @@ impl Built {
             guarded,
             shares_hits,
             veiled,
+            secludes,
         }
     }
 }

@@ -6,6 +6,7 @@ use super::super::super::piece::{Fix, Num, Piece, Take};
 use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
+    Piece::Shatters { slot: R },
     Piece::WhileReady { slot: R, hits: &[Take("R", "PassiveDamage")] },
     Piece::Lifeline {
         below: Of("P", "HealthThreshold"),

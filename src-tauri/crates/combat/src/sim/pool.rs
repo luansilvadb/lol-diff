@@ -72,6 +72,11 @@ impl Shields {
         self.pool.total()
     }
 
+    /// Leaves `part` of each.
+    pub fn keep(&mut self, part: f64) {
+        self.pool.keep(part);
+    }
+
     /// Takes off the `damage` of a step of `dt` what falls while they are there, those of `new`
     /// included, as far as they go.
     pub fn stand(

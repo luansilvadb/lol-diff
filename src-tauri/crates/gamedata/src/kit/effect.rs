@@ -38,6 +38,8 @@ pub enum When {
     IfCondition,
     /// Only with an ally fighting beside the champion, as in nearly every fight but a duel.
     WithAlly,
+    /// Once more for each enemy the key hits past the first: none in a duel.
+    PerExtra,
     /// The same hit at its best; replaces `Always`, never adds to it.
     AtBest,
     /// Other hits of this ability already summed up.

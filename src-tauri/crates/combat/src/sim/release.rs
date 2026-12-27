@@ -13,7 +13,7 @@ use super::status::{apply, mark};
 use super::step::Step;
 use super::veil::block;
 use super::waits::carrying;
-use super::{late, on_hit, seek};
+use super::{late, on_hit, seek, wall};
 use crate::model::cast::Cast;
 
 /// A cast by key: whom it reaches is decided here, and spell shields stand in its way.
@@ -36,6 +36,7 @@ pub(crate) fn release<L: Ledger>(
         events.bearing[c] = seek::turn(step, i, tag, range, &mut on);
     }
     dodge(step, i, c, uses, &mut on);
+    wall::stop(step, i, cast, &mut on);
     if cast.payload.stopped {
         block(step, i, uses, &mut on);
     }

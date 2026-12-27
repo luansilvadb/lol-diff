@@ -25,13 +25,14 @@ fn moved(made: &Fighter, ability: &Ability, wanted: BoostStat) -> Vec<(f64, f64,
 
 #[test]
 fn a_curse_weakens_whoever_it_lands_on() {
-    // Everybody hurts who Vladimir cursed 10% more for four seconds.
+    // Everybody hurts who Vladimir cursed 10% more for four seconds: what is aimed at an enemy is what
+    // it takes away.
     let vladimir = fighter(&at_11("Vladimir"), &[]);
     let curse = moved(&vladimir, &vladimir.abilities[R], BoostStat::DamageReduction);
-    assert_eq!(curse, [(-0.1, 4.0, Aim::Enemy)]);
+    assert_eq!(curse, [(0.1, 4.0, Aim::Enemy)]);
     // The riposte slows attacks by a quarter for two.
     let fiora = fighter(&at_11("Fiora"), &[]);
-    assert_eq!(moved(&fiora, &fiora.abilities[W], BoostStat::AttackSpeed), [(-0.25, 2.0, Aim::Enemy)]);
+    assert_eq!(moved(&fiora, &fiora.abilities[W], BoostStat::AttackSpeed), [(0.25, 2.0, Aim::Enemy)]);
 }
 
 #[test]

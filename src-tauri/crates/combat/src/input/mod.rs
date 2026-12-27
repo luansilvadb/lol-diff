@@ -17,7 +17,7 @@ mod stats;
 mod tag;
 mod trigger;
 
-pub use ability::{Ability, Channel, Recast, Shape, Shared};
+pub use ability::{Ability, Channel, Channeled, Recast, Shape, Shared};
 pub use aim::{Aim, AllyPick};
 pub use beside::NthBeside;
 pub use bonus::Bonus;

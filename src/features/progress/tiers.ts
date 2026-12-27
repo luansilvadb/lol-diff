@@ -1,6 +1,7 @@
 // The ranks a reading has numbers for, the lowest first. A name that is not known here is not shown.
 import type { ProgressReading, Verdict } from '../../core/data/types.ts';
-import { verdictOfEdge, type Edge } from './verdict.ts';
+import { confidenceOf } from './confidence.ts';
+import { verdictOfEdge } from './verdict.ts';
 
 const NAMES: Record<string, string> = {
   iron: 'rank.IRON', bronze: 'rank.BRONZE', silver: 'rank.SILVER', gold: 'rank.GOLD', platinum: 'rank.PLATINUM',
@@ -8,12 +9,13 @@ const NAMES: Record<string, string> = {
   grandmaster: 'rank.GRANDMASTER', challenger: 'rank.CHALLENGER',
 };
 
-export interface TierRow extends Edge { id: string; label: string; verdict: Verdict }
+export interface TierRow { id: string; label: string; verdict: Verdict; confidence: number | null }
 
 export function tierRows({ tiers }: ProgressReading): TierRow[] {
   const found = Object.fromEntries(Object.entries(tiers ?? {}).map(([id, tier]) => [id.toLowerCase(), tier]));
   return Object.entries(NAMES).filter(([id]) => found[id]).map(([id, label]) => {
     const { wins, margin } = found[id];
-    return { id, label, wins, margin, verdict: verdictOfEdge({ wins, margin }) };
+    const verdict = verdictOfEdge({ wins, margin });
+    return { id, label, verdict, confidence: confidenceOf(verdict, { wins, margin }) };
   });
 }

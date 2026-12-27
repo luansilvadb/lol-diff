@@ -22,6 +22,7 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::CritWeight("R", "PhysicalDamagePerWave", Of("R", "CritDamageMultiplier"))),
     Piece::Fix(Fix::CastTime("R", Of("R", "BaseChannelDuration"))),
+    Piece::Fix(Fix::Channeled("R")),
     Piece::Fix(Fix::Reaches("R", Num::Reach("MissFortuneBullets"))),
     // The shot bounces to whoever is behind the first.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Line)),

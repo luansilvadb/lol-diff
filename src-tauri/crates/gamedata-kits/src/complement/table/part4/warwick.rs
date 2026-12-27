@@ -56,6 +56,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["Q", "R"], Target::Single)),
     // He mauls the target for as long as he holds it, and does nothing else.
     Piece::Fix(Fix::CastTime("R", Of("R", "RDuration"))),
+    Piece::Fix(Fix::Channeled("R")),
     Piece::Fix(Fix::Over("R", "DamageCumulative", Of("R", "RDuration"))),
     // He leaps as far as he runs in two seconds and a half, and stops at the first he meets.
     Piece::Fix(Fix::Reaches("R", Of("R", "850"))),

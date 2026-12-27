@@ -1,4 +1,4 @@
-// The numbers of one champion: each sentence says no more than its number does.
+// One champion shows confidence alone, or what still has to be measured.
 import { createElement } from 'react';
 import { test } from 'vitest';
 import assert from 'node:assert';
@@ -15,54 +15,63 @@ function detail(id: string, role: Role, readings = [BEFORE, LATEST], lang = 'pt-
 }
 const olaf = (found: ProgressLane) => detail('Olaf', 'TOP', [reading('2027-01-01', { Olaf: { top: found } })]);
 
-test('who passes has the wins, the margin, the readings and the matches', () => {
+test('a pass shows confidence, its line, its history and matches', () => {
   const html = detail('Annie', 'MIDDLE');
-  assert.match(words(html), /^Todos os campeões Annie Meio Pronto para usar \+2,3 Em 100 partidas, quem monta como o motor vence 2,3 a mais\. perde builds humanas passa Evolução primeira medição agora Partidas 9\.000$/);
-  assert.match(html, /role="img" aria-label="Entre \+1,2 e \+3,4 vitórias em 100 partidas"/);
-  assert.match(html, /role="img" aria-label="10\/01\/2027: \+0,9; 10\/02\/2027: \+2,3"/);
-  assert.match(html, /class="pr-figure disp passes"/);
+  assert.match(words(html), /^Todos os campeões Annie Meio 99% de confiança Evolução 94% → 99% Partidas 9\.000$/);
+  assert.match(html, /aria-label="10\/01\/2027: 94%; 10\/02\/2027: 99%"/);
+  assert.match(html, /class="pr-confidence-bar passes"/);
+  assert.doesNotMatch(words(html), /Pronto para usar|vitórias|margem|\+|−/);
 });
 
-test('who loses wins fewer', () => {
-  assert.match(words(detail('Annie', 'SUPPORT')), /Annie Suporte Espere melhorias −3,2 Em 100 partidas, quem monta como o motor vence 3,2 a menos\./);
-  assert.match(words(detail('Annie', 'SUPPORT', [LATEST], 'en')), /Wait for improvements −3\.2 In 100 matches, building like the engine wins 3\.2 fewer\./);
-});
-
-test('a tie is called a tie, and so is a pass whose margin crosses zero', () => {
-  for (const found of [lane('ties', 0.4, 0.9), lane('passes', 0.4, 0.9)]) {
-    const html = olaf(found);
-    assert.match(words(html), /Vale o mesmo que as builds de sempre \+0,4 Empate: a diferença ainda cabe na margem de erro\./);
-    assert.doesNotMatch(html, /passes/);
-  }
-});
-
-test('a good number held back by the runes or the items is no win', () => {
-  const html = olaf(lane('loses', 2, 1));
-  assert.match(words(html), /Espere melhorias \+2,0 Runas e itens contam juntos, e uma das duas partes ainda não passa\./);
+test('an answer that is not a pass has no gold and stays below 98', () => {
+  const html = detail('Annie', 'SUPPORT', [LATEST]);
+  assert.match(words(html), /Annie Suporte 1% de confiança/);
+  assert.match(html, /class="pr-confidence-bar loses"/);
   assert.doesNotMatch(html, /passes/);
 });
 
-test('what nobody has tried has no number at all', () => {
-  const html = detail('Vi', 'JUNGLE');
-  assert.match(words(html), /Vi Selva Sendo medido Ainda medindo O motor sugere algo que quase ninguém testou\. Partidas 9\.000$/);
-  assert.doesNotMatch(html, /Evolução|passes|pr-track/);
+test('a tie shows the combined confidence without a verdict sentence', () => {
+  const html = olaf(lane('ties', 0.4, 0.9));
+  assert.match(words(html), /Olaf Topo 81% de confiança Evolução 81% Partidas/);
+  assert.match(html, /class="pr-confidence-bar ties"/);
+  assert.doesNotMatch(words(html), /Vale o mesmo|builds humanas|margem|\+/);
 });
 
-test('while matches are missing it says how many, and never that it is done', () => {
-  assert.match(words(detail('Jinx', 'BOTTOM')), /Jinx Atirador Sendo medido 25% Faltam cerca de 1\.500 partidas para sair o resultado\. Partidas 500 de cerca de 2\.000$/);
-  assert.match(words(olaf(lane('measuring', 0, 3.001, 100_000))), /99% Faltam cerca de 100 partidas/);
-  // Enough matches, and yet not enough of them with what the engine says.
-  assert.match(words(olaf(lane('measuring', 1, 2, 5000))), /Ainda medindo Ainda faltam partidas para sair o resultado\. Partidas 5\.000$/);
+test('measuring and untried lanes have words, a short reason and no number line', () => {
+  const missing = words(detail('Jinx', 'BOTTOM'));
+  assert.match(missing, /Jinx Atirador Sendo medido Faltam cerca de 1\.500 partidas para sair o resultado\. Partidas 500$/);
+  const untried = words(detail('Vi', 'JUNGLE'));
+  assert.match(untried, /Vi Selva Sendo medido O motor sugere algo que quase ninguém testou\. Partidas 9\.000$/);
+  assert.doesNotMatch(detail('Vi', 'JUNGLE'), /pr-evolution/);
 });
 
-test('a champion nobody has met yet is new', () => {
-  assert.match(words(detail('Zoe', 'MIDDLE')), /Zoé Meio Campeão novo 0% A medição começa com as primeiras partidas dele\. Partidas 0$/);
+test('a new champion says when measurement starts and shows no empty track', () => {
+  const html = detail('Zoe', 'MIDDLE');
+  assert.match(words(html), /Zoé Meio Sendo medido A medição começa com as primeiras partidas dele\. Partidas 0$/);
+  assert.doesNotMatch(words(html), /0%|Evolução/);
+  assert.match(html, /class="pr-confidence-bar measuring"/);
 });
 
-test('the first reading is a point, and one without an answer is left out of the line', () => {
-  assert.match(words(detail('Annie', 'MIDDLE', [LATEST])), /Evolução primeira medição Partidas/);
-  const unsure = reading('2027-01-20', { Annie: { middle: lane('measuring', 9, 12) } });
-  const html = detail('Annie', 'MIDDLE', [BEFORE, unsure, LATEST]);
-  assert.match(html, /aria-label="10\/01\/2027: \+0,9; 10\/02\/2027: \+2,3"/);
-  assert.match(html, /points="12,[\d.]+ 348,[\d.]+"/);
+test('runic figures contribute to confidence and are kept in compact history', () => {
+  const old = reading('2027-01-10', {
+    Annie: { middle: lane('passes', 0.5, 1, 8000, { runes_wins: 2, runes_margin: 1 }) },
+  });
+  const compact = {
+    at: old.at,
+    champions: { Annie: { middle: ['passes', 0.5, 1, 2, 1] } },
+  } as unknown as typeof old;
+  const html = detail('Annie', 'MIDDLE', [compact, LATEST]);
+  assert.match(html, /10\/01\/2027: 99%; 10\/02\/2027: 99%/);
+});
+
+test('a single reading is one point', () => {
+  assert.match(words(detail('Annie', 'MIDDLE', [LATEST])), /Annie Meio 99% de confiança Evolução 99% Partidas/);
+});
+
+test('the detail uses confidence wording in English too', () => {
+  const passed = words(detail('Annie', 'MIDDLE', [BEFORE, LATEST], 'en'));
+  assert.match(passed, /Annie Mid 99% confidence Over time 94% → 99% Matches 9,000$/);
+  const measured = words(detail('Zoe', 'MIDDLE', [LATEST], 'en'));
+  assert.match(measured, /Zoé Mid Being measured It will be measured from its first matches on\. Matches 0$/);
+  assert.doesNotMatch(measured, /0%|Over time/);
 });

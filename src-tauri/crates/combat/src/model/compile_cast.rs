@@ -32,6 +32,10 @@ pub(crate) fn lower(
     };
     let dash = number(ability.dash, 0.0, 3000.0);
     let during = during(ability, cast_time);
+    let whole = cast_time + number(ability.channeled.after, 0.0, 10.0);
+    let stream = ability
+        .channel
+        .map_or(0.0, |c| number(c.seconds, 0.0, 60.0));
     let late = match by {
         // Nobody casts what goes off on its own.
         Source::Effect(_) => 0.0,
@@ -46,8 +50,15 @@ pub(crate) fn lower(
             _ => number(ability.charge_wait, 0.0, 60.0),
         },
         mana_cost: positive(ability.mana_cost),
-        cast_time,
+        cast_time: whole,
         wind_up: cast_time - during,
+        lasts: whole.max(stream),
+        stands: ability.channeled.stands,
+        breaks: ability.channeled.breaks,
+        // An area that opens where it is put has a speed in the records, and nothing in the air.
+        flies: positive(ability.projectile_speed) > 0.0
+            && (ability.aimed || ability.shape == Shape::Single),
+        rooted: number(ability.rooted, 0.0, cast_time),
         // A fighter steps in to use what reaches less than its own attacks.
         range: range.max(stance) + dash,
         dash,

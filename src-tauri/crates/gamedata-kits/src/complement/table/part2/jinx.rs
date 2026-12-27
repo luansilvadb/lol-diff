@@ -1,16 +1,22 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Stat::MissingHealth;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Trigger::{Attack, Takedown};
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Cast, Of};
+use Num::{Cast, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Get Excited needs a takedown.
-    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Stacking {
+        counted: &[Takedown],
+        max: Said(5),
+        seconds: Of("P", "BuffDuration"),
+        boosts_of: Some("P"),
+        gains: &[],
+    },
     // The minigun is what hurts one target most; the rockets are for reach and for groups.
     Piece::Fix(Fix::When("Q", "RocketDamage", IfCondition)),
     Piece::Fix(Fix::Boost(Gain { at: "Q", stat: AttackSpeed, value: "MinigunAttackSpeedMax", less: None }, None)),

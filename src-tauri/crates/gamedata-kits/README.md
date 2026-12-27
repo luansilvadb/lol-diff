@@ -62,9 +62,10 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 | `OnLone` | what only a target with none of its team near takes |
 | `KeepsMore` | the part of the damage taken that comes back only with two enemies or more around |
 | `Later` | what a key does a while after it landed: a second blast, the end of a chain |
+| `EnemyStasis`, `Isolates`, `Shatters` | whom it lands on can neither act nor be hurt, fights nobody else, loses its shields |
 | `AfterCast`, `Recast`, `RapidFire`, `Magazine`, `Boomerang` | how attacks and casts chain |
 | `OnCooldown`, `WhileReady` | at most once per cooldown, or while a key is ready |
-| `Stacking` | bonuses that build up during the fight |
+| `Stacking` | bonuses that build up during the fight, or that a `Takedown` gives |
 | `Counter` | stacks kept from earlier in the match, under a readable name |
 | `Proxy`, `Echo` | summons and copies that strike on their own |
 | `Execute`, `CritRule`, `Transform`, `Steal`, `Gate`, `Empower`, `AttackIs` | the rest |
@@ -83,12 +84,16 @@ reading got that wrong:
 
 `Piece::Fix` (`src/complement/fix/`, by subject as well) corrects what was read: when a hit counts (`When`), how
 often (`Count`, `Times`, `Ramped`), adding or dropping hits, boosts, controls and states,
-shreds, refunds, conversions of one stat into another, and forms of a key (`Form`).
+shreds, refunds, conversions of one stat into another, and forms of a key (`Form`). `OwnBlow` says
+that only a takedown made with the key itself brings it back, and `ComesCounted` that the count of
+the passive is full when the champion comes into the game. A key listed twice in `counted` counts
+for two.
 
 Those of time say what the files keep elsewhere: `CastTime` and `CastTimeBy` (a cast that attack
 speed shortens), `LandsAfter` (the area opens or the missile comes down that much later), `Flight`
 (a missile that takes a fixed time and not a speed), `NoCast` (a key that stops nobody, whatever
-the record of its animation says), `Over` (hits spread over a channel), `ShieldLasts` and `DashWith` (a dash that comes with each
+the record of its animation says), `Channeled` and `ChannelsOn` (a channel the records leave to the script; the others
+come from `mChannelDuration` and what goes with it), `Over` (hits spread over a channel), `ShieldLasts` and `DashWith` (a dash that comes with each
 attack or cast, and how short it is without boots).
 
 `PartAtOnce` splits what lands over time: so much of it is there at once and only the rest takes its

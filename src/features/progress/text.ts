@@ -1,19 +1,16 @@
 // What is said of where a champion stands. Each sentence says no more than its number does.
 import type { ProgressReading, Role } from '../../core/data/types.ts';
 import type { Translator } from '../../shared/i18n/Translator.ts';
-import { fmtFixed, fmtSigned } from '../../shared/lib/format.ts';
 import type { Move } from './moves.ts';
 import type { Filter, Standing } from './standings.ts';
-import { edgeOf, verdictOfEdge, waitOf, type Edge } from './verdict.ts';
+import { waitOf } from './verdict.ts';
 
 type Text = Pick<Translator, 't' | 'locale'>;
 
-export const verdictText = ({ verdict, unseen }: Standing, t: Text['t']) => t(unseen ? 'progress.new' : `progress.verdict.${verdict}`);
-
-// The name of a portrait of the album: the lane only where the album is told apart by it.
 export function cellText(one: Standing, t: Text['t'], withRole: boolean): string {
   const name = withRole && one.role ? `${one.name}, ${t(`role.${one.role}`)}` : one.name;
-  return `${name}: ${verdictText(one, t)}`;
+  const number = one.confidence === null ? t('progress.still') : t('progress.confidence', { n: one.confidence });
+  return `${name}: ${number}`;
 }
 
 function measuringText(one: Standing, t: Text['t']): string {
@@ -23,30 +20,17 @@ function measuringText(one: Standing, t: Text['t']): string {
   return wait ? t('progress.say.missing', { n: wait.missing }) : t('progress.say.waiting');
 }
 
-export function sentence(one: Standing, { t, locale }: Text): string {
-  const edge = edgeOf(one.lane);
-  if (one.verdict === 'measuring' || !edge) return measuringText(one, t);
-  // Runes and items are judged together: one of them may hold back a number that is good on its own.
-  if (one.verdict !== verdictOfEdge(edge)) return t('progress.say.part');
-  return t(`progress.say.${one.verdict}`, { n: fmtFixed(Math.abs(edge.wins), locale, 1) });
+export function sentence(one: Standing, { t }: Text): string {
+  return one.confidence === null ? measuringText(one, t) : '';
 }
 
-// The large figure: the wins, how much of the measuring is done, or that there is none to give.
-export function figure(one: Standing, { t, locale }: Text): { text: string; words: boolean } {
-  const edge = edgeOf(one.lane);
-  if (one.verdict !== 'measuring' && edge) return { text: fmtSigned(edge.wins, locale, 1), words: false };
-  if (one.unseen) return { text: '0%', words: false };
-  const wait = waitOf(one.lane);
-  // Rounded down: 100% would be an answer.
-  return wait ? { text: `${Math.floor(wait.share * 100)}%`, words: false } : { text: t('progress.still'), words: true };
-}
+export const figure = (one: Standing, { t }: Text): { text: string; words: boolean } => one.confidence === null
+  ? { text: t('progress.still'), words: true }
+  : { text: t('progress.confidence', { n: one.confidence }), words: false };
 
-export const spanText = ({ wins, margin }: Edge, { t, locale }: Text) =>
-  t('progress.span', { low: fmtSigned(wins - margin, locale, 1), high: fmtSigned(wins + margin, locale, 1) });
-
-export function moveText({ standing, before }: Move, t: Text['t']): string {
-  if (standing.verdict === before) return t(`progress.same.${before}`);
-  return t('progress.moved', { was: t(`progress.was.${before}`), now: t(`progress.now.${standing.verdict}`) });
+export function moveText({ from, to }: Move, t: Text['t']): string {
+  if (from === null) return to === null ? t('progress.still') : t('progress.move.now', { n: to });
+  return to === null ? t('progress.move.again') : t('progress.moved', { was: from, now: to });
 }
 
 export const filterText = (filter: Filter, t: Text['t']) =>

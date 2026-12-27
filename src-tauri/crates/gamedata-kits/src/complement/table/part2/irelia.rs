@@ -9,6 +9,8 @@ use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 use Num::Of;
 
 pub const PIECES: &[Piece] = &[
+    // Only whom it kills brings it back.
+    Piece::Fix(Fix::OwnBlow("Q")),
     // Abilities that land give the stacks; attacks only keep them.
     Piece::Stacking {
         counted: &[AbilityHit],

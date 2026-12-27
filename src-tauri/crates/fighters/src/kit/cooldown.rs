@@ -3,9 +3,11 @@
 
 use gamedata::kit::{Ability, Charges, Kit, Mechanic, Slot, Timing, Trigger, When};
 
+use super::carried;
 use super::earned;
 use super::hits::Way;
 use super::keys::Key;
+use super::ramps;
 use super::rank;
 use crate::context::Ctx;
 use crate::formula::number;
@@ -35,7 +37,7 @@ pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::
     own(ctx, key, way, out);
     match &sheet.charges {
         Some(charges) if at(&charges.recharge, rank).is_some_and(|seconds| seconds > 0.0) => {
-            charged(kit, key, charges, out.cooldown, out);
+            charged(ctx, kit, key, charges, out.cooldown, out);
         }
         _ if out.cooldown <= 0.0 => out.cooldown = without(ctx, key, way),
         _ => {}
@@ -64,7 +66,7 @@ pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::
                 let steps = (count / f64::from((*every).max(1))).floor();
                 out.cooldown * (1.0 - number(ctx, less, rank).clamp(0.0, 0.99)).powf(steps)
             }
-            _ => out.cooldown,
+            _ => ramps::wait(ctx, key, mechanic, out.cooldown),
         };
     }
 }
@@ -90,13 +92,17 @@ pub(super) fn held(sheet: &Ability, rank: u8) -> Option<u8> {
     given.or(sheet.charges.as_ref().map(|charges| charges.max))
 }
 
-fn charged(kit: &Kit, key: &Key, charges: &Charges, own: f64, out: &mut combat::Ability) {
+fn charged(ctx: &Ctx, kit: &Kit, key: &Key, charges: &Charges, own: f64, out: &mut combat::Ability) {
     let recharge = at(&charges.recharge, key.rank).unwrap_or(own);
     let held = held(key.sheet, key.rank).unwrap_or(charges.max);
-    let all_at_once = |m: &Mechanic| matches!(m, Mechanic::SpendsCharges { slot, .. } if *slot == key.slot);
-    if kit.mechanics.iter().any(all_at_once) {
+    let all_at_once = |m: &Mechanic| match m {
+        Mechanic::SpendsCharges { slot, gained_by } if *slot == key.slot => Some(carried::charges(ctx, kit, gained_by)),
+        _ => None,
+    };
+    if let Some(more) = kit.mechanics.iter().find_map(all_at_once) {
         // Its hits are counted once for each charge, so it waits for all of them.
-        out.cooldown = own.max(recharge * f64::from(held.max(1)));
+        let each = recharge / (1.0 + recharge * more);
+        out.cooldown = own.max(each * f64::from(held.max(1)));
         return;
     }
     out.cooldown = recharge;

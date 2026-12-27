@@ -104,7 +104,9 @@ pub(crate) fn state(ctx: &Ctx, from: &str, state: &State, rank: u8, lasts: Optio
         StateKind::SpellShield => To::SpellShield,
         StateKind::Stasis => To::Stasis,
         StateKind::Undying => To::Undying,
-        StateKind::Dodge | StateKind::Block => To::Evasive,
+        StateKind::Dodge => To::Evasive,
+        StateKind::Block => To::Walled,
+        StateKind::Shrouded => To::Shrouded,
         StateKind::AttackReset => return None,
         StateKind::SlowImmune => {
             let seconds = seconds(ctx, state.seconds.as_ref(), rank, lasts.unwrap_or(guess::LASTING_SECONDS));
@@ -121,8 +123,10 @@ pub(crate) fn state(ctx: &Ctx, from: &str, state: &State, rank: u8, lasts: Optio
             return None;
         }
     }
-    let seconds = seconds(ctx, state.seconds.as_ref(), rank, guess::STATE_SECONDS);
-    Some(packet(PacketEffect::State { kind, seconds }, combat::Formula::default(), Aim::Caster))
+    let whole = seconds(ctx, state.seconds.as_ref(), rank, guess::STATE_SECONDS);
+    let seconds = if kind == To::Walled { guess::behind_a_wall(whole) } else { whole };
+    let within = combat::Formula::flat(state.within.unwrap_or(0.0));
+    Some(packet(PacketEffect::State { kind, seconds }, within, Aim::Caster))
 }
 
 pub(crate) fn resets(states: &[State]) -> bool {

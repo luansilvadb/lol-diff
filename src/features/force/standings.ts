@@ -9,15 +9,27 @@ interface Base { force: Force | null; champ: (id: string) => object | null }
 
 // The texts and the drawing speak of four moments.
 const MOMENTS = 4;
-const readable = (c: ChampionForce) => Number.isFinite(c.mean) && Number.isFinite(c.margin) && c.moments?.length === MOMENTS;
+const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+function readable(value: unknown): value is ChampionForce {
+  if (!record(value) || !Array.isArray(value.moments) || value.moments.length !== MOMENTS) return false;
+  const numbers = [value.mean, value.margin, value.beats, value.faced, value.fights];
+  return numbers.every(finite) && value.moments.every((one) => Array.isArray(one) && one.length === 2 && one.every(finite));
+}
 
 export function standings(base: Base, role: Role): Standing[] {
   const { force } = base;
-  const lane = force?.minutes?.length === MOMENTS ? force.lanes?.[role.toLowerCase() as Lowercase<Role>] : null;
-  if (lane?.proven !== true) return [];
-  return Object.entries(lane.champions ?? {})
+  const minutes = force?.minutes;
+  const lanes = record(force?.lanes) ? force.lanes as Record<string, unknown> : null;
+  const lane = Array.isArray(minutes) && minutes.length === MOMENTS && minutes.every(finite) && lanes
+    ? lanes[role.toLowerCase()]
+    : null;
+  if (!record(lane) || lane.proven !== true) return [];
+  const champions = record(lane.champions) ? lane.champions as Record<string, unknown> : {};
+  return Object.entries(champions)
     // A champion newer or older than the base has no face or name to show.
-    .filter(([id, c]) => base.champ(id) && readable(c))
+    .filter((entry): entry is [string, ChampionForce] => !!base.champ(entry[0]) && readable(entry[1]))
     .sort(([, a], [, b]) => b.mean - a.mean)
     .map(([id, c], i) => ({ ...c, id, tier: tierOf(c), place: i + 1 }));
 }

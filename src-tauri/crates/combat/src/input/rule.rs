@@ -1,6 +1,6 @@
 //! Rules that change how a fighter's own numbers work (`Effect::Rule`).
 
-use super::{AllyPick, Filter, Formula};
+use super::{AllyPick, Counted, Filter, Formula};
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Rule {
@@ -29,4 +29,10 @@ pub enum Rule {
     Redirect { share: f64, of: AllyPick },
     /// Healing past full health is kept as a shield, up to `cap`.
     Overheal { cap: Formula },
+    /// The count of these events that sets every n-th off, on whomever it is, is `already` that far
+    /// as the fight starts.
+    ComesCounted { counted: Counted, already: f64 },
+    /// A use of `ability` counts for `times` where something counts it: for every n-th, or as
+    /// stacks on a target.
+    CountsTimes { ability: u8, times: f64 },
 }

@@ -2,7 +2,7 @@
 //! champion goes on hitting.
 
 use combat::{Packet, PacketEffect};
-use gamedata::kit::{Kit, Mechanic, Slot};
+use gamedata::kit::{Kit, Mechanic, Slot, Trigger};
 
 use super::{cooldown, rank};
 use crate::context::Ctx;
@@ -23,19 +23,32 @@ fn never_ends(ctx: &Ctx, kit: &Kit, slot: Slot) -> bool {
 
 /// Lengthens the bonuses and states of the key where that is so.
 pub(super) fn stretch(ctx: &Ctx, kit: &Kit, slot: Slot, packets: &mut [Packet]) {
-    if !never_ends(ctx, kit, slot) {
+    let more = by_takedown(ctx, kit, slot);
+    let least = if never_ends(ctx, kit, slot) { guess::TRANSFORMED_SECONDS } else { 0.0 };
+    if more <= 0.0 && least <= 0.0 {
         return;
     }
     for packet in packets {
         if let PacketEffect::Boost { seconds, .. } | PacketEffect::State { seconds, .. } = &mut packet.effect {
-            *seconds = seconds.max(guess::TRANSFORMED_SECONDS);
+            *seconds = (*seconds + more).max(least);
         }
     }
 }
 
-/// Writes down the ones that come too seldom to be counted on: a takedown, another long cooldown.
+/// Seconds that a takedown while it lasts adds, for as often as there is one.
+fn by_takedown(ctx: &Ctx, kit: &Kit, slot: Slot) -> f64 {
+    let more = kit.mechanics.iter().filter_map(|mechanic| match mechanic {
+        Mechanic::Extends { slot: of, on, seconds } if *of == slot && on.contains(&Trigger::Takedown) => {
+            Some(guess::TAKEDOWN_MEANWHILE * number(ctx, seconds, rank::of(ctx.who, kit, mechanic)))
+        }
+        _ => None,
+    });
+    more.sum()
+}
+
+/// Writes down the ones that come too seldom to be counted on: another long cooldown.
 pub(super) fn left_out(ctx: &Ctx, kit: &Kit, slot: Slot) {
-    if !never_ends(ctx, kit, slot) {
+    if !never_ends(ctx, kit, slot) && by_takedown(ctx, kit, slot) <= 0.0 {
         ctx.note(|| LeftOut::new(format!("{slot:?}"), "started over now and then", Why::NoWord, 0.0));
     }
 }

@@ -107,6 +107,8 @@ fn runes_nobody_asked_about_prove_nothing() {
     let told = report(&items, &Brought::default());
     let one = &told.champions["Champion2"]["middle"];
     assert_eq!((one.verdict, one.untried), (Verdict::Measuring, false));
+    let json = serde_json::to_value(one).unwrap();
+    assert!(json.get("runes_wins").is_none() && json.get("runes_margin").is_none());
     assert_eq!(told.verdicts["measuring"], 1);
 }
 
@@ -124,6 +126,7 @@ fn the_table_is_what_the_app_reads() {
         (&one["verdict"], &one["untried"]),
         (&"passes".into(), &false.into())
     );
+    assert!(one["runes_wins"].is_number() && one["runes_margin"].is_number());
     for of in [&table["total"], &table["tiers"]["high"], one] {
         for figure in ["wins", "margin"] {
             let value = of[figure].as_f64().unwrap();

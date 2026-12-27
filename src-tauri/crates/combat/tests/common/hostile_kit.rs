@@ -21,7 +21,15 @@ impl Hostile {
             To::AbilityHaste,
             To::HealingReceived,
         ];
-        let kinds = [Invulnerable, Untargetable, Undying, Stasis, Evasive];
+        let kinds = [
+            Invulnerable,
+            Untargetable,
+            Undying,
+            Stasis,
+            Evasive,
+            Walled,
+            Shrouded,
+        ];
         let effects = [
             Damage(self.kind()),
             Damage(self.kind()),
@@ -51,6 +59,10 @@ impl Hostile {
                 seconds,
             },
             ShieldBreak { seconds },
+            Pull,
+            Push,
+            Isolate { seconds },
+            Shatter,
             Mana,
             Refund {
                 abilities: self.mask(),
@@ -124,6 +136,7 @@ impl Hostile {
             controls: self.controls(),
             slows: self.slows(),
             held: self.number(1.0),
+            rooted: self.number(2.0),
             dash: self.number(300.0),
             dash_needs_enemy: self.yes(),
             on_hit: self.number(0.5),
@@ -148,6 +161,11 @@ impl Hostile {
             }),
             needs: self.rng.chance(0.2).then(|| self.tag()),
             waits_with: self.rng.chance(0.3).then_some(1),
+            channeled: Channeled {
+                after: self.number(1.0),
+                stands: self.yes(),
+                breaks: self.yes(),
+            },
         }
     }
 }

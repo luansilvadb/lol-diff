@@ -4,6 +4,7 @@ mod aura;
 mod beside;
 mod blows;
 mod boost;
+mod carried;
 mod cast;
 mod changed;
 mod charge;
@@ -13,39 +14,48 @@ mod earned;
 mod extends;
 mod for_good;
 mod hits;
+mod hold;
 mod kept;
 mod keys;
 mod leap;
 mod low;
 mod mechanics;
 mod milestone;
+mod passes_on;
 mod passive;
 mod permanent;
 mod price;
+mod ramps;
 mod rank;
 mod refunds;
 mod repeats;
 mod shared;
+mod shove;
 mod slot;
 mod whom;
 
-use combat::Effect;
-use gamedata::kit::{Kit, Slot};
+use combat::{Effect, Rule as Fight};
+use gamedata::kit::{Kit, Slot, Trigger};
 
 use crate::context::Ctx;
+use crate::guess;
 use crate::late::Late;
 use crate::stats::{Bag, CritRule, Pace, Rule};
+use crate::words;
 
 pub(crate) use boost::{packet, shred, state};
 pub(crate) use changed::into as changed;
 pub(crate) use control::held;
 pub(crate) use hits::{crits, lands, ticks};
+pub(crate) use hold::{settle, Hold};
 pub(crate) use keys::Key;
 pub(crate) use mechanics::later;
 pub(crate) use refunds::give_back;
 
 pub(crate) struct Champion<'a> {
     pub abilities: Vec<Late<'a, combat::Ability>>,
+    /// Those of them that are held to their most where that is worth it.
+    pub holds: Vec<Hold<'a>>,
     /// The key each of them is on.
     pub slots: Vec<String>,
     pub effects: Vec<Late<'a, Vec<Effect>>>,
@@ -69,6 +79,7 @@ pub(crate) fn cast(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
 pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     let (keys, passive) = keys::split(ctx, kit);
     let abilities = keys.iter().map(|&key| Late::new(ctx, move |ctx| cast::ability(ctx, kit, &key))).collect();
+    let holds = keys.iter().enumerate().filter_map(|(place, &key)| Hold::new(ctx, kit, place, key)).collect();
 
     let slots = keys.iter().map(|key| format!("{:?}", key.slot)).collect();
 
@@ -81,11 +92,12 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
             let way = cast::way(ctx, kit, &key);
             let mut out = passive::half(ctx, kit, &key, &way);
             out.extend(aura::effect(ctx, &key, &way));
-            out.extend(refunds::rules(ctx, &key));
+            out.extend(refunds::rules(ctx, kit, &key));
             out.extend(for_good::effects(ctx, &key));
             out.extend(shared::more(ctx, &key, &way));
             out.extend(low::more(ctx, &key, &way));
             out.extend(earned::holds_back(ctx, kit, &key));
+            out.extend(banked(ctx, &key));
             out
         }));
     }
@@ -102,7 +114,23 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
     let rules = permanent::rules(ctx, kit, &passive, &keys);
     let mut bag = permanent::drains(&passive);
     bag.add(gamedata::gear::GearStat::AttackRange, changed(ctx.who, kit).map_or(0.0, |now| now.attack_range));
-    Champion { abilities, slots, effects, rules, crit: permanent::crit(kit), pace: permanent::pace(ctx, kit), bag }
+    Champion {
+        abilities,
+        holds,
+        slots,
+        effects,
+        rules,
+        crit: permanent::crit(kit),
+        pace: permanent::pace(ctx, kit),
+        bag,
+    }
+}
+
+/// The count that only this key's casts fill, when its uses are kept from the fights before.
+fn banked(ctx: &Ctx, key: &Key) -> Option<Effect> {
+    let counted = words::counted(&ctx.who.casts, &[Trigger::Cast(key.slot)]);
+    let kept = key.sheet.banks && counted.abilities != 0;
+    kept.then_some(Effect::Rule(Fight::ComesCounted { counted, already: guess::BANKED_USES }))
 }
 
 fn within(kit: &Kit, effects: Vec<Effect>) -> Vec<Effect> {

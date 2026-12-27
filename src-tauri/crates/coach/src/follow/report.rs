@@ -42,6 +42,10 @@ pub struct OfLane {
     pub verdict: Verdict,
     #[serde(flatten)]
     pub said: Said,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub runes_wins: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub runes_margin: Option<f64>,
     /// The engine tells it something that next to nobody did.
     pub untried: bool,
     pub items: Account,
@@ -117,6 +121,8 @@ fn of_lane(
             untried,
         ),
         said: bought.wins.into(),
+        runes_wins: brought.wins.known.then_some(brought.wins.mean),
+        runes_margin: brought.wins.known.then_some(brought.wins.margin),
         untried,
         items: bought,
         runes: brought,

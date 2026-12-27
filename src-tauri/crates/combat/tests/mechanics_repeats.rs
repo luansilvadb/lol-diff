@@ -4,9 +4,10 @@
 mod common;
 
 use combat::{
-    Ability, Aim, Bonus, Counted, DamageType, Effect, Event, Fighter, Formula, PacketEffect, Rule,
+    simulate_tuned, Ability, Aim, Bonus, Counted, DamageType, Effect, Event, Fighter, Formula,
+    NthBeside, PacketEffect, Rule, Scene, Shape,
 };
-use common::dummy::{all_of, crowd, dealt, dummy, flat, gunner, near, packet, turret, with};
+use common::dummy::{all_of, crowd, dealt, dummy, endless, flat, gunner, near, packet, turret, with};
 
 fn every_third(fighter: Fighter) -> Fighter {
     with(
@@ -20,6 +21,60 @@ fn every_third(fighter: Fighter) -> Fighter {
             crowd: combat::Crowd::default(),
         },
     )
+}
+
+#[test]
+fn weighted_repeated_casts_count_each_enemy_and_neighbors() {
+    let mut base = gunner(5.0);
+    base.abilities[0].shape = Shape::Everyone;
+    let enemies = [dummy(), dummy(), dummy()];
+    let mut tuning = endless();
+    tuning.bunched = 1.0;
+    let fight = |fighter: &Fighter| {
+        simulate_tuned(Scene::TeamFight, std::slice::from_ref(fighter), &enemies, &tuning)
+            .expect("the teams stand")
+            .mine[0]
+            .damage_dealt
+    };
+    let baseline = simulate_tuned(Scene::TeamFight, std::slice::from_ref(&base), &enemies, &tuning)
+        .expect("the teams stand")
+        .mine[0];
+    let plain = baseline.damage_dealt;
+    let cycle = Effect::EveryNth {
+        counted: Counted::ability(0),
+        every: 5,
+        per_target: true,
+        hits: flat(100.0),
+        per_stack: Vec::new(),
+        crowd: combat::Crowd::default(),
+    };
+    let beside = Effect::NthBeside(NthBeside {
+        counted: Counted::ability(0),
+        every: 5,
+        targets: 1.0,
+        hits: flat(100.0),
+    });
+    let stored = Effect::Stored {
+        counted: Counted::ability(0),
+        max: 5,
+        release: None,
+        while_held: Vec::new(),
+        first: flat(100.0),
+        each: Vec::new(),
+        at_max: Bonus::default(),
+    };
+    let fighter = with(with(with(base.clone(), cycle), beside), stored);
+    let fighter = with(
+        with(fighter, Effect::Rule(Rule::HitsMore { abilities: 0b1, hits: 3.0 })),
+        Effect::Rule(Rule::CountsTimes { ability: 0, times: 2.0 }),
+    );
+    let total = fight(&fighter);
+    // Each cast counts as 3 × 2 = 6 hits for each enemy. From 9.94 expected casts,
+    // each enemy gets 11.928 cycles. EveryNth and Stored add 100 each; NthBeside
+    // distributes 100 × crowd to the other two enemies per cycle.
+    let cycles = baseline.casts * 3.0 * 2.0 / 5.0;
+    let crowd = tuning.bunched / (4.0_f64 / 2.0).powf(0.7);
+    near(total - plain, 3.0 * cycles * 100.0 * (2.0 + crowd), 0.1);
 }
 
 fn on_hit(damage: f64) -> Effect {

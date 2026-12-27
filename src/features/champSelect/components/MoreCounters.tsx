@@ -1,7 +1,7 @@
 // The suggestions beyond the six of the screen.
 import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
-import { fmtSigned } from '../../../shared/lib/format.ts';
+import { fmtWinRate } from '../../../shared/lib/format.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 
 export function MoreCounters({ recs, onPick }: { recs: CounterPick[]; onPick: (championId: string) => void }) {
@@ -16,7 +16,7 @@ export function MoreCounters({ recs, onPick }: { recs: CounterPick[]; onPick: (c
           <button key={r.id} type="button" className="chip filter" onClick={() => onPick(r.id)}>
             <ChampIcon id={r.id} size="xs" />
             {data.champName(r.id)}
-            <strong className="num">{fmtSigned(r.score, locale)}</strong>
+            <strong className="num">{fmtWinRate(r.measured ? r.score : null, locale)}</strong>
           </button>
         ))}
       </div>

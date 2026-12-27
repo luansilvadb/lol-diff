@@ -1,5 +1,6 @@
 //! What a hit leaves behind: control, slows, Grievous Wounds and shred.
 
+use super::channeling;
 use super::constants::MAX_SIDE;
 use super::ledger::{Deed, Ledger};
 use super::smooth::{kept_up, Bounds};
@@ -37,9 +38,10 @@ fn hold_back<L: Ledger>(
     let aim = &step.aim[i];
     let strength = step.view[i].out;
     let holds = |(kind, _): &(ControlKind, f64)| {
-        use ControlKind::{Airborne, Root, Stun};
-        matches!(kind, Stun | Airborne | Root)
+        use ControlKind::{Airborne, Root, Sleep, Stun};
+        matches!(kind, Stun | Airborne | Root | Sleep)
     };
+    let stops = channeling::stops(controls);
     let mut reached = 0.0;
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         let j = aim.first + k;
@@ -50,6 +52,9 @@ fn hold_back<L: Ledger>(
         let held = step.view[j].bonus.tenacity;
         let tenacity = stacked(step.roster.units[j].stats.tenacity, held);
         reached += times;
+        if stops {
+            step.inbox[j].stopped += hits;
+        }
         for &(kind, seconds) in controls {
             let lasts = match kind {
                 ControlKind::Airborne => seconds,

@@ -10,7 +10,7 @@ use crate::input::{ControlKind, Tag};
 /// everyone acts on the same picture.
 pub(crate) fn tagged(roster: &Roster, board: &Board, dt: f64, j: usize, tag: Tag) -> f64 {
     let state = &board.state[j];
-    let (stun, root) = (state.held(ControlKind::Stun), state.held(ControlKind::Root));
+    let (stun, root) = (state.stunned(), state.held(ControlKind::Root));
     let by_itself = match tag {
         Tag::Airborne => state.held(ControlKind::Airborne),
         Tag::Stunned => stun,

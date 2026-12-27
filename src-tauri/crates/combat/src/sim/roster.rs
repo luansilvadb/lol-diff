@@ -21,6 +21,8 @@ pub(crate) struct Roster {
     pub shares_hits: bool,
     /// Whether anyone ever has a spell shield.
     pub veiled: bool,
+    /// Whether anyone can be out of the reach of some enemies and not of others.
+    pub secludes: bool,
     pub split: usize,
     pub tuning: Tuning,
     /// Seconds that go by for each one that someone in the fight spends fighting.

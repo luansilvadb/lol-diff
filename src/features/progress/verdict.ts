@@ -1,5 +1,4 @@
-// What a measured number allows to be said. A verdict is never better than its number: this is the
-// last look at it before the player's.
+// The motor's verdict and the estimates it wrote for the two parts.
 import type { ProgressLane, Verdict } from '../../core/data/types.ts';
 
 // From the best to the least certain, which is also the order of the album.
@@ -21,12 +20,17 @@ export function edgeOf(lane: ProgressLane | null | undefined): Edge | null {
   return typeof lane?.wins === 'number' && typeof lane.margin === 'number' ? { wins: lane.wins, margin: lane.margin } : null;
 }
 
-// The more careful of what was found and what the number says. What nobody has tried has no
-// answer, whatever the number.
+export function runeEdgeOf(lane: ProgressLane | null | undefined): Edge | null {
+  return typeof lane?.runes_wins === 'number' && typeof lane.runes_margin === 'number'
+    ? { wins: lane.runes_wins, margin: lane.runes_margin }
+    : null;
+}
+
+// A rounded or incomplete estimate cannot replace what the motor decided from the full figures.
 export function verdictOf(lane: ProgressLane | null | undefined): Verdict {
   const edge = edgeOf(lane);
   if (!lane || !edge || lane.untried) return 'measuring';
-  return VERDICTS[Math.max(VERDICTS.indexOf(lane.verdict), VERDICTS.indexOf(verdictOfEdge(edge)))];
+  return lane.verdict;
 }
 
 export interface Wait { needed: number; missing: number; share: number }

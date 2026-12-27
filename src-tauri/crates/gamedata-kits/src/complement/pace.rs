@@ -1,7 +1,7 @@
 //! Finer corrections of when: how often a hit lands, how long things take, what gives a cooldown
 //! back.
 
-use gamedata::kit::{Charges, CooldownRefund, Refund, Refunded, Scope, Stat, State, Timing};
+use gamedata::kit::{Charges, CooldownRefund, Refund, Refunded, Scope, Stat, State, StateKind, Timing};
 
 use super::adjust::time;
 use super::find::Sheet;
@@ -35,7 +35,11 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let seconds = Some(time(sheet, seconds)?);
             let states = &mut ability(sheet, at)?.states;
             states.retain(|s| s.kind != kind);
-            states.push(State { kind, seconds });
+            states.push(State { kind, seconds, within: None });
+        }
+        Fix::OnlyNear { at, within, seconds } => {
+            let (seconds, within) = (Some(time(sheet, seconds)?), Some(sheet.number(within)?));
+            ability(sheet, at)?.states.push(State { kind: StateKind::Shrouded, seconds, within });
         }
         Fix::NoCast(keys) => {
             for at in keys {
@@ -69,11 +73,15 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let refund = Refund { what, seconds: shown(seconds, 1.0)?, share: shown(share, 0.01)? };
             ability(sheet, at)?.refunds.push(CooldownRefund { on, refund });
         }
+        Fix::OwnBlow(at) => ability(sheet, at)?.own_blow = true,
+        Fix::ComesCounted(at) => ability(sheet, at)?.comes_counted = true,
         Fix::Renewed(at, on) => {
             let refund = Refund { what: Refunded::Itself, seconds: None, share: Some(algebra::constant(1.0)) };
             ability(sheet, at)?.refunds.push(CooldownRefund { on, refund });
         }
-        own @ (Fix::CastTimeBy(..)
+        own @ (Fix::Channeled(..)
+        | Fix::ChannelsOn(..)
+        | Fix::CastTimeBy(..)
         | Fix::QuickerCast { .. }
         | Fix::BoostWhileCast(..)
         | Fix::LandsAfter(..)

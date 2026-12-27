@@ -24,6 +24,8 @@ pub(crate) struct Inbox {
     pub mana: f64,
     /// Seconds of all that holds it back, as `State` keeps them.
     pub holds: [f64; HOLDS],
+    /// How surely something came that ends what it was channeling.
+    pub stopped: f64,
     /// Sum of `share * seconds` of the slows.
     pub slow_weight: f64,
     pub slow_longest: f64,
@@ -45,6 +47,7 @@ impl Inbox {
         for (seconds, more) in self.holds.iter_mut().zip(other.holds) {
             *seconds += part * more;
         }
+        self.stopped += part * other.stopped;
         self.slow_weight += part * other.slow_weight;
         self.slow_longest = self.slow_longest.max(other.slow_longest);
         self.wound_longest = self.wound_longest.max(other.wound_longest);
@@ -81,6 +84,13 @@ pub(crate) enum Grant {
     },
     ClearDeferred {
         to: usize,
+        times: f64,
+    },
+    /// Both out of everybody else's reach.
+    Isolate {
+        by: usize,
+        to: usize,
+        seconds: f64,
         times: f64,
     },
 }

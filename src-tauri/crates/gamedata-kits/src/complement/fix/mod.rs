@@ -21,6 +21,18 @@ use gamedata::kit::{BoostStat, ControlKind, HitKind, Refunded, Slot, Stat, State
 
 use super::values::{At, Gain, Name, Num, Take};
 
+#[derive(Clone, Copy, Debug)]
+pub enum CritPart {
+    /// Only terms multiplied by attack damage can critically strike.
+    AttackDamage,
+    /// All terms except those multiplied by a stored stack can critically strike.
+    ExceptStacks,
+    /// Only the ordinary attack is critical; the modified damage itself is not.
+    BaseAttack,
+    /// As `BaseAttack`, with the written extra share of attack damage on a critical hit.
+    BaseAttackWithExtra(f64),
+}
+
 macro_rules! whole {
     ([] $($variant:tt)*) => {
         // Some corrections wait for their first champion; the tests of `complement` apply each one.

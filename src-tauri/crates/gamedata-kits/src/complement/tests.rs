@@ -7,6 +7,9 @@ use super::find::Sheet;
 use super::fix::Fix;
 use super::fixes;
 use super::goes::{self, Goes};
+use super::parts::Taken;
+use super::piece::Piece;
+use super::unlocks;
 use super::values::{Gain, Num, Take};
 use crate::game::Records;
 use crate::{sheet, strings::Strings};
@@ -145,4 +148,28 @@ fn a_state_a_team_shares_is_one_of_those_it_can_share() {
         assert!(goes::apply(sheet, Goes::Shared("R", "Sleepy")).is_err());
     });
     assert_eq!(keys[3].whom("Airborne"), Whom::Team);
+}
+
+#[test]
+fn a_guard_a_channel_and_what_goes_on_after_its_cast_are_written() {
+    let keys = darius(|sheet| {
+        let near = Fix::OnlyNear { at: "Q", within: Num::Said(200), seconds: Num::Said(4) };
+        all(sheet, [near, Fix::Channeled("W"), Fix::ChannelsOn("R", Num::Said(3))]);
+    });
+    let guard = keys[0].states.iter().find(|state| state.kind == StateKind::Shrouded).expect("a guard");
+    assert_eq!(guard.within, Some(200.0));
+    let held = |key: usize| keys[key].channel.map(|channel| (channel.walks, channel.breaks, channel.after));
+    assert_eq!([held(1), held(2), held(3)], [Some((false, true, None)), None, Some((false, true, Some(3.0)))]);
+}
+
+#[test]
+fn what_weakens_cannot_be_written_the_wrong_way_round() {
+    let weaken = |sheet: &mut Sheet, value| {
+        let takes: &'static [Gain] = Box::leak(Box::new([Gain { at: "E", stat: BoostStat::Armor, value, less: None }]));
+        unlocks::build(sheet, &mut Taken::default(), Piece::Weaken { slot: Slot::E, seconds: Num::Said(4), takes })
+    };
+    darius(|sheet| {
+        assert!(weaken(sheet, "PassivePercentArmorPen").is_ok(), "that much is taken");
+        assert!(weaken(sheet, "PassivePercentArmorPen*-1").is_err(), "that much would be given");
+    });
 }

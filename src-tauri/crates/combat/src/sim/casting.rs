@@ -8,7 +8,7 @@ use super::ledger::Ledger;
 use super::release::release;
 use super::smooth::{covered, Bounds};
 use super::step::Step;
-use super::{stored, waits};
+use super::{channeling, stored, waits};
 use crate::input::ControlKind;
 use crate::model::cast::Waits;
 use crate::rules::pace::MAX_HASTE;
@@ -91,6 +91,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
             let casting = &mut step.board.state[i].casting;
             casting.add(uses * longer, longer);
         }
+        channeling::begin(&mut step.board.state[i], cast, uses);
         release(step, i, c, uses, events);
     }
     reset(step, i, keyed, events);

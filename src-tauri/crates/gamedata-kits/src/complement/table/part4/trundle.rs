@@ -4,7 +4,7 @@ use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Takedown;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{CritPart, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -12,6 +12,8 @@ pub const PIECES: &[Piece] = &[
     // What died, not Trundle, sets how much he heals.
     Piece::Fix(Fix::OfTarget("P", "RegenPercent")),
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
+    // Chomp changes the hit's damage, but its bonus is not multiplied by a critical strike.
+    Piece::Fix(Fix::CritSplit("Q", "TotalDamage", CritPart::BaseAttack)),
     Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "SlowDuration"))),
     Piece::Weaken {
         slot: Q,

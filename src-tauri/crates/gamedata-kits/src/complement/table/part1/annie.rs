@@ -17,6 +17,7 @@ pub const PIECES: &[Piece] = &[
         per_stack: &[],
         controls: &[("P", Stun)],
     },
+    Piece::Fix(Fix::ComesCounted("P")),
     Piece::Fix(Fix::SelfToo("E", MoveSpeed)),
     // Only against who hits the shield.
     Piece::Fix(Fix::When("E", "DamageReturn", IfCondition)),

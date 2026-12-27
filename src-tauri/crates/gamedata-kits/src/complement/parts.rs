@@ -19,8 +19,10 @@ impl Taken {
             found.extend(sheet.hits(*t)?);
         }
         for hit in &mut found {
-            // What wants an ally still does in the mechanic.
-            hit.when = if hit.when == When::WithAlly { When::WithAlly } else { When::Always };
+            // What wants an ally, or more than one enemy, still does in the mechanic.
+            if !matches!(hit.when, When::WithAlly | When::PerExtra) {
+                hit.when = When::Always;
+            }
             if matches!(hit.timing, Timing::NextAttack | Timing::PerAttack | Timing::PerStack) {
                 hit.timing = Timing::Instant;
             }

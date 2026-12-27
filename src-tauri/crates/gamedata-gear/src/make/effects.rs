@@ -107,7 +107,7 @@ pub fn multiply(stat: GearStat, scope: Scope, share: f64) -> Effect {
 }
 
 pub fn state(kind: StateKind, seconds: f64) -> Effect {
-    Effect::State(State { kind, seconds: Some(constant(seconds)) })
+    Effect::State(State { kind, seconds: Some(constant(seconds)), within: None })
 }
 
 pub fn amplify(amount: Formula, of: DamageFilter, seconds: Option<f64>, ramp: Option<Ramp>) -> Effect {

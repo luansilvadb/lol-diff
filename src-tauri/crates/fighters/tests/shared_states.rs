@@ -8,7 +8,6 @@ use common::{at_11, cast, close, fighter, on_hits, person, triggered};
 use fighters::Person;
 
 const E: usize = 2;
-const R: usize = 3;
 
 /// The marks its keys and its passive put on enemies, and for how long.
 fn leaves(made: &Fighter, tag: Tag) -> Vec<f64> {
@@ -48,7 +47,7 @@ fn the_fangs_hurt_more_only_who_is_poisoned() {
 
 #[test]
 fn an_ultimate_that_wants_an_enemy_in_the_air_waits_for_one() {
-    let needs = |champion: &str| fighter(&at_11(champion), &[]).abilities[R].needs;
+    let needs = |champion: &str| fighter(&at_11(champion), &[]).abilities.last().expect("keys").needs;
     assert_eq!(needs("Yasuo"), Some(Tag::Airborne));
     // Those that lift the target themselves wait for nobody.
     for champion in ["Yone", "Malphite", "Alistar", "Vi"] {

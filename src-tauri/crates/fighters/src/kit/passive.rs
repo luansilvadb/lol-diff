@@ -6,9 +6,9 @@ use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, Whe
 
 use super::blows::on_attacks;
 use super::mechanics::{burn, of_what_was_dealt};
-use super::{boost, control, hits, leap, rank, shared};
+use super::{boost, carried, control, hits, leap, passes_on, rank, shared};
 use crate::context::{ordinary, Ctx};
-use crate::formula::number;
+use crate::formula::{number, scaled};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
 use crate::words;
@@ -49,9 +49,10 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
         ctx.note(|| LeftOut::new(&from, "a control nothing sets off", Why::Conditional, 0.0));
     }
     out.extend(timed(ctx, &from, sheet, rank));
+    out.extend(passes_on::effects(ctx, sheet));
     for shred in &sheet.shreds {
         let packets = boost::shred(ctx, shred, rank, Aim::Enemy);
-        out.extend(hits::whenever(Event::Counted(combat::Counted::ATTACKS), 0.0, packets));
+        out.extend(hits::whenever(carried::struck(ctx, kit, sheet.slot), 0.0, packets));
     }
     if let Some(moves) = &sheet.dash {
         out.extend(leap::with_each(ctx, &from, moves, shared::needed(sheet)));
@@ -109,7 +110,8 @@ fn timed(ctx: &Ctx, from: &str, sheet: &Ability, rank: u8) -> Vec<Effect> {
         }
         if let Some(given) = &raised.duration {
             ctx.note(|| LeftOut::new(from, format!("{named}: after each cast"), Why::Guessed, 0.0));
-            packets.extend(boost::timed(ctx, from, raised, rank, number(ctx, given, rank).max(0.25)));
+            let lasts = carried::lasts(ctx, sheet, raised, rank, number(ctx, given, rank));
+            packets.extend(boost::timed(ctx, from, raised, rank, lasts.max(0.25)));
         } else if raised.ally && !ctx.who.alone {
             let mut each = combat::Bonus::default();
             let amount = number(ctx, &raised.amount, rank);
@@ -123,7 +125,9 @@ fn timed(ctx: &Ctx, from: &str, sheet: &Ability, rank: u8) -> Vec<Effect> {
         }
     }
     packets.retain(|p| !matches!(p.aim, Aim::Ally(AllyPick::Strongest)) || !ctx.who.alone);
-    out.extend(hits::whenever(Event::Cast(ctx.who.casts.own()), guess::STATE_SECONDS, packets));
+    let (on, wait, share) = carried::moment(ctx, sheet);
+    packets.iter_mut().for_each(|p| p.amount = scaled(std::mem::take(&mut p.amount), share));
+    out.extend(hits::whenever(on, wait, packets));
     out
 }
 

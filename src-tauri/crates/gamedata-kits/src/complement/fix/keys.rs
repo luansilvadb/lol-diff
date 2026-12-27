@@ -35,6 +35,10 @@ macro_rules! keys {
                 least: Num,
                 per_hundredth: Num,
             },
+            /// A channel the records do not name: the champion stands still, and a stun ends it.
+            Channeled(At),
+            /// The same where what it does begins at once: the champion is still at it for that long.
+            ChannelsOn(At, Num),
             /// Seconds between the cast and what it does, the flight of a projectile left out.
             LandsAfter(At, Num),
             /// What it throws takes as long to land wherever it goes: the time of that record, and
@@ -66,6 +70,12 @@ macro_rules! keys {
             Points(At, u8),
             /// Held for longer it does something no fight wants.
             LetGo(At),
+            /// What the key's uses have counted is kept, however long ago they were.
+            Banks(At),
+            /// Held all the way, what the key sets off on its target hits that much harder.
+            ChargeAmplifies(At, Num),
+            /// Seconds until the held key is at its most, its cast included.
+            ChargedIn(At, Num),
             /// That share of the health it costs is not paid for so long after another key lands.
             Spares {
                 at: At,

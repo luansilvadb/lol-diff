@@ -1,6 +1,6 @@
 //! Abilities that hit the same enemy more than once a use, for what counts the hits on each enemy.
 
-use super::constants::MAX_SIDE;
+use super::constants::{MAX_CASTS, MAX_SIDE};
 use super::events::Events;
 use crate::input::Counted;
 use crate::model::offense::Offense;
@@ -11,18 +11,24 @@ pub(crate) fn further(
     offense: &Offense,
     events: &Events,
     counted: Counted,
+    times: &[(u8, f64)],
     landed: &mut [f64; MAX_SIDE],
 ) {
     for &(mask, more) in &offense.further {
-        let those = Counted {
-            attacks: false,
-            abilities: mask & counted.abilities,
-        };
-        if those.abilities == 0 {
-            continue;
-        }
-        for (landed, hits) in landed.iter_mut().zip(events.setting_off(those)) {
-            *landed += hits * more;
+        let abilities = mask & counted.abilities;
+        for ability in 0..MAX_CASTS {
+            if abilities & (1 << ability) == 0 {
+                continue;
+            }
+            let weight = times
+                .iter()
+                .filter(|(key, _)| usize::from(*key) == ability)
+                .map(|(_, weight)| weight - 1.0)
+                .sum::<f64>()
+                + 1.0;
+            for (landed, hit) in landed.iter_mut().zip(events.casts[ability]) {
+                *landed += hit * more * weight;
+            }
         }
     }
 }

@@ -37,6 +37,9 @@ pub struct Ability {
     pub quicker_cast: Option<Formula>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charge: Option<Charge>,
+    /// Set when the cast is a channel that keeps the champion in place or that a stun can end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<Channel>,
     /// None when the ability has no reach of its own or covers the whole map.
     pub range: Option<f64>,
     pub missile_speed: Option<f64>,
@@ -63,6 +66,9 @@ pub struct Ability {
     /// Each use either gives its heals and shields or harms an enemy, never both.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub either: bool,
+    /// What its uses have counted toward something is kept however long ago they were.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub banks: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<Control>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -89,6 +95,13 @@ pub struct Ability {
     /// Cooldown given back, and what does it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refunds: Vec<CooldownRefund>,
+    /// A takedown gives it back only when the ability itself makes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub own_blow: bool,
+    /// What the passive counts is all there when the champion comes into the game and whenever it is
+    /// left: only a use spends it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub comes_counted: bool,
     /// What could not be worked out. Nothing is left as a silent zero.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<Unresolved>,
@@ -160,12 +173,28 @@ pub struct Unresolved {
     pub why: String,
 }
 
-/// What the player holds and lets go: on top of the cast time, while the hits that are `AtBest` take
-/// the place of the ordinary ones little by little.
+/// Held and let go: beyond the cast time, the `AtBest` hits replace the ordinary ones bit by bit.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Charge {
     /// Until it is at its most.
     pub seconds: f64,
     /// The champion walks and aims meanwhile.
     pub walks: bool,
+    /// How far it reaches held all the way, where holding takes it farther.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reach: Option<f64>,
+    /// Held all the way, what it sets off on its target hits that much harder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amplifies: Option<f64>,
+}
+
+/// What the champion keeps doing for as long as the cast takes.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Channel {
+    pub walks: bool,
+    /// A stun, a silence or being thrown puts an end to it.
+    pub breaks: bool,
+    /// Seconds it goes on for past the cast time, what it does having begun already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<f64>,
 }

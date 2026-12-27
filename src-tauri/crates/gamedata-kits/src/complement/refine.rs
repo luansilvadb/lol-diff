@@ -2,7 +2,7 @@
 //! and how long an ability goes on while the champion keeps fighting.
 
 use gamedata::gear::{Refund, Refunded};
-use gamedata::kit::{Boost, BoostStat, Formula, Hit, Mechanic, Scope, Spared, Stat, StatRef, When};
+use gamedata::kit::{Boost, BoostStat, Charge, Formula, Hit, Mechanic, Scope, Spared, Stat, StatRef, When};
 
 use super::find::Sheet;
 use super::fixes::{ability, hits};
@@ -10,6 +10,10 @@ use super::mechanics::Taken;
 use super::piece::{Fix, Num, Piece};
 use super::tune::by_level;
 use crate::formula::algebra;
+
+fn charge<'a>(sheet: &'a mut Sheet, at: &'static str) -> Result<&'a mut Charge, String> {
+    ability(sheet, at)?.charge.as_mut().ok_or_else(|| format!("{at} is not held"))
+}
 
 // The first ranks of a formula, as many as the ultimate has.
 fn cut(mut formula: Formula, ranks: usize) -> Formula {
@@ -80,6 +84,16 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             }
         }
         Fix::LetGo(at) => ability(sheet, at)?.charge = None,
+        Fix::Banks(at) => ability(sheet, at)?.banks = true,
+        Fix::ChargeAmplifies(at, share) => {
+            let share = sheet.number(share)?;
+            charge(sheet, at)?.amplifies = Some(share);
+        }
+        Fix::ChargedIn(at, seconds) => {
+            let whole = sheet.number(seconds)?;
+            let cast = ability(sheet, at)?.cast_time;
+            charge(sheet, at)?.seconds = algebra::round(whole - cast);
+        }
         Fix::Below(at, name, share) => {
             let share = sheet.number(share)?;
             hits(sheet, at, name)?.into_iter().for_each(|h| (h.when, h.below) = (When::IfCondition, Some(share)));

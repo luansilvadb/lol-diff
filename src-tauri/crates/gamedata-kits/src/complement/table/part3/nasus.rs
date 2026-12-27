@@ -3,7 +3,7 @@ use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Trigger::Cast;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{CritPart, Fix, Gain, Num, Piece};
 
 use Num::{Of, Said};
 
@@ -18,6 +18,7 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::CastTime("Q", Said(0))),
     Piece::Fix(Fix::Empowers("Q", Said(1), Some(Of("Q", "BuffDuration")))),
+    Piece::Fix(Fix::CritSplit("Q", "TotalDamage", CritPart::ExceptStacks)),
     Piece::Fix(Fix::Lasts("W", Slow, Of("W", "Duration"))),
     // It grows evenly from the first figure to the last: the middle of the two over the whole time.
     Piece::Fix(Fix::Strength("W", Slow, "SlowBase*0.5+MaxSlowTooltipOnly*0.5")),

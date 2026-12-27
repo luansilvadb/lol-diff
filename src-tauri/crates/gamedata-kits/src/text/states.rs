@@ -32,7 +32,8 @@ fn wording(kind: StateKind) -> Option<&'static Regex> {
         StateKind::Block => regex!(
             r"(?i)\bblock(?:s|ing)? (?:all )?(?:incoming )?(?:enemy )?(?:basic )?(?:attacks|projectiles|missiles)\b"
         ),
-        StateKind::AttackReset => return None,
+        // What only those far away cannot do has as many wordings as champions: the complement says it.
+        StateKind::AttackReset | StateKind::Shrouded => return None,
     })
 }
 
@@ -105,7 +106,7 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Vec<S
         // A shield's protection ends with the shield.
         let shared = || matches!(kind, CcImmune | SpellShield).then(|| lasting::general(ctx, slot)).flatten();
         let seconds = (kind != AttackReset).then(|| data_duration(ctx, kind).or(timed).or_else(shared)).flatten();
-        Some(State { kind, seconds })
+        Some(State { kind, seconds, within: None })
     });
     states.collect()
 }

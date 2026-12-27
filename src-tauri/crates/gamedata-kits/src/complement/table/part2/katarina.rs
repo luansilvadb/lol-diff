@@ -41,6 +41,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoOnHit("R", "ADDamageCalc")),
     Piece::Fix(Fix::When("R", "TotalDamageCalc", Total)),
     Piece::Fix(Fix::When("R", "TotalADDamageCalc", Total)),
+    Piece::Fix(Fix::Channeled("R")),
     Piece::RapidFire {
         slot: R,
         per_second: Of("R", "TicksPerSecond"),

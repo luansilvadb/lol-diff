@@ -118,6 +118,11 @@ fn packet(one: &mut Packet, channel: Channel) -> bool {
         (Channel::Shred, PacketEffect::Reduction { .. } | PacketEffect::Strip { .. }) => {
             return false;
         }
+        (
+            Channel::Control,
+            PacketEffect::Pull | PacketEffect::Push | PacketEffect::Isolate { .. },
+        ) => return false,
+        (Channel::Control, PacketEffect::State { .. }) => return one.aim != Aim::Enemy,
         (Channel::Execute, PacketEffect::Damage(_)) => formula(&mut one.amount),
         (Channel::Untouched, PacketEffect::State { kind, .. }) => return !keeps_up(kind),
         _ => {}

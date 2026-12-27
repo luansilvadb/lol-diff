@@ -49,6 +49,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Casts("GwenR", 2, "GwenRRecast"))),
     // Only for those outside the mist.
     Piece::Fix(Fix::DropState("W", Untargetable)),
+    Piece::Fix(Fix::OnlyNear { at: "W", within: Of("W", "ZoneRadius"), seconds: Of("W", "ZoneDuration") }),
     Piece::During {
         slot: E,
         seconds: Some(Of("E", "BuffDuration")),

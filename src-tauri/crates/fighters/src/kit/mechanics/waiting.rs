@@ -99,13 +99,25 @@ pub(crate) fn event(ctx: &Ctx, counted: &[Trigger]) -> Event {
 /// The passive's own cooldown after what gives it back: `seconds` off for each time something
 /// that happens at a steady pace does.
 pub(crate) fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
-    let mut faster = 1.0;
+    let (mut faster, mut renewed) = (1.0, 0.0);
     for refund in kit.abilities.iter().filter(|a| a.slot == Slot::P).flat_map(|a| &a.refunds) {
-        if let (Refunded::Itself, Some(seconds)) = (refund.refund.what, &refund.refund.seconds) {
-            faster += cooldown::rate(ctx, &[refund.on]) * number(ctx, seconds, 1);
+        match (refund.refund.what, &refund.refund.seconds, &refund.refund.share) {
+            (Refunded::Itself, Some(seconds), _) => {
+                faster += cooldown::rate(ctx, &[refund.on]) * number(ctx, seconds, 1);
+            }
+            (Refunded::Itself, None, Some(share)) => {
+                renewed += cooldown::rate(ctx, &[refund.on]) * number(ctx, share, 1).clamp(0.0, 1.0);
+            }
+            _ => {}
         }
     }
-    cooldown / faster
+    let wait = cooldown / faster;
+    // The mean of a wait that ends early at any moment, so many times a second.
+    if renewed > 0.0 {
+        (1.0 - (-renewed * wait).exp()) / renewed
+    } else {
+        wait
+    }
 }
 
 pub(crate) fn lifeline(ctx: &Ctx, below: f64, cooldown: f64, given: &[Hit], rank: u8) -> Effect {

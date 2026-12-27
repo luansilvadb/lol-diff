@@ -132,6 +132,7 @@ pub(crate) fn fight<L: Ledger>(
         guarded: built.guarded,
         shares_hits: built.shares_hits,
         veiled: built.veiled,
+        secludes: built.secludes,
         split: sides[0].len(),
         tuning,
         stretch,

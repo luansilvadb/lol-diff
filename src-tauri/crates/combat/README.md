@@ -133,6 +133,13 @@ does, damage included, after the cast, and it lands inside the step it falls due
 `Rule::Defer` puts off, which is paid from when it came. What is on its way, or burning, no longer depends
 on its caster being alive.
 
+**Channels** (`Ability.channeled`, `sim/channeling.rs`). `stands`: the caster does not walk until it is
+over. `breaks`: a stun, a silence, sleep or being thrown ends it, and what had yet to land or to burn is
+lost. `after`: seconds it is still at it once what the cast does has begun.
+
+**Out of some people's reach** (`sim/apart.rs`). Two that `PacketEffect::Isolate` takes apart aim at
+nobody else and nobody else at them; the attention on whom one cannot reach goes to the others.
+
 **Whom people hit** (`sim/aim.rs`, `sim/focus.rs`). From range, those behind draw `back_focus` of the
 attention of those in front. At arm's length one hits whoever one gets to, which is already where
 people stand. Then by `threat^0.25`, read off the sheets before the fight. The threat of a triggered
@@ -252,7 +259,7 @@ Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner 
 | `Shred` | `PacketEffect::Reduction` (share), `Strip` (points); per hit: `Effect::Shred` (`group`: the item, so that two owners fill the same stacks) |
 | `Execute` | `Effect::Execute` |
 | `Grievous` | `PacketEffect::Wound`, `Effect::AntiHeal` (always 40%) |
-| `Stacking` | `Effect::Stacks(Stacks{..})`: `per_attack`, `per_hit` (an ability that hits someone), `per_cast`, `per_second`, up to `max`, each giving `each`, and `at_max` only while full; all go `seconds` after the last one. `Effect::Stacking` is the same without `per_hit`, `at_max` and an end. Also `Formula.per_stack`, `Condition::StacksFull` |
+| `Stacking` | `Effect::Stacks(Stacks{..})`: `per_attack`, `per_hit` (an ability that hits someone), `per_cast`, `per_second`, up to `max`, each giving `each`, and `at_max` only while full; all go `seconds` after the last one, and `abilities` says which keys `per_cast` is of (0: any). `Effect::Stacking` is the same without `per_hit`, `at_max` and an end. Also `Formula.per_stack`, `Condition::StacksFull` |
 | `Revive` | `Effect::Revive` |
 | `Cleanse` | `PacketEffect::Cleanse{airborne}` |
 | `Refund`, `RefundTotal` | `PacketEffect::Refund{abilities, share}`; a share of the whole cooldown is seconds worked out by the caller |
@@ -265,6 +272,7 @@ Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner 
 | cooldown of `Revive`, `Stasis`, `Undying`, `Lifeline`, `SpellShield` | `cooldown`, in seconds, item haste already in it |
 | `Shield` | `PacketEffect::Shield` (all or `magic_only`; all that is left of it stands until its time is over, so one that `decays` is given half of it, which takes in about as much); other filters: no |
 | `Overheal` | `Rule::Overheal` |
+| a count that comes to the fight begun; a key that counts for several | `Rule::ComesCounted`, `Rule::CountsTimes` |
 | `Chain` | two packets |
 | `Store`, `Gauge`, `Empty` | no named counts: caller writes the expected figure, or `Stat::DamageDealt` |
 | `Charge` | `Event::Energized{per_attack, per_second}` |
@@ -355,6 +363,7 @@ With no other ally standing, what was for one is lost unless the pick says `OrCa
 | `OnCooldown` | `Effect::OnCooldown`; with controls, `Effect::Triggered` |
 | `Reset` | `Effect::Reset{by, reset}` (on the cast, not on spending a mark) |
 | `Steal` | `Reduction` / `Strip` on the enemy and `Boost` on the caster, its size worked out by the caller |
+| `EnemyStasis`, `Isolates`, `Shatters` | `State{Stasis}`, `Isolate`, `Shatter`, all at `Aim::Enemy` |
 | `Counter` | caller: the count multiplies into coefficients and `Stats` |
 | `CritRule` | caller: chance, multiplier, and excess chance turned into attack damage or life steal |
 | `Transform` | caller picks a form; boosts through `Triggered`. Swapping abilities: no |
@@ -435,11 +444,19 @@ both, whichever goes off. For a rune that hurts an enemy or helps an ally, or do
 ### `StateKind`, `ControlKind`, `BoostStat`
 
 - States: `Untargetable`, `Invulnerable`, `Invisible`, `CcImmune`, `SpellShield`, `Stasis`,
-  `Undying` keep their names. `Dodge` and `Block` → `Evasive` (basic attacks miss; projectiles are
-  not told apart). `AttackReset` → `resets_attack`. `SlowImmune` → `BoostStat::SlowResist` of 1.
-- Controls: `Stun`, `Charm`, `Fear`, `Taunt`, `Sleep` → `Stun`; `KnockUp`, `KnockBack`, `Pull`,
-  `Suppress` → `Airborne`; `Root`, `Silence`, `Ground` keep theirs; `Disarm`, `Blind` → `Disarm`;
-  `Slow`, `Drowsy` → `Slow`; `Polymorph` → `Silence` and `Disarm`; `Berserk` → `Silence`.
+  `Undying` keep their names. `Dodge` → `Evasive` (basic attacks miss). `Block` → `Walled`: attacks
+  from afar and what flies (`projectile_speed`) are stopped, blades and what opens on the spot are
+  not. `Shrouded` keeps its name: whoever is farther than the amount of its packet cannot aim at the
+  fighter. `AttackReset` → `resets_attack`. `SlowImmune` → `BoostStat::SlowResist` of 1.
+- Controls: `Stun`, `Charm`, `Fear`, `Taunt` → `Stun`; `KnockUp`, `KnockBack`, `Pull`, `Suppress` →
+  `Airborne`; `Root`, `Silence`, `Ground`, `Sleep` keep theirs; `Disarm`, `Blind` → `Disarm`;
+  `Slow`, `Drowsy` → `Slow`; `Polymorph` → `Silence` and `Disarm`; `Berserk` → `Silence` and, in a
+  team, `Disarm` and what the target's own attacks do to whoever is beside it.
+- `Sleep` holds like a stun and goes with the damage that lands on the sleeper from the next step on
+  (`sim/sleep.rs`): a blow of 4% of the health leaves a third of it.
+- `KnockBack` and `Pull` also move whom they land on (`PacketEffect::Push`, `Pull`; `sim/thrown.rs`),
+  for each of the caster's team and never past where that one wants the enemy: a brawler pushes nobody
+  off itself, and the archer behind it is still rid of them.
 - Boosts keep their names, **except penetration**: kit `ArmorPenPercent` → `ArmorPen`,
   kit `MagicPenPercent` → `MagicPen`, kit `MagicPen` (flat) → `MagicPenFlat`.
 

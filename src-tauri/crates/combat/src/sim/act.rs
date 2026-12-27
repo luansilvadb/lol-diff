@@ -5,13 +5,15 @@ use super::landed::Landed;
 use super::ledger::Ledger;
 use super::step::Step;
 use super::{
-    attacking, casting, counters, extras, late, periodic, procs, stacks, stored, triggers,
+    attacking, casting, channeling, counters, extras, late, periodic, procs, stacks, stored,
+    triggers,
 };
 
 /// `events` is only lent, to be written over.
 pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
     events.clear();
     events.alone = std::mem::take(&mut step.board.memory[i].struck);
+    channeling::end(step, i);
     periodic::ticking(step, i);
     late::run(step, i, events);
     casting::cast(step, i, events);

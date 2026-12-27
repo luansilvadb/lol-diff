@@ -186,14 +186,14 @@ export type DbTexts = {
 export type Verdict = "passes" | "ties" | "loses" | "measuring";
 
 /**
- * `wins` is how many more matches in 100 are won by whoever builds as the engine says, and
- * `margin` half the width of the interval that holds the truth 19 times in 20. Missing where too
- * few matches were seen to tell.
+ * `wins` and `margin` describe the items; the optional rune pair describes the runes.
  */
 export type ProgressLane = {
   verdict: Verdict,
   wins?: number,
   margin?: number,
+  runes_wins?: number,
+  runes_margin?: number,
   matches: number,
   /**
    * The engine recommends something that almost nobody has done: there is nothing to judge it by.

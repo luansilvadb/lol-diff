@@ -17,6 +17,15 @@ pub(crate) struct Cast {
     pub cast_time: f64,
     /// The part of `cast_time` before a channel starts to do its thing, and its cooldown to run.
     pub wind_up: f64,
+    /// Seconds until it is over, whether its caster cannot walk meanwhile, and whether whoever stuns
+    /// or silences it ends it.
+    pub lasts: f64,
+    pub stands: bool,
+    pub breaks: bool,
+    /// Whether something flies at whom it is for, which a wall stops.
+    pub flies: bool,
+    /// Seconds of it during which its caster stands still for its charge.
+    pub rooted: f64,
     /// Farthest a target can be, dash included.
     pub range: f64,
     pub dash: f64,

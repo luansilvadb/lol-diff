@@ -7,6 +7,10 @@ use super::hostile::Hostile;
 impl Hostile {
     pub fn effect(&mut self) -> Effect {
         use Effect::*;
+        // As often as one of the others, for as many as there are.
+        if self.rng.below(5) == 0 {
+            return Rule(self.rule());
+        }
         let (seconds, cooldown) = (self.number(3.0), self.number(20.0));
         let (hits, counted, crowd) = (self.strikes(), self.counted(), self.crowd());
         let (below, share) = (self.number(0.3), self.number(0.2));
@@ -69,6 +73,7 @@ impl Hostile {
                 per_attack: self.number(1.0),
                 per_hit: self.number(1.0),
                 per_cast: self.number(1.0),
+                abilities: u16::from(self.small()),
                 per_second: self.number(1.0),
                 max,
                 seconds,
@@ -169,30 +174,6 @@ impl Hostile {
                 when: vec![self.condition()],
                 does: Box::new(self.ability()),
             },
-            Rule(combat::Rule::Haste {
-                abilities: self.mask(),
-                haste: max,
-            }),
-            Rule(combat::Rule::Tempo {
-                abilities: self.mask(),
-                per_bonus: share,
-                at_most: below,
-            }),
-            Rule(combat::Rule::Empower {
-                share,
-                of: Filter::Crits,
-            }),
-            Rule(combat::Rule::OnHitAgain { share }),
-            Rule(combat::Rule::Block {
-                flat: amount.clone(),
-                at_most: below,
-            }),
-            Rule(combat::Rule::Defer { share, seconds }),
-            Rule(combat::Rule::Redirect {
-                share,
-                of: self.pick(),
-            }),
-            Rule(combat::Rule::Overheal { cap: amount }),
         ];
         let which = self.rng.below(some.len());
         some.into_iter().nth(which).unwrap_or(AntiHeal { seconds })

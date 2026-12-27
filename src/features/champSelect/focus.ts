@@ -13,20 +13,27 @@ export function focusOf(mine: string | null, preview: string | null, candidates:
   return mine ?? candidates.find((c) => c.id === preview)?.id ?? candidates[0]?.id ?? null;
 }
 
-// At most four reasons, strongest first; a weak point left out takes the fourth place.
+// Only the want of matches weighs nothing. It is why a champion has no number, so neither cut
+// below may leave it out.
+const unmeasured = (reasons: Reason[]) => reasons.find((r) => !r.delta);
+
+// At most four reasons, strongest first; a weak point left out takes a place among them.
 export function headlineReasons(reasons: Reason[]): Reason[] {
-  const first = reasons.slice(0, HEADLINE);
+  if (reasons.length <= HEADLINE) return reasons;
   const worst = reasons[reasons.length - 1];
-  return reasons.length > HEADLINE && (worst.delta ?? 0) < 0 ? [...first.slice(0, HEADLINE - 1), worst] : first;
+  const kept = [unmeasured(reasons), (worst.delta ?? 0) < 0 ? worst : undefined].filter((r): r is Reason => !!r);
+  const others = reasons.filter((r) => !kept.includes(r)).slice(0, HEADLINE - kept.length);
+  return reasons.filter((r) => kept.includes(r) || others.includes(r));
 }
 
-// The two points of a counter's card: the best one and the worst weak point, or what is not known of
-// it, or the next best.
+// The two points of a counter's card: the best one and the worst weak point, or the next best.
+// Without a measurement the second place says so.
 export function cardReasons(reasons: Reason[]): Reason[] {
   const good = reasons.filter((r) => (r.delta ?? 0) > 0);
   const weak = reasons.findLast((r) => (r.delta ?? 0) <= WEAK);
-  const unknown = reasons.find((r) => !r.delta);
-  return [good[0], weak ?? unknown ?? good[1]].filter((r): r is Reason => !!r);
+  const unknown = unmeasured(reasons);
+  const points = unknown ? [good[0] ?? weak, unknown] : [good[0], weak ?? good[1]];
+  return points.filter((r): r is Reason => !!r);
 }
 
 // The translation key of a reason's few-word form.
@@ -35,11 +42,9 @@ export function shortKey(reason: Reason): string {
   return reason.key.replace(/^reason\./, 'draft.short.');
 }
 
-// What the number of a score counts. The number alone says which way it goes, with its sign; one win
-// is what is shown as one, whatever is behind the rounding.
-export function scoreKey(score: number, opponent: string | null): string {
-  const one = Math.round(Math.abs(score)) === 1;
-  return `draft.score${opponent ? 'Vs' : 'Blind'}${one ? 'One' : ''}`;
+export function reasonDirection(delta: number | undefined): { symbol: '↑' | '↓'; key: 'draft.helps' | 'draft.hurts' } | null {
+  if (!delta) return null;
+  return delta > 0 ? { symbol: '↑', key: 'draft.helps' } : { symbol: '↓', key: 'draft.hurts' };
 }
 
 export const hasLongName = (name: string) => name.split(' ').some((word) => word.length >= LONG_WORD);

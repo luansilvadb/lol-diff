@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use combat::{simulate, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike};
 use fighters::{prepare, worth, Person, Sheets};
-pub use look::{key, later, triggered};
+pub use look::{given_back, key, later, raised, triggered};
 pub use settled::settled;
 
 /// `LOLDIFF_SHEETS` is another folder of `kits/` and `gear/` than target, as it is for the coach: new

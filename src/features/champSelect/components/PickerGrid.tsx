@@ -1,6 +1,6 @@
 // The champions of the selector; those already picked or banned elsewhere cannot be chosen.
 import { useTranslator } from '../../../shared/i18n/useT.ts';
-import { cx, fmtSigned } from '../../../shared/lib/format.ts';
+import { cx, fmtWinRate } from '../../../shared/lib/format.ts';
 import type { Pickable } from '../picker.ts';
 import { Portrait } from './Portrait.tsx';
 
@@ -10,10 +10,11 @@ interface Props {
   // The champion in the slot, and the one Enter would choose.
   marked: (string | null)[];
   scores: Record<string, number> | null;
+  measured: ReadonlySet<string>;
   onPick: (championId: string) => void;
 }
 
-export function PickerGrid({ champions, taken, marked, scores, onPick }: Props) {
+export function PickerGrid({ champions, taken, marked, scores, measured, onPick }: Props) {
   const { t, locale } = useTranslator();
   return (
     <div className="draft-picker-grid">
@@ -22,7 +23,7 @@ export function PickerGrid({ champions, taken, marked, scores, onPick }: Props) 
           aria-label={taken.has(c.id) ? t('draft.used', { champion: c.name }) : undefined} onClick={() => onPick(c.id)}>
           <Portrait id={c.id} />
           <span>{c.name}</span>
-          {scores?.[c.id] !== undefined ? <strong className="cap num">{fmtSigned(scores[c.id], locale)}</strong> : null}
+          {scores?.[c.id] !== undefined ? <strong className="cap num">{fmtWinRate(measured.has(c.id) ? scores[c.id] : null, locale)}</strong> : null}
         </button>
       ))}
     </div>

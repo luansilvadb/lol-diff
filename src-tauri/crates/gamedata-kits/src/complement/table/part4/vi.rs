@@ -1,9 +1,10 @@
+use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::{KnockUp, Stun};
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 use gamedata::kit::{Refunded, Target};
 
-use super::super::super::piece::{every_nth, spreads, Fix, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Past, Said};
 
@@ -14,7 +15,18 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "TotalShield")],
         controls: &[],
     },
-    every_nth(&[Attack, Hit(Q)], Past("W", "StacksBeforeEffect"), &[Take("W", "TotalDamageTooltip")]),
+    // Nobody presses it: the third hit gives it all.
+    Piece::Fix(Fix::DropBoosts("W")),
+    Piece::Rhythm {
+        counted: &[Attack, Hit(Q)],
+        per_attack: None,
+        every: Past("W", "StacksBeforeEffect"),
+        wait: None,
+        hits: &[Take("W", "TotalDamageTooltip")],
+        controls: &[],
+        gains: &[Gain { at: "W", stat: AttackSpeed, value: "AttackSpeed", less: None }],
+        lasts: Some(Of("W", "SharedBuffsDuration")),
+    },
     // Every third attack gives the whole of it: a third for each.
     Piece::Fix(Fix::Refund {
         at: "P",

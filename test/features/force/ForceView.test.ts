@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { test } from 'vitest';
 import assert from 'node:assert';
-import type { Role } from '../../../src/core/data/types.ts';
+import type { Force, Role } from '../../../src/core/data/types.ts';
 import { BuildService } from '../../../src/features/builds/index.ts';
 import { ChampionsView, DatabaseService, GameData, ItemsView } from '../../../src/features/database/index.ts';
 import { ForceView } from '../../../src/features/force/index.ts';
@@ -23,8 +23,9 @@ const NO_TEXTS = { champions: {}, items: {}, runes: {}, summoners: {} };
 const TABS = { 'pt-BR': 'Sempre fortes', en: 'Always strong' };
 
 // `proven` is null for a base without the file.
-function open(view: () => React.ReactNode, proven: Role[] | null, { lang = 'pt-BR', role = null as Role | null, chosen = null as string | null } = {}) {
-  const data = new GameData(db, NO_TEXTS, (rel) => rel, 1, { force: proven && exampleForce(db.champions, proven) });
+function open(view: () => React.ReactNode, proven: Role[] | null, { lang = 'pt-BR', role = null as Role | null, chosen = null as string | null } = {}, found?: unknown) {
+  const force = found === undefined ? proven && exampleForce(db.champions, proven) : found;
+  const data = new GameData(db, NO_TEXTS, (rel) => rel, 1, { force: force as Force });
   const registry = new ServiceRegistry();
   registry.add(I18nService, new I18nService()).store.set({ translator: new Translator(lang) });
   registry.add(DatabaseService, fixture<DatabaseService>({ store: new Store({ data }), data }));
@@ -49,6 +50,20 @@ test('a proven lane shows its champions in groups, with the first of the list be
   for (const text of ['Kit roubado', 'Sempre bom', 'Na média', 'Um pouco abaixo', 'Sempre sofre', 'No pior momento', 'Vai bem contra', 'Lutas simuladas']) assert.ok(read.includes(text), text);
   assert.ok(read.includes('Calculado pelo motor em 4.200.000 lutas simuladas, patch 16.24'));
   assert.ok(read.some((text) => /^Kit roubado, 1º de \d+ do topo$/.test(text)));
+});
+
+test('every portrait says its rate, and only the two best groups draw the four moments', () => {
+  const groups = open(ForceView, ['TOP']).split('<section class="force-tier ').slice(1);
+  const count = (html: string, part: string) => html.split(part).length - 1;
+  const seen = groups.map((group) => group.slice(0, group.indexOf('"')));
+
+  assert.ok(seen.includes('average') && seen.includes('worst') && seen.includes('broken'), seen.join());
+  for (const [i, group] of groups.entries()) {
+    const list = group.slice(0, group.indexOf('</ul>'));
+    const faces = count(list, 'class="force-cell"');
+    assert.strictEqual(count(list, '<strong class="num">'), faces, seen[i]);
+    assert.strictEqual(count(list, 'class="force-bars"'), ['broken', 'good'].includes(seen[i]) ? faces : 0, seen[i]);
+  }
 });
 
 test('the panel is about the champion chosen, in the language of the app', () => {
@@ -79,4 +94,12 @@ test('the Library offers the list only while a lane is proven, and is otherwise 
 
 test('the list left open gives way to the champions when a newer base has none', () => {
   for (const proven of [null, []]) assert.strictEqual(open(ForceView, proven), open(ChampionsView, proven));
+});
+
+test('a malformed optional file leaves the force tab out without a screen error', () => {
+  const malformed = { patch: '16.24', fights: 1, minutes: [10, 18, 26, 34], lanes: { top: { proven: true, champions: { Quinn: null } } } };
+  const html = open(ForceView, null, {}, malformed);
+  assert.strictEqual(faces(html), 0);
+  assert.ok(!html.includes(TABS['pt-BR']));
+  assert.strictEqual(html, open(ChampionsView, null));
 });

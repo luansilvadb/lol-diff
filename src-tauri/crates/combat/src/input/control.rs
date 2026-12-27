@@ -6,7 +6,7 @@ pub struct Control {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
 pub enum ControlKind {
-    /// No movement, attacks or casts; tenacity shortens it. Also charm, fear, taunt, sleep.
+    /// No movement, attacks or casts; tenacity shortens it. Also charm, fear, taunt.
     Stun,
     /// The same, but tenacity does nothing (knock-ups, pulls, suppression).
     Airborne,
@@ -16,6 +16,8 @@ pub enum ControlKind {
     Disarm,
     /// No dashes or blinks.
     Ground,
+    /// A stun that the next damage ends.
+    Sleep,
 }
 
 /// A slow that changes over time is written as its average, or as several.

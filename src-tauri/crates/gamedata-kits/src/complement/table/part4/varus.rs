@@ -2,9 +2,9 @@ use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{Attack, Cast, Hit};
+use gamedata::kit::Trigger::{Attack, Cast, Hit, Takedown};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -12,13 +12,22 @@ use Num::{Of, Said};
 const FULL: &str = "spell.VarusW:CDRPerBlightStack*300";
 
 pub const PIECES: &[Piece] = &[
-    // After a kill or a takedown, not from the start.
+    // Of a champion's death, not of a minion's: once there is one, not from the start.
+    Piece::Fix(Fix::DropBoosts("P")),
+    Piece::Fix(Fix::Boost(Gain { at: "P", stat: AttackSpeed, value: "ChampionAS", less: None }, None)),
+    Piece::Fix(Fix::Boost(Gain { at: "P", stat: AttackDamage, value: "ChampionAD", less: None }, None)),
+    Piece::Fix(Fix::Boost(Gain { at: "P", stat: AbilityPower, value: "ChampionAP", less: None }, None)),
     Piece::Fix(Fix::BoostLasts("P", AttackSpeed, Of("P", "ASDuration"))),
     Piece::Fix(Fix::BoostLasts("P", AttackDamage, Of("P", "ASDuration"))),
     Piece::Fix(Fix::BoostLasts("P", AbilityPower, Of("P", "ASDuration"))),
-    Piece::Fix(Fix::ConditionalBoost("P", AttackSpeed)),
-    Piece::Fix(Fix::ConditionalBoost("P", AttackDamage)),
-    Piece::Fix(Fix::ConditionalBoost("P", AbilityPower)),
+    Piece::Stacking {
+        counted: &[Takedown],
+        max: Said(1),
+        // Each bonus has its own time, which grows with the level; this is the least of them.
+        seconds: Said(5),
+        boosts_of: Some("P"),
+        gains: &[],
+    },
     // Attacks build the stacks an ability detonates; the chains leave three by themselves.
     Piece::Stored {
         counted: &[Attack, Hit(R), Hit(R), Hit(R)],
@@ -31,6 +40,8 @@ pub const PIECES: &[Piece] = &[
         at_max: None,
     },
     Piece::Fix(Fix::Explained("W", "refund ")),
+    // "Damage and Blight detonation effects are increased by up to 70% based on charge time".
+    Piece::Fix(Fix::ChargeAmplifies("Q", Of("Q", "MaxChannelAmp"))),
     Piece::Fix(Fix::RefundOfWhole { at: "Q", on: Hit(Q), share: FULL }),
     Piece::Fix(Fix::RefundOfWhole { at: "Q", on: Hit(E), share: FULL }),
     Piece::Fix(Fix::RefundOfWhole { at: "W", on: Hit(Q), share: FULL }),

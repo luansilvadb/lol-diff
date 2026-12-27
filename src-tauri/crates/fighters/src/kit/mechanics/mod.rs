@@ -2,10 +2,13 @@
 
 mod again;
 mod counting;
+mod counts;
 mod forms;
 mod later;
 mod marks;
+mod spent;
 mod steady;
+mod takedowns;
 mod waiting;
 
 pub(super) use again::{effect as again, is_a_blow};
@@ -69,8 +72,12 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Cleanse { .. }
         | M::Evolves { .. }
         | M::EnemyStasis { .. }
+        | M::Isolates { .. }
+        | M::Shatters { .. }
         | M::BlocksFirst { .. }
         | M::SpendsCharges { .. }
+        | M::Ramps { .. }
+        | M::CountsSooner { .. }
         | M::Gate { .. }
         | M::Charged { .. }
         | M::CritRule { .. }

@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed, FlatMoveSpeed, MoveSpeed};
 use gamedata::kit::ControlKind::{KnockUp, Stun};
-use gamedata::kit::Slot::W;
+use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::{BoostStat, Stat};
 
@@ -24,7 +24,7 @@ pub const PIECES: &[Piece] = &[
         boosts_of: Some("P"),
         gains: &[],
     },
-    // It breaks shields.
+    Piece::Shatters { slot: Q },
     Piece::Fix(Fix::Explained("Q", "shield")),
     Piece::Fix(Fix::DropBoost("W", AttackSpeed)),
     Piece::Fix(Fix::DropBoost("W", AttackRange)),

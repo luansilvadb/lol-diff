@@ -6,6 +6,7 @@ use super::ledger::Ledger;
 use super::smooth::refreshed;
 use super::state::{SLOW, WOUND};
 use super::step::Step;
+use super::{apart, sleep};
 use crate::input::StateKind;
 
 pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
@@ -15,6 +16,8 @@ pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
     let there = (dt - state.kinds.left[StateKind::Stasis as usize]).max(0.0);
     state.owed = (state.owed - there).max(0.0);
     state.holds.pass(dt);
+    sleep::wake(state, &step.inbox[j], step.roster.units[j].stats.health);
+    state.stopped = step.inbox[j].stopped.min(1.0);
     state.kinds.pass(dt);
     state.shred.pass(0.0);
     state.unveil(&step.inbox[j].veil);
@@ -49,6 +52,7 @@ pub(crate) fn receive<L: Ledger>(step: &mut Step<L>, j: usize, shred_caps: &[f64
 pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
     let dt = step.dt;
     step.board.mods.pass(dt);
+    apart::pass(step.roster, step.board, dt);
     for n in 0..step.grants.len() {
         match step.grants[n] {
             Grant::Mod {
@@ -113,6 +117,15 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                         refill.hurry(amount * times * cast.recharge);
                     }
                 }
+            }
+            Grant::Isolate {
+                by,
+                to,
+                seconds,
+                times,
+            } => {
+                let (roster, board) = (step.roster, &mut *step.board);
+                apart::part(roster, board, (by, to), (seconds, times), dt);
             }
             Grant::ClearDeferred { to, times } => {
                 step.board.state[to].deferred.uses *= 1.0 - times.min(1.0);

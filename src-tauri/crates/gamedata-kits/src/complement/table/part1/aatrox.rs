@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{HealingReceived, Omnivamp};
 use gamedata::kit::ControlKind::Pull;
 use gamedata::kit::Refunded::Itself;
-use gamedata::kit::Slot::W;
+use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -35,6 +35,7 @@ pub const PIECES: &[Piece] = &[
         Some(Of("R", "RDuration")),
     )),
     Piece::Fix(Fix::Explained("R", "healing")),
+    Piece::Extends { slot: R, on: &[Takedown], seconds: ("R", "RExtension") },
     // Only who is still in the ground the chain is tied to.
     Piece::Later {
         slot: W,

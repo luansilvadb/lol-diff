@@ -27,8 +27,9 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Explained("Q", "refund")),
     Piece::Fix(Fix::NoCast(&["E"])),
-    // Held no longer than it must be: more time only makes the stun longer.
+    // The least it may be held; what a usual charge adds comes on top.
     Piece::Fix(Fix::CastTime("W", Of("W", "MinDurationTOOLTIP"))),
+    Piece::Fix(Fix::ChargedIn("W", Of("W", "TimeToFullCharge"))),
     Piece::Fix(Fix::CertainBoost("W", DamageReduction)),
     Piece::Fix(Fix::BoostLasts("W", DamageReduction, Of("W", "MinDurationTOOLTIP"))),
     Piece::Fix(Fix::StateFor("W", CcImmune, Of("W", "MinDurationTOOLTIP"))),

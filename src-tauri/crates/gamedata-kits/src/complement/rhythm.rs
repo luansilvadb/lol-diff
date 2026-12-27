@@ -130,6 +130,8 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             }
         }
         Piece::Cleanse { slot, only_slows } => Mechanic::Cleanse { slot, only_slows },
+        Piece::Isolates { slot, seconds } => Mechanic::Isolates { slot, seconds: sheet.formula(seconds.0, seconds.1)? },
+        Piece::Shatters { slot } => Mechanic::Shatters { slot },
         Piece::EnemyStasis { slot, seconds } => {
             Mechanic::EnemyStasis { slot, seconds: sheet.formula(seconds.0, seconds.1)? }
         }

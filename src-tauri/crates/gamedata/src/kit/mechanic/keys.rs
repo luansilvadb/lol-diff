@@ -70,6 +70,10 @@ macro_rules! keys {
             Cleanse { slot: Slot, only_slows: bool },
             /// Enemies `slot` lands on can neither act nor be hurt for `seconds`.
             EnemyStasis { slot: Slot, seconds: Formula },
+            /// For `seconds` the champion and the enemy `slot` lands on reach nobody else, nor anyone them.
+            Isolates { slot: Slot, seconds: Formula },
+            /// `slot` destroys the shields of whoever it lands on.
+            Shatters { slot: Slot },
             /// Each of `on` leaves at least `seconds` of what `slot` gives still to run.
             Extends {
                 slot: Slot,

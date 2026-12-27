@@ -8,6 +8,7 @@ mod aimed;
 mod beside;
 mod carry;
 mod cast;
+mod critical;
 mod evolve;
 mod find;
 mod fix;
@@ -54,6 +55,15 @@ pub fn speaks_of_passive(champion: &str) -> bool {
     table::pieces(champion).iter().any(|piece| format!("{piece:?}").contains("\"P\""))
 }
 
+/// Whether holding the key makes it hit harder, hold longer or reach farther. A dash carries its own
+/// distance.
+fn grows(ability: &Ability) -> bool {
+    let far = ability.charge.and_then(|charge| charge.reach).filter(|_| ability.dash.is_none());
+    far.is_some_and(|far| far > ability.range.unwrap_or(0.0))
+        || ability.hits.iter().any(|hit| hit.when == When::AtBest)
+        || ability.controls.iter().any(|control| control.longest.is_some())
+}
+
 /// Applies the champion's pieces to the abilities read; what could not be applied goes to
 /// `notes`.
 pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<String>) -> Vec<Mechanic> {
@@ -82,8 +92,7 @@ pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<Str
     for take in taken.hits {
         sheet.remove(take);
     }
-    // Held only for reach or for a control, a key does no more than what is already counted.
-    let grows = |ability: &Ability| ability.hits.iter().any(|hit| hit.when == When::AtBest);
+    // Held for nothing that grows, a key does no more than what is already counted.
     sheet.abilities.iter_mut().filter(|ability| !grows(ability)).for_each(|ability| ability.charge = None);
     for piece in pieces {
         if let Piece::Counter { name, stacks: Some(game), .. } = piece {

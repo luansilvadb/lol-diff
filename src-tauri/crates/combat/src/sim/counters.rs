@@ -15,9 +15,10 @@ use crate::outcome::Source;
 pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (c, cycle) in roster.units[i].offense.cycles.iter().enumerate() {
-        let mut landed = events.each(cycle.counted);
+        let offense = &roster.units[i].offense;
+        let mut landed = events.counting(cycle.counted, &offense.times);
         if cycle.per_target {
-            further(&roster.units[i].offense, events, cycle.counted, &mut landed);
+            further(offense, events, cycle.counted, &offense.times, &mut landed);
         }
         let total: f64 = landed.iter().sum();
         if total <= 0.0 {
@@ -36,11 +37,16 @@ pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             done = landed.map(|new| all * new / total);
         }
         let by = Source::Effect(usize::from(cycle.source));
+        let blow = if cycle.beside > 0.0 && cycle.counted == crate::input::Counted::ATTACKS {
+            Blow::ATTACK
+        } else {
+            Blow::AIMED
+        };
         if cycle.beside > 0.0 {
             done = reach(step, i, Reach::Splash(cycle.beside), &done);
         }
         step.volley(i, &cycle.per_stack, &landed, Blow::AIMED, by);
-        step.volley(i, &cycle.hits, &done, Blow::AIMED, by);
+        step.volley(i, &cycle.hits, &done, blow, by);
         apply(
             step,
             i,

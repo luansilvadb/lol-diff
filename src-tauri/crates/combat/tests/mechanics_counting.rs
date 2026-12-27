@@ -3,7 +3,7 @@
 
 mod common;
 
-use combat::{Bonus, Control, ControlKind, Counted, Crowd, Effect, Fighter};
+use combat::{Bonus, Control, ControlKind, Counted, Crowd, Effect, Fighter, Rule, Stacks};
 use common::dummy::{dealt, dummy, flat, gunner, near, turret, versus, with};
 
 fn every_third(hits: f64, per_stack: f64, stun: f64) -> Fighter {
@@ -122,4 +122,68 @@ fn a_burn_keeps_going_while_refreshed() {
         hits: flat(20.0),
     };
     near(dealt(&with(turret(), effect)) - 3000.0, 600.0, 20.0);
+}
+
+/// Every fifth cast of a gunner, who casts 6 times, deals 100 more.
+fn fifth_cast(rules: &[Rule]) -> f64 {
+    let count = Effect::EveryNth {
+        counted: Counted::ability(0),
+        every: 5,
+        per_target: false,
+        hits: flat(100.0),
+        per_stack: Vec::new(),
+        crowd: Crowd::default(),
+    };
+    let counting = with(gunner(5.0), count);
+    let ruled = rules.iter().fold(counting, |fighter, rule| {
+        with(fighter, Effect::Rule(rule.clone()))
+    });
+    dealt(&ruled) - dealt(&gunner(5.0))
+}
+
+#[test]
+fn a_count_that_comes_full_goes_off_with_the_first() {
+    let comes = |already| Rule::ComesCounted {
+        counted: Counted::ability(0),
+        already,
+    };
+    near(fifth_cast(&[]), 100.0, 30.0);
+    // With the first and with the sixth.
+    near(fifth_cast(&[comes(4.0)]), 200.0, 30.0);
+    // Of another count it says nothing.
+    let other = Rule::ComesCounted {
+        counted: Counted::ATTACKS,
+        already: 4.0,
+    };
+    near(fifth_cast(&[other]), fifth_cast(&[]), 1.0e-9);
+}
+
+#[test]
+fn a_cast_that_counts_for_five_goes_off_each_time() {
+    let whole = Rule::CountsTimes {
+        ability: 0,
+        times: 5.0,
+    };
+    near(fifth_cast(&[whole]), 600.0, 30.0);
+}
+
+#[test]
+fn stacks_of_one_ability_do_not_come_from_another() {
+    let gains = |abilities| {
+        let stacks = Stacks {
+            per_cast: 1.0,
+            abilities,
+            max: 4.0,
+            each: Bonus {
+                attack_damage: 25.0,
+                ..Bonus::default()
+            },
+            ..Stacks::default()
+        };
+        dealt(&with(gunner(5.0), Effect::Stacks(stacks))) - dealt(&gunner(5.0))
+    };
+    let any = gains(0);
+    assert!(any > 100.0, "{any:.0}");
+    near(gains(0b1), any, 1.0e-9);
+    near(gains(0b10), 0.0, 1.0e-9);
 }

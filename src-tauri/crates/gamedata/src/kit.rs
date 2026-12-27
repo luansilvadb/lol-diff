@@ -12,7 +12,7 @@ mod whom;
 
 pub use crate::gear::{Refund, Refunded, Shred};
 pub use ability::{
-    Ability, Charge, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot,
+    Ability, Channel, Charge, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot,
     Target, Unresolved,
 };
 pub use control::{Control, ControlKind, Dash, State, StateKind};

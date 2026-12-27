@@ -1,7 +1,7 @@
 //! An ability's plain numbers. The game's lists do not all start alike: cooldowns and data values
 //! begin at rank 0 (not learned), costs at rank 1.
 
-use gamedata::kit::{Charge, Charges, CooldownByAttackSpeed, Resource};
+use gamedata::kit::{Channel, Charge, Charges, CooldownByAttackSpeed, Resource};
 use serde_json::Value as Json;
 
 use crate::formula::algebra::{collapse, round};
@@ -79,10 +79,24 @@ pub fn cast_time(spell: Spell) -> f64 {
 /// way gone meanwhile, that makes it grow.
 pub fn charge(spell: Spell, text: &str) -> Option<Charge> {
     let says = |name: &str| spell.field(name).and_then(Json::as_bool).unwrap_or(false);
-    let by_time = lazy_regex::regex!(r"(?i)\bcharge (?:time|duration)\b").is_match(text);
-    let seconds = spell.list("mChannelDuration").get(1).copied().filter(|seconds| *seconds > 0.0);
-    let seconds = seconds.filter(|_| says("mUseChargeChanneling") && by_time)?;
-    Some(Charge { seconds: round(seconds), walks: says("mCanMoveWhileChanneling") })
+    let second = |name: &str| spell.list(name).get(1).copied().filter(|value| *value > 0.0);
+    let reach = second("mCastRangeGrowthMax").map(round);
+    // "The range increases with time charged" says it only where the record has a range that grows.
+    let by_time = lazy_regex::regex!(r"(?i)\bcharge (?:time|duration)\b").is_match(text)
+        || (reach.is_some() && lazy_regex::regex!(r"(?i)\btime charged\b").is_match(text));
+    let channel = second("mChannelDuration").filter(|_| says("mUseChargeChanneling") && by_time)?;
+    // The most may be reached before the hold has to end.
+    let seconds = second("mCastRangeGrowthDuration").map_or(channel, |growth| growth.min(channel));
+    Some(Charge { seconds: round(seconds), walks: says("mCanMoveWhileChanneling"), reach, amplifies: None })
+}
+
+/// A channel that holds the champion in place or that a stun ends, as the record says.
+pub fn channel(spell: Spell) -> Option<Channel> {
+    spell.list("mChannelDuration").get(1).filter(|seconds| **seconds > 0.0)?;
+    let says = |name: &str, unsaid: bool| spell.field(name).and_then(Json::as_bool).unwrap_or(unsaid);
+    let walks = says("mCanMoveWhileChanneling", false);
+    let breaks = says("mChannelIsInterruptedByDisables", true);
+    (breaks || !walks).then_some(Channel { walks, breaks, after: None })
 }
 
 /// What the game takes for a spell whose record names no range (Garen R, Sett R, Sylas W): no record

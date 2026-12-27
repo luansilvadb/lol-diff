@@ -32,11 +32,13 @@ pub(crate) fn ready<L: Ledger>(step: &Step<L>, i: usize, c: usize) -> f64 {
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (s, stored) in roster.units[i].offense.stored.iter().enumerate() {
-        let mut landed = events.each(stored.counted);
+        let offense = &roster.units[i].offense;
+        let mut landed = events.counting(stored.counted, &offense.times);
         further(
-            &roster.units[i].offense,
+            offense,
             events,
             stored.counted,
+            &offense.times,
             &mut landed,
         );
         let released = stored

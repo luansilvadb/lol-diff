@@ -1,7 +1,7 @@
 //! Builds every unit of a fight. Attributes come first, since formulas may read the others'.
 
 use super::cast::{Cast, Trigger, Waits};
-use super::compile_reach::beside_holder;
+use super::compile_reach::{beside_holder, shroud};
 use super::defense::Defense;
 use super::lower::Against;
 use super::modifier::Mod;
@@ -155,6 +155,7 @@ fn unit(
         start_mana: start(fighter.current_mana, stats.mana, stats.mana),
         stance,
         front: geometry::front(&stats),
+        shroud: shroud(fighter),
         threat,
         damage_share,
         stats,

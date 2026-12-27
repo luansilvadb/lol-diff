@@ -103,7 +103,7 @@ pub fn magebane(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 pub fn annul(r: &Reader, out: &mut Out) -> Read<()> {
-    let veil = vec![Effect::State(gamedata::kit::State { kind: StateKind::SpellShield, seconds: None })];
+    let veil = vec![Effect::State(gamedata::kit::State { kind: StateKind::SpellShield, seconds: None, within: None })];
     let piece = out.piece(r.name, Trigger::Always, On::Owner, veil);
     piece.cooldown(r.cooldown()?).restarts_on_damage = true;
     Ok(())

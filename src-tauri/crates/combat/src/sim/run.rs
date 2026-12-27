@@ -26,7 +26,7 @@ use super::standing::standing;
 use super::step::Step;
 use super::tally::Tally;
 use super::view::{look, View};
-use super::{contact, guard, sides, statuses, waits};
+use super::{apart, contact, guard, sides, statuses, waits};
 
 /// Share of the fights below which what still happens in them is left out.
 const NEGLIGIBLE: f64 = 1.0e-4;
@@ -66,6 +66,7 @@ pub(crate) fn run<L: Ledger>(
         hold_bonus_health(roster, &mut board, &view);
         walk.advance(roster, &mut board, &view, &aim, dt);
         aims(roster, &board, &view, &pulls, &mut aim);
+        apart::seclude(roster, &board, &view, &mut aim, dt);
         coefs(roster, &board, &view, &aim, dt, &mut coef);
         inbox[..roster.units.len()].fill(Inbox::default());
         let under_fire = under_fire(roster, &view, &aim);

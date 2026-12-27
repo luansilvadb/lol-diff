@@ -12,6 +12,9 @@ pub(crate) const DISPLACED_SECONDS: f64 = 0.5;
 /// No knock-up, knock-back or pull lasts longer: a sheet that says so read the length of something
 /// else, and an enemy held for a whole ultimate would decide every fight.
 pub(crate) const LONGEST_DISPLACEMENT: f64 = 2.0;
+/// How far a knock-back sends whom it hits. The sheets give none; those the texts and the records do
+/// name go from 300 (Maokai) to 900 (Gragas), most of them between 450 and 600.
+pub(crate) const PUSHED: f64 = 400.0;
 /// A dash with no distance given.
 pub(crate) const DASH: f64 = 350.0;
 /// Move speed of the best boots, by which a dash they lengthen goes all the way.
@@ -20,6 +23,13 @@ pub(crate) const BEST_BOOTS: f64 = 65.0;
 pub(crate) const BODIES: f64 = 130.0;
 /// Something that burns until switched off.
 pub(crate) const TOGGLE_SECONDS: f64 = 2.0;
+/// A wall that stays where it was put stops what comes through it only: with enemies on more than one
+/// side, and free to walk around it, half of what is thrown. What is over within a second goes with
+/// the champion and stops it all.
+pub(crate) fn behind_a_wall(seconds: f64) -> f64 {
+    seconds.min(1.0) + 0.5 * (seconds - 1.0).max(0.0)
+}
+
 /// A transformation with no time given lasts most of a fight.
 pub(crate) const TRANSFORMED_SECONDS: f64 = 12.0;
 /// A mark with no time given.
@@ -42,6 +52,12 @@ pub(crate) const SPLASHED: f64 = 1.5;
 pub(crate) const AT_BEST: f64 = 0.6;
 /// Share of its most stacks a target has when an ability counts them.
 pub(crate) const STACKS_HELD: f64 = 0.6;
+/// Share of the time to its most that a key is held for, when holding only makes it hold or reach
+/// more: halfway between a tap and all of it.
+pub(crate) const CHARGE_HELD: f64 = 0.5;
+/// Uses already counted toward a key that keeps them when a fight begins: one or none, half the time
+/// each, since two arm it only for a moment.
+pub(crate) const BANKED_USES: f64 = 0.5;
 /// Share of a shield left when its owner would rather have the health.
 pub(crate) const SHIELD_LEFT: f64 = 0.3;
 /// Share of a fight left after something that takes its first few seconds.
@@ -50,6 +66,18 @@ pub(crate) const AFTER_WARMUP: f64 = 0.6;
 pub(crate) const MOST_HITS_PER_SECOND: f64 = 1.2;
 /// Share of its cooldown an ability waits on average before it is used again and lands.
 pub(crate) const USED_AGAIN: f64 = 0.8;
+
+/// Share of the weapons that come back which the champion is there to catch.
+pub(crate) const CAUGHT: f64 = 0.8;
+/// Fights that a champion who hides by standing still starts from hiding.
+pub(crate) const OUT_OF_HIDING: f64 = 0.5;
+
+/// Fights that a champion whose count is never lost comes to with all of it.
+pub(crate) const COMES_COUNTED: f64 = 0.75;
+/// Takedowns made with one key in particular, of those of who has one that comes back for it.
+pub(crate) const OWN_BLOW: f64 = 0.5;
+/// Uses of something that a takedown makes last longer during which there is one.
+pub(crate) const TAKEDOWN_MEANWHILE: f64 = 0.3;
 
 /// Energy towards an Energized attack, of the 100 it takes: 6 an attack, and one for each 24 units
 /// walked, which a fighter does for about a third of the time.

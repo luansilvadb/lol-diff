@@ -102,7 +102,15 @@ fn works(kit: &Kit, ability: &Ability) -> bool {
         || !ability.refunds.is_empty()
         || ability.dash.is_some()
         || gives_back(kit, ability.slot)
-        || (ability.form.is_none() && moved_by(kit, ability.slot))
+        || (ability.form.is_none() && (moved_by(kit, ability.slot) || kept_by(kit, ability.slot)))
+}
+
+/// Whether all the key does is keep an enemy out of the fight, or alone in it.
+fn kept_by(kit: &Kit, of: Slot) -> bool {
+    kit.mechanics.iter().any(|mechanic| match mechanic {
+        Mechanic::EnemyStasis { slot, .. } | Mechanic::Isolates { slot, .. } => *slot == of,
+        _ => false,
+    })
 }
 
 /// Whether casting it brings another key back.

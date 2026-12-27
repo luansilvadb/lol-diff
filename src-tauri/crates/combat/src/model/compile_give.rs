@@ -71,6 +71,12 @@ impl Giving<'_> {
             // Handled by the caller: it is damage on whom the attacks hit.
             PacketEffect::Crit { .. } => {}
             PacketEffect::Retreat => add(&mut parcel.retreat, amount.scaled(times)),
+            PacketEffect::Pull => add(&mut parcel.pull, amount.scaled(times)),
+            PacketEffect::Push => add(&mut parcel.push, amount.scaled(times)),
+            PacketEffect::Isolate { seconds } => {
+                parcel.isolates = parcel.isolates.max(lasting(seconds));
+            }
+            PacketEffect::Shatter => parcel.shatters = true,
             PacketEffect::ClearDeferred => parcel.clear_deferred = true,
             PacketEffect::Tag { tag, seconds } => {
                 self.modifier(parcel, ModStat::Tag(tag), amount, seconds, 1.0);

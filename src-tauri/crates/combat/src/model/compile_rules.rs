@@ -3,7 +3,7 @@
 use super::cast::Cast;
 use super::defense::Defense;
 use super::lower::Against;
-use super::offense::Offense;
+use super::offense::{Cycle, Offense};
 use super::sanitize::{number, share};
 use crate::input::{Filter, Rule, Stats};
 use crate::rules::pace::MAX_HASTE;
@@ -75,5 +75,17 @@ pub(crate) fn lower(
         } => defense.defer = Some((share(*later), number(*seconds, 0.25, 60.0))),
         Rule::Redirect { share: taken, of } => defense.redirect = Some((share(*taken), *of)),
         Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
+        Rule::ComesCounted { counted, already } => {
+            let same = |cycle: &&mut Cycle| cycle.counted == *counted && !cycle.per_target;
+            for cycle in offense.cycles.iter_mut().filter(same) {
+                // Two that speak of one count tell of the same uses: the larger holds.
+                cycle.already = cycle.already.max(number(*already, 0.0, cycle.every - 1.0));
+            }
+        }
+        Rule::CountsTimes { ability, times } => {
+            if usize::from(*ability) < casts.len().min(16) {
+                offense.times.push((*ability, number(*times, 0.0, 100.0)));
+            }
+        }
     }
 }

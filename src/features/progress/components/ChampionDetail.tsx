@@ -1,14 +1,11 @@
-// One champion in one lane: the verdict, the number and how sure it is, how it came to be and from
-// how many matches.
+// One champion in one lane, with confidence and its history when an answer is available.
 import { useEffect, useRef } from 'react';
 import type { ProgressReading } from '../../../core/data/types.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
 import { cx } from '../../../shared/lib/format.ts';
 import { ChampIcon } from '../../database/index.ts';
 import type { Standing } from '../standings.ts';
-import { figure, sentence, verdictText } from '../text.ts';
-import { edgeOf } from '../verdict.ts';
-import { Band } from './Band.tsx';
+import { figure, sentence } from '../text.ts';
 import { Evolution } from './Evolution.tsx';
 import { Games } from './Games.tsx';
 
@@ -20,8 +17,8 @@ export function ChampionDetail({ one, readings, onBack }: Props) {
   // Chosen from the list this takes the place of, the focus would be left on nothing.
   useEffect(() => { if (document.activeElement === document.body) back.current?.focus(); }, []);
   const { t } = text;
-  const edge = one.verdict === 'measuring' ? null : edgeOf(one.lane);
   const { text: large, words } = figure(one, text);
+  const width = one.verdict === 'passes' ? 100 : one.confidence ?? 0;
   return (
     <section className="sup set-panel pr-card pr-detail" aria-label={one.name}>
       <button ref={back} type="button" className="btn small" onClick={onBack}>
@@ -32,15 +29,16 @@ export function ChampionDetail({ one, readings, onBack }: Props) {
         <ChampIcon id={one.id} />
         <div>
           <h2>{one.name}{one.role ? <small>{t(`role.${one.role}`)}</small> : null}</h2>
-          <span><i className={`pr-mark ${one.verdict}`} aria-hidden="true" />{verdictText(one, t)}</span>
         </div>
       </div>
       <div className="pr-say">
-        <strong className={cx('pr-figure', words ? 'words' : 'disp', one.verdict)}>{large}</strong>
-        <p>{sentence(one, text)}</p>
+        <strong className={cx('pr-figure', words ? 'words' : 'disp', one.verdict === 'passes' && 'passes')}>{large}</strong>
+        {words ? <p>{sentence(one, text)}</p> : null}
       </div>
-      {edge ? <Band edge={edge} verdict={one.verdict} /> : null}
-      {edge ? <Evolution one={one} readings={readings} /> : null}
+      <div className={`pr-confidence-bar ${one.confidence === null ? 'measuring' : one.verdict}`} aria-hidden="true">
+        {one.confidence === null ? null : <i style={{ width: `${width}%` }} />}
+      </div>
+      {one.confidence !== null ? <Evolution one={one} readings={readings} /> : null}
       <Games one={one} />
     </section>
   );

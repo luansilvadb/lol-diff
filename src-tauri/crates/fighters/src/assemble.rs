@@ -4,6 +4,7 @@ use combat::{Ability, Effect, Fighter, Rule as Fight, MAX_CASTS};
 
 use crate::context::{Ctx, Final};
 use crate::gear::{self, Group};
+use crate::kit;
 use crate::left_out::LeftOut;
 use crate::limits::{fit_abilities, fit_triggered};
 use crate::prepared::Prepared;
@@ -79,6 +80,7 @@ impl<'a> Prepared<'a> {
         for made in &self.champion.effects {
             made.pour(&ctx, &mut effects);
         }
+        let of_the_champion = effects.len();
         from("champion", abilities.len(), effects.len());
         for group in self.runes.iter().flat_map(|plan| &plan.groups) {
             group.effects.iter().for_each(|made| made.pour(&ctx, &mut effects));
@@ -90,6 +92,8 @@ impl<'a> Prepared<'a> {
             abilities.extend(group.active.iter().map(|active| active.get(&ctx)));
             from(group.name, abilities.len(), effects.len());
         }
+        let keys = self.champion.abilities.len();
+        kit::settle(&ctx, &self.champion.holds, &mut abilities, keys, &mut effects, of_the_champion);
         let all = abilities.len();
         abilities.truncate(MAX_CASTS);
         self.haste(known, first_active, abilities.len(), &mut effects);

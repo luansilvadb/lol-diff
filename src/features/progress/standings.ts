@@ -1,7 +1,8 @@
 // Where each champion stands in the newest reading, and which of them the album shows.
 import { ROLES, type ProgressLane, type ProgressReading, type Role, type Verdict } from '../../core/data/types.ts';
 import { matches } from '../database/index.ts';
-import { edgeOf, VERDICTS, verdictOf, waitOf } from './verdict.ts';
+import { confidenceOf } from './confidence.ts';
+import { edgeOf, runeEdgeOf, VERDICTS, verdictOf, waitOf } from './verdict.ts';
 
 export type Filter = 'all' | Role | 'pool';
 export const FILTERS: Filter[] = ['all', ...ROLES, 'pool'];
@@ -16,12 +17,20 @@ export interface Standing extends Picked {
   name: string;
   lane: ProgressLane | null;
   verdict: Verdict;
+  confidence: number | null;
   // No match of the champion was measured, in any lane.
   unseen: boolean;
 }
 
-export const laneIn = (reading: ProgressReading, id: string, role: Role | null): ProgressLane | null =>
-  (role && reading.champions[id]?.[role.toLowerCase()]) || null;
+type CompactLane = [ProgressLane['verdict'], number | null, number | null, number | null, number | null];
+
+export function laneIn(reading: ProgressReading, id: string, role: Role | null): ProgressLane | null {
+  const found: unknown = role && reading.champions[id]?.[role.toLowerCase()];
+  if (!found) return null;
+  if (!Array.isArray(found)) return found as ProgressLane;
+  const [verdict, wins, margin, runes_wins, runes_margin] = found as CompactLane;
+  return { verdict, wins: wins ?? undefined, margin: margin ?? undefined, runes_wins: runes_wins ?? undefined, runes_margin: runes_margin ?? undefined, matches: 0 };
+}
 
 const matchesIn = (reading: ProgressReading, id: string, role: Role) => laneIn(reading, id, role)?.matches ?? 0;
 
@@ -36,7 +45,8 @@ export function standingIn(champion: Champion, reading: ProgressReading, role: R
   const { id, name } = champion;
   const lane = laneIn(reading, id, role);
   const unseen = !ROLES.some((one) => matchesIn(reading, id, one) > 0);
-  return { id, name, role, lane, verdict: verdictOf(lane), unseen };
+  const verdict = verdictOf(lane);
+  return { id, name, role, lane, verdict, confidence: confidenceOf(verdict, edgeOf(lane), runeEdgeOf(lane)), unseen };
 }
 
 const winsOf = (one: Standing) => edgeOf(one.lane)?.wins ?? 0;
@@ -44,9 +54,10 @@ const shareOf = (one: Standing) => waitOf(one.lane)?.share ?? 0;
 
 // The best first; of those still measured, the nearest to an answer.
 function byStanding(a: Standing, b: Standing): number {
+  const confidence = (b.confidence ?? -1) - (a.confidence ?? -1);
   const verdict = VERDICTS.indexOf(a.verdict) - VERDICTS.indexOf(b.verdict);
   const number = a.verdict === 'measuring' ? shareOf(b) - shareOf(a) : winsOf(b) - winsOf(a);
-  return verdict || number || a.name.localeCompare(b.name);
+  return confidence || verdict || number || a.name.localeCompare(b.name);
 }
 
 function chosen(champions: Champion[], reading: ProgressReading, filter: Filter, pool: Pool): Standing[] {

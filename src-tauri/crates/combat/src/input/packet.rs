@@ -69,6 +69,17 @@ pub enum PacketEffect {
     },
     /// Moves the caster `amount` units away from the enemies (a blink to get out).
     Retreat,
+    /// Moves whom it lands on `amount` units towards the caster's team, or away from it: never past
+    /// where each of that team wants the enemy.
+    Pull,
+    Push,
+    /// Takes whom it lands on and the caster out of everybody else's reach for `seconds`; `amount` is
+    /// not read.
+    Isolate {
+        seconds: f64,
+    },
+    /// Destroys the shields of whom it lands on; `amount` is not read.
+    Shatter,
     /// Drops the damage `Effect::Defer` still has to deal; `amount` is not read.
     ClearDeferred,
     /// Leaves `tag` on whom it lands on for `seconds`, for whatever reads it: the same fighter or
@@ -144,6 +155,10 @@ pub enum StateKind {
     Evasive,
     /// Unseen: draws little attention, but area damage still hits.
     Invisible,
+    /// What flies at it is stopped: attacks from afar and projectiles, never what is at arm's length.
+    Walled,
+    /// Out of reach of whoever is farther from it than the plain number its packet has for amount.
+    Shrouded,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]

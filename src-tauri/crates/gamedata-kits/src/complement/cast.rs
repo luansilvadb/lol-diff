@@ -1,7 +1,7 @@
 //! Corrections of the time a key takes: the cast that attack speed makes shorter, and the wait
 //! between the cast and what it does.
 
-use gamedata::kit::{Formula, Scope, Stat};
+use gamedata::kit::{Channel, Formula, Scope, Stat};
 
 use super::adjust::time;
 use super::find::Sheet;
@@ -35,6 +35,13 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             found.boosts.iter_mut().filter(|b| b.stat == stat).for_each(|b| b.duration = Some(seconds.clone()));
             let what = format!("boost {stat:?}");
             found.unresolved.retain(|u| u.what != what);
+        }
+        Fix::Channeled(at) => {
+            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after: None });
+        }
+        Fix::ChannelsOn(at, seconds) => {
+            let after = Some(sheet.number(seconds)?);
+            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after });
         }
         Fix::Flight(at, spell) => {
             let seconds = sheet.number(Num::Flight(spell))?;

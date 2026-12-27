@@ -86,7 +86,9 @@ pub(crate) fn coefs(
             coef.all[k] = std::array::from_fn(|kind| {
                 common * by_kind[kind] * empower.kinds[kind] * target.defense.take_kind[kind]
             });
-            coef.attack[k] = target.defense.take_attacks * empower.attacks * (1.0 - them.dodge);
+            let stopped = them.walled * (1.0 - unit.front);
+            let missed = (1.0 - them.dodge) * (1.0 - stopped);
+            coef.attack[k] = target.defense.take_attacks * empower.attacks * missed;
             coef.raised[k] = raised;
         }
     }

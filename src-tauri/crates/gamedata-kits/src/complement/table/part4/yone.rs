@@ -5,7 +5,7 @@ use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{CritPart, Fix, Gain, Num, Piece};
 
 use Num::{Hundredths, Of, Past, Said};
 
@@ -22,6 +22,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "MagicDamageSplit")),
     Piece::SplitsAttack { every: Said(2), share: ("P", "MagicDamageSplit*100"), kind: Magic },
     Piece::Fix(Fix::Single("Q", "QDamage")),
+    Piece::Fix(Fix::CritSplit("Q", "QDamage", CritPart::AttackDamage)),
     // Every third thrust is the whirlwind.
     Piece::EveryNth { counted: &[Cast(Q)], every: Said(3), hits: &[], per_stack: &[], controls: &[("Q", KnockUp)] },
     // The first champion hit adds the shield once more.

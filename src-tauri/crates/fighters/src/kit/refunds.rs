@@ -2,13 +2,12 @@
 
 use combat::{Aim, Effect, Packet, PacketEffect, Rule};
 use gamedata::gear::{Refund, Refunded};
-use gamedata::kit::{Slot, Trigger};
+use gamedata::kit::{Kit, Slot, Trigger};
 
 use super::keys::Key;
-use super::mechanics::event;
-use super::{boost, hits};
+use super::{boost, hits, passes_on};
 use crate::context::Ctx;
-use crate::formula::lower;
+use crate::formula::{lower, scaled};
 
 /// Cooldown given back, to the abilities the refund names; `itself` is the mask of its own.
 pub(crate) fn give_back(ctx: &Ctx, refund: &Refund, rank: u8, itself: u16) -> Option<Packet> {
@@ -40,7 +39,7 @@ pub(super) fn of_each_use(ctx: &Ctx, key: &Key) -> Vec<Packet> {
 
 /// What lasts all fight because of a key: a cooldown attack speed shortens, and time given back
 /// by something other than the key itself.
-pub(super) fn rules(ctx: &Ctx, key: &Key) -> Vec<Effect> {
+pub(super) fn rules(ctx: &Ctx, kit: &Kit, key: &Key) -> Vec<Effect> {
     let itself = 1u16 << key.index;
     let mut out = Vec::new();
     if let Some(faster) = key.sheet.cooldown_by_attack_speed {
@@ -48,8 +47,10 @@ pub(super) fn rules(ctx: &Ctx, key: &Key) -> Vec<Effect> {
         out.push(Effect::Rule(Rule::Tempo { abilities: itself, per_bonus, at_most }));
     }
     for refund in key.sheet.refunds.iter().filter(|refund| !by_itself(key, refund.on)) {
-        let packets = give_back(ctx, &refund.refund, key.rank, itself).into_iter().collect();
-        out.extend(hits::whenever(event(ctx, &[refund.on]), 0.0, packets));
+        let (on, wait, share) = passes_on::comes(ctx, kit, key, refund.on);
+        let mut packets: Vec<Packet> = give_back(ctx, &refund.refund, key.rank, itself).into_iter().collect();
+        packets.iter_mut().for_each(|p| p.amount = scaled(std::mem::take(&mut p.amount), share));
+        out.extend(hits::whenever(on, wait, packets));
     }
     out
 }

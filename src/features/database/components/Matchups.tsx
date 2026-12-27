@@ -11,7 +11,7 @@ export function Matchups({ strong, weak, onOpen }: Proven & { onOpen: (id: strin
   const data = useGameData();
   const none = <p className="cp-none">{t('champion.noMatchups')}</p>;
   if (!strong.length && !weak.length) return <section className="sup cp-card cp-nobody"><h2 className="cap">{t('champion.matchups')}</h2>{none}</section>;
-  const sure = ({ measured }: Matchup) => t('champion.matchupOf', { n: measured.matches, margin: Math.round(measured.margin) });
+  const sure = ({ measured }: Matchup) => t('champion.matchupOf', { n: measured.matches });
   const column = (title: string, opponents: Matchup[]) => (
     <div>
       <h2 className="cap">{title}</h2>

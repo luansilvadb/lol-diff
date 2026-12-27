@@ -2,7 +2,7 @@ use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Takedown;
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{CritPart, Fix, Num, Piece};
 
 use Num::{Of, Past, Ratio};
 
@@ -17,6 +17,8 @@ pub const PIECES: &[Piece] = &[
         gains: &[],
     },
     Piece::Cleanse { slot: Q, only_slows: true },
+    // Decisive Strike's added damage does not crit; only the base attack can.
+    Piece::Fix(Fix::CritSplit("Q", "TotalDamage", CritPart::BaseAttack)),
     Piece::Fix(Fix::MoreByAttackSpeed {
         at: "E",
         value: "TotalDamage",

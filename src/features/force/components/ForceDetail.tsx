@@ -2,7 +2,7 @@
 // opens its page.
 import type { Role } from '../../../core/data/types.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
-import { cx, fmtSigned } from '../../../shared/lib/format.ts';
+import { cx, fmtWinRate } from '../../../shared/lib/format.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 import type { Standing } from '../standings.ts';
 import { ForceChart } from './ForceChart.tsx';
@@ -15,7 +15,7 @@ export function ForceDetail({ standing: one, role, of, minutes, reach, onOpen }:
   const values = one.moments.map(([value]) => value);
   const worst = Math.min(...values);
   const figures = [
-    [t('force.worst'), t('force.worstAt', { value: fmtSigned(worst, locale, 1), n: minutes[values.indexOf(worst)] })],
+    [t('force.worst'), t('force.worstAt', { value: fmtWinRate(worst, locale), n: minutes[values.indexOf(worst)] })],
     [t('force.against'), t('force.opponents', { n: one.beats, total: one.faced })],
     [t('force.fights'), one.fights.toLocaleString(locale)],
   ];
@@ -34,8 +34,8 @@ export function ForceDetail({ standing: one, role, of, minutes, reach, onOpen }:
         </div>
       </div>
       <p className="force-sum">
-        <strong className={cx('disp num', one.tier === 'broken' && 'gold-text')}>{fmtSigned(one.mean, locale, 1)}</strong>
-        <span>{t(one.mean < 0 ? 'force.fewer' : 'force.more')}</span>
+        <strong className={cx('disp num', one.tier === 'broken' && 'gold-text')}>{fmtWinRate(one.mean, locale)}</strong>
+        <span>{t('force.rate')}</span>
       </p>
       <div>
         <h3>{t(`force.above.${values.filter((value) => value > 0).length}`)}</h3>

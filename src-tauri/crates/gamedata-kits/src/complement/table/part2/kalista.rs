@@ -10,6 +10,8 @@ use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
+    // Only whom it kills brings it back.
+    Piece::Fix(Fix::OwnBlow("E")),
     // The string table lacks the passive's text: a dash with each attack, which hurts no one. The
     // records give how far it goes with the best boots; without any it is 240, in no file.
     Piece::Fix(Fix::Explained("P", "tooltip")),

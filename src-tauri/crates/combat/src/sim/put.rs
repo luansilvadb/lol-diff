@@ -7,6 +7,7 @@ use super::ledger::Ledger;
 use super::shared::{give, Gift, Waiting, What};
 use super::status::wound;
 use super::step::Step;
+use super::thrown;
 use crate::model::amount::Amount;
 use crate::model::parcel::Parcel;
 use crate::outcome::Source;
@@ -71,6 +72,10 @@ pub(crate) fn put<L: Ledger>(
         for k in 0..step.roster.foes(to).len().min(MAX_SIDE) {
             step.dash[to][k] -= length;
         }
+    }
+    if !friend {
+        let lengths = [&parcel.pull, &parcel.push].map(|by| by.as_deref().map_or(0.0, worth));
+        thrown::onto(step, (i, to), parcel, lengths, times);
     }
     grant(step, to, parcel, worth, times);
 }

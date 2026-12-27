@@ -2,8 +2,8 @@
 
 mod common;
 
-use combat::{Ability, Channel, Recast};
-use common::coverage::{all_matter, bruiser, duel, mine, Case, Proof};
+use combat::{Ability, Channel, Channeled, Delivery, Recast};
+use common::coverage::{all_matter, bruiser, duel, kite, mine, Case, Proof};
 use common::dummy::instant_bolt;
 use common::hurt;
 
@@ -57,4 +57,32 @@ fn every_field_of_a_channel_and_a_recast_matters() {
             r.packets.push(hurt(combat::DamageType::True, 100.0))
         }),
     ]);
+}
+
+#[test]
+fn every_part_of_how_a_cast_is_held_matters() {
+    // Hurts over some seconds a foe that stuns meanwhile, and that my short arm has to walk after.
+    let mut base = kite();
+    base.0[0].stats.attack_range = 125.0;
+    base.1 = duel().1;
+    base.0[0].abilities[0].cast_time = 1.0;
+    base.0[0].abilities[0].packets[0].delivery = Delivery::OverTime { seconds: 3.0 };
+    let all = Channeled {
+        after: 2.0,
+        stands: true,
+        breaks: true,
+    };
+    let cases = fields!(Channeled:
+        after => Channeled { after: 0.0, ..all },
+        stands => Channeled { stands: false, ..all },
+        breaks => Channeled { breaks: false, ..all },
+    );
+    let proofs: Vec<Proof> = cases
+        .into_iter()
+        .map(|(name, without)| {
+            let held = |how| ability(&name, &base, move |a| a.channeled = how).2;
+            (name.clone(), held(without), held(all))
+        })
+        .collect();
+    all_matter(&proofs);
 }

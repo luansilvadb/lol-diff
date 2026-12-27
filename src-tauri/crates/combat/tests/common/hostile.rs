@@ -160,7 +160,7 @@ impl Hostile {
     pub fn controls(&mut self) -> Vec<Control> {
         use ControlKind::*;
         let some = (0..self.rng.below(2)).map(|_| Control {
-            kind: self.one(&[Stun, Airborne, Root, Silence, Disarm, Ground]),
+            kind: self.one(&[Stun, Airborne, Root, Silence, Disarm, Ground, Sleep]),
             seconds: self.number(1.0),
         });
         some.collect()

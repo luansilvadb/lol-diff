@@ -3,8 +3,10 @@
 
 mod common;
 
-use combat::{Condition, Counted, Crowd, Effect, Event, Fighter, NthBeside, Rule, Shape};
-use common::dummy::{all_of, crowd, dummy, flat, gunner, instant_bolt, near, turret, with};
+use combat::{Aim, Condition, Counted, Crowd, Effect, Event, Fighter, NthBeside, PacketEffect, Rule, Shape, StateKind};
+use common::dummy::{all_of, caster, crowd, dummy, flat, gunner, instant_bolt, near, packet, turret, with};
+
+const ALWAYS: f64 = 60.0;
 
 fn against(mine: &Fighter, enemies: usize) -> f64 {
     let team = vec![dummy(); enemies];
@@ -14,6 +16,25 @@ fn against(mine: &Fighter, enemies: usize) -> f64 {
 /// What `effect` adds to the damage of `mine` against so many enemies.
 fn adds(mine: &Fighter, effect: Effect, enemies: usize) -> f64 {
     against(&with(mine.clone(), effect), enemies) - against(mine, enemies)
+}
+
+fn passing_damage(foes: &[Fighter]) -> f64 {
+    let nth = Effect::NthBeside(NthBeside {
+        counted: Counted::ATTACKS,
+        every: 3,
+        targets: 1.0,
+        hits: flat(90.0),
+    });
+    let damage = |mine: &Fighter| all_of(std::slice::from_ref(mine), foes).mine[0].damage_dealt;
+    damage(&with(turret(), nth)) - damage(&turret())
+}
+
+fn protected(kind: StateKind, within: f64) -> Fighter {
+    let state = PacketEffect::State { kind, seconds: ALWAYS };
+    let mut fighter = caster(ALWAYS, vec![packet(state, within, Aim::Caster)]);
+    fighter.stats.health = 1.0e6;
+    fighter.stats.base_attack_damage = 0.0;
+    fighter
 }
 
 /// Attacks a turret lands against so many enemies.
@@ -43,6 +64,35 @@ fn what_an_attack_sets_off_beside_its_target_spares_the_target() {
     let each = 50.0 * attacks(3) * crowd(4.0);
     near(cleave(2.0, 3), 2.0 * each, 10.0);
     near(cleave(1.0, 3), each, 10.0);
+}
+
+#[test]
+fn a_side_blow_meets_the_windwall() {
+    let free = passing_damage(&[dummy(), dummy()]);
+    let walled = passing_damage(&[dummy(), protected(StateKind::Walled, 0.0)]);
+    assert!(walled < free * 0.7, "{walled:.0} through the wall, {free:.0} without it");
+}
+
+#[test]
+fn a_side_blow_cannot_leave_an_isolated_target() {
+    let alone = PacketEffect::Isolate { seconds: ALWAYS };
+    let mut isolator = caster(ALWAYS, vec![packet(alone, 0.0, Aim::Enemy)]);
+    isolator.stats.health = 1.0e6;
+    isolator.stats.base_attack_damage = 0.0;
+    let damage = passing_damage(&[isolator, dummy()]);
+    assert!(damage < 0.15 * passing_damage(&[dummy(), dummy()]), "{damage:.0}");
+}
+
+#[test]
+fn a_side_blow_does_not_hit_someone_in_stasis() {
+    let damage = passing_damage(&[dummy(), protected(StateKind::Stasis, 0.0)]);
+    assert!(damage < 0.15 * passing_damage(&[dummy(), dummy()]), "{damage:.0}");
+}
+
+#[test]
+fn a_side_blow_does_not_hit_someone_outside_the_shroud() {
+    let damage = passing_damage(&[dummy(), protected(StateKind::Shrouded, 400.0)]);
+    assert!(damage < 0.15 * passing_damage(&[dummy(), dummy()]), "{damage:.0}");
 }
 
 #[test]

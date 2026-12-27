@@ -1,7 +1,9 @@
 use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Hit};
+use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{every_nth, spreads, Fix, Num, Piece, Take};
 
@@ -29,6 +31,16 @@ pub const PIECES: &[Piece] = &[
         on: &[Hit(Q)],
         hits: &[],
         controls: &[("Q", Stun)],
+    },
+    // The pillar hurts who is already ablaze more.
+    Piece::Fix(Fix::Add("W", Magic, "PDamageBonus*TotalDamage", IfCondition)),
+    Piece::Primed {
+        counted: &[Hit(Q), Hit(E), Hit(R)],
+        needs: Said(1),
+        seconds: Some(Said(4)),
+        on: &[Hit(W)],
+        hits: &[Take("W", "PDamageBonus")],
+        controls: &[],
     },
     // Of the first throw and five bounces at most, a lone target takes every other one.
     Piece::Fix(Fix::Count("R", "TotalDamage", Said(3))),

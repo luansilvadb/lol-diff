@@ -27,7 +27,7 @@ test('each opponent has the gold that makes the difference, and how sure it is',
   const html = shown([against('Garen', 281)], [against('Vayne', -340)]);
 
   assert.match(html, /Vai bem contra.*Garen!<\/span><strong class="num">\+281<.*Sofre contra.*Vayne!<\/span><strong class="num minus">−340</);
-  assert.match(html, /title="1\.234 partidas, com margem de 81 de ouro/);
+  assert.match(html, /title="1\.234 partidas"/);
   assert.match(html, /Ouro aos 14 minutos/);
 });
 
@@ -35,10 +35,10 @@ test('a side with nobody proven says so beside the other', () => {
   const html = shown([against('Garen', 281)], []);
 
   assert.match(html, /Garen!/);
-  assert.strictEqual(html.split('Nenhum confronto passa da margem de erro.').length, 2);
+  assert.strictEqual(html.split('Nenhum confronto com diferença clara.').length, 2);
 });
 
 test('without any proven matchup there is one line, in the language of the app', () => {
-  assert.match(shown([], []), /^<section[^>]*><h2 class="cap">Confrontos<\/h2><p class="cp-none">Nenhum confronto passa da margem de erro\.<\/p><\/section>$/);
-  assert.match(shown([], [], 'en'), /No matchup goes beyond the margin of error\./);
+  assert.match(shown([], []), /^<section[^>]*><h2 class="cap">Confrontos<\/h2><p class="cp-none">Nenhum confronto com diferença clara\.<\/p><\/section>$/);
+  assert.match(shown([], [], 'en'), /No matchup has a clear difference\./);
 });

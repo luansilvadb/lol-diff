@@ -1,4 +1,4 @@
-// A verdict is never better than its number, and a number nobody can vouch for is no verdict.
+// The engine's verdict stays authoritative; missing figures and untried builds have no answer.
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { TIE_MARGIN, verdictOf, verdictOfEdge, waitOf } from '../../../src/features/progress/verdict.ts';
@@ -15,15 +15,13 @@ test('with a wide margin a number that may be zero is still being measured', () 
   assert.strictEqual(verdictOfEdge({ wins: 1, margin: TIE_MARGIN + 0.01 }), 'measuring');
 });
 
-test('a margin that crosses zero is never shown as a win, whatever the file says', () => {
-  assert.strictEqual(verdictOf(lane('passes', 0.9, 1)), 'ties');
-  assert.strictEqual(verdictOf(lane('passes', 1, 1)), 'ties');
-  assert.strictEqual(verdictOf(lane('passes', 4, 5)), 'measuring');
-  assert.strictEqual(verdictOf(lane('passes', -4, 1)), 'loses');
-  assert.strictEqual(verdictOf(lane('passes', 1.1, 1)), 'passes');
+test('a passing verdict may depend on the runes while its item interval crosses zero', () => {
+  const found = lane('passes', 0.9, 1, 9000, { runes_wins: 2, runes_margin: 0.5 });
+  assert.strictEqual(verdictOf(found), 'passes');
+  assert.strictEqual(verdictOf(lane('ties', 5, 1)), 'ties');
 });
 
-test('a good number does not lift a verdict: the runes or the items may have held it back', () => {
+test('a number does not replace the verdict that includes both parts', () => {
   for (const verdict of ['ties', 'loses', 'measuring'] as const) assert.strictEqual(verdictOf(lane(verdict, 5, 1)), verdict);
 });
 
@@ -33,7 +31,7 @@ test('what almost nobody has tried is being measured, never gold and never a tie
   }
 });
 
-test('without a number there is no verdict', () => {
+test('without the item figures there is no verdict', () => {
   assert.strictEqual(verdictOf(null), 'measuring');
   assert.strictEqual(verdictOf({ verdict: 'passes', matches: 9000 }), 'measuring');
   assert.strictEqual(verdictOf({ verdict: 'ties', wins: 0, matches: 9000 }), 'measuring');

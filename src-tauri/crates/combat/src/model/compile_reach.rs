@@ -3,7 +3,9 @@
 use super::cast::{Allies, Shot, Zone};
 use super::payload::Payload;
 use super::sanitize::{number, positive};
-use crate::input::{Ability, AllyPick, Condition, ControlKind, Shape};
+use crate::input::{
+    Ability, AllyPick, Condition, ControlKind, Effect, Fighter, PacketEffect, Shape, StateKind,
+};
 use crate::sim::constants::WINDOW;
 
 /// Width assumed of a skill shot whose own is not known, and the body it has to touch.
@@ -35,6 +37,28 @@ pub(crate) fn zone(ability: &Ability, pick: AllyPick) -> Option<Zone> {
     })
 }
 
+/// How near an enemy has to be to touch the fighter while it is shrouded: the widest it can make.
+pub(crate) fn shroud(fighter: &Fighter) -> f64 {
+    let by_itself = fighter.effects.iter().filter_map(|effect| match effect {
+        Effect::Triggered { does, .. } => Some(&**does),
+        _ => None,
+    });
+    let packets = fighter.abilities.iter().chain(by_itself);
+    let packets = packets.flat_map(|ability| &ability.packets);
+    let shrouds = packets.filter(|packet| {
+        matches!(
+            packet.effect,
+            PacketEffect::State {
+                kind: StateKind::Shrouded,
+                ..
+            }
+        )
+    });
+    shrouds
+        .map(|packet| number(packet.amount.flat, 0.0, 5000.0))
+        .fold(0.0, f64::max)
+}
+
 /// What takes an ally near its holder only goes off with one there, and helps one of those.
 pub(crate) fn beside_holder(allies: &mut Allies, when: &[Condition]) {
     for when in when {
@@ -50,15 +74,21 @@ pub(crate) fn beside_holder(allies: &mut Allies, when: &[Condition]) {
 }
 
 /// `cast` is how long its caster can be seen at it before it does anything. Whoever is at it for
-/// longer than a moment goes on turning to its target, and each blow is only seen coming for that long.
+/// longer than a moment goes on turning to its target, and each blow is only seen coming for that long,
+/// unless the aim was set from the start.
 pub(crate) fn shot(ability: &Ability, cast: f64) -> Shot {
     let width = match number(ability.width, 0.0, 5000.0) {
         unknown if unknown <= 0.0 => USUAL_WIDTH,
         width => width,
     };
     let speed = positive(ability.projectile_speed);
+    let seen = if positive(ability.rooted) > 0.0 {
+        cast
+    } else {
+        cast.min(WINDOW)
+    };
     Shot {
-        delay: cast.min(WINDOW) + number(ability.lands_after, 0.0, 10.0),
+        delay: seen + number(ability.lands_after, 0.0, 10.0),
         per_unit: if speed > 0.0 {
             1.0 / speed.max(1.0)
         } else {
@@ -71,7 +101,8 @@ pub(crate) fn shot(ability: &Ability, cast: f64) -> Shot {
 
 /// Seconds a hit keeps its target from walking, slows by how much they slow.
 pub(crate) fn holds(payload: &Payload) -> f64 {
-    let still = [ControlKind::Stun, ControlKind::Root, ControlKind::Airborne];
+    use ControlKind::{Airborne, Root, Sleep, Stun};
+    let still = [Stun, Root, Airborne, Sleep];
     let controls = payload.controls.iter();
     let controls = controls.filter(|(kind, _)| still.contains(kind));
     let slows = payload.slows.iter();

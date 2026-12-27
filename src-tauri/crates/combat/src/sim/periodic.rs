@@ -13,6 +13,7 @@ use super::smooth::covered;
 use super::spread::spread;
 use super::status::mark;
 use super::step::Step;
+use super::wall;
 
 /// Damage over time sticks to whom it landed on, wherever they go, and keeps going even while the
 /// caster is stunned or dying.
@@ -77,6 +78,7 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         let shots = running * step.dt * channel.per_second.max(0.0) * step.view[i].free * open;
         let mut on = spread(&step.aim[i], range, cast.area, cast.crowd(roster.crowd));
         dodge(step, i, c, shots, &mut on);
+        wall::stop(step, i, cast, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
         let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
         let blow = Blow::of(&kept);

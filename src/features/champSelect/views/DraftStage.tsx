@@ -54,7 +54,7 @@ export function DraftStage({ screen, found, model, source, unsupported }: Props)
           <AnimatePresence>
             {picker.target ? (
               <ChampionSelector key={targetId(picker.target)} model={model} target={picker.target} onClose={picker.close}
-                scores={Object.fromEntries(all.map((r) => [r.id, r.score]))} />
+                scores={Object.fromEntries(all.map((r) => [r.id, r.score]))} measured={new Set(all.filter((r) => r.measured).map((r) => r.id))} />
             ) : null}
           </AnimatePresence>
         </div>

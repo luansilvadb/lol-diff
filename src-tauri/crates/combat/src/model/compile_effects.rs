@@ -68,6 +68,7 @@ pub(crate) fn lower(
             per_attack: positive(stacks.per_attack),
             per_hit: positive(stacks.per_hit),
             per_cast: positive(stacks.per_cast),
+            abilities: stacks.abilities,
             per_second: positive(stacks.per_second),
             max: positive(stacks.max),
             seconds: ctx.felt(positive(stacks.seconds)),

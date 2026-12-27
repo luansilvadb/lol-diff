@@ -10,7 +10,7 @@ use fighters::{prepare, Person, Why};
 fn a_counter_the_caller_knows_wins_over_the_estimate() {
     let stacks = |counters: Vec<(String, f64)>| {
         let nasus = fighter(&Person { counters, ..at_11("Nasus") }, &[]);
-        nasus.abilities[0].packets.iter().map(|packet| packet.amount.flat).fold(0.0, f64::max)
+        nasus.abilities[0].packets.iter().map(|packet| packet.amount.flat).sum::<f64>()
     };
     let known = |count| stacks(vec![("SiphoningStrikeStacks".to_string(), count)]);
     close(known(500.0) - known(100.0), 400.0);

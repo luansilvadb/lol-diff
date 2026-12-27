@@ -2,7 +2,7 @@
 
 mod common;
 
-use combat::{Condition, ControlKind, Event, Fighter};
+use combat::{BoostStat, Condition, ControlKind, Effect, Event, Fighter, PacketEffect};
 use common::{at_11, cast, close, fighter, key, triggered};
 use fighters::Person;
 use gamedata::kit::Slot;
@@ -24,7 +24,7 @@ fn an_axe_held_for_two_seconds_does_all_it_can() {
     // 350 and 240% of his attack damage at rank 5, not the 90 and 80% of letting go at once.
     close(cast(&sion, axe)[0], 350.0 + 2.4 * power(&sion).0);
     // He stands where he began, and they see it.
-    assert_eq!((axe.cast_time, axe.held), (2.0, 0.0));
+    assert_eq!((axe.cast_time, axe.held, axe.rooted), (2.0, 0.0, 2.0));
     let stuns: Vec<f64> = axe.controls.iter().filter(|c| c.kind == ControlKind::Stun).map(|c| c.seconds).collect();
     assert_eq!(stuns, [2.25]);
 }
@@ -108,4 +108,52 @@ fn a_bomb_grows_with_what_hits_its_target() {
     let (fast, _) = bomb(&["Kraken Slayer", "Phantom Dancer", "Berserker's Greaves"]);
     close(fast, 2.0);
     assert!(key("Tristana", Slot::E).ranks == 5 && W == 1);
+}
+
+#[test]
+fn a_punch_is_let_go_when_her_blows_and_other_keys_are_worth_more() {
+    // By a bare attack she would still hold it: what her attacks carry and her other keys add up to more.
+    let vi = fighter(&at_11("Vi"), &["Sundered Sky", "Black Cleaver", "Plated Steelcaps"]);
+    assert_eq!(vi.abilities[Q].cast_time, 0.0);
+}
+
+#[test]
+fn the_blight_is_set_off_harder_only_by_a_held_arrow() {
+    let blight = |items: &[&str]| {
+        let varus = fighter(&at_11("Varus"), items);
+        let stacks = varus.effects.iter().find_map(|effect| match effect {
+            Effect::Stored { release: Some(0), first, .. } => Some(first[0].damage.terms[0].coef),
+            _ => None,
+        });
+        (stacks.expect("the arrow releases it"), varus.abilities[Q].cast_time)
+    };
+    let (held, cast) = blight(&["Youmuu's Ghostblade"]);
+    assert_eq!(cast, 1.25);
+    let (let_go, cast) = blight(&["Youmuu's Ghostblade", "The Collector", "Serylda's Grudge"]);
+    assert_eq!(cast, 0.0);
+    // Up to 70% more, by the time it is charged.
+    close(held, 1.7 * let_go);
+}
+
+#[test]
+fn what_only_holds_longer_or_farther_is_held_halfway() {
+    // From 0.4 to 0.9 s, unstoppable and hardened all the while; stunned from 0.5 to 1.75 s.
+    let ksante = fighter(&at_11("KSante"), &[]);
+    let guard = &ksante.abilities[W];
+    assert_eq!((guard.cast_time, guard.held), (0.65, 0.25));
+    let stuns = |made: &combat::Ability| -> Vec<f64> {
+        made.controls.iter().filter(|c| c.kind == ControlKind::Stun).map(|c| c.seconds).collect()
+    };
+    assert_eq!(stuns(guard), [1.125]);
+    let hardened = guard.packets.iter().find_map(|packet| match packet.effect {
+        PacketEffect::Boost { stat: BoostStat::DamageReduction, seconds } => Some(seconds),
+        _ => None,
+    });
+    assert_eq!(hardened, Some(0.65));
+    // Stunned from 0.25 to 1.25 s.
+    let viego = fighter(&at_11("Viego"), &[]);
+    assert_eq!((viego.abilities[W].cast_time, stuns(&viego.abilities[W])), (0.5, vec![0.75]));
+    // The beam goes from 750 to 1700, in a second and a half.
+    let xerath = fighter(&at_11("Xerath"), &[]);
+    assert_eq!((xerath.abilities[Q].range, xerath.abilities[Q].held), (1225.0, 0.75));
 }

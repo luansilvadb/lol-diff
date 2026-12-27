@@ -1,7 +1,7 @@
 //! Pieces about what one thing opens for another: a key for the others, a count for the rest of
 //! the match, full stacks for the attacks, death for a second life.
 
-use gamedata::kit::{Boost, Control, Hit, Mechanic, State, When};
+use gamedata::kit::{Boost, Control, Hit, Mechanic, State, Term, When};
 
 use super::adjust::time;
 use super::find::Sheet;
@@ -20,6 +20,10 @@ fn gained(sheet: &mut Sheet, gains: &[Gain], sign: f64) -> Result<Vec<Boost>, St
         found.push(boost);
     }
     Ok(found)
+}
+
+fn gives(term: &Term) -> bool {
+    term.coef.iter().any(|share| *share > 0.0)
 }
 
 /// The piece is the condition: what it holds is certain once it applies.
@@ -46,7 +50,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
     Ok(match piece {
         Piece::During { slot, seconds, on, hits, controls: wanted, gains, states, cooldown_less } => {
             let states = states.iter().map(|(kind, seconds)| {
-                Ok(State { kind: *kind, seconds: seconds.map(|n| time(sheet, n)).transpose()? })
+                Ok(State { kind: *kind, seconds: seconds.map(|n| time(sheet, n)).transpose()?, within: None })
             });
             let states = states.collect::<Result<Vec<_>, String>>()?;
             let cooldown_less = cooldown_less.map(|(at, name)| sheet.formula(at, name)).transpose()?;
@@ -62,7 +66,11 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             }
         }
         Piece::Weaken { slot, seconds, takes } => {
-            Mechanic::Weaken { slot, seconds: time(sheet, seconds)?, boosts: gained(sheet, takes, -1.0)? }
+            let boosts = gained(sheet, takes, -1.0)?;
+            if let Some(gives) = boosts.iter().find(|boost| boost.amount.terms.iter().any(gives)) {
+                return Err(format!("what weakens would give the enemy {:?}", gives.stat));
+            }
+            Mechanic::Weaken { slot, seconds: time(sheet, seconds)?, boosts }
         }
         Piece::Revive { cooldown, health, seconds } => {
             sheet.covered("P");

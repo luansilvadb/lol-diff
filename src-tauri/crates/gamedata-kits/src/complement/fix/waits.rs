@@ -62,6 +62,10 @@ macro_rules! waits {
                 percent: u8,
             },
             DropRefunds(At),
+            /// The takedown that brings the key back is one the key itself makes.
+            OwnBlow(At),
+            /// The passive's count is full as the champion comes into the game, and never runs out.
+            ComesCounted(At),
             /// A channel that has no end at some ranks: one as long as at the first, and at those ranks the
             /// next follows at once.
             Endless(At, Name),

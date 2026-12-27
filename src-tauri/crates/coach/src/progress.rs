@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use gamedata::{ProgressFile, ProgressLane, ProgressReading, Verdict, ROLES};
+use serde_json::{json, Value};
 
 /// Where a champion is met in fewer than 1 in so many of its matches, a lane without an answer is
 /// left out: hundreds of them would say nothing, in a file every player downloads.
@@ -47,6 +48,8 @@ fn worth_telling(lanes: Lanes) -> Lanes {
     let round = |found: ProgressLane| ProgressLane {
         wins: found.wins.map(rounded),
         margin: found.margin.map(rounded),
+        runes_wins: found.runes_wins.map(rounded),
+        runes_margin: found.runes_margin.map(rounded),
         ..found
     };
     kept.map(|(lane, found)| (lane, round(found))).collect()
@@ -76,4 +79,22 @@ pub fn summed(mut reading: ProgressReading) -> Result<ProgressReading, String> {
 pub fn add(kept: &mut ProgressFile, reading: ProgressReading) {
     let place = kept.readings.partition_point(|one| one.at <= reading.at);
     kept.readings.insert(place, reading);
+}
+
+/// Keeps full detail only for the newest reading; the screen needs four lane figures from history.
+pub fn stored(kept: &ProgressFile) -> Result<Value, serde_json::Error> {
+    let newest = kept.readings.len().saturating_sub(1);
+    let readings = kept.readings.iter().enumerate().map(|(index, reading)| {
+        if index == newest {
+            return serde_json::to_value(reading);
+        }
+        let champions = reading.champions.iter().map(|(id, lanes)| {
+            let lanes = lanes.iter().map(|(role, lane)| {
+                (role.clone(), json!([lane.verdict, lane.wins, lane.margin, lane.runes_wins, lane.runes_margin]))
+            }).collect::<serde_json::Map<_, _>>();
+            (id.clone(), Value::Object(lanes))
+        }).collect::<serde_json::Map<_, _>>();
+        Ok(json!({ "at": reading.at, "champions": champions }))
+    }).collect::<Result<Vec<_>, _>>()?;
+    Ok(json!({ "readings": readings }))
 }

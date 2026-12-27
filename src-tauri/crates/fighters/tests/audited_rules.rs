@@ -31,9 +31,9 @@ fn what_each_hit_renews_lasts_as_long_as_the_fight() {
     // Ragnarok is said to last three seconds, and two and a half more from each attack.
     close(lasts(&fighter(&at_11("Olaf"), &[]).abilities[R], BoostStat::AttackDamage), 12.0);
     assert!(lasts(fighter(&at_11("Zeri"), &[]).abilities.last().expect("keys"), BoostStat::AttackSpeed) >= 12.0);
-    // A takedown comes too seldom to be counted on, which is told instead.
-    close(lasts(&fighter(&at_11("MasterYi"), &[]).abilities[R], BoostStat::AttackSpeed), 7.0);
-    assert!(told(&at_11("MasterYi"), "R", Why::NoWord));
+    // A takedown comes too seldom for that: it adds its 7 seconds in three uses of every ten.
+    close(lasts(&fighter(&at_11("MasterYi"), &[]).abilities[R], BoostStat::AttackSpeed), 9.1);
+    assert!(!told(&at_11("MasterYi"), "R", Why::NoWord));
 }
 
 #[test]

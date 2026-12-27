@@ -72,6 +72,31 @@ impl Events {
         sum
     }
 
+    /// The same where a use of some abilities counts for as many as `times` says.
+    #[inline]
+    pub fn counting(&self, counted: Counted, times: &[(u8, f64)]) -> [f64; MAX_SIDE] {
+        let mut sum = self.each(counted);
+        for (c, times) in times.iter().map(|&(c, times)| (usize::from(c), times)) {
+            if counted.abilities & (1 << c) != 0 {
+                let more = self.casts[c].iter().map(|on| on * (times - 1.0));
+                sum.iter_mut()
+                    .zip(more)
+                    .for_each(|(sum, more)| *sum += more);
+            }
+        }
+        sum
+    }
+
+    /// Uses of the abilities in the mask, or of any for 0.
+    #[inline]
+    pub fn uses(&self, abilities: u16) -> f64 {
+        if abilities == 0 {
+            return self.cast_count;
+        }
+        let named = self.wrote.each().filter(|c| abilities & (1 << c) != 0);
+        named.map(|c| self.used[c]).sum()
+    }
+
     /// Those of them that can set an effect off.
     pub fn setting_off(&self, counted: Counted) -> [f64; MAX_SIDE] {
         let mut sum = [0.0; MAX_SIDE];

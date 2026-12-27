@@ -25,8 +25,7 @@
 
 .draft-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
 .draft-reasons li { display: flex; align-items: baseline; gap: 8px; text-shadow: var(--focus-halo); }
-.draft-reasons strong { flex: none; width: 34px; color: var(--gold); }
-.draft-reasons strong.minus { color: var(--loss); }
+.draft-reasons [role='img'] { flex: none; width: 18px; color: var(--text-bright); font-weight: 650; text-align: center; }
 
 /* High enough for its three lines of text; on a narrow centre the buttons take a second row. */
 .draft-kit { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 16px; border-radius: var(--r-panel); }
