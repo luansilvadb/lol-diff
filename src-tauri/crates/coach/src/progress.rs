@@ -1,0 +1,79 @@
+//! Sums up a measurement of the advice (`coach follow`) as one more reading of `progress.json`,
+//! which goes into the database and is what the app shows of how far the engine has come.
+
+use std::collections::BTreeMap;
+
+use gamedata::{ProgressFile, ProgressLane, ProgressReading, Verdict, ROLES};
+
+/// Where a champion is met in fewer than 1 in so many of its matches, a lane without an answer is
+/// left out: hundreds of them would say nothing, in a file every player downloads.
+const SELDOM: u32 = 10;
+
+type Lanes = BTreeMap<String, ProgressLane>;
+
+/// Two decimals, and never a zero with a sign.
+fn rounded(value: f64) -> f64 {
+    (value * 100.0).round() / 100.0 + 0.0
+}
+
+fn checked_day(day: &str) -> Result<(), String> {
+    let is_day = day.len() == 10
+        && day.bytes().enumerate().all(|(place, byte)| match place {
+            4 | 7 => byte == b'-',
+            _ => byte.is_ascii_digit(),
+        });
+    // The readings are put in order by it.
+    let wrong = || format!("the day of the measurement is not like 2026-12-31: {day}");
+    is_day.then_some(()).ok_or_else(wrong)
+}
+
+fn checked_lane(champion: &str, lane: &str, found: &ProgressLane) -> Result<(), String> {
+    if !ROLES.iter().any(|role| role.to_ascii_lowercase() == lane) {
+        return Err(format!("{champion}: no lane is called {lane}"));
+    }
+    let numbers = found.wins.is_some() && found.margin.is_some();
+    if found.verdict != Verdict::Measuring && !numbers {
+        return Err(format!("{champion} {lane}: a verdict without its number"));
+    }
+    Ok(())
+}
+
+fn worth_telling(lanes: Lanes) -> Lanes {
+    let all: u32 = lanes.values().map(|found| found.matches).sum();
+    let told = |found: &ProgressLane| {
+        found.verdict != Verdict::Measuring || found.matches.saturating_mul(SELDOM) >= all
+    };
+    let kept = lanes.into_iter().filter(|(_, found)| told(found));
+    let round = |found: ProgressLane| ProgressLane {
+        wins: found.wins.map(rounded),
+        margin: found.margin.map(rounded),
+        ..found
+    };
+    kept.map(|(lane, found)| (lane, round(found))).collect()
+}
+
+/// The measurement with only what the app shows, or what is wrong with it.
+pub fn summed(mut reading: ProgressReading) -> Result<ProgressReading, String> {
+    checked_day(&reading.at)?;
+    for (champion, lanes) in &reading.champions {
+        for (lane, found) in lanes {
+            checked_lane(champion, lane, found)?;
+        }
+    }
+    let champions = std::mem::take(&mut reading.champions).into_iter();
+    reading.champions = champions
+        .map(|(id, lanes)| (id, worth_telling(lanes)))
+        .collect();
+    let numbers = reading.tiers.values_mut();
+    let numbers = numbers.flat_map(|tier| [&mut tier.wins, &mut tier.margin]);
+    for number in numbers.chain([&mut reading.total.wins, &mut reading.total.margin]) {
+        *number = rounded(*number);
+    }
+    Ok(reading)
+}
+
+/// Puts the reading in its place by date, after those of the same day. None is ever taken out.
+pub fn add(kept: &mut ProgressFile, reading: ProgressReading) {
+    let place = kept.readings.partition_point(|one| one.at <= reading.at);
+    kept.readings.insert(place, reading);
+}

@@ -82,7 +82,8 @@ impl Plans {
         all.find(|plan| plan.asked() == request.question).map(|plan| plan.why.numbers(&request.order)).unwrap_or_default()
     }
 
-    /// Takes in what the request shows of its match, which goes on from what its draft ended with.
+    /// Takes in what the request shows of its match, which goes on from what its draft ended with
+    /// where that goes with what was brought.
     pub fn follow(&mut self, over: &Over, request: &MatchRequest) {
         let memory = self.memory(request);
         memory.follow(over.db, over.book, request);
@@ -91,7 +92,8 @@ impl Plans {
             return;
         }
         let question = match_question(over.db, request, memory);
-        let ended = |plan: &&Plan| plan.settled && !plan.is_generic() && question.is_match_of(&plan.question);
+        let whole = |plan: &Plan| plan.settled && !plan.is_generic();
+        let ended = |plan: &&Plan| whole(plan) && question.is_match_of(&plan.question) && plan.suits(over.book, &question);
         let ended = self.newest(Some(Place::Draft)).find(ended).map(|plan| plan.taken_into(&question));
         if let Some(plan) = ended {
             self.memory(request).remember(over.db, plan);

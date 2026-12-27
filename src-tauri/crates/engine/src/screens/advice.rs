@@ -42,7 +42,7 @@ fn suggested(db: &Db, me: &MatchMe, model: &MatchBuild) -> Option<ItemOption> {
 
 /// `starting`: nothing bought yet, so the starting items are the suggestion.
 pub fn advice(db: &Db, me: &MatchMe, model: &MatchBuild, starting: bool) -> Result<Advice, EngineError> {
-    let known = |id: &u32| !model.owned.contains(id) && db.item(*id).is_some();
+    let known = |id: &u32| !model.owned.contains(id) && db.item(*id).is_some() && !model.is_unsold(db, *id);
     let pending: Vec<u32> = model.full_ids.iter().copied().filter(|id| known(id)).collect();
     let options = |ids: &[u32]| {
         ids.iter().take(OTHERS).map(|&id| option_for(db, me, &model.build, id)).collect::<Result<Vec<_>, _>>()

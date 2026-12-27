@@ -68,21 +68,30 @@ fn typical(db: &Db) -> Value {
     json!({ "patch": "1.1", "cast": Map::from_iter(cast), "builds": Map::from_iter(builds), "ranks": {} })
 }
 
+fn with_typical(typical: &Value) -> Db {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
+    let db = Db::read(|file| match file {
+        "kits.json" => Some(kits(&read("champions.json")).to_string()),
+        "gear.json" => Some(runes(gear(&read("items.json"))).to_string()),
+        "typical.json" => Some(typical.to_string()),
+        file => fs::read_to_string(dir.join(file)).ok(),
+    });
+    assert!(db.book().is_some(), "the made-up sheets do not read");
+    db
+}
+
 /// Made once for all the tests.
 pub fn db() -> &'static Db {
     static DB: OnceLock<Db> = OnceLock::new();
-    DB.get_or_init(|| {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
-        let known = plain();
-        let db = Db::read(|file| match file {
-            "kits.json" => Some(kits(&read("champions.json")).to_string()),
-            "gear.json" => Some(runes(gear(&read("items.json"))).to_string()),
-            "typical.json" => Some(typical(&known).to_string()),
-            file => fs::read_to_string(dir.join(file)).ok(),
-        });
-        assert!(db.book().is_some(), "the made-up sheets do not read");
-        db
-    })
+    DB.get_or_init(|| with_typical(&typical(&plain())))
+}
+
+/// The same where whoever plays Garen at the top and makes one of these choices, each the first of
+/// its list, buys none of the items after it. An ability finished first is its place, from 1.
+pub fn db_of_ways(choices: &[&[u32]]) -> Db {
+    let mut typical = typical(&plain());
+    typical["tested"] = json!({ "choices": { "Garen": { "TOP": [choices, []] } } });
+    with_typical(&typical)
 }
 
 /// Little work: the tests run without optimisations.

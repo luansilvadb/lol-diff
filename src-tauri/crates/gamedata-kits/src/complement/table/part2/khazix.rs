@@ -1,7 +1,7 @@
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{Q, R, W};
-use gamedata::kit::Trigger::{Attack, Cast};
-use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::Trigger::{Attack, Cast, Hit};
+use gamedata::kit::When::Always;
 
 use super::super::super::piece::{had_or_not, Fix, Num, Piece, Take};
 
@@ -22,8 +22,9 @@ pub const PIECES: &[Piece] = &[
         controls: &[("P", Slow)],
     },
     // One target with none of its own near is isolated.
-    Piece::Fix(Fix::When("Q", "IsoDamage", Always)),
-    Piece::Fix(Fix::When("Q", "BaseDamage", IfCondition)),
+    Piece::Fix(Fix::When("Q", "BaseDamage", Always)),
+    Piece::Fix(Fix::OnlyMore { at: "Q", of: "IsoDamage", over: "BaseDamage" }),
+    Piece::OnLone { on: &[Hit(Q)], within: Of("P", "IsolationRange"), more: &[Take("Q", "IsoDamage")] },
     // The longer leap is the evolved one's.
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     Piece::Fix(Fix::NoCast(&["E"])),

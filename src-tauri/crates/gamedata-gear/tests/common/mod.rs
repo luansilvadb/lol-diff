@@ -19,6 +19,20 @@ pub fn gear() -> &'static (Gear, Vec<Finding>) {
     })
 }
 
+/// The items and runes 17.1 changed the reading of, as each of the two patches has them.
+pub fn changed(patch: &str) -> Gear {
+    read_gear(&changed_sources(patch), patch).0
+}
+
+pub fn changed_item(patch: &str, id: u32) -> ItemSheet {
+    changed(patch).items.into_iter().find(|item| item.id == id).expect("item recorded")
+}
+
+pub fn changed_sources(patch: &str) -> Sources {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/changed").join(patch);
+    Sources::load(&folder.join("raw"), &folder.join("app")).expect("recordings load")
+}
+
 pub fn item(id: u32) -> &'static ItemSheet {
     gear().0.items.iter().find(|item| item.id == id).expect("item recorded")
 }

@@ -2,24 +2,36 @@
 //!
 //! This is the only file that knows names. The rates are of an ordinary player: each is written
 //! next to what it comes to at 15 and 30 minutes, which is what they were chosen by. A figure
-//! informed in `Person::counters` always wins.
+//! informed in `Person::counters` always wins. What a key farms goes with its haste (`farmed`).
 
 use gamedata::gear::{Growth, GrowthEvent};
+use gamedata::kit::{Kit, Slot};
+
+use crate::farmed::{Farmed, Habit};
+use crate::who::Who;
 
 /// Stacks a minute, and the minute they start coming.
 struct Rate {
     name: &'static str,
     per_minute: f64,
     from: f64,
+    /// The part of them that comes of troops killed with a key: the text of the key says so.
+    habit: Option<Habit>,
 }
 
 const fn rate(name: &'static str, per_minute: f64, from: f64) -> Rate {
-    Rate { name, per_minute, from }
+    Rate { name, per_minute, from, habit: None }
+}
+
+/// `each` is the mean of a troop, one in twelve a siege minion, and `usual` the level and the haste
+/// at 15 and at 30 minutes of those who played the champion in patch 16.24.
+const fn farmed(rate: Rate, slot: Slot, per_minute: f64, each: f64, usual: [(f64, f64); 2]) -> Rate {
+    Rate { habit: Some(Habit { slot, per_minute, each, usual }), ..rate }
 }
 
 const CHAMPIONS: [Rate; 24] = [
-    // Aurelion Sol: 95 and 215.
-    rate("Stardust", 8.0, 3.0),
+    // Aurelion Sol: 95 and 215. One from each champion hit, the others from what dies in his E.
+    farmed(rate("Stardust", 8.0, 3.0), Slot::E, 7.0, 1.08, [(10.4, 12.0), (16.0, 16.0)]),
     // Bard: 25 and 52.
     rate("Chimes", 1.8, 1.0),
     // Bel'Veth, two from each large monster or champion: 39 and 84.
@@ -38,14 +50,15 @@ const CHAMPIONS: [Rate; 24] = [
     rate("KindredMarks", 0.3, 3.0),
     // Locke, one from each champion his ultimate seals: 1 and 4.
     rate("Sealed", 0.2, 8.0),
-    // Nasus: 200 and 425.
-    rate("SiphoningStrikeStacks", 15.0, 1.5),
+    // Nasus: 200 and 425, four from each unit killed with his Q and ten from a large one.
+    farmed(rate("SiphoningStrikeStacks", 15.0, 1.5), Slot::Q, 15.0, 4.5, [(11.1, 39.0), (17.3, 59.0)]),
     // Senna: 34 and 70.
     rate("SennaSouls", 2.4, 1.0),
     // Shyvana, three from each champion or epic monster and one from what is large: 50 and 105.
     rate("Scalemail", 3.7, 1.5),
-    // Smolder: 115 and 240; the 225 that change his Q come at 28 minutes.
-    rate("DragonPractice", 8.3, 1.0),
+    // Smolder: 115 and 240; the 225 that change his Q come at 28 minutes. One from each champion hit,
+    // the others from what his Q kills.
+    farmed(rate("DragonPractice", 8.3, 1.0), Slot::Q, 7.3, 1.0, [(9.1, 24.0), (15.1, 37.0)]),
     // Thresh: 27 and 57.
     rate("Souls", 2.0, 1.5),
     // Sion, one from each unit killed: 91 and 189.
@@ -56,8 +69,9 @@ const CHAMPIONS: [Rate; 24] = [
     rate("SoulFragment", 1.0, 3.0),
     // Syndra, half of them from ranking abilities up: 70 and 145, of 120 that count.
     rate("SplintersOfWrath", 5.0, 1.0),
-    // Veigar: 130 and 280.
-    rate("PhenomenalEvil", 10.0, 2.0),
+    // Veigar: 130 and 280. Three a minute from champions hit and taken down, the others from what his
+    // Q kills: one each, and three from a large one.
+    farmed(rate("PhenomenalEvil", 10.0, 2.0), Slot::Q, 7.0, 1.17, [(10.6, 25.0), (16.2, 25.0)]),
     // Viktor, twenty from each takedown, ten from a siege minion and one from the others: 229 and
     // 484; his keys change at 100, 200 and 300, which is 8, 14 and 20 minutes.
     rate("HexFragments", 17.0, 1.5),
@@ -66,9 +80,22 @@ const CHAMPIONS: [Rate; 24] = [
     rate("Eminence", 0.2, 10.0),
 ];
 
+impl Rate {
+    fn by(&self, minute: f64) -> f64 {
+        (self.per_minute * (minute - self.from)).max(0.0)
+    }
+}
+
 pub(crate) fn estimate(name: &str, minute: f64) -> Option<f64> {
     let known = CHAMPIONS.iter().find(|rate| rate.name == name)?;
-    Some((known.per_minute * (minute - known.from)).max(0.0).floor())
+    Some(known.by(minute).floor())
+}
+
+/// The same for whoever has these ranks, for the haste the items turn out to give; `None` for stacks
+/// that no key farms.
+pub(crate) fn farm(name: &str, who: &Who, kit: &Kit) -> Option<Farmed> {
+    let known = CHAMPIONS.iter().find(|rate| rate.name == name)?;
+    Farmed::new(known.name, known.by(who.minute), known.from, known.habit.as_ref()?, who, kit)
 }
 
 /// How often what fills a rune happens to an ordinary player, in a minute.

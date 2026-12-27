@@ -5,7 +5,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
     Piece::Goes(Goes::Width("E", Of("E", "GrabHitboxRadius*2"))),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Num::Reach("E")), blink: false }),
+    // The boulder also hurts those around the target.
+    spreads(&[Hit(Q)], Target::Area, &[Take("Q", "AbilityDamage")]),
 ];

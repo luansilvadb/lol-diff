@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { GameData } from '../../../src/features/database/GameData.ts';
-import type { Db, DbTexts } from '../../../src/core/data/types.ts';
+import type { Db, DbTexts, Force, ProgressReading } from '../../../src/core/data/types.ts';
 import { fixture } from '../../helpers.ts';
 
 const item = (id: number, category: string) => ({ id, nameEn: `Item ${id}`, category });
@@ -38,4 +38,24 @@ test('an effect without a name is told by its item', () => {
   const data = new GameData(db, fixture<DbTexts>({ champions: {}, items: texts, runes: {}, summoners: {} }), (rel) => rel);
 
   assert.deepStrictEqual([data.effectName(1, 0), data.effectName(1, 1), data.effectName(1, 7), data.effectName(9, 0)], ['Lâmina', 'Um', 'Um', '?']);
+});
+
+test('a base without measurements of the engine has none, instead of failing', () => {
+  const db = fixture<Db>({ meta: null, champions: [], items: [], runes: { trees: [], shards: [] }, summoners: [] });
+  const texts = fixture<DbTexts>({ champions: {}, items: {}, runes: {}, summoners: {} });
+  for (const base of [undefined, {}, { progress: null }]) assert.deepStrictEqual(new GameData(db, texts, (rel) => rel, 1, base).progress, []);
+});
+
+test('the force of the champions and the measurements of the engine are kept together, alone or not at all', () => {
+  const db = fixture<Db>({ meta: null, champions: [], items: [], runes: { trees: [], shards: [] }, summoners: [] });
+  const texts = fixture<DbTexts>({ champions: {}, items: {}, runes: {}, summoners: {} });
+  const force: Force = { patch: '16.1', fights: 9, minutes: [], lanes: {} };
+  const reading = fixture<ProgressReading>({ patch: '16.1' });
+  const progress = { readings: [reading] };
+  const kept = [{ force, progress }, { force }, { progress }, {}].map((base) => {
+    const data = new GameData(db, texts, (rel) => rel, 1, base);
+    return [data.force, data.progress];
+  });
+
+  assert.deepStrictEqual(kept, [[force, [reading]], [force, []], [null, [reading]], [null, []]]);
 });

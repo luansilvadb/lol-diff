@@ -98,7 +98,7 @@ pub(crate) fn event(ctx: &Ctx, counted: &[Trigger]) -> Event {
 
 /// The passive's own cooldown after what gives it back: `seconds` off for each time something
 /// that happens at a steady pace does.
-fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
+pub(crate) fn shortened(ctx: &Ctx, kit: &Kit, cooldown: f64) -> f64 {
     let mut faster = 1.0;
     for refund in kit.abilities.iter().filter(|a| a.slot == Slot::P).flat_map(|a| &a.refunds) {
         if let (Refunded::Itself, Some(seconds)) = (refund.refund.what, &refund.refund.seconds) {

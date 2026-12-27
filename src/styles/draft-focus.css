@@ -42,6 +42,8 @@
 }
 /* The whole block opens the details. */
 .draft-details-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-control); }
+/* No press scale, not even 1: any value holds the ::after inside the button, and the click is lost. */
+.draft-kit-runes .draft-details-open:active { scale: none; }
 .draft-details-open:focus-visible { outline: none; }
 .draft-details-open:focus-visible::after { outline: 2px solid var(--active); outline-offset: 3px; }
 .draft-kit-runes:hover .draft-details-open { color: var(--active-hover); }

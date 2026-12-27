@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 use super::shape::Shape;
 use crate::catalog::{Catalog, Kind};
+use crate::request::Request;
 
 /// Pairs that nobody builds together, the lower id first.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -20,6 +21,15 @@ impl Apart {
     }
 }
 
+impl Request {
+    /// How many of the choices the build would go with (`going`, and the boots worn) are let go for
+    /// want of candidates that go with them. Whoever cut the candidates down by anything else can
+    /// tell by it that the cut went too far.
+    pub fn lets_go(&self, catalog: &Catalog) -> usize {
+        Shape::new(catalog, &self.player, self).let_go
+    }
+}
+
 impl Shape {
     /// The same for a build that goes on from `held`, the finished items there are already, and
     /// from as much of `going` as leaves something for every place, what comes last being the
@@ -28,9 +38,10 @@ impl Shape {
     pub(super) fn after(mut self, held: Vec<u32>, going: &[u32]) -> Shape {
         let with = |chosen: usize| [held.as_slice(), going.get(..chosen).unwrap_or(going)].concat();
         let some = |with: &Vec<u32>| self.items.iter().any(|&id| self.apart.goes(id, with));
-        let mut most = (1..=going.len()).rev().map(with);
-        let chosen = most.find(|with| self.fills(with, &held));
-        let Some(with) = chosen.or_else(|| Some(held).filter(some)) else {
+        let mut most = (1..=going.len()).rev();
+        let chosen = most.find(|&chosen| self.fills(&with(chosen), &held));
+        self.let_go = going.len() - chosen.unwrap_or(0);
+        let Some(with) = chosen.map(with).or_else(|| Some(held).filter(some)) else {
             return self;
         };
         let (apart, begun) = (&self.apart, &self.places.begun);

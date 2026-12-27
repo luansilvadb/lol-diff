@@ -1,9 +1,10 @@
 use gamedata::kit::ControlKind::Root;
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::W;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Of};
 
@@ -37,4 +38,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // The feathers leave while she is up there, not once she is back.
     Piece::Fix(Fix::Over("R", "Damage", Hundredths(150))),
+    // The feathers of her attacks go through whoever is behind the target. A key arms three of them and she
+    // casts often enough to have them on nearly all.
+    Piece::Fix(Fix::AddShareOfAttack("P", Physical, "PDamageFalloffMid*100")),
+    passes_on(&[Attack], Target::Line, &[Take("P", "PDamageFalloffMid")]),
 ];

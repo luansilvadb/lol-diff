@@ -1,24 +1,26 @@
-// The top of the Library: the choice between champions and items (with how many there are) and
-// the search of the chosen one.
+// The top of the Library: the choice between champions, items (with how many there are) and the
+// strongest ones, then the search of the chosen list or where its figures come from.
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { Navigator, ViewMemory } from '../../../shared/lib/Navigator.ts';
+import { Navigator, ViewMemory, type LibraryName } from '../../../shared/lib/Navigator.ts';
 import { SearchField } from '../../../shared/ui/SearchField.tsx';
 import { ViewChip } from '../../../shared/ui/ViewChip.tsx';
+import { hasForce } from '../../force/index.ts';
 import { useGameData } from '../hooks/useGameData.ts';
 
-const SECTIONS = ['champions', 'items'] as const;
+interface Search { section: 'champions' | 'items'; query: string; onQuery: (query: string) => void; autoFocus?: boolean }
+interface Source { section: 'force'; note: string }
 
-interface Props { section: (typeof SECTIONS)[number]; query: string; onQuery: (query: string) => void; autoFocus?: boolean }
-
-export function LibraryBar({ section, query, onQuery, autoFocus = false }: Props) {
+export function LibraryBar(props: Search | Source) {
+  const { section } = props;
   const t = useT();
   const nav = useService(Navigator);
   const memory = useService(ViewMemory);
   const data = useGameData();
-  const counts = { champions: data.champions.length, items: data.items.length };
+  const counts = { champions: data.champions.length, items: data.items.length, force: null };
+  const sections: LibraryName[] = hasForce(data) ? ['champions', 'items', 'force'] : ['champions', 'items'];
   // Changing what is listed starts from an empty search.
-  const open = (next: (typeof SECTIONS)[number]) => {
+  const open = (next: LibraryName) => {
     if (next === section) return;
     const saved = memory.get<{ query: string } | null>(`${next}.filters`, null);
     if (saved) memory.set(`${next}.filters`, { ...saved, query: '' });
@@ -28,13 +30,15 @@ export function LibraryBar({ section, query, onQuery, autoFocus = false }: Props
     <header className="lib-head">
       <h1 className="cap">{t('library.title')}</h1>
       <div className="lib-modes" role="group" aria-label={t('library.title')}>
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <ViewChip key={s} group="library" active={s === section} onClick={() => open(s)}>
-            {`${t(`${s}.title`)} `}<span className="num lib-count">{String(counts[s])}</span>
+            {t(`${s}.title`)}{counts[s] === null ? null : <> <span className="num lib-count">{String(counts[s])}</span></>}
           </ViewChip>
         ))}
       </div>
-      <SearchField label={t(`${section}.search`)} value={query} onChange={onQuery} autoFocus={autoFocus} />
+      {props.section === 'force'
+        ? <p className="num lib-source">{props.note}</p>
+        : <SearchField label={t(`${section}.search`)} value={props.query} onChange={props.onQuery} autoFocus={props.autoFocus} />}
     </header>
   );
 }

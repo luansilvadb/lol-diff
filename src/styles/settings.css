@@ -1,7 +1,7 @@
-/* Settings: the header with the four tabs and the pieces the tabs share. Each tab has its own
+/* Settings: the header with the five tabs and the pieces the tabs share. Each tab has its own
    sheet (settings-game, settings-widget, settings-app). */
 .set-screen { display: flex; flex-direction: column; gap: 16px; }
-/* Your game and Widget fill the window and scroll inside. */
+/* Your game, Widget and Progress fill the window and scroll inside. */
 .set-screen.fill { height: 100%; }
 .set-head { flex: none; display: flex; align-items: center; gap: 24px; }
 .set-tabs { display: flex; gap: 8px; font-size: 15px; }

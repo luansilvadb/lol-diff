@@ -6,7 +6,7 @@ use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 use super::{again, event, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
-use crate::kit::{boost, control, cooldown, hits, rank, shared};
+use crate::kit::{boost, control, cooldown, hits, rank, repeats, shared};
 use crate::words;
 
 pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -24,12 +24,15 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
             if let Some(by_all) = shared::team_count(ctx, kit, dealt, (events, every, wait), does) {
                 return by_all;
             }
-            let dealt_after = spaced(ctx, counted, every, wait);
+            let dealt_after = repeats::spaced(ctx, counted, every, wait);
             let mut out = Vec::new();
             let struck = hits::strikes(ctx, dealt, rank, dealt_after);
             let before = hits::strikes(ctx, per_stack, rank, 1.0);
             if !struck.is_empty() || !before.is_empty() || crowd != combat::Crowd::default() {
-                let per_target = counted.contains(&Trigger::Attack);
+                let per_target = repeats::counts_each(counted);
+                if per_target {
+                    out.extend(repeats::repeated(casts, counted));
+                }
                 out.push(Effect::EveryNth {
                     counted: events,
                     every,
@@ -55,15 +58,6 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
         Mechanic::Empower { counted, every } => empowered(ctx, kit, counted, *every),
         _ => Vec::new(),
     }
-}
-
-/// The share of the hits left when a target cannot be counted on again for `wait` seconds.
-fn spaced(ctx: &Ctx, counted: &[Trigger], every: u8, wait: f64) -> f64 {
-    if wait <= 0.0 {
-        return 1.0;
-    }
-    let takes = f64::from(every) / cooldown::rate(ctx, counted).max(0.1);
-    takes / takes.max(wait)
 }
 
 /// The next basic ability also does its conditional part: on average, one basic ability's worth.

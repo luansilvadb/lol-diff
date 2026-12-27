@@ -55,6 +55,12 @@ pub const HALF_HEALTH: Written = quoted("Now and Forever", 0.5, "above {} Health
 pub const FROSTFIRE_TICK: Written = quoted("Frostfire Tempest", 1.0, "per second");
 pub const HATEFOG_TICK: Written = quoted("Hatefog", 1.0, "per second");
 pub const CONSONANCE_TICK: Written = quoted("Consonance", 1.0, "each second");
+/// Seconds a shield stays weak after the owner's hit: until about the next one.
+pub const CRACKED_FOR: Written =
+    unquoted("Crack the Shell", 1.5, "for {} seconds", "chosen here: about the time between two hits");
+/// Where a bonus that grows all fight long has no cap, the sheets stop here.
+pub const LONGEST_FIGHT: Written =
+    unquoted("Infinity", 30.0, "up to {} seconds", "chosen here: the longest fight the simulator runs");
 /// Bounty Hunter counts each enemy champion once.
 pub const BOUNTIES: Written =
     Written { effect: "Treasure Hunter", value: 5.0, words: "each enemy champion", quoted: true, source: TEAM };
@@ -90,6 +96,8 @@ pub const ALL: &[&Written] = &[
     &FROSTFIRE_TICK,
     &HATEFOG_TICK,
     &CONSONANCE_TICK,
+    &CRACKED_FOR,
+    &LONGEST_FIGHT,
     &BOUNTIES,
     &STORM_STEPS,
 ];

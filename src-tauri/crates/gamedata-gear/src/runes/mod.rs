@@ -9,6 +9,7 @@ mod resolve;
 mod resolve_minor;
 mod sorcery;
 mod sorcery_minor;
+mod titanborn;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,7 +19,8 @@ use serde_json::Value as Json;
 
 use crate::auto;
 use crate::detect::{self, Finding};
-use crate::make::{run, Out, Subject};
+use crate::fallback;
+use crate::make::{Out, Subject};
 use crate::record::{array, Record};
 use crate::sources::Sources;
 
@@ -74,8 +76,8 @@ fn sheet(sources: &Sources, rune: &Listed, node: &Json, findings: &mut Vec<Findi
     let used = RefCell::new(BTreeSet::new());
     let mut out = Out::default();
     match index::recipe(script) {
-        Some(recipe) => run(subject, &used, &mut out, &recipe),
-        None => auto::read(subject, false, &used, &mut out),
+        Some(recipe) => fallback::read(subject, false, &used, &mut out, &recipe),
+        None => auto::read(subject, false, auto::NEW, &used, &mut out),
     }
     if text.is_empty() {
         out.unresolved(&rune.name, "the strings hold no tooltip for it");

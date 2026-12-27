@@ -3,6 +3,7 @@
 use super::aim::Aim;
 use super::board::Board;
 use super::constants::{CONDITION_BAND, MAX_SIDE, MAX_UNITS};
+use super::crowded::{alone, surrounded};
 use super::near::accompanied;
 use super::roster::Roster;
 use super::shred::shredded;
@@ -144,6 +145,14 @@ impl Seen<'_> {
         let (roster, board, ..) = self.on;
         accompanied(roster, board, self.by.0, self.by.1, radius)
     }
+
+    fn alone(&self, radius: f64) -> f64 {
+        alone(self.on.0, self.on.1, self.by.0, self.on.3, radius)
+    }
+
+    fn surrounded(&self, radius: f64) -> f64 {
+        surrounded(self.on.0, self.on.1, self.by.0, self.by.1, radius)
+    }
 }
 
 /// How much of a condition holds, 0..=1.
@@ -162,6 +171,8 @@ pub(crate) fn holds(when: Condition, seen: &Seen) -> f64 {
         Condition::AfterSeconds(seconds) => ramp(seen.time - seconds + 0.5, 0.0, 1.0),
         Condition::StacksFull => seen.full,
         Condition::AllyWithin(units) => seen.accompanied(units),
+        Condition::TargetAlone(units) => seen.alone(units),
+        Condition::Surrounded(units) => seen.surrounded(units),
         Condition::TargetImpaired => seen.tagged(Tag::Impaired),
         Condition::Tagged { tag } => seen.tagged(tag),
         Condition::Ramp {

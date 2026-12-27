@@ -3,7 +3,7 @@
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
-use ::engine::plan::{card, match_question, usual, ItemQuestion, Plan, Stop};
+use ::engine::plan::{card, match_question, unweighed, usual, ItemQuestion, Plan, Stop};
 use ::engine::screens::{Asker, MatchRequest, Progress, WhyCard, WhyRequest};
 
 use super::failures::{caught, Failures, Situation};
@@ -163,7 +163,7 @@ impl Desk {
             }
             let last = memory.last().cloned();
             let brought = last.clone().or_else(|| state.plans.near(&question).cloned());
-            let begun = Plan { equipped: true, ..usual(over.db, over.book, &question).after(brought.as_ref()) };
+            let begun = unweighed(over.db, over.book, &question).after(brought.as_ref());
             if wanted == Progress::Quick {
                 return known.or(last.map(|plan| plan.carried(over.db, &question))).unwrap_or(begun);
             }

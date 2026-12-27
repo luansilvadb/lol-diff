@@ -40,6 +40,8 @@
 .ld-text { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .ld-name { padding: 0; border: 0; background: none; font-size: 15px; font-weight: 650; line-height: 20px; text-align: left; cursor: pointer; }
 .ld-name::after { content: ""; position: absolute; inset: -6px; border-radius: var(--r-control); }
+/* No press scale, not even 1: any value holds the ::after inside the button, and the click is lost. */
+.ld-player .ld-name:active { scale: none; }
 .ld-name:focus-visible { outline: 0; }
 .ld-name:focus-visible::after { outline: 2px solid var(--active); }
 .ld-player.ally .ld-name { color: var(--ally); }

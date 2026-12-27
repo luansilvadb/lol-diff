@@ -38,11 +38,11 @@ fn figures(bag: &Bag) -> [f64; FIGURES] {
 }
 
 /// The values that part a column in as many equal pieces.
-fn bends(column: &[f64]) -> [f64; BENDS] {
+pub(crate) fn bends<const N: usize>(column: &[f64]) -> [f64; N] {
     let mut sorted = column.to_vec();
     sorted.sort_by(f64::total_cmp);
     std::array::from_fn(|n| {
-        let at = (n + 1) * sorted.len() / (BENDS + 1);
+        let at = (n + 1) * sorted.len() / (N + 1);
         sorted.get(at).copied().unwrap_or(0.0)
     })
 }
@@ -67,7 +67,7 @@ impl Equal {
         let mut out = vec![[0.0; WIDTH]; all.len()];
         for at in 0..kept {
             let column: Vec<f64> = all.iter().map(|row| row[at]).collect();
-            let bends = bends(&column);
+            let bends: [f64; BENDS] = bends(&column);
             for (row, value) in out.iter_mut().zip(column) {
                 row[at] = value;
                 for (n, bend) in bends.iter().enumerate() {

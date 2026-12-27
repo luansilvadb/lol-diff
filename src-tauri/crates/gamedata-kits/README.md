@@ -58,6 +58,9 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 | --- | --- |
 | `EveryNth`, `every_nth` | every Nth attack or cast |
 | `Stored`, `Mark`, `Reset` | stacks or marks on the target |
+| `Spreads`; `spreads`, `spreads_every`, `passes_on`, `holds_more` | what goes on to the enemies beside the target: `also` what the target takes too, `only` what it does not, `controls` what holds them |
+| `OnLone` | what only a target with none of its team near takes |
+| `KeepsMore` | the part of the damage taken that comes back only with two enemies or more around |
 | `Later` | what a key does a while after it landed: a second blast, the end of a chain |
 | `AfterCast`, `Recast`, `RapidFire`, `Magazine`, `Boomerang` | how attacks and casts chain |
 | `OnCooldown`, `WhileReady` | at most once per cooldown, or while a key is ready |

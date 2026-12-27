@@ -1,11 +1,12 @@
 use gamedata::kit::BoostStat::{Armor, MagicResist};
 use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::{Hundredths, Of};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // The first attack on whom she has stunned.
@@ -51,4 +52,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", Slow)),
     // The records give it no time.
     Piece::Fix(Fix::CastTime("E", Hundredths(25))),
+    // It stuns the first it meets; the storm around that one hurts and slows the others.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("R", "TotalDamageTooltip")],
+        only: &[],
+        controls: &[("R", Slow)],
+    },
 ];

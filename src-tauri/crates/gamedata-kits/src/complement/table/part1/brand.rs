@@ -3,14 +3,15 @@ use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Hit};
 
-use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
+use super::super::super::piece::{every_nth, spreads, Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Said};
 
 pub const PIECES: &[Piece] = &[
     // The times and the counts are the tooltip's words.
     Piece::Stored {
-        counted: &[AbilityHit],
+        // The ultimate lands three times.
+        counted: &[AbilityHit, Hit(R), Hit(R)],
         release: None,
         max: Some(Said(3)),
         seconds: Some(Said(4)),
@@ -19,7 +20,7 @@ pub const PIECES: &[Piece] = &[
         each: &[],
         at_max: None,
     },
-    every_nth(&[AbilityHit], Said(3), &[Take("P", "ExplosionDamage")]),
+    every_nth(&[AbilityHit, Hit(R), Hit(R)], Said(3), &[Take("P", "ExplosionDamage")]),
     // Only on a target already ablaze.
     Piece::Primed {
         counted: &[Hit(W), Hit(E), Hit(R)],
@@ -35,4 +36,17 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("W", Hundredths(63))),
     // From one who burns, as whoever fights him does, it jumps to those around.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
+    // The blaze goes off around whoever it filled up on, not only on them.
+    Piece::Spreads {
+        on: &[AbilityHit, Hit(R), Hit(R)],
+        every: Said(3),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("P", "ExplosionDamage")],
+        only: &[],
+        controls: &[],
+    },
+    // With somebody beside the target, the bounces that would be lost on Brand go to them.
+    spreads(&[Hit(R)], Target::Cone, &[Take("R", "TotalDamage")]),
 ];

@@ -1,7 +1,7 @@
 //! What may be recommended to a champion in a lane. What somebody already has is not asked about:
 //! the rule is only for what is told from here on.
 
-use advisor::{Kind, Lane, Places, Request};
+use advisor::{Kind, Lane, Places};
 use gamedata::gear::GearStat;
 
 use super::begun::begun;
@@ -9,7 +9,6 @@ use super::choices::Choices;
 use super::keys::Keys;
 use super::outset::Outset;
 use super::table::{Tested, Tried};
-use crate::advise::Question;
 use crate::book::Book;
 use crate::judge::MatchJudge;
 use crate::known::Match;
@@ -122,20 +121,6 @@ impl<'a> Allowed<'a> {
         }
     }
 
-    /// Leaves in a question only what may be recommended, `kept` being what is worth weighing.
-    pub fn narrow(&self, request: &mut Request, kept: &[u32]) {
-        let kept = kept.iter().copied().filter(|&id| self.item(id));
-        let kept: Vec<u32> = kept.collect();
-        // An answer from before the table changed would be held on to as it is.
-        if let Some(previous) = &mut request.previous {
-            previous.order.retain(|&id| self.item(id));
-        }
-        request.places = self.places(&kept);
-        request.apart = self.apart();
-        request.going = self.made.clone();
-        request.candidates = Some(kept);
-    }
-
     /// Whether the champion already goes for every stat of an item. One without any says nothing
     /// of who it is for.
     fn alike(&self, tried: &Tried, id: u32) -> bool {
@@ -166,15 +151,5 @@ impl<'a> Allowed<'a> {
     pub fn spell(&self, id: u32) -> bool {
         let known = self.known;
         known.is_none_or(|(_, tried)| tried.spells.contains(&id))
-    }
-}
-
-impl Question<'_> {
-    /// Leaves only what is `allowed`, of all that is worth weighing: whoever tries several pages
-    /// asks for the build of each.
-    pub fn allow(&mut self, known: &Match, allowed: Allowed) {
-        self.request.previous.clone_from(&known.previous);
-        let allowed = allowed.holding(known);
-        allowed.narrow(&mut self.request, &self.cut.kept);
     }
 }

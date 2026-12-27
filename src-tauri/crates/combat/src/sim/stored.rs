@@ -3,6 +3,7 @@
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::events::Events;
+use super::further::further;
 use super::ledger::Ledger;
 use super::smooth::completed;
 use super::step::Step;
@@ -31,7 +32,13 @@ pub(crate) fn ready<L: Ledger>(step: &Step<L>, i: usize, c: usize) -> f64 {
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (s, stored) in roster.units[i].offense.stored.iter().enumerate() {
-        let landed = events.each(stored.counted);
+        let mut landed = events.each(stored.counted);
+        further(
+            &roster.units[i].offense,
+            events,
+            stored.counted,
+            &mut landed,
+        );
         let released = stored
             .release
             .and_then(|c| events.casts.get(usize::from(c)));

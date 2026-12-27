@@ -120,7 +120,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         Piece::Extends { slot, on, seconds } => {
             Mechanic::Extends { slot, on: on.to_vec(), seconds: sheet.formula(seconds.0, seconds.1)? }
         }
-        other => super::evolve::build(sheet, taken, other)?,
+        other => super::beside::build(sheet, taken, other)?,
     })
 }
 

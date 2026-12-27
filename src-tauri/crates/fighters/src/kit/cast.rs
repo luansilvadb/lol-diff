@@ -5,7 +5,8 @@ use gamedata::kit::{Ability, Kit, Mechanic, Slot, Target, Timing, When};
 
 use super::keys::Key;
 use super::{
-    aura, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, refunds, shared, slot, whom,
+    aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, refunds, shared, slot,
+    whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -149,6 +150,9 @@ fn shape(sheet: &Ability, cast: &combat::Ability) -> Shape {
     // Around the champion, or on its attacks.
     if sheet.target == Target::SelfCast && !cast.packets.iter().any(harms) {
         return Shape::Single;
+    }
+    if beside::everywhere(sheet) {
+        return Shape::Everyone;
     }
     targets(sheet.target).map_or(Shape::Single, |targets| Shape::Area { targets })
 }

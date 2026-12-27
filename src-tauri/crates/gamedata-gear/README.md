@@ -17,6 +17,21 @@ It also prints what the detectors found: a number of the record that no recipe r
 explained in `src/detect/explained.txt`, or an explanation that is no longer needed. The few
 numbers the record does not hold are in `src/written/list.rs`, each with where it comes from.
 
+## When a patch changes a record
+
+An effect is tried in this order, and whatever is not the first way leaves a line in the sheet's
+`review`, which the notes of a new database show:
+
+1. its recipe. One recipe reads the patch in use and the next one, by the names each of them has;
+2. its recipe with a renamed number. Only a duration, a cooldown, a distance or a count of stacks, and only when
+   the text shows a single one of that kind that the recipe does not ask for. A share is never guessed: Second
+   Wind's `RegenPercentMax` became `RegenPercent`, which is in percent points;
+3. its sentence (`src/auto.rs`, with the words in `src/phrases`), as for an effect nobody has seen: "for each
+   takedown", "each second in combat", "excess healing", "while above X% health", every N hits, melee and ranged;
+4. `unresolved`, with what is missing. Nothing is left as a silent zero.
+
+`tests/changed` holds the records of 16.24 and 17.1 of what that patch remade, and nothing else.
+
 ## What does not add up between owners
 
 A piece adds up over owners unless it says otherwise in `Piece::shared`:

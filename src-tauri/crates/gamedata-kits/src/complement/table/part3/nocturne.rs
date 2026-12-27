@@ -5,7 +5,7 @@ use gamedata::kit::StateKind::{CcImmune, SpellShield};
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::{LeapTo, Refunded, Target};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{spreads_every, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach};
 
@@ -51,4 +51,6 @@ pub const PIECES: &[Piece] = &[
     },
     // On one enemy, whatever the record is pointed at.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    // The blow is for everyone around.
+    spreads_every(&[Attack], ("P", "Cooldown"), Target::Area, &[Take("P", "TotalDamageNoCrit")]),
 ];

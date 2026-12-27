@@ -1,9 +1,8 @@
 use gamedata::kit::Slot::{E, P, R};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{AbilityHit, Attack};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 
-use super::super::super::piece::{every_nth, Fix, Num, Piece, Take};
+use super::super::super::piece::{every_nth, passes_on, Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -29,13 +28,14 @@ pub const PIECES: &[Piece] = &[
         states: &[],
         cooldown_less: None,
     },
-    // What passes through the first enemy.
+    // The share of a burst that passes through the first enemy, and no damage by itself.
     Piece::Fix(Fix::Drop("E", "PenDamagePercent")),
     Piece::Fix(Fix::GivenBackByCrit { at: "E", plain: Some("CDReductionPerHit"), critical: "CritCDReductionPerHit" }),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "MaxDistance")), blink: false }),
     Piece::Fix(Fix::NoOnHit("R", "TotalActiveDamage")),
     // It jumps to the enemies near the target, never to the target.
-    Piece::Fix(Fix::When("R", "ChainPhysicalDamage", IfCondition)),
+    Piece::Fix(Fix::PerAttack("R", "ChainPhysicalDamage")),
+    passes_on(&[Hit(R)], Target::Area, &[Take("R", "ChainPhysicalDamage")]),
     Piece::Extends { slot: R, on: &[Attack, AbilityHit], seconds: ("R", "DurationIncreasePerHit") },
     Piece::Fix(Fix::QuickerCast {
         at: "W",
@@ -45,4 +45,14 @@ pub const PIECES: &[Piece] = &[
     }),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
+    // For those behind the first, a burst less what it loses on the way, at the first rank.
+    Piece::Fix(Fix::AddPartOf {
+        at: "E",
+        of: Take("Q", "ActiveDamageThatCanCrit"),
+        share: None,
+        count: Of("E", "PenDamagePercent"),
+        kind: None,
+    }),
+    Piece::Fix(Fix::PerAttack("E", "ActiveDamageThatCanCrit")),
+    passes_on(&[Hit(E)], Target::Line, &[Take("E", "ActiveDamageThatCanCrit")]),
 ];

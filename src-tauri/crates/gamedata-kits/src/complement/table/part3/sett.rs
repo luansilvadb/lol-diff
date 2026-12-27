@@ -1,6 +1,8 @@
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::{Physical, True};
-use gamedata::kit::Slot::{P, W};
-use gamedata::kit::Stat;
+use gamedata::kit::Slot::{P, R, W};
+use gamedata::kit::Trigger::Hit;
+use gamedata::kit::{Stat, Target};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
@@ -47,4 +49,15 @@ pub const PIECES: &[Piece] = &[
     // He carries the target, and strikes when both land.
     Piece::Fix(Fix::CastTime("R", Of("R", "GrabDuration"))),
     Piece::Fix(Fix::Over("R", "DamageCalc", Of("R", "GrabDuration"))),
+    // They land on whoever is there.
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("R", "DamageCalc")],
+        only: &[],
+        controls: &[("R", Slow)],
+    },
 ];

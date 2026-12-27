@@ -73,6 +73,12 @@ it. Of the others in reach it gets `bunched / stretch` of each: in a fight of te
 any moment, and those who are not stand apart. Splash and what goes off around someone follow the same
 rule.
 
+`Shape::Everyone` crosses the map and misses nobody, in the thick of it or not. What an event on an
+enemy sets off with `Shape::Beside{targets}` goes to those beside that enemy, never to it.
+`Condition::TargetAlone(radius)` counts by how sure it is that none of the target's team who still
+fights is that near, and `Condition::Surrounded(radius)` by how sure it is that two enemies are that
+near the holder (`sim/crowded.rs`).
+
 **Leaving** (`sim/escape.rs`). The simulation is one average fight in which either side may turn out
 to be behind, so each has a chance of being the loser that moves smoothly with what both lost. The
 loser gets away at `escape` a second, by the odds of outrunning whoever is after it: walking speed
@@ -169,6 +175,11 @@ target too, and the owners who name the same `group` fill one pile.
 **Hits applied again.** What applies on-hit effects once more (`Rule::OnHitAgain`, `Ability.on_hit`,
 units, splash) also counts for `EveryNth`, `Stored` and `Mark`, on the enemy it lands on. What a
 triggered effect applies counts too, but sets no other effect off, or it would feed itself.
+
+**Counting on each enemy.** With `per_target`, `EveryNth` keeps a count per enemy, and so do `Stored`
+and `NthBeside`, whose hits go to those beside the enemy the count was on. An ability that lands more
+than once a use says how many times in `Rule::HitsMore` (`sim/further.rs`): each landing is one hit
+for everything else.
 
 ### Knobs (`Tuning`, walked by index through `KNOBS`)
 
@@ -349,6 +360,9 @@ With no other ally standing, what was for one is lost unless the pick says `OrCa
 | `Transform` | caller picks a form; boosts through `Triggered`. Swapping abilities: no |
 | `Gate` | no: caller lengthens the cooldown by the time the count takes |
 | `Empower` | `Effect::EveryNth` carrying the extra hits |
+| `Spreads` | on a key of its own: `Aim::Splash` packets in it; else `Effect::Triggered` with `Shape::Beside`, or `Effect::NthBeside` for every Nth |
+| `OnLone` | `Effect::Triggered` when `TargetAlone` |
+| `KeepsMore` | `Effect::Triggered` on the cast, when `Surrounded`, with a shield |
 
 Mechanic `Trigger`: `Attack` → `Counted::ATTACKS`; `Cast(s)`, `Hit(s)` → `Counted::ability(s)`;
 `AnyCast`, `AbilityHit` → a `Counted` mask of the champion's abilities, or of those that damage;

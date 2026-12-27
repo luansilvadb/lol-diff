@@ -119,7 +119,8 @@ pub(crate) fn lower(
         Effect::Aura { .. } => {}
         // Compiled after the abilities they change or sit beside (`compile`).
         Effect::Rule(_) | Effect::Triggered { .. } => {}
-        Effect::EveryNth { .. }
+        Effect::NthBeside(_)
+        | Effect::EveryNth { .. }
         | Effect::Stored { .. }
         | Effect::Mark { .. }
         | Effect::Burn { .. }

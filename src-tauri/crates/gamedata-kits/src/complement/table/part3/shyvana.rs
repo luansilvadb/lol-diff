@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{AttackRange, Health};
 use gamedata::kit::Slot::{E, Q, R, W};
-use gamedata::kit::Trigger;
 use gamedata::kit::Trigger::{Cast, Hit};
+use gamedata::kit::{Target, Trigger};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Ratio, Said};
 
@@ -54,4 +54,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ShieldLasts("W", Of("W", "Duration"))),
     // She flies there as she changes.
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
+    // Both slashes hurt those around the target.
+    spreads(&[Hit(Q)], Target::Area, &[Take("Q", "Calc_Damage")]),
 ];

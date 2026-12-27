@@ -126,3 +126,17 @@ pub fn appraise_match(
         orders,
     ))
 }
+
+/// How many of the choices made besides items, the keystone and the ability finished first, the
+/// build does not go with, for want of items that go with them. It takes a small part of the time of
+/// an answer, so that every keystone people bring can be asked about.
+pub fn choices_let_go(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    effort: &Effort,
+) -> Option<usize> {
+    let book = Book::new(sheets, typical);
+    let asked = question(&book, known, effort.how(), effort.lineups)?;
+    Some(asked.request.lets_go(&book.catalog))
+}

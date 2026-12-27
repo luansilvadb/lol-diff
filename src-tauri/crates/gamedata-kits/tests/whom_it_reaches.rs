@@ -3,7 +3,7 @@
 mod common;
 
 use common::{ability, kit};
-use gamedata::kit::{HitKind, Kit, LeapTo, Slot, Target, Timing, Whom};
+use gamedata::kit::{HitKind, Kit, LeapTo, Mechanic, Slot, Target, Timing, Trigger, Whom};
 
 fn whom(kit: &Kit, slot: Slot, what: &str) -> Whom {
     ability(kit, slot).whom(what)
@@ -104,4 +104,39 @@ fn what_no_file_gives_a_reach_does_not_hit_from_anywhere() {
     assert_eq!(ability(&taric, Slot::R).range, Some(400.0));
     // It changes only his own next attacks: they go as far as he attacks.
     assert_eq!(ability(&kit("darius"), Slot::W).range, Some(300.0));
+}
+
+/// What goes on to those beside the target: on what, whom, and the values it deals.
+fn beside(champion: &str) -> Vec<(Vec<Trigger>, u8, Target, Vec<String>)> {
+    let spreads = |mechanic: Mechanic| match mechanic {
+        Mechanic::Spreads { on, every, over, hits, .. } => {
+            Some((on, every, over, hits.iter().map(|hit| hit.source.clone()).collect()))
+        }
+        _ => None,
+    };
+    kit(champion).mechanics.into_iter().filter_map(spreads).collect()
+}
+
+#[test]
+fn what_goes_on_past_the_target_is_said_apart_from_what_the_target_takes() {
+    // Her missiles split among those around; his shots go to the closest one, and only his legs reach more.
+    for (champion, slot) in [("kaisa", Slot::Q), ("urgot", Slot::W)] {
+        assert_eq!(ability(&kit(champion), slot).target, Target::Single, "{champion}");
+        assert_eq!(beside(champion).len(), 1, "{champion}");
+    }
+    // The sweep of Nunu is for the others only: it left the sheet of the passive.
+    let cleave = vec!["CleaveDamage".to_string()];
+    assert_eq!(beside("nunu"), vec![(vec![Trigger::Attack], 1, Target::Cone, cleave.clone())]);
+    assert!(ability(&kit("nunu"), Slot::P).hits.iter().all(|hit| hit.source != "CleaveDamage"));
+    // Diana's third attack is for the target as well.
+    assert_eq!(beside("diana"), vec![(vec![Trigger::Attack], 3, Target::Area, cleave)]);
+}
+
+#[test]
+fn tahm_kench_keeps_more_of_the_damage_in_a_crowd() {
+    let more = kit("tahmkench").mechanics.into_iter().find_map(|mechanic| match mechanic {
+        Mechanic::KeepsMore { slot, within, seconds, .. } => Some((slot, within, seconds)),
+        _ => None,
+    });
+    assert_eq!(more, Some((Slot::E, 2400.0, 2.5)));
 }

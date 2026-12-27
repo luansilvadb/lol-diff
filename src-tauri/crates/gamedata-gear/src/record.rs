@@ -131,6 +131,13 @@ impl Record {
         self.calcs.extend(other.calcs);
     }
 
+    /// The number `name` stands for, under `other` as well.
+    pub fn also_called(&mut self, name: &str, other: &str) {
+        if let Some(value) = self.value(name) {
+            self.add_value(other, value);
+        }
+    }
+
     pub fn value(&self, name: &str) -> Option<f64> {
         find(&self.values, name).copied()
     }

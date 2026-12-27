@@ -1,10 +1,10 @@
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::Q;
+use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -27,4 +27,15 @@ pub const PIECES: &[Piece] = &[
     },
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    // The arrow shatters around whom it hits, and the frost is that of her attacks.
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("R", "RMainDamage")],
+        only: &[],
+        controls: &[("P", Slow)],
+    },
 ];

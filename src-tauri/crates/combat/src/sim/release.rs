@@ -27,9 +27,10 @@ pub(crate) fn release<L: Ledger>(
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let range = cast.range + step.view[i].range;
+    let crowd = cast.crowd(roster.crowd);
     let mut on = match cast.needs {
-        None => spread(&step.aim[i], range, cast.area, roster.crowd),
-        Some(tag) => spread(&carrying(step, i, tag).1, range, cast.area, roster.crowd),
+        None => spread(&step.aim[i], range, cast.area, crowd),
+        Some(tag) => spread(&carrying(step, i, tag).1, range, cast.area, crowd),
     };
     if let Some(tag) = cast.seeks {
         events.bearing[c] = seek::turn(step, i, tag, range, &mut on);
@@ -83,7 +84,7 @@ pub(crate) fn land<L: Ledger>(
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let payload = &cast.payload;
-    let kept = kept(cast, &step.aim[i], roster.crowd);
+    let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
     let blow = Blow::of(&kept);
     let by = cast.by;
     let held = cast.shared.map(|shared| (shared, sent(step, i)));

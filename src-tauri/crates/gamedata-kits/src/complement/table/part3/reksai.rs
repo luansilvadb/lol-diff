@@ -1,11 +1,12 @@
 use gamedata::kit::BoostStat::FlatMoveSpeed;
 use gamedata::kit::ControlKind::KnockUp;
-use gamedata::kit::Slot::{R, W};
+use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Percent, Said};
 
@@ -50,4 +51,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Over("R", "RBaseDamageCalc", Of("R", "CastBuffDuration"))),
     // The record shows how far she feels steps from under the ground, not how close she has to come up.
     Piece::Fix(Fix::Reaches("RekSaiWBurrowed", Of("W", "KnockupRange"))),
+    // The three attacks also hurt those near the target.
+    spreads(&[Hit(Q)], Target::Area, &[Take("Q", "TotalDamageTooltip")]),
 ];

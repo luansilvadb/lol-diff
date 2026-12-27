@@ -52,4 +52,12 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
     // How close he has to be to swallow somebody is in no file.
     Piece::Fix(Fix::Reaches("R", Of("R", "250"))),
+    // With two enemies or more around he keeps more of it.
+    Piece::KeepsMore {
+        slot: E,
+        share: ("E", "GreyHealthRatioEnhanced*100"),
+        over: ("E", "GreyHealthRatio*100"),
+        within: Of("E", "ThresholdRadius"),
+        seconds: Of("E", "ShieldDuration"),
+    },
 ];

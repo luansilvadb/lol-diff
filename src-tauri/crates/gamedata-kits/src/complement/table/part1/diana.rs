@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::Slot::{E, Q};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AnyCast, Attack, Cast};
 use gamedata::kit::When::{Always, IfCondition};
 
@@ -32,4 +33,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("R", "RMultihitAmplification", IfCondition)),
     // It pulls everyone in, and the moon falls on them after.
     Piece::Fix(Fix::LandsAfter("R", Of("R", "Delay"))),
+    // The third attack cuts everyone near.
+    Piece::Spreads {
+        on: &[Attack],
+        every: Of("P", "AttackCount"),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("P", "CleaveDamage")],
+        only: &[],
+        controls: &[],
+    },
 ];

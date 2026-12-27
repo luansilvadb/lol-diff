@@ -2,7 +2,7 @@
 
 use combat::{Ability, Aim, AllyPick, BoostStat, Delivery, Formula, Packet, PacketEffect, Shape};
 use gamedata::gear::{Amplify, Effect as Does, On, Refunded};
-use gamedata::kit::{HitKind, Slot, StateKind};
+use gamedata::kit::{HitKind, Shred, Slot, StateKind};
 
 use super::aims::How;
 use super::amplify;
@@ -88,8 +88,9 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             }
         }
         Does::Shred(shred) => {
+            let shred = Shred { seconds: shred.seconds.min(how.stay), ..shred.clone() };
             for aim in how.aims(ctx, AllyPick::Strongest) {
-                out.packets.extend(kit::shred(ctx, shred, 1, aim));
+                out.packets.extend(kit::shred(ctx, &shred, 1, aim));
             }
         }
         Does::Grievous { seconds, .. } => {

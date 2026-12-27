@@ -1,7 +1,7 @@
 //! Doran's items, Cull, the Glory items and the guardian items.
 
-use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, Growth, GrowthEvent, On, Source, Trigger};
 use gamedata::gear::UtilityKind;
+use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, Growth, GrowthEvent, On, Source, Trigger};
 use gamedata::kit::{BoostStat, HitKind, Scope, Stat};
 
 use crate::calc::{clamp, constant, mul};
@@ -35,7 +35,11 @@ pub fn drain(r: &Reader, out: &mut Out) -> Read<()> {
 
 pub fn enduring_focus(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("RegenDuration")?;
-    let total = r.split_num("MaxRegenAmount", "MaxRangeRegenAmount")?;
+    // One calculation for both kinds of owner since 17.1, a pair of values before.
+    let total = match r.calc("TooltipRegenAmount") {
+        Ok(total) => total,
+        Err(_) => r.split_num("MaxRegenAmount", "MaxRangeRegenAmount")?,
+    };
     // It grows with the health already missing, up to all of it.
     let full_at = written::ENDURING_FULL_AT.value;
     let missing = r.of(Stat::MissingHealthFraction, Scope::Total, 1.0 / full_at);

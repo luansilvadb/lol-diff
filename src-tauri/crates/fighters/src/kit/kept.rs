@@ -1,6 +1,6 @@
 //! Damage a champion keeps: it turns into a shield, or is dealt once more.
 
-use combat::{Aim, BoostStat, Packet, PacketEffect};
+use combat::{Aim, BoostStat, Condition, Effect, Event, Packet, PacketEffect};
 use gamedata::kit::{Factor, Formula, Hit, Mechanic, Stat, StatRef, Term, Timing};
 
 use super::boost;
@@ -31,6 +31,16 @@ fn of_what_was_lost(ctx: &Ctx, share: f64, rank: u8) -> combat::Formula {
     let lost = StatRef { stat: Stat::MissingHealth, scope: Default::default(), target: false };
     let term = Term { coef: vec![share], level: Vec::new(), factors: vec![Factor::Stat(lost)] };
     lower(ctx, &Formula { terms: vec![term], ..Default::default() }, rank)
+}
+
+/// What it keeps on top of that with a crowd around, when the key is pressed.
+pub(super) fn more(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
+    let Mechanic::KeepsMore { slot, share, within, seconds } = mechanic else { return Vec::new() };
+    let effect = PacketEffect::Shield { seconds: shield::seconds(*seconds, true), magic_only: false };
+    let kept = boost::packet(effect, of_what_was_lost(ctx, number(ctx, share, rank), rank), Aim::Caster);
+    let does = combat::Ability { packets: vec![kept], ..Default::default() };
+    let (on, when) = (Event::Cast(ctx.who.casts.of(*slot)), vec![Condition::Surrounded(*within)]);
+    vec![Effect::Triggered { on, when, does: Box::new(does) }]
 }
 
 pub(super) fn put(ctx: &Ctx, from: &str, key: &Key, mechanic: &Mechanic, out: &mut combat::Ability) {

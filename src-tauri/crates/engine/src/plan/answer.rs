@@ -85,6 +85,14 @@ pub fn usual(db: &Db, book: &Book, question: &ItemQuestion) -> Plan {
     }
 }
 
+/// What there is to say in a running match before anything of it is worked out: who usually brings
+/// what. What the champion usually buys goes with what it usually brings, which may not be what was
+/// brought here, so no item is told.
+pub fn unweighed(db: &Db, book: &Book, question: &ItemQuestion) -> Plan {
+    let usual = usual(db, book, question);
+    Plan { order: Vec::new(), whole: Vec::new(), others: Vec::new(), equipped: true, ..usual }
+}
+
 impl Plan {
     /// Whether there is nothing more to come and still nobody worked out what to buy: the engine
     /// failed before it got there, or no sheet describes the champion.
@@ -92,9 +100,10 @@ impl Plan {
         self.settled && self.buy.is_none()
     }
 
-    /// The question with what is assumed to be brought: asked again, it needs nothing else.
+    /// The question with what is assumed to be brought and ranked up: asked again, it needs nothing
+    /// else.
     pub fn asked(&self) -> ItemQuestion {
-        self.perks.on(&self.question)
+        self.skills.on(self.perks.on(&self.question))
     }
 
     /// Whether this is an answer to `question` too, asked about the same match: nothing but a

@@ -10,7 +10,7 @@ use crate::formula::own;
 use crate::guess;
 
 pub(super) fn reached(ctx: &Ctx, name: &str, at: u16) -> bool {
-    ctx.who.count(name).is_some_and(|count| count >= f64::from(at))
+    ctx.count(name).is_some_and(|count| count >= f64::from(at))
 }
 
 /// Adds it to the key it belongs to.

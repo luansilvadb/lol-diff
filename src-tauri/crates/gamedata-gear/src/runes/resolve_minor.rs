@@ -4,7 +4,7 @@ use gamedata::gear::{Condition, DamageFilter, Effect, GearStat, Growth, GrowthEv
 use gamedata::gear::{Trigger, UtilityKind};
 use gamedata::kit::{HitKind, Scope, Stat, Timing};
 
-use crate::calc::{add, by_level, constant};
+use crate::calc::{add, by_level, constant, mul};
 use crate::make::*;
 
 pub fn demolish(r: &Reader, out: &mut Out) -> Read<()> {
@@ -45,7 +45,14 @@ pub fn conditioning(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 pub fn second_wind(r: &Reader, out: &mut Out) -> Read<()> {
-    let amount = r.of(Stat::MissingHealth, Scope::Total, r.v("RegenPercentMax")?);
+    let amount = if r.has("RegenFlatMax") {
+        // Both parts grow with the health missing; the share is in percent points.
+        let flat = mul(r.calc("RegenFlatMax")?, r.of(Stat::MissingHealthFraction, Scope::Total, 1.0));
+        out.review(format!("{}: the flat part is taken to grow evenly with the health missing", r.name));
+        add(flat, r.of(Stat::MissingHealth, Scope::Total, r.v("RegenPercent")? / 100.0))
+    } else {
+        r.of(Stat::MissingHealth, Scope::Total, r.v("RegenPercentMax")?)
+    };
     let heal = hit(HitKind::Heal, amount, "SecondWind");
     let slow = over(heal, r.v("RegenSeconds")?);
     out.piece(r.name, Trigger::DamageTaken, On::Owner, vec![slow]);

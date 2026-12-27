@@ -12,6 +12,8 @@ pub(crate) struct Offense {
     pub amps: Vec<(u8, f64, Condition)>,
     pub procs: Vec<Proc>,
     pub cycles: Vec<Cycle>,
+    /// Hits past the first that one landing of the abilities in the mask is, for a count per enemy.
+    pub further: Vec<(u16, f64)>,
     pub stored: Vec<Stored>,
     pub marks: Vec<Mark>,
     pub burns: Vec<Burn>,
@@ -86,6 +88,8 @@ pub(crate) struct Cycle {
     pub counted: Counted,
     pub every: f64,
     pub per_target: bool,
+    /// Enemies its hits land on beside the one that was counted on, in place of it; 0 for that one.
+    pub beside: f64,
     pub hits: Vec<Hit>,
     pub per_stack: Vec<Hit>,
     pub crowd: Snare,

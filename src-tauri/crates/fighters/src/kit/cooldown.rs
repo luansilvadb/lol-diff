@@ -56,7 +56,7 @@ pub(super) fn set(ctx: &Ctx, kit: &Kit, key: &Key, way: &Way, out: &mut combat::
                 out.cooldown / (1.0 - part + part / left)
             }
             Mechanic::QuickerBy { slot, name, every, less } if *slot == key.slot => {
-                let Some(count) = ctx.who.count(name) else {
+                let Some(count) = ctx.count(name) else {
                     ctx.note(|| LeftOut::new(format!("{slot:?}"), format!("sooner by {name}"), Why::UnknownCount, 0.0));
                     continue;
                 };

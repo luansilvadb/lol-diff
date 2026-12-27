@@ -5,7 +5,7 @@ use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Of};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Stored {
@@ -28,4 +28,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("Q", Hundredths(75))),
     // The blade cuts farther than the handle: the record holds the inner circle.
     Piece::Fix(Fix::Reaches("Q", Of("Q", "460"))),
+    // So much for each enemy the blade cuts.
+    Piece::OnCooldown { counted: &[Hit(Q)], cooldown: Said(0), hits: &[Take("Q", "MissingHealthHeal")] },
 ];

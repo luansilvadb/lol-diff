@@ -168,3 +168,20 @@ fn a_build_is_finished_with_what_goes_with_it_however_little_it_looks_like() {
     let answer = advise(&shelf, &sum(&worth), &asked, &few);
     assert_eq!(answer.order, [1, 15, 16, 17, 18]);
 }
+
+/// Whoever cut the candidates down has to know when nothing is left of a way to play.
+#[test]
+fn a_choice_that_too_few_items_go_with_is_told_to_be_let_go() {
+    const CHOSEN: u32 = 1_000;
+    let ids: Vec<u32> = (1..=12).collect();
+    let shelf = catalog(ids.iter().map(|&id| item(id, 3000)).collect());
+    let given_up = |offered: u32| {
+        let asked = Request {
+            candidates: Some((1..=offered).collect()),
+            going: vec![CHOSEN],
+            ..asked(8.0, pairs(&[(1, CHOSEN), (2, CHOSEN), (3, CHOSEN)]), &[])
+        };
+        asked.lets_go(&shelf)
+    };
+    assert_eq!((given_up(6), given_up(12)), (1, 0));
+}

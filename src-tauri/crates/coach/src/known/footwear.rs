@@ -36,6 +36,8 @@ pub fn waits_for_boots(sheets: &Sheets, runes: &[u32], takedowns: u32, minute: f
 pub(crate) struct FreeBoots {
     /// The minute they come.
     pub due: Option<f64>,
+    /// Whether the rune was seen, and not only taken for the usual one.
+    seen: bool,
 }
 
 impl FreeBoots {
@@ -51,12 +53,16 @@ impl FreeBoots {
             due: rune
                 .and_then(full_wait)
                 .map(|wait| (wait - sooner).max(0.0)),
+            seen: false,
         }
     }
 
     /// Those of a seat, whose page is the `usual` one where nobody saw it.
     pub fn of_seat(sheets: &Sheets, seat: &Seat, usual: &[u32]) -> FreeBoots {
-        FreeBoots::of(sheets, seat.runes.as_deref().unwrap_or(usual), seat.score)
+        let boots = FreeBoots::of(sheets, seat.runes.as_deref().unwrap_or(usual), seat.score);
+        // Only a page read whole has its shards: one made up around a keystone comes without them.
+        let seen = seat.runes.is_some() && seat.shards.is_some();
+        FreeBoots { seen, ..boots }
     }
 
     /// The minute they come, while whoever holds `owned` at `minute` still waits for them.
@@ -74,7 +80,9 @@ impl FreeBoots {
         mut ids: impl Iterator<Item = u32> + Clone,
     ) -> f64 {
         let spent = spent(catalog, ids.clone());
-        let came = self.due.is_some_and(|due| due <= minute);
+        // The game sold none before: a pair seen with the rune began with the free one, whenever it
+        // came. Somebody else's, sooner than it is due, may only say that they brought another rune.
+        let came = self.due.is_some_and(|due| self.seen || due <= minute);
         let shod = came && ids.any(|id| catalog.is_boots(id));
         let free = catalog.basic_boots().filter(|_| shod);
         (spent - free.map_or(0.0, |id| catalog.price(id))).max(0.0)

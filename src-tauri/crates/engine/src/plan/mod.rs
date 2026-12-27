@@ -33,7 +33,7 @@ mod steps;
 mod why;
 mod words;
 
-pub use answer::{usual, Plan};
+pub use answer::{unweighed, usual, Plan};
 pub use asked::{draft_question, lane_question, match_question};
 pub use book::Book;
 pub(crate) use book::BookFiles;
@@ -44,6 +44,8 @@ pub use question::{ItemQuestion, ItemSeat, LastPlan, SeenItem};
 pub use skills::Skills;
 pub use why::Whys;
 
+pub(crate) use asked::boots_wait;
+pub(crate) use shelf::is_any_boots;
 pub(crate) use show::{put, Inventory};
 
 use coach::Config;

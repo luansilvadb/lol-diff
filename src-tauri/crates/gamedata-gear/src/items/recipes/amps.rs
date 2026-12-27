@@ -122,6 +122,20 @@ pub fn shield_reaver(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
+/// More damage to shields: one that takes half as much again holds two thirds of what it says.
+pub fn crack_the_shell(r: &Reader, out: &mut Out) -> Read<()> {
+    let more = r.calc("ShieldAmp")?.value(1, 1, &|_| 0.0);
+    let lost = more / (1.0 + more);
+    let seconds = written::CRACKED_FOR.value;
+    let cut = gamedata::gear::Effect::ShieldBreak { amount: constant(lost), seconds };
+    out.piece(r.name, Trigger::Damage, On::Target, vec![cut]);
+    out.review(format!("{}: only the owner's damage breaks more, and the damage of allies counts here too", r.name));
+    // The extra damage is that part of the shield, however it is broken.
+    let why = format!("heals the owner for {:.0}% of each shield the owner breaks, which no word tells", lost * 100.0);
+    out.unresolved(r.name, &why);
+    Ok(())
+}
+
 pub fn ultimate_haste(r: &Reader, out: &mut Out) -> Read<()> {
     let haste = vec![grant(GearStat::UltimateHaste, r.num("UltimateHaste")?, None)];
     out.piece(r.name, Trigger::Always, On::Owner, haste);

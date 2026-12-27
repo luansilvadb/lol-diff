@@ -1,0 +1,73 @@
+/* The Library's strongest champions: the groups of a lane beside the panel of the chosen one. */
+.lib-source { margin-left: auto; color: var(--text-bright); font-size: 13px; line-height: 18px; text-align: right; text-wrap: balance; }
+
+/* The panel is as wide as its drawing and its own margins, so the drawing keeps its size. */
+.force-layout {
+  display: grid; flex: 1 1 0; min-height: 0; padding-bottom: 24px; gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 364px; grid-template-rows: minmax(0, 1fr);
+}
+.force-list, .force-panel { display: flex; align-self: start; min-height: 0; max-height: 100%; flex-direction: column; gap: 16px; padding: 16px; overflow-y: auto; border-radius: var(--r-panel); }
+.force-list > *, .force-panel > * { flex: none; }
+
+.force-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+/* Beside the lanes while both fit, above them in a narrow window. */
+.force-head > :first-child { flex: 1 1 340px; }
+.force-head h2 { font-size: 20px; line-height: 26px; }
+.force-head p { max-width: 52ch; margin-top: 4px; color: var(--text-bright); font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.force-lanes { display: flex; flex-wrap: wrap; gap: 4px; isolation: isolate; }
+.force-learning { padding-top: 16px; border-top: 1px solid var(--line); color: var(--text-bright); }
+
+.force-tier { display: flex; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.force-tier-text { flex: 0 0 148px; }
+.force-tier-text p { margin-top: 2px; color: var(--text-bright); font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.force-tier.broken h3 { color: var(--gold); font-size: 20px; line-height: 26px; }
+.lib .force-tier ul { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+.lib .force-tier:is(.broken, .good) ul { gap: 12px 8px; }
+
+.lib .force-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 8px; font-size: 13px; line-height: 16px; text-align: center; }
+.force-cell:is(:hover, [aria-pressed='true']) { outline: 2px solid var(--active); outline-offset: 2px; }
+.force-cell .champ-icon { width: 36px; height: 36px; }
+.force-tier.broken .force-cell { width: 84px; }
+.force-tier.broken .champ-icon { width: 64px; height: 64px; border-radius: var(--r-control); }
+.force-tier.broken strong { color: var(--gold); font-size: 15px; line-height: 20px; }
+.force-tier.good .force-cell { width: 52px; }
+.force-tier.good .champ-icon { width: 48px; height: 48px; }
+.force-tier.average .champ-icon { opacity: 0.82; }
+.force-tier.below .champ-icon { opacity: 0.66; filter: grayscale(0.6); }
+.force-tier.worst .champ-icon { opacity: 0.5; filter: grayscale(1); }
+.force-name { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.force-bars { display: flex; gap: 2px; height: 16px; }
+.force-bars i { width: 7px; border-radius: 2px; }
+.force-bars .up { align-self: flex-end; margin-bottom: 8px; background: var(--gold); }
+.force-bars .down { align-self: flex-start; margin-top: 8px; background: var(--outline-soft); }
+
+.force-who { position: relative; display: flex; align-items: center; gap: 16px; }
+.force-who .champ-icon { width: 72px; height: 72px; border-radius: var(--r-control); }
+.force-who h2 { font-size: 28px; line-height: 34px; }
+.lib .force-who button { display: flex; align-items: center; gap: 4px; font-variation-settings: inherit; }
+/* The whole head opens the page, not only the name. */
+.force-who button::after { content: ''; position: absolute; inset: -4px; border-radius: var(--r-control); }
+/* No press scale, not even 1: any value holds the ::after inside the button, and the click is lost. */
+.force-who button:active { scale: none; }
+.force-who button:focus-visible { outline: none; }
+.force-who button:focus-visible::after { outline: 2px solid var(--active); }
+.force-who svg { flex: none; color: var(--text-soft); transition: translate 0.15s; }
+.force-who button:hover svg { color: var(--text); translate: 2px 0; }
+.force-who p { color: var(--text-bright); }
+.force-sum { display: flex; align-items: center; gap: 16px; }
+.force-sum strong { font-size: 56px; line-height: 56px; }
+.force-sum span { max-width: 22ch; text-wrap: pretty; }
+.force-panel h3 { margin: 0 0 4px; line-height: 22px; }
+
+.force-chart { display: block; width: 100%; height: auto; overflow: visible; fill: var(--text-bright); font-size: 12px; }
+.force-chart .average { stroke: var(--active); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.force-chart .margin { stroke: var(--loss-dim); stroke-width: 6; stroke-linecap: round; }
+.force-chart circle { fill: var(--loss); stroke: var(--night-1); stroke-width: 2; }
+.force-chart .above { fill: var(--gold); }
+.force-chart .middle { text-anchor: middle; }
+.force-chart .value { fill: var(--text); font-size: 13px; font-weight: 650; }
+
+.force-panel dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.force-panel dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.force-panel dt { color: var(--text-bright); }
+.force-panel dd { margin: 0; font-weight: 650; }

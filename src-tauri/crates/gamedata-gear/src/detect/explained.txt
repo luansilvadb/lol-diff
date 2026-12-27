@@ -99,6 +99,9 @@ Heartsteel|healthsizethreshold sizeamount sizecap|outside|size
 Cryptbloom|itemcooldown|same cooldown|the nova's cooldown
 Hullbreaker|rangedskipperadratio skipperstackduration|noted|the calculations write the ranged figure, and a fight's attacks come in time
 Hullbreaker|rangedskipperadratiovsstructures|outside|towers
+Lifebloom Crown|faeriecountmaxtt faeriecountmintt maxhpapmaxtt maxhpapmintt|noted|copies for display
+Gravescourge|spookyghostcontactradius spookyghostdebuffmaxtraveldistance spookyghostvisionbubble|noted|how the wraiths see and touch a champion
+Fatetaker|stackduration stacksperhit|noted|attacks in a fight come sooner than the count is lost
 Terminus|armrmaxscaling|noted|the stacks times what each gives
 Cosmic Drive|itemcooldown maxstacks movespeedtogrant|unsaid|the speed neither stacks nor waits
 Liandry's Torment|buffcounterduration maxstacknumber|noted|the ramp goes by seconds in combat
@@ -137,6 +140,9 @@ Sixth Sense|levelthreshold rangeditemcalcvalue revealduration|outside|wards
 Grisly Mementos|summonerah|outside|only where there are no trinkets
 Deep Ward|extrahealth levelthreshold trinketdurationincrease ttdurationincreasemax ttdurationincreasemin tttrinketdurationincreasemax tttrinketdurationincreasemin|outside|wards
 Treasure Hunter|tooltipmaxgoldamount|outside|gold
+Kleptomancy|capstonediscounttt|noted|declared unresolved in the sheet
+Titanborn|resistdurationnonperiodic resistdurationperiodic|noted|a fight keeps the champion in combat
+Titanborn|sizeincrease|outside|size
 Glacial Augment|beamposindent cccarryoverratio raycount slowzonewidth|noted|the shape of the rays; the zones are one area
 Unsealed Spellbook|numsummonersbeforerepeat shardfirstminutes shardrechargeminutes shardrechargereductionseconds|outside|swapping summoner spells out of combat
 First Strike|goldpercentbonus goldpercentbonusranged|outside|gold

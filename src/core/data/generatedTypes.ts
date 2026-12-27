@@ -179,3 +179,48 @@ export type DbTexts = {
   runes: Record<number, RuneText>,
   summoners: Record<string, SummonerText>,
 };
+
+/**
+ * What was found of a champion in a lane.
+ */
+export type Verdict = "passes" | "ties" | "loses" | "measuring";
+
+/**
+ * `wins` is how many more matches in 100 are won by whoever builds as the engine says, and
+ * `margin` half the width of the interval that holds the truth 19 times in 20. Missing where too
+ * few matches were seen to tell.
+ */
+export type ProgressLane = {
+  verdict: Verdict,
+  wins?: number,
+  margin?: number,
+  matches: number,
+  /**
+   * The engine recommends something that almost nobody has done: there is nothing to judge it by.
+   */
+  untried?: boolean,
+};
+
+export type ProgressTotal = { wins: number, margin: number };
+
+export type ProgressTier = { wins: number, margin: number, matches: number };
+
+export type ProgressReading = {
+  /**
+   * The day it was measured, as 2026-12-31.
+   */
+  at: string,
+  patch: string,
+  matches: number,
+  total: ProgressTotal,
+  tiers: Record<string, ProgressTier>,
+  /**
+   * By champion id, then by lane: one of `ROLES` in lower case.
+   */
+  champions: Record<string, Record<string, ProgressLane>>,
+};
+
+/**
+ * The readings, from the oldest to the newest.
+ */
+export type ProgressFile = { readings: Array<ProgressReading> };

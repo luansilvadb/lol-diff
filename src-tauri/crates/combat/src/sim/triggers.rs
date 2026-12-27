@@ -5,6 +5,7 @@
 use super::attacking::{held_up, rate};
 use super::coef::{holds, seen, Seen};
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::deliver::reach;
 use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
@@ -15,6 +16,7 @@ use super::step::Step;
 use super::trigger_events::happened;
 use crate::input::{Condition, Event};
 use crate::model::cast::{Cast, Trigger};
+use crate::model::payload::Reach;
 
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
@@ -124,11 +126,14 @@ fn on_enemies<L: Ledger>(
             aim,
             cast.range + step.view[i].range,
             cast.area,
-            step.roster.crowd,
+            cast.crowd(step.roster.crowd),
         ),
     };
     dodge(step, i, c, uses, &mut on);
     on.iter_mut().for_each(|hit| *hit *= uses);
+    if cast.beside > 0.0 {
+        on = reach(step, i, Reach::Splash(cast.beside), &on);
+    }
     match &cast.trigger {
         // The hits that led to it were already held to its conditions.
         Some(trigger) if !matches!(trigger.event, Event::Nth { .. }) => {
@@ -177,6 +182,7 @@ fn of_target(when: Condition) -> bool {
             | Condition::FartherThan(_)
             | Condition::CloserThan(_)
             | Condition::TargetImpaired
+            | Condition::TargetAlone(_)
             | Condition::Tagged { .. }
     )
 }

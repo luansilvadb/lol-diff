@@ -75,10 +75,10 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         // It keeps running with nobody left in reach, and lands less as the last one leaves.
         let open = step.aim[i].open(range);
         let shots = running * step.dt * channel.per_second.max(0.0) * step.view[i].free * open;
-        let mut on = spread(&step.aim[i], range, cast.area, roster.crowd);
+        let mut on = spread(&step.aim[i], range, cast.area, cast.crowd(roster.crowd));
         dodge(step, i, c, shots, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
-        let kept = kept(cast, &step.aim[i], roster.crowd);
+        let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
         let blow = Blow::of(&kept);
         let by = cast.by;
         let held = cast.shared.map(|shared| (shared, sent(step, i)));

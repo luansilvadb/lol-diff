@@ -81,4 +81,8 @@ pub enum Shape {
     Single,
     /// Hits about `targets` enemies when that many are close enough.
     Area { targets: f64 },
+    /// Every enemy there is, wherever it stands and whether or not it is in the thick of the fight.
+    Everyone,
+    /// For what an event on an enemy sets off: not that one, but up to `targets` of those beside it.
+    Beside { targets: f64 },
 }

@@ -1,8 +1,11 @@
 use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::{CcImmune, SpellShield};
-use gamedata::kit::When::{AtBest, IfCondition};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::Hit;
+use gamedata::kit::When::AtBest;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{passes_on, Fix, Num, Piece, Take};
 
 use Num::Of;
 
@@ -10,7 +13,7 @@ pub const PIECES: &[Piece] = &[
     // For four seconds every attack bounces, to others first.
     Piece::Fix(Fix::PerAttack("W", "BounceDamage")),
     Piece::Fix(Fix::Crit("W", "BounceDamage")),
-    Piece::Fix(Fix::When("W", "BounceDamage", IfCondition)),
+    passes_on(&[Hit(W)], Target::Area, &[Take("W", "BounceDamage")]),
     Piece::Fix(Fix::DropState("E", CcImmune)),
     Piece::Fix(Fix::StateFor("E", SpellShield, Of("E", "SpellShieldDuration"))),
     Piece::Fix(Fix::SelfToo("R", MoveSpeed)),

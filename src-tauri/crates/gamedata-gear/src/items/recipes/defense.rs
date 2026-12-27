@@ -5,6 +5,7 @@ use gamedata::kit::{BoostStat, HitKind, Scope, StateKind};
 
 use crate::calc::constant;
 use crate::make::*;
+use crate::phrases::{at_health, said};
 
 pub fn thorns(r: &Reader, out: &mut Out) -> Read<()> {
     let spikes = r.hit(HitKind::Magic, "TotalDamage")?;
@@ -81,6 +82,10 @@ pub fn steadfast(r: &Reader, out: &mut Out) -> Read<()> {
 }
 
 pub fn boundless_vitality(r: &Reader, out: &mut Out) -> Read<()> {
+    // Lifebloom Crown's effect of the same name: ability power while healthy.
+    if r.has("MaxHPAP") {
+        return said(at_health(r, out)?);
+    }
     let more = vec![grant(GearStat::HealingReceived, r.num("HealingIncrease")?, None)];
     out.piece(r.name, Trigger::Always, On::Owner, more);
     let shield = r.v("ShieldIncrease")?;

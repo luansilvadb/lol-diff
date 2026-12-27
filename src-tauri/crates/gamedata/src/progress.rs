@@ -1,0 +1,79 @@
+//! progress.json: how far the engine's builds are from beating the ones people make, champion by
+//! champion, measured over real matches (`coach follow`) and summed up by `coach progress`.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A base may lack it: the app then says that nothing was measured yet.
+pub const PROGRESS_FILE: &str = "progress.json";
+
+/// What was found of a champion in a lane.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum Verdict {
+    Passes,
+    Ties,
+    Loses,
+    Measuring,
+}
+
+/// `wins` is how many more matches in 100 are won by whoever builds as the engine says, and
+/// `margin` half the width of the interval that holds the truth 19 times in 20. Missing where too
+/// few matches were seen to tell.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ProgressLane {
+    pub verdict: Verdict,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub wins: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub margin: Option<f64>,
+    #[serde(default)]
+    pub matches: u32,
+    /// The engine recommends something that almost nobody has done: there is nothing to judge it by.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(optional, as = "Option<bool>"))]
+    pub untried: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ProgressTotal {
+    pub wins: f64,
+    pub margin: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ProgressTier {
+    pub wins: f64,
+    pub margin: f64,
+    pub matches: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ProgressReading {
+    /// The day it was measured, as 2026-12-31.
+    pub at: String,
+    pub patch: String,
+    pub matches: u32,
+    pub total: ProgressTotal,
+    #[serde(default)]
+    #[cfg_attr(test, ts(type = "Record<string, ProgressTier>"))]
+    pub tiers: BTreeMap<String, ProgressTier>,
+    /// By champion id, then by lane: one of `ROLES` in lower case.
+    #[cfg_attr(test, ts(type = "Record<string, Record<string, ProgressLane>>"))]
+    pub champions: BTreeMap<String, BTreeMap<String, ProgressLane>>,
+}
+
+/// The readings, from the oldest to the newest.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct ProgressFile {
+    pub readings: Vec<ProgressReading>,
+}

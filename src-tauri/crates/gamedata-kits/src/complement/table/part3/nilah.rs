@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::{AttackRange, MagicReduction};
+use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::StateKind::Dodge;
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
+use super::super::super::piece::{passes_on, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -42,4 +43,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::State("W", Dodge, Whom::Caster)),
     // It is aimed at one, and reaches whoever is on the way.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Line)),
+    // Meanwhile her attacks, whole, land on everyone in a cone.
+    Piece::Fix(Fix::AddShareOfAttack("Q", Physical, "100")),
+    passes_on(&[Hit(Q)], Target::Cone, &[Take("Q", "100")]),
 ];

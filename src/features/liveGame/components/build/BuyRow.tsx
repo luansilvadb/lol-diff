@@ -6,7 +6,7 @@ import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { ActivePill } from '../../../../shared/ui/motion/ActivePill.tsx';
 import { Ghost } from '../../../builds/index.ts';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
-import { fmtNum } from '../../format.ts';
+import { stepStanding } from '../../format.ts';
 import { reasonTexts } from '../../reasons.ts';
 
 export function BuyRow({ step, n, explained }: { step: BuyStep; n: number; explained: boolean }) {
@@ -14,7 +14,6 @@ export function BuyRow({ step, n, explained }: { step: BuyStep; n: number; expla
   const { locale } = useTranslator();
   const data = useGameData();
   const reasons = explained ? reasonTexts(t, step) : [];
-  const state = step.state === 'owned' ? t('live.bought') : step.missing > 0 ? t('live.missingN', { n: fmtNum(locale, step.missing) }) : t('live.affordShort');
   const mark = useRef<HTMLSpanElement>(null);
   useBump(mark, step.state, 1.2);
   return (
@@ -30,7 +29,7 @@ export function BuyRow({ step, n, explained }: { step: BuyStep; n: number; expla
           <span key={`${p.id}-${i}`} className={p.owned ? 'owned' : ''} title={p.owned ? t('live.bought') : undefined}><ItemIcon id={p.id} size="sm" /></span>
         ))}
       </div>
-      <span ref={mark} className="lv-step-state num">{state}</span>
+      <span ref={mark} className="lv-step-state num">{stepStanding(t, locale, step)}</span>
       {step.state === 'next' ? <ActivePill group="buy" radius={10} /> : null}
     </li>
   );

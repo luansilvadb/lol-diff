@@ -1,8 +1,9 @@
 //! Whom a piece touches, as the simulator aims.
 
-use combat::{Ability, Aim, AllyPick};
+use combat::{Ability, Aim, AllyPick, Shape};
 use gamedata::gear::{Condition, On, Piece, Trigger};
 
+use super::ground;
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::guess;
@@ -15,6 +16,10 @@ pub(super) struct How<'p> {
     pub radius: f64,
     /// How far around it helps allies, where the game says.
     pub helped_within: Option<f64>,
+    /// Radius of what may be left before it comes down.
+    pub circle: Option<f64>,
+    /// The longest anyone stays on the ground it covers.
+    pub stay: f64,
     pub splashed: f64,
     pub pressed: bool,
     /// Attacks it takes turns with, for what is lent to them.
@@ -33,6 +38,8 @@ impl<'p> How<'p> {
             on: piece.on,
             radius: piece.radius.or(piece.range).unwrap_or(guess::DASH),
             helped_within: piece.radius.filter(|_| piece.on == On::Allies),
+            circle: ground::circle(piece),
+            stay: ground::stay(piece, 0.0).unwrap_or(f64::INFINITY),
             splashed: targets.unwrap_or(guess::SPLASHED),
             pressed: piece.trigger == Trigger::Active,
             attacks: opening.then_some(1.0),
@@ -57,13 +64,23 @@ impl<'p> How<'p> {
             On::Allies => vec![Aim::Ally(AllyPick::All)],
             On::Splash => vec![Aim::Splash { targets: self.splashed }],
             On::Around => vec![Aim::Around { radius: self.radius }],
+            // Each one of those in it walks out or does not: the area counts them all.
+            On::Area if self.circle.is_some() => vec![Aim::Enemy],
             On::Area => vec![Aim::Enemy, Aim::Splash { targets: self.splashed }],
         }
     }
 
-    /// The area its help covers, on what it does.
+    /// The area it covers, on what it does.
     pub fn spread(&self, out: &mut Ability) {
-        out.width = out.width.max(self.helped_within.unwrap_or(0.0));
+        let held = !out.controls.is_empty() || !out.slows.is_empty();
+        if self.circle.is_some() {
+            out.shape = Shape::Area { targets: 1.0 + self.splashed };
+        } else if self.on == On::Around && held && out.lands_after > 0.0 {
+            // Damage around the owner looks for who is near by itself; what holds them does not.
+            out.range = out.range.min(self.radius);
+            out.width = out.width.max(self.radius);
+        }
+        out.width = out.width.max(self.helped_within.or(self.circle).unwrap_or(0.0));
     }
 
     pub fn harms(&self) -> bool {

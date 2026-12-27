@@ -8,6 +8,7 @@ use super::Channel;
 /// Effects that are nothing but the channel.
 pub(super) fn is_all(one: &Effect, channel: Channel) -> bool {
     match channel {
+        Channel::Area => matches!(one, Effect::NthBeside(_)),
         Channel::OnHit => matches!(
             one,
             Effect::OnHit { .. } | Effect::Rule(Rule::OnHitAgain { .. })
@@ -71,6 +72,7 @@ fn strikes(one: &mut Effect, mut change: impl FnMut(&mut Strike)) {
         | Effect::AttackIs { hits }
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
+        | Effect::NthBeside(combat::NthBeside { hits, .. })
         | Effect::Echo { hits, .. } => hits.iter_mut().for_each(change),
         Effect::EveryNth {
             hits, per_stack, ..

@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
+use gamedata::kit::ControlKind::Fear;
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
@@ -6,7 +7,7 @@ use gamedata::kit::{LeapTo, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "BleedMaxDamageOverDurationTooltip")),
@@ -62,4 +63,17 @@ pub const PIECES: &[Piece] = &[
     // She flies to whom the gem hits; the fear is for the others.
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
     Piece::Goes(Goes::Leap("R", LeapTo::Enemy)),
+    // The landing hurts whoever is near the prey, and scares them off.
+    Piece::Fix(Fix::AddControl("R", Fear, Of("R", "FearDuration"))),
+    Piece::Fix(Fix::Conditional("R", Fear)),
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("R", "Damage")],
+        only: &[],
+        controls: &[("R", Fear)],
+    },
 ];

@@ -2,9 +2,12 @@
 
 mod common;
 
-use combat::{Against, Control, ControlKind, DamageType, Effect, Fighter, Filter, Formula, Rule};
+use combat::{
+    Against, Control, ControlKind, Counted, Crowd, DamageType, Effect, Fighter, Filter, Formula,
+    Rule,
+};
 use common::coverage::{all_matter, duel, in_cast, kite, mine, pairs, Case, Proof};
-use common::dummy::packet;
+use common::dummy::{flat, packet};
 
 fn prepared(ready: impl Fn(&mut Fighter)) -> Case {
     let mut case = duel();
@@ -32,6 +35,20 @@ fn sated() -> Case {
     case
 }
 
+/// The first ability counts on each enemy.
+fn counting() -> Case {
+    prepared(|f| {
+        f.effects.push(Effect::EveryNth {
+            counted: Counted::ability(0),
+            every: 3,
+            per_target: true,
+            hits: flat(100.0),
+            per_stack: Vec::new(),
+            crowd: Crowd::default(),
+        })
+    })
+}
+
 fn given(name: &str, base: &Case, rule: Rule) -> Proof {
     mine(name, base, |f| f.effects.push(Effect::Rule(rule.clone())))
 }
@@ -53,6 +70,7 @@ fn every_rule_matters() {
         Defer => (Rule::Defer { share: 0.5, seconds: 5.0 }, duel()),
         Redirect => (Rule::Redirect { share: 0.6, of: combat::AllyPick::All }, pairs()),
         Overheal => (Rule::Overheal { cap: Formula::flat(600.0) }, sated()),
+        HitsMore => (Rule::HitsMore { abilities: 0b1, hits: 3.0 }, counting()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()

@@ -71,7 +71,7 @@ fn count(ctx: &Ctx, name: &str, product: &mut Product) {
     } else if name == format!("{:?}", GearStat::MissingMana) {
         product.coef *= MISSING_MANA;
         product.stats.push(mana);
-    } else if let Some(known) = ctx.who.count(name) {
+    } else if let Some(known) = ctx.count(name) {
         product.coef *= known;
     } else if let Some(value) = of_gear(ctx, name) {
         product.coef *= value;

@@ -16,6 +16,10 @@ mod failures;
 mod held;
 
 fn db() -> Db {
+    db_of(r#"{"patch":"16.24","cast":{},"builds":{},"ranks":{}}"#)
+}
+
+fn db_of(typical: &str) -> Db {
     let champion = r#"[{"id":"Garen","key":86,"tags":["Fighter"],"resource":"NONE","info":{},"stats":{},"positions":["TOP"],
         "positionRates":null,"archetypes":[],"damageType":"AD","attackType":"MELEE","ratings":{},"traits":{},"scaling":
         {"ap":0,"ad":0,"attack":0,"onHit":0,"attackSpeed":0,"crit":0,"critChance":0},"spells":[],"passiveIcon":"","icon":""}]"#;
@@ -23,7 +27,7 @@ fn db() -> Db {
         ("champions.json", champion),
         ("kits.json", "{}"),
         ("gear.json", r#"{"patch":"16.24","items":[],"runes":[],"shards":[],"spells":[]}"#),
-        ("typical.json", r#"{"patch":"16.24","cast":{},"builds":{},"ranks":{}}"#),
+        ("typical.json", typical),
     ]);
     Db::read(|file| files.get(file).map(ToString::to_string))
 }

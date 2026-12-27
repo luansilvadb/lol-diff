@@ -2,17 +2,23 @@
 
 use super::blow::Blow;
 use super::constants::MAX_SIDE;
+use super::deliver::reach;
 use super::events::Events;
+use super::further::further;
 use super::ledger::Ledger;
 use super::smooth::{completed, covered, outlasting, refreshed};
 use super::status::apply;
 use super::step::Step;
+use crate::model::payload::Reach;
 use crate::outcome::Source;
 
 pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (c, cycle) in roster.units[i].offense.cycles.iter().enumerate() {
-        let landed = events.each(cycle.counted);
+        let mut landed = events.each(cycle.counted);
+        if cycle.per_target {
+            further(&roster.units[i].offense, events, cycle.counted, &mut landed);
+        }
         let total: f64 = landed.iter().sum();
         if total <= 0.0 {
             continue;
@@ -30,6 +36,9 @@ pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             done = landed.map(|new| all * new / total);
         }
         let by = Source::Effect(usize::from(cycle.source));
+        if cycle.beside > 0.0 {
+            done = reach(step, i, Reach::Splash(cycle.beside), &done);
+        }
         step.volley(i, &cycle.per_stack, &landed, Blow::AIMED, by);
         step.volley(i, &cycle.hits, &done, Blow::AIMED, by);
         apply(

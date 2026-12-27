@@ -102,6 +102,28 @@ fn the_free_pair_is_worth_as_much_as_a_bought_one_in_the_recipe() {
 }
 
 #[test]
+fn the_gold_made_does_not_change_when_the_pair_would_have_come_by_itself() {
+    let Some(world) = world() else { return };
+    let earned = |minute: f64, runes: [u32; 6], seen: bool| {
+        let mut known = known(world, minute, runes);
+        known.gold = Some(1000.0);
+        // Takedowns brought it, and nobody tells how many any more.
+        known.me.items = Some(vec![Item {
+            id: BASIC,
+            since: Some(8.25),
+        }]);
+        known.me.shards = seen.then(|| vec![5005, 5008, 5011]);
+        ask(world, &known).previous.earned
+    };
+    for minute in [8.6, 11.95, 12.05] {
+        assert_eq!(earned(minute, WITH, true), 1000.0, "{minute}");
+        assert_eq!(earned(minute, WITHOUT, true), 1300.0, "{minute}");
+    }
+    // A page that is only supposed: boots this soon may be those of somebody without the rune.
+    assert_eq!(earned(8.6, WITH, false), 1300.0);
+}
+
+#[test]
 fn without_the_rune_the_score_changes_nothing() {
     let Some(world) = world() else { return };
     let mut known = known(world, 5.0, WITHOUT);

@@ -58,3 +58,17 @@ fn with_nothing_left_in_the_order_only_the_situational_items_remain() {
     assert!(answer.main.is_none());
     assert_eq!(listed(&answer.others), [ids.heart]);
 }
+
+#[test]
+fn boots_that_are_not_sold_yet_leave_their_place_to_the_next_option() {
+    let db = db();
+    let ids = ids(&db);
+    let others = |boots_wait: bool, next: Option<u32>, starting: bool| {
+        let mut waiting = model(&db, &[], next);
+        waiting.boots_wait = boots_wait;
+        listed(&advice(&db, &me(1300.0, &[]), &waiting, starting).unwrap().others)
+    };
+    assert_eq!(others(false, Some(ids.luden), false), [ids.boots, ids.heart]);
+    assert_eq!(others(true, Some(ids.luden), false), [ids.zhonya, ids.heart]);
+    assert_eq!(others(true, None, true), [ids.luden, ids.zhonya]);
+}

@@ -14,8 +14,11 @@ pub(super) fn ability(of: &Ability) -> String {
     add(of.cast_time > 0.0, format!("cast {} s", short(of.cast_time)));
     add(of.range > 0.0, format!("range {}", short(of.range)));
     add(of.dash > 0.0, format!("dash {}", short(of.dash)));
-    if let Shape::Area { targets } = of.shape {
-        add(true, format!("hits {} enemies", short(targets)));
+    match of.shape {
+        Shape::Single => {}
+        Shape::Area { targets } => add(true, format!("hits {} enemies", short(targets))),
+        Shape::Everyone => add(true, "hits every enemy".to_string()),
+        Shape::Beside { targets } => add(true, format!("hits {} beside the target", short(targets))),
     }
     add(of.aimed && of.width <= 0.0, "aimed".to_string());
     add(of.aimed && of.width > 0.0, format!("aimed, {} wide", short(of.width)));

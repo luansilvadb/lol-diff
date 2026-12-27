@@ -26,6 +26,8 @@ pub(crate) fn condition(raw: Condition) -> Condition {
         CloserThan(units) => CloserThan(far(units)),
         AfterSeconds(seconds) => AfterSeconds(far(seconds)),
         AllyWithin(units) => AllyWithin(far(units)),
+        TargetAlone(units) => TargetAlone(far(units)),
+        Surrounded(units) => Surrounded(far(units)),
         Ramp {
             by,
             from,

@@ -2,6 +2,7 @@
 //! somebody in it is another, and gives way only to one that is clearly better.
 
 use super::answer::Plan;
+use super::book::Book;
 use super::question::{ItemQuestion, ItemSeat, LastPlan};
 
 const LANES: [&str; 5] = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT"];
@@ -61,6 +62,12 @@ impl Plan {
         let previous = self.previous.clone().map(|last| LastPlan { reopened: true, ..last });
         let question = ItemQuestion { previous: previous.clone(), ..question.clone() };
         Plan { question, previous, equipped: false, settled: false, reasoned: false, failed: false, ..self.clone() }
+    }
+
+    /// Whether the items go with the keystone that was brought to the match of `question`: whoever
+    /// brought another than the one recommended may be playing another way.
+    pub fn suits(&self, book: &Book, question: &ItemQuestion) -> bool {
+        book.suits(&question.me, &self.order)
     }
 
     /// What a match goes on from, this being the recommendation of its draft.

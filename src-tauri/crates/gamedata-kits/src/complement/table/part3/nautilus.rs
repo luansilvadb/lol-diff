@@ -1,11 +1,11 @@
 use gamedata::kit::ControlKind::{KnockUp, Root, Stun};
 use gamedata::kit::HitKind::{Magic, Physical};
-use gamedata::kit::Slot::W;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Slot::{R, W};
+use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::Always;
 use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -45,4 +45,18 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Lasts("R", KnockUp, Said(1))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // His attacks burst around the target.
+    Piece::Fix(Fix::PerAttack("W", "DotDamageCalc")),
+    spreads(&[Hit(W)], Target::Area, &[Take("W", "DotDamageCalc")]),
+    // The charge throws up whoever it passes under.
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Line,
+        from: None,
+        also: &[],
+        only: &[Take("R", "SecondaryTargetDamage")],
+        controls: &[("R", KnockUp), ("R", Stun)],
+    },
 ];

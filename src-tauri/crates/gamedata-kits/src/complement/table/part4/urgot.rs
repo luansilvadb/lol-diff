@@ -4,7 +4,7 @@ use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads_every, Fix, Gain, Num, Piece, Take};
 
 use Num::{Multiple, Of, Said};
 
@@ -43,4 +43,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("Q", Of("Q", "ExplosionDelayPostMissile"))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    // Every shot goes for the closest one.
+    Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
+    // The legs fire as wide as they face, each as often as its turn comes.
+    spreads_every(&[Attack, Hit(W)], ("P", "PerLegCD*0.16667"), Target::Cone, &[Take("P", "ADDamage")]),
 ];

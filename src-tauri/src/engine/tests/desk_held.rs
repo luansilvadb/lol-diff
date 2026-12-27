@@ -103,3 +103,29 @@ fn a_match_opened_in_the_middle_goes_straight_to_what_to_buy() {
     assert!(whole.reasoned);
     assert_eq!(asked.try_iter().collect::<Vec<_>>(), ["items Garen 17", "why Garen 17"], "and never to the runes");
 }
+
+/// The usual build goes with the usual keystone, and this match may have been begun with another.
+#[test]
+fn a_match_tells_no_item_before_it_worked_one_out() {
+    let db = db_of(r#"{"patch":"16.24","cast":{},"ranks":{},"builds":{"Garen":{"TOP":{"start":[],"order":[1],"runes":[],"shards":[],"spells":[],"skills":""}}}}"#);
+    let (desk, _asked, _go) = desk(false);
+    let before = desk.before(&over(&db, 1), Asker::Page, &against(&[]), Progress::Quick).unwrap();
+    assert_eq!(before.order, [1], "there is a usual build");
+    assert!(desk.playing(&over(&db, 1), &playing(0.5), Progress::Quick).order.is_empty());
+    desk.playing(&over(&db, 1), &playing(0.5), Progress::Items);
+    assert_eq!(desk.playing(&over(&db, 1), &playing(0.5), Progress::Quick).order, [1]);
+}
+
+#[test]
+fn a_match_begun_with_another_keystone_does_not_start_with_the_items_of_its_draft() {
+    // Nobody who brings 8 buys what the draft ends with.
+    let db = db_of(r#"{"patch":"16.24","cast":{},"builds":{},"ranks":{},"tested":{"choices":{"Garen":{"TOP":[[[8,3071]],[]]}}}}"#);
+    for (keystone, order) in [(8, vec![]), (7, vec![3071])] {
+        let solve = |_: &Over, plan: Plan, _: &Stop| Some(Plan { equipped: true, settled: true, order: vec![3071], buy: Some(Vec::new()), ..plan });
+        let desk = Desk { solve: Box::new(solve), ..Desk::default() };
+        desk.before(&over(&db, 1), Asker::Draft, &against(&["Garen"]), Progress::Items).unwrap();
+        let mut request = playing(0.5);
+        request.me.keystone = Some(f64::from(keystone));
+        assert_eq!(desk.playing(&over(&db, 1), &request, Progress::Quick).order, order, "{keystone}");
+    }
+}

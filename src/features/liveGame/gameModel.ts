@@ -47,12 +47,14 @@ const unexplained = (data: GameBuild): GameBuild => ({
   situational: data.situational.map((option) => ({ ...option, reasons: [] })),
 });
 
-// Whether `next` recommends what is left of `last`, in the same order.
+// Whether `next` recommends what is left of `last`, in the same order. One that has nothing to buy
+// only does when all of it was bought: Rust tells no item it did not work out for the match.
 function goesOn(next: GameBuild, last: GameBuild): boolean {
   const left = ({ build, owned }: GameBuild) => build.order.filter((id) => !owned.includes(id));
-  const before = left(last);
+  const [now, before] = [left(next), left(last)];
+  if (!now.length) return before.every((id) => next.owned.includes(id));
   let at = 0;
-  return left(next).every((id) => { at = before.indexOf(id, at) + 1; return at > 0; });
+  return now.every((id) => { at = before.indexOf(id, at) + 1; return at > 0; });
 }
 
 // What stays on screen while another is worked out goes on being counted with the gold and the level

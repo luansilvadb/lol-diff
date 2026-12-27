@@ -1,6 +1,7 @@
 //! A champion's sheet as abilities, lasting effects and rules over its stats.
 
 mod aura;
+mod beside;
 mod blows;
 mod boost;
 mod cast;
@@ -23,6 +24,7 @@ mod permanent;
 mod price;
 mod rank;
 mod refunds;
+mod repeats;
 mod shared;
 mod slot;
 mod whom;

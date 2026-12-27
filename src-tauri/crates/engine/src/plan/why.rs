@@ -29,7 +29,7 @@ impl Plan {
     /// Finds out what each item of the order, and of those about as good, is there for. None when
     /// it was called off.
     pub fn explained(self, db: &Db, book: &Book, effort: &Effort) -> Option<Plan> {
-        let known = self.skills.on(self.perks.on(&self.question).known(book));
+        let known = self.asked().known(book);
         let ask = |order: &[u32], items: &[u32]| match why_all(&book.sheets, &book.typical, &known, order, items, effort) {
             Err(Problem::Stopped) => None,
             found => Some(found.unwrap_or_default()),

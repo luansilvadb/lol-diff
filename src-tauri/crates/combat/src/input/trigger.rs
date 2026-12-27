@@ -66,6 +66,10 @@ pub enum Condition {
     CloserThan(f64),
     /// The target is slowed or immobilized.
     TargetImpaired,
+    /// No one of the target's team who still fights is within this many units of it.
+    TargetAlone(f64),
+    /// Two enemies or more are within this many units of the holder.
+    Surrounded(f64),
     /// The holder's stacks are at their most.
     StacksFull,
     /// Someone else of the holder's team who still fights is within this many units. What it then

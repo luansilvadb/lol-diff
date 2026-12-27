@@ -10,7 +10,7 @@ const RUNE_BOOTS: u32 = 2422;
 
 /// Whether the game sells the player no boots yet: a rune brings the first pair, later on.
 pub(super) fn waits_for_boots(db: &Db, book: &Book, me: &ItemSeat, minute: f64) -> bool {
-    let shod = me.items.iter().flatten().any(|item| item.id == BASIC_BOOTS || is_boots(db, item.id));
+    let shod = me.items.iter().flatten().any(|item| is_any_boots(db, item.id));
     let runes = me.runes.as_deref().unwrap_or_default();
     !shod && coach::waits_for_boots(&book.sheets, runes, me.takedowns.unwrap_or(0), minute)
 }
@@ -21,6 +21,11 @@ fn category(db: &Db, id: u32) -> &str {
 
 pub(super) fn is_boots(db: &Db, id: u32) -> bool {
     is_finished_boots(db, f64::from(id))
+}
+
+/// Plain ones as well.
+pub(crate) fn is_any_boots(db: &Db, id: u32) -> bool {
+    id == BASIC_BOOTS || is_boots(db, id)
 }
 
 /// Something a build is made of, bought in full.
@@ -39,6 +44,13 @@ pub(super) fn is_start(db: &Db, id: u32) -> bool {
 
 fn whole(id: Option<f64>) -> Option<u32> {
     id.filter(|id| id.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(id)).map(|id| id as u32)
+}
+
+/// Whether `id`, as `held` tells it, is the pair a rune gave: it comes wherever its owner is.
+pub(super) fn is_free_pair(id: u32, items: &ItemIds, hidden: Option<&HiddenBoots>) -> bool {
+    let unlisted = hidden.and_then(|hidden| hidden.id.value().copied());
+    let mut all = items.iter().copied().flatten().chain(unlisted);
+    id == BASIC_BOOTS && all.any(|held| held == f64::from(RUNE_BOOTS))
 }
 
 /// Boots in the slot the game does not list. `usual`: the pair taken for finished ones nobody saw.

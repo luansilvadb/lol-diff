@@ -1,0 +1,51 @@
+/* Settings, "Progress": the album of champions and the marks of where each one stands. What is
+   beside it has its own sheet (progress-side). */
+.pr-stamp { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+.pr-board { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); gap: 16px; }
+.pr-board.alone { grid-template-columns: minmax(0, 1fr); }
+.pr-board.alone .pr-side { display: none; }
+.pr-album { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 0; }
+
+.pr-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pr-head h2 { flex: none; display: flex; align-items: center; gap: 16px; }
+.pr-head .disp { color: var(--gold); font-size: 56px; line-height: 56px; }
+.pr-title { max-width: 264px; font-size: 20px; line-height: 26px; }
+.pr-head p { flex: 0 1 36ch; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: pretty; }
+
+/* A mark tells the four apart by its form too: whole, cut in two, in pieces, and empty until filled. */
+.pr-mark, .pr-stack i { background: var(--night-2); }
+.passes:is(.pr-mark, .pr-stack i) { background: var(--gold); }
+.ties:is(.pr-mark, .pr-stack i) { background: var(--text-bright); }
+.loses:is(.pr-mark, .pr-stack i) { background: var(--loss-dim); }
+.measuring:is(.pr-mark, .pr-stack i) { box-shadow: inset 0 0 0 1px var(--outline-soft); }
+.pr-mark.ties { mask: linear-gradient(90deg, var(--text) calc(50% - 1.5px), transparent 0 calc(50% + 1.5px), var(--text) 0); }
+.pr-mark.loses { mask: repeating-linear-gradient(90deg, var(--text) 0 3px, transparent 0 4.5px); }
+
+.pr-tally { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.pr-stack { display: flex; gap: 2px; height: 10px; }
+.pr-stack i { flex: 1 1 0; min-width: 4px; border-radius: 3px; }
+.pr-tally ul { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; padding: 0; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); list-style: none; }
+.pr-tally li { display: flex; align-items: center; gap: 8px; }
+.pr-tally strong { color: var(--text); }
+:is(.pr-tally li, .pr-who) .pr-mark { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+
+.pr-filters { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.pr-filters .search-field { flex: 1 1 160px; width: auto; }
+
+/* The room around the portraits is for the line of the chosen one. */
+.pr-cells {
+  flex: 1 1 0; min-height: 0; margin: 0 -8px; padding: 4px 8px 16px; overflow-y: auto; display: grid;
+  grid-template-columns: repeat(auto-fill, 42px); justify-content: space-between; align-content: start; gap: 4px;
+}
+.pr-cell { display: flex; flex-direction: column; gap: 2px; width: 42px; height: 42px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; cursor: pointer; }
+.pr-cell:is(:hover, [aria-pressed="true"]) { outline: 2px solid var(--active); outline-offset: 1px; }
+.pr-cell:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+.pr-cell .champ-icon { width: 42px; height: 36px; }
+.pr-cell .champ-icon img { object-fit: cover; }
+.pr-cell.ties .champ-icon { opacity: 0.72; }
+.pr-cell.loses .champ-icon { filter: grayscale(1); opacity: 0.5; }
+.pr-cell.measuring .champ-icon { filter: grayscale(1); opacity: 0.24; }
+.pr-cell .pr-mark { display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; }
+.pr-cell .pr-mark.measuring { background: var(--night-3); box-shadow: none; }
+.pr-cell .pr-mark i { display: block; height: 100%; background: var(--text-soft); }
+.pr-nobody { flex: 1 1 0; padding: 12px 0; color: var(--text-bright); }

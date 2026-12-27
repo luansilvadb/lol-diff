@@ -24,6 +24,15 @@ impl Out {
         self.utility.push(Utility { kind, name: name.to_string(), amount, ranged: None });
     }
 
+    /// Everything another sheet's worth of effects holds, after what is here.
+    pub fn append(&mut self, mut other: Self) {
+        self.pieces.append(&mut other.pieces);
+        self.growth.append(&mut other.growth);
+        self.utility.append(&mut other.utility);
+        self.unresolved.append(&mut other.unresolved);
+        self.review.append(&mut other.review);
+    }
+
     pub fn unresolved(&mut self, what: &str, why: &str) {
         self.unresolved.push(Unresolved { what: what.to_string(), why: why.to_string() });
     }

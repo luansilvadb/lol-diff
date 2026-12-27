@@ -118,6 +118,29 @@ macro_rules! strikes {
                 hit: String,
                 share: Formula,
             },
+            /// What `on` does goes on to the enemies beside the one it lands on, every `every`th time and
+            /// once per `cooldown` seconds at most: as many as what is aimed like `over` gets to take
+            /// `hits` too, and `controls` hold them.
+            Spreads {
+                on: Vec<Trigger>,
+                every: u8,
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                cooldown: Option<Formula>,
+                over: Target,
+                /// Only once the count of the match by that name is this high.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                from: Option<(String, u16)>,
+                #[serde(default, skip_serializing_if = "Vec::is_empty")]
+                hits: Vec<Hit>,
+                #[serde(default, skip_serializing_if = "Vec::is_empty")]
+                controls: Vec<Control>,
+            },
+            /// `on` also deals `hits` to an enemy with nobody of its own within `within`.
+            OnLone {
+                on: Vec<Trigger>,
+                within: f64,
+                hits: Vec<Hit>,
+            },
             /// Of the damage of one kind the champion deals, `share` is dealt again as `kind`.
             DealtAgain {
                 of: HitKind,

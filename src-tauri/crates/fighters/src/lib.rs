@@ -9,6 +9,7 @@ mod assemble;
 mod context;
 mod counters;
 mod describe;
+mod farmed;
 mod formula;
 mod gear;
 mod guess;

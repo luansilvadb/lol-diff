@@ -6,6 +6,7 @@ mod common;
 use std::sync::Mutex;
 
 use gamedata_builder::database::{build_database, Report};
+use gamedata_builder::kept;
 use gamedata_builder::model::current_patch;
 use gamedata_builder::source::Source;
 
@@ -44,10 +45,13 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
         names
     };
     // These and nothing else.
-    assert_eq!(
-        names(&out),
-        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"]
-    );
+    let mut expected = vec!["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"];
+    // Only once it was measured: a database is whole without it.
+    if kept::PROGRESS.is_some() {
+        expected.insert(6, "progress.json");
+    }
+    assert_eq!(names(&out), expected);
+    assert_eq!(std::fs::read(out.join("progress.json")).ok().as_deref(), kept::PROGRESS);
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
     // Counted from real matches and kept with the code: they go in as they are.
     assert_eq!(std::fs::read(out.join("strength.json")).unwrap(), coach::draft::KEPT.as_bytes());

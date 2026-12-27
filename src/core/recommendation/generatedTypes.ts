@@ -87,6 +87,10 @@ keystone?: number,
  */
 runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [number, number, number, number], 
 /**
+ * The order the abilities are ranked up in, a letter a level: what is bought goes with it.
+ */
+skills?: string, 
+/**
  * Kills and assists, told only while they bring free boots sooner.
  */
 takedowns?: number, };
@@ -178,7 +182,7 @@ export type AdviceState = "starters" | "item" | "done";
 
 export type Advice = { state: AdviceState, main: ItemOption | null, others: Array<ItemOption>, };
 
-export type StepState = "owned" | "next" | "later";
+export type StepState = "owned" | "next" | "later" | "waiting";
 
 export type StepPart = { id: number, owned: boolean, };
 

@@ -50,6 +50,13 @@ test('rule 2: the usual build never takes the place of a recommendation on scree
   assert.deepStrictEqual([order(waiting), waiting.found.again], [first, true]);
 });
 
+test('rule 2: an answer without any item yet takes nothing away, unless everything was bought', () => {
+  const shown = running('whole', first);
+
+  assert.deepStrictEqual(order(running('quick', [], {}, shown)), first);
+  assert.deepStrictEqual(order(running('quick', [], { owned: first }, shown)), []);
+});
+
 test('rule 2: what stays on screen is counted with the gold and the level of now', () => {
   const [main, other] = first;
   const rich = told('whole', first);

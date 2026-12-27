@@ -36,9 +36,24 @@ pub fn first_strike(r: &Reader, out: &mut Out) -> Read<()> {
     let more = amplify(r.num("DamageAmp")?, DamageFilter::All, Some(r.v("Duration")?), None);
     out.piece(r.name, Trigger::Hit, On::Owner, vec![more]).cooldown(r.calc("Cooldown")?);
     out.utility(UtilityKind::Gold, r.name, Some(r.num("GoldProcBonus")?));
-    let share = r.split_calc("MeleeItemCalcValue", "RangedItemCalcValue")?;
+    // One calculation for both kinds of owner since 17.1, a pair of them before.
+    let share = match r.calc("GoldPercent") {
+        Ok(share) => share,
+        Err(_) => r.split_calc("MeleeItemCalcValue", "RangedItemCalcValue")?,
+    };
     out.utility(UtilityKind::Gold, r.name, Some(share));
     out.review(format!("{}: only when the owner strikes first", r.name));
+    Ok(())
+}
+
+/// Gold and items stolen by the attacks after an ability.
+pub fn kleptomancy(r: &Reader, out: &mut Out) -> Read<()> {
+    // The least it brings: every attack that finds nothing better.
+    let least = r.v("KleptoCharges")? * r.v("GoldToGiveOnFailedLoot")?;
+    out.utility(UtilityKind::Gold, r.name, Some(constant(least)));
+    let off = r.v("CapstoneDiscountTT")?;
+    let why = format!("what else it steals, up to {off}% off the shop: no text says how likely each thing is");
+    out.unresolved(r.name, &why);
     Ok(())
 }
 

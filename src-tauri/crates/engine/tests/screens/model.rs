@@ -44,7 +44,7 @@ pub fn model(db: &Db, owned: &[u32], next: Option<u32>) -> MatchBuild {
         None => Field::Null,
     };
     let full_ids = made.order.clone();
-    MatchBuild { role: Some("MIDDLE".into()), opponent: None, owned: owned.to_vec(), build: made, full_ids }
+    MatchBuild { role: Some("MIDDLE".into()), opponent: None, owned: owned.to_vec(), build: made, full_ids, boots_wait: false }
 }
 
 pub fn me(gold: f64, items: &[u32]) -> MatchMe {

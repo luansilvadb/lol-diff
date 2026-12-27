@@ -1,6 +1,7 @@
 use super::Bonus;
 
-/// Stacks a fighter gains by what it does, up to `max`. Zeros do nothing.
+/// Stacks a fighter gains by what it does, up to `max`: `Effect::Stacking` for what also counts hits,
+/// runs out or gives more at its most. Zeros do nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
 pub struct Stacks {
     pub per_attack: f64,

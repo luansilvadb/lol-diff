@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::Slot::Q;
 use gamedata::kit::StateKind::Undying;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
 use gamedata::kit::{Target, Whom};
 
@@ -32,4 +33,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["W"])),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // Whoever the target is thrown into.
+    Piece::Spreads {
+        on: &[Hit(Q)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Line,
+        from: None,
+        also: &[Take("Q", "TotalDamage")],
+        only: &[],
+        controls: &[("Q", Stun)],
+    },
 ];

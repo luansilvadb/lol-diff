@@ -15,6 +15,8 @@ pub enum StepState {
     Owned,
     Next,
     Later,
+    // Boots that the game does not sell yet, whatever the gold: a rune brings the first pair.
+    Waiting,
 }
 
 #[derive(Debug, Serialize)]
@@ -52,9 +54,14 @@ fn pending(db: &Db, me: &MatchMe, model: &MatchBuild, id: u32) -> Result<BuyStep
     }
     let plan = plan_item(db, id, &inventory)?;
     let next = matches!(&build.next, Field::Value(next) if next.id == id);
+    let state = match model.is_unsold(db, id) {
+        true => StepState::Waiting,
+        false if next => StepState::Next,
+        false => StepState::Later,
+    };
     Ok(BuyStep {
         id,
-        state: if next { StepState::Next } else { StepState::Later },
+        state,
         cost: option.cost,
         missing: option.missing,
         parts: plan.children.iter().map(|part| StepPart { id: part.id, owned: part.owned }).collect(),

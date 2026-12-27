@@ -42,3 +42,13 @@ fn boots_the_game_does_not_list_count_as_a_part_of_the_boots_to_buy() {
     let boots = step(buy_steps(&db, &player, &model(&db, &[], Some(ids.zhonya))).unwrap(), ids.boots);
     assert!(boots.parts.iter().any(|part| part.id == plain && part.owned));
 }
+
+#[test]
+fn boots_that_are_not_sold_yet_wait_in_their_place_whatever_the_gold() {
+    let db = db();
+    let mut waiting = model(&db, &[], Some(ids(&db).luden));
+    waiting.boots_wait = true;
+    let steps = buy_steps(&db, &me(5000.0, &[]), &waiting).unwrap();
+    let states: Vec<StepState> = steps.iter().map(|step| step.state).collect();
+    assert_eq!(states, [StepState::Next, StepState::Waiting, StepState::Later, StepState::Later]);
+}

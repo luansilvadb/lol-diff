@@ -49,12 +49,19 @@ pub(crate) fn finish(from: &Sources) -> Final {
         let mut before = from.bag;
         let without = run(from, &mut before);
         for rule in from.champion {
-            if let How::Add { amount, rank, times, .. } = rule.how {
-                bag.add(rule.to, value(from.who, &without.stats, &before, amount, rank) * times);
-            }
+            let (amount, rank, times) = match rule.how {
+                How::Add { amount, rank, times, .. } => (amount, rank, times),
+                How::Farmed { amount, rank } => (amount, rank, farmed(from.who, &without)),
+                How::Share { .. } => continue,
+            };
+            bag.add(rule.to, value(from.who, &without.stats, &before, amount, rank) * times);
         }
     }
     run(from, &mut bag)
+}
+
+fn farmed(who: &Who, known: &Final) -> f64 {
+    who.farmed.as_ref().map_or(0.0, |farmed| farmed.count(known))
 }
 
 fn run(from: &Sources, bag: &mut Bag) -> Final {

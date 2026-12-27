@@ -16,7 +16,7 @@ use strikes::strikes;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, BoostStat, Control, CooldownRefund, Formula, Hit, HitKind, Slot, StatRef, State};
+use super::{Boost, BoostStat, Control, CooldownRefund, Formula, Hit, HitKind, Slot, StatRef, State, Target};
 
 /// What counts towards a piece, or sets it off. One that stands twice in a list counts twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

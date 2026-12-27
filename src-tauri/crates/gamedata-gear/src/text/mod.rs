@@ -2,7 +2,7 @@
 
 mod markers;
 
-pub use markers::{markers, plain, Marker};
+pub use markers::{markers, plain, value_name, Marker};
 
 use lazy_regex::{regex, regex_captures};
 

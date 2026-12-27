@@ -52,6 +52,7 @@ fn of_effect(effect: &Effect) -> [f64; 3] {
         | Effect::AttackIs { hits }
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
+        | Effect::NthBeside(combat::NthBeside { hits, .. })
         | Effect::Echo { hits, .. } => of_strikes(&[hits]),
         Effect::Magazine { last, .. } => of_strikes(&[last]),
         Effect::EveryNth {

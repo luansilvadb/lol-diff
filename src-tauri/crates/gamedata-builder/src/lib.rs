@@ -11,12 +11,14 @@
 //! - `assemble`: the database records
 //! - `sheets`: the combat sheets, by `gamedata-kits` and `gamedata-gear`
 //! - `typical`: the table of usual builds, by `coach`
+//! - `kept`: what `coach` keeps with its code only once it was measured
 //! - `output`: writing the files and downloading the icons
 
 pub mod assemble;
 pub mod database;
 mod error;
 pub mod js;
+pub mod kept;
 pub mod model;
 pub mod output;
 pub mod paths;

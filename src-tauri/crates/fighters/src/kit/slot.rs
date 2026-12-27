@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Slot, Stat, StatRef, Timing, Trigg
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{blows, boost, changed, control, cooldown, kept, milestone, whom};
+use super::{beside, blows, boost, changed, control, cooldown, kept, milestone, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -74,6 +74,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
         }
         M::KeepsDamage { .. } | M::Banks { .. } => kept::put(ctx, &from, key, mechanic, out),
+        M::Spreads { .. } => beside::put(ctx, key, mechanic, way, out),
         M::OnHitShare { .. } => out.on_hit = blows::shares(ctx, kit, key.sheet, rank),
         M::Cleanse { only_slows, .. } => {
             let effect = if *only_slows {
@@ -131,6 +132,7 @@ fn key_of(mechanic: &Mechanic) -> Option<Slot> {
         | M::SpendsCharges { slot, .. }
         | M::Evolves { slot, .. } => Some(*slot),
         M::Transform { slot, .. } | M::Drain { slot, .. } | M::Milestone { slot, .. } => *slot,
+        M::Spreads { .. } => beside::key_of(mechanic),
         _ => None,
     }
 }

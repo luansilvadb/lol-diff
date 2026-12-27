@@ -23,6 +23,15 @@ macro_rules! life {
                 seconds: Num,
                 healed: Option<(At, Name)>,
             },
+            /// The whole share, in percent, that `KeepsDamage` keeps with two enemies or more within
+            /// `within`, and the ordinary one it takes the place of.
+            KeepsMore {
+                slot: Slot,
+                share: (At, Name),
+                over: (At, Name),
+                within: Num,
+                seconds: Num,
+            },
             Lifeline {
                 /// 0..1 of the maximum health.
                 below: Num,

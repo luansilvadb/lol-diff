@@ -18,6 +18,8 @@ pub(crate) struct Rule<'a> {
 pub(crate) enum How<'a> {
     /// Adds `amount`, `times` over, `cap` at most.
     Add { amount: &'a Formula, rank: u8, times: f64, cap: Option<&'a Formula> },
+    /// Adds `amount` for each of the stacks a key farms.
+    Farmed { amount: &'a Formula, rank: u8 },
     /// Adds a share of what the stat already is.
     Share { scope: Scope, share: f64 },
 }

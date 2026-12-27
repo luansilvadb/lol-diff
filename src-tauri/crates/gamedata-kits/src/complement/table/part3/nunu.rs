@@ -2,10 +2,11 @@ use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::ControlKind::{Root, Slow};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::{Always, AtBest};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Reach, Said};
 
@@ -60,4 +61,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "MaximumSnowballDamage", AtBest)),
     Piece::Fix(Fix::CastTime("W", Said(3))),
     Piece::Fix(Fix::Reaches("W", Of("W", "MaximumSnowballRollDistance"))),
+    // His attacks sweep past the target, which takes none of it.
+    passes_on(&[Attack], Target::Cone, &[Take("P", "CleaveDamage")]),
 ];

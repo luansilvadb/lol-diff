@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
-use gamedata::kit::LeapTo;
 use gamedata::kit::Trigger::{Attack, Attacked};
 use gamedata::kit::When::Always;
+use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{spreads_every, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Channel, Of};
 
@@ -41,4 +41,6 @@ pub const PIECES: &[Piece] = &[
     // He lands where a friend stands.
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: true }),
     Piece::Goes(Goes::Leap("R", LeapTo::Ally)),
+    // The blow is for everyone around.
+    spreads_every(&[Attack], ("P", "PassiveCooldownModified"), Target::Area, &[Take("P", "TotalDamage")]),
 ];

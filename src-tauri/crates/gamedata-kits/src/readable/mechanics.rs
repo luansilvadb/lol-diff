@@ -27,7 +27,8 @@ fn held(of: &Mechanic) -> Held<'_> {
         M::AfterCast { hits, controls, .. }
         | M::Mark { hits, controls, .. }
         | M::OnCooldown { hits, controls, .. }
-        | M::Later { hits, controls, .. } => {
+        | M::Later { hits, controls, .. }
+        | M::Spreads { hits, controls, .. } => {
             (held.hits, held.controls) = (vec![("", hits.as_slice())], controls);
         }
         M::Recast { hits, .. } | M::Proxy { hits, .. } | M::Echo { hits, .. } => held.hits = vec![("", hits)],
@@ -46,7 +47,7 @@ fn held(of: &Mechanic) -> Held<'_> {
         M::InForm { hits, controls, boosts, .. } => {
             held = Held { hits: vec![("", hits.as_slice())], controls, boosts, states: &[] };
         }
-        M::Lifeline { hits, .. } | M::Building { hits, .. } => held.hits = vec![("", hits)],
+        M::Lifeline { hits, .. } | M::Building { hits, .. } | M::OnLone { hits, .. } => held.hits = vec![("", hits)],
         M::AtMaxStacks { hits, .. } | M::EachOnCooldown { hits, .. } => held.hits = vec![("", hits)],
         M::Primed { hits, controls, .. } => (held.hits, held.controls) = (vec![("", hits.as_slice())], controls),
         M::BuildsUp { least, most, .. } => held.hits = vec![("least ", least), ("most ", most)],
@@ -123,6 +124,10 @@ fn headline(of: &Mechanic) -> String {
         Mechanic::GivesBack { first, share, .. } => {
             text += &format!(" first={} share={}", parts::formula(first), parts::formula(share));
         }
+        Mechanic::Spreads { cooldown: Some(cooldown), .. } => {
+            text += &format!(" cooldown={}", parts::formula(cooldown))
+        }
+        Mechanic::KeepsMore { share, .. } => text += &format!(" share={}", parts::formula(share)),
         Mechanic::Shrugs { cooldown } => text += &format!(" cooldown={}", parts::formula(cooldown)),
         Mechanic::Pierces { armor, .. } => text += &format!(" armor={}", parts::formula(armor)),
         Mechanic::Ramps { sooner, stronger, .. } => {

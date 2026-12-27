@@ -66,7 +66,7 @@ impl Plan {
             Some(_) => self.skills.chosen(book, &asked, effort)?,
             None => self.skills,
         };
-        let answer = found(try_advise(&book.sheets, &book.typical, &skills.on(asked.known(book)), effort))?;
+        let answer = found(try_advise(&book.sheets, &book.typical, &skills.on(asked).known(book), effort))?;
         let Some(answer) = answer else {
             return Some(Plan { equipped: true, settled: true, reasoned: true, skills, ..self });
         };

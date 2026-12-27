@@ -58,6 +58,14 @@ pub(crate) fn lower(
         Rule::OnHitAgain { share: again } => {
             offense.again += number(*again, 0.0, 10.0);
         }
+        Rule::HitsMore { abilities, hits } => {
+            // Said of each count of the holder, it is still the same landing.
+            let more = number(*hits, 1.0, 20.0) - 1.0;
+            match offense.further.iter_mut().find(|(of, _)| of == abilities) {
+                Some((_, known)) => *known = known.max(more),
+                None => offense.further.push((*abilities, more)),
+            }
+        }
         Rule::Block { flat, at_most } => {
             defense.block = Some((ctx.amount(flat), share(*at_most)));
         }

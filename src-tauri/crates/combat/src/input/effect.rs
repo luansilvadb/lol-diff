@@ -30,6 +30,7 @@ pub enum Effect {
         per_stack: Vec<Strike>,
         crowd: Crowd,
     },
+    NthBeside(NthBeside),
     /// Counted events leave up to `max` stacks on the target, each dealing `while_held` a second.
     /// `release` spends them: `first` once, `each` per stack after it. `at_max` goes to a full holder.
     Stored {
@@ -63,7 +64,6 @@ pub enum Effect {
         max: f64,
         each: Bonus,
     },
-    /// `Stacking` for what also counts hits, runs out or gives more at its most.
     Stacks(Stacks),
     /// Attacks also deal `hits` while ability `ability` is off cooldown.
     WhileReady {

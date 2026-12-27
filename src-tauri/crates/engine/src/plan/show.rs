@@ -2,7 +2,7 @@
 
 use super::answer::Plan;
 use super::perks::Perks;
-use super::shelf::is_boots;
+use super::shelf::{is_any_boots, is_boots};
 use crate::attributes::ItemNumbers;
 use crate::js::or_zero;
 use crate::live::{best_purchase, cost_within};
@@ -22,6 +22,8 @@ pub(crate) struct Inventory<'a> {
     pub items: &'a ItemIds,
     pub gold: f64,
     pub hidden: Option<&'a HiddenBoots>,
+    /// No boots are sold to the player yet.
+    pub boots_wait: bool,
 }
 
 impl Inventory<'_> {
@@ -48,10 +50,11 @@ fn starters(db: &Db, start: Option<u32>) -> Vec<Starter> {
 /// The item worked towards now, the first of the order whatever the gold covers, and what to buy on
 /// the way to it.
 fn next(db: &Db, plan: &Plan, held: &Inventory) -> Result<Option<NextPurchase>, EngineError> {
-    let Some(&id) = plan.order.iter().find(|&&id| db.item(id).is_some()) else { return Ok(None) };
+    let sold = |id: &u32| !(held.boots_wait && is_any_boots(db, *id));
+    let Some(&id) = plan.order.iter().find(|&id| db.item(*id).is_some() && sold(id)) else { return Ok(None) };
     let parts = held.parts();
     let tree = plan_item(db, id, &parts)?;
-    let buy = match plan.buy.as_ref().map(|buy| buy.first().copied()) {
+    let buy = match plan.buy.as_ref().map(|buy| buy.iter().copied().find(sold)) {
         // Nobody weighed the purchase yet: the biggest part the gold covers.
         None => best_purchase(&tree, held.gold),
         Some(None) => None,

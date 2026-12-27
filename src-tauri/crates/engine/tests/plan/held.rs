@@ -4,7 +4,7 @@ use engine::plan::{usual, ItemQuestion, ItemSeat, Plan};
 use engine::screens::Progress;
 
 use crate::common::{id, ids};
-use crate::world::{db, effort, question};
+use crate::world::{db, db_of_ways, effort, question};
 
 fn further(plan: Plan) -> Plan {
     plan.further(db(), db().book().unwrap(), &effort()).unwrap()
@@ -99,4 +99,19 @@ fn a_match_goes_on_from_its_draft_and_weighs_again_only_if_somebody_is_another()
     playing.enemies[0].champion = Some("Teemo".into());
     assert!(!playing.is_match_of(&plan.question));
     assert!(!playing.is_match_of(&ItemQuestion { me: playing.me.clone(), ..ItemQuestion::default() }), "nobody was known");
+}
+
+#[test]
+fn a_draft_is_no_start_for_whoever_brought_a_keystone_nobody_builds_that_with() {
+    let plan = worked_out(&question());
+    let [with, without] = [plan.perks.runes[0], 8437];
+    let db = db_of_ways(&[&[without, plan.order[0]]]);
+    let brings = |keystone: u32| {
+        let mut playing = question();
+        playing.me.runes = Some([&[keystone], &plan.perks.runes[1..]].concat());
+        plan.suits(db.book().unwrap(), &playing)
+    };
+    assert_ne!(with, without);
+    assert!(brings(with) && !brings(without));
+    assert!(plan.suits(db.book().unwrap(), &question()), "nobody said what was brought");
 }

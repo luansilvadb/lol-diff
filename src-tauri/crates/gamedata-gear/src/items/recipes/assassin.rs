@@ -1,7 +1,7 @@
 //! Takedown rewards, ambushes, lethality actives and execution.
 
 use gamedata::gear::{Condition, Effect, GearStat, Growth, GrowthEvent, On, Refunded, Source, Trigger, UtilityKind};
-use gamedata::kit::{BoostStat, HitKind, Timing};
+use gamedata::kit::{BoostStat, Control, ControlKind, HitKind, Timing};
 
 use crate::calc::{add, constant, mul, scale};
 use crate::make::*;
@@ -97,5 +97,30 @@ pub fn feast(r: &Reader, out: &mut Out) -> Read<()> {
     let seconds = r.v("OmnivampDuration")?;
     let drain = vec![grant(GearStat::Omnivamp, r.num("OmnivampOnTakedown")?, Some(seconds))];
     out.piece(r.name, Trigger::Takedown, On::Owner, drain);
+    Ok(())
+}
+
+/// Wraiths that chase whoever is near, slowing the longer the farther they had to go.
+pub fn wraithcaller(r: &Reader, out: &mut Out) -> Read<()> {
+    let least = r.v("SpookyGhostDebuffDurationMin")?;
+    let slowed = Effect::Control(Control {
+        kind: ControlKind::Slow,
+        duration: constant(least),
+        longest: Some(r.num("SpookyGhostDebuffDurationMax")?),
+        strength: Some(r.num("SpookyGhostSlowAmount")?),
+        conditional: false,
+    });
+    // As far as they get before they fade.
+    let reach = r.v("SpookyGhostMSBase")? * r.v("SpookyGhostLifetime")?;
+    let count = r.num("SpookyGhostCountBase")?;
+    let hunt = out.piece(r.name, Trigger::Active, On::Area, vec![slowed]);
+    hunt.active().range(reach).cooldown(r.cooldown()?).targets = Some(count);
+    out.review(format!("{}: slows for the {least} s of the shortest chase", r.name));
+    Ok(())
+}
+
+pub fn accursed_demise(r: &Reader, out: &mut Out) -> Read<()> {
+    // Faster wraiths, and one more of them after the whole team: nothing a fight shows.
+    out.utility(UtilityKind::Other, r.name, Some(r.num("TakedownSpookyGhostMS")?));
     Ok(())
 }

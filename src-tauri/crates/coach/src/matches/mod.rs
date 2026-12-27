@@ -22,6 +22,7 @@ mod verdict;
 mod worth;
 
 pub use bag::{bags, Bag, Pieces, PIECES};
+pub(crate) use equal::bends;
 pub use equal::Equal;
 pub use fold::{fold, Halves};
 pub use foretell::{foretell, Foretold};

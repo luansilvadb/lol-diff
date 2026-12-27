@@ -17,7 +17,7 @@ pub(crate) fn number(ctx: &Ctx, formula: &Formula, rank: u8) -> f64 {
     let value = formula.value(rank, ctx.who.level, &|factor| match factor {
         Factor::Stat(of) if of.target => own(&ordinary(), of),
         Factor::Stat(of) => own(&ctx.stats(), of),
-        Factor::Stacks(name) => ctx.who.count(name).or_else(|| of_gear(ctx, name)).unwrap_or(0.0),
+        Factor::Stacks(name) => ctx.count(name).or_else(|| of_gear(ctx, name)).unwrap_or(0.0),
         Factor::Part(_) => 1.0,
     });
     if value.is_finite() {

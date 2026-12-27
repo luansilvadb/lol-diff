@@ -55,6 +55,15 @@ pub(super) fn ability(one: &mut Ability, channel: Channel) {
                 one.aimed |= one.lands_after > 0.0;
                 one.shape = Shape::Single;
             }
+            if one.shape == Shape::Everyone {
+                one.shape = Shape::Single;
+            }
+            // Nothing of it is for the one enemy left.
+            if let Shape::Beside { .. } = one.shape {
+                one.packets.clear();
+                one.controls.clear();
+                one.slows.clear();
+            }
         }
         Channel::OnHit => {
             one.on_hit = 0.0;

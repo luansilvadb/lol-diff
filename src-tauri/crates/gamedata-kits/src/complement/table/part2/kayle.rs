@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::Attack;
-use gamedata::kit::Whom;
+use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{passes_on, spreads, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ReachByLevel(
@@ -40,4 +40,16 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("R", "TotalDamage")],
         controls: &[],
     },
+    // The waves go on past the target; from the same level on, so does the blow of the E.
+    spreads(&[Attack], Target::Line, &[Take("P", "PassiveWaveDamage")]),
+    Piece::Fix(Fix::AddPartOf {
+        at: "P",
+        of: Take("E", "ActiveTotalExecuteDamage"),
+        share: None,
+        count: Said(1),
+        kind: None,
+    }),
+    Piece::Fix(Fix::NextAttack("P", "ActiveTotalExecuteDamage")),
+    Piece::Fix(Fix::HitFromLevel("P", "ActiveTotalExecuteDamage", "LevelForPassiveRank2")),
+    passes_on(&[Hit(E)], Target::Area, &[Take("P", "ActiveTotalExecuteDamage")]),
 ];

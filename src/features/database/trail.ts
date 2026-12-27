@@ -15,7 +15,7 @@ const LIBRARY: Visit = { name: 'champions', params: {} };
 // has one). Typed by ViewName, so a new route cannot go without a text.
 export const BACK_LABELS: Record<ViewName, string> = {
   draft: 'stage.draft', loading: 'stage.loading', live: 'stage.live', postgame: 'stage.postgame', history: 'nav.history',
-  champions: 'library.title', items: 'library.title', champion: 'champions.title', build: 'build.title', settings: 'nav.settings',
+  champions: 'library.title', items: 'library.title', force: 'library.title', champion: 'champions.title', build: 'build.title', settings: 'nav.settings',
 };
 
 const isPage = (v: Visit) => v.name === 'champion' || v.name === 'build';

@@ -5,6 +5,7 @@ use gamedata::kit::{BoostStat, HitKind, Stat};
 
 use crate::calc::{add, constant, mul};
 use crate::make::*;
+use crate::phrases::steps;
 use crate::written;
 
 fn simple(r: &Reader, out: &mut Out, kind: HitKind, value: &str) -> Read<()> {
@@ -46,8 +47,32 @@ pub fn seething_strike(r: &Reader, out: &mut Out) -> Read<()> {
     Ok(())
 }
 
+/// Light attacks deal physical damage and give armor penetration, dark ones the same of magic.
+fn light_and_dark(r: &Reader, out: &mut Out) -> Read<()> {
+    let turns = written::JUXTAPOSITION_EVERY.value;
+    let half = |kind| -> Read<Effect> {
+        let mut strike = hit(kind, r.num("OnHitDamage")?, "OnHitDamage");
+        strike.count = 1.0 / turns;
+        Ok(on_hit(strike))
+    };
+    // Every other attack is of each kind: half of both on every one of them.
+    out.piece(r.name, Trigger::Attack, On::Target, vec![half(HitKind::Physical)?, half(HitKind::Magic)?]);
+    let per_hit = r.calc("PenPerHit")?;
+    let stacks = steps(r.v("PenMax")?, per_hit.value(1, 1, &|_| 0.0));
+    let each =
+        vec![grant(GearStat::ArmorPenPercent, per_hit.clone(), None), grant(GearStat::MagicPenPercent, per_hit, None)];
+    let both = stacking(stacks, Some(r.v("BuffDuration")?), each, Vec::new());
+    out.piece(r.name, Trigger::NthAttack { every: turns.round() as u8 }, On::Owner, vec![both]);
+    out.review(format!("{}: each attack deals half of the light one's damage and half of the dark one's", r.name));
+    Ok(())
+}
+
 /// Light attacks give resistances, dark ones penetration, in turns.
 pub fn juxtaposition(r: &Reader, out: &mut Out) -> Read<()> {
+    // Since 17.1, where what each hit adds is a calculation.
+    if r.record.calc("PenPerHit").is_some() {
+        return light_and_dark(r, out);
+    }
     let seconds = r.v("BuffDuration")?;
     if r.v("DebuffDuration")? != seconds {
         return Err("light and dark no longer last as long as each other".to_string());

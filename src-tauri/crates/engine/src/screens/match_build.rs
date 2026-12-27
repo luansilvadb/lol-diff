@@ -2,7 +2,7 @@
 
 use super::match_request::{MatchEnemy, MatchRequest};
 use crate::builds::Setup;
-use crate::plan::{put, Inventory, Plan};
+use crate::plan::{boots_wait, is_any_boots, put, Inventory, Plan};
 use crate::{Build, BuildRequest, Db, EngineError, ItemIds};
 
 pub struct MatchBuild {
@@ -14,6 +14,15 @@ pub struct MatchBuild {
     pub build: Build,
     // The whole buy order, what is held first.
     pub full_ids: Vec<u32>,
+    // The game sells the player no boots yet: a rune brings the first pair, later on.
+    pub boots_wait: bool,
+}
+
+impl MatchBuild {
+    /// Whether `id` is not to be had for any gold now, and so is nothing to go for.
+    pub(super) fn is_unsold(&self, db: &Db, id: u32) -> bool {
+        self.boots_wait && is_any_boots(db, id)
+    }
 }
 
 /// The enemy in the player's position, else one that plays it.
@@ -44,12 +53,13 @@ pub fn match_build(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<Match
         role: role.clone(),
     };
     let mut build = Setup::of(db, &asked)?.build();
-    let held = Inventory { items: &me.items, gold: request.build_gold, hidden: me.hidden_boots.as_ref() };
+    let boots_wait = boots_wait(db, request);
+    let held = Inventory { items: &me.items, gold: request.build_gold, hidden: me.hidden_boots.as_ref(), boots_wait };
     put(db, &mut build, plan, Some(&held))?;
     let mut owned = bought(db, &me.items);
     // Boots in the slot the game does not report count as owned too (shown ticked).
     let ticked = build.order.iter().filter(|id| !plan.order.contains(id));
     let hidden: Vec<u32> = ticked.copied().filter(|id| !owned.contains(id)).collect();
     owned.extend(hidden);
-    Ok(MatchBuild { role, opponent, owned, full_ids: build.order.clone(), build })
+    Ok(MatchBuild { role, opponent, owned, full_ids: build.order.clone(), build, boots_wait })
 }

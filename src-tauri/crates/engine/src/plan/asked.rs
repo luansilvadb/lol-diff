@@ -2,7 +2,7 @@
 
 use super::memory::{MatchMemory, Side};
 use super::question::{ItemQuestion, ItemSeat, SeenItem};
-use super::shelf::waits_for_boots;
+use super::shelf::{held, waits_for_boots};
 use crate::screens::{ChampionRequest, DraftFocusRequest, MatchMe, MatchRequest};
 use crate::{Db, JsMap};
 
@@ -90,8 +90,23 @@ fn my_seat(me: &MatchMe, role: Option<&str>, items: Vec<SeenItem>) -> ItemSeat {
         shards: whole.then(|| page[RUNES..].to_vec()),
         spells: pair(&me.spells),
         ranks: ranks(me.abilities.as_ref()),
+        skills: None,
         takedowns: None,
     }
+}
+
+fn takedowns(me: &MatchMe) -> Option<u32> {
+    me.takedowns.map(|takedowns| takedowns.max(0.0) as u32)
+}
+
+/// Whether the game sells the player of a running match no boots yet.
+pub(crate) fn boots_wait(db: &Db, request: &MatchRequest) -> bool {
+    let me = &request.me;
+    db.book().is_some_and(|book| {
+        let items = held(db, book, &me.items, me.hidden_boots.as_ref(), None).into_iter();
+        let seat = my_seat(me, None, items.map(|id| SeenItem { id, since: None }).collect());
+        waits_for_boots(db, book, &ItemSeat { takedowns: takedowns(me), ..seat }, request.minute)
+    })
 }
 
 /// A running match, with what `memory` has followed of it.
@@ -120,7 +135,7 @@ pub fn match_question(db: &Db, request: &MatchRequest, memory: &MatchMemory) -> 
     let mut seat = my_seat(me, role.as_deref(), memory.items(Side::Me, &me.champion_id));
     // Told only while it matters: with every other kill the same question would be another one.
     if db.book().is_some_and(|book| waits_for_boots(db, book, &seat, *minute)) {
-        seat.takedowns = me.takedowns.map(|takedowns| takedowns.max(0.0) as u32);
+        seat.takedowns = takedowns(me);
     }
     ItemQuestion {
         minute: *minute,

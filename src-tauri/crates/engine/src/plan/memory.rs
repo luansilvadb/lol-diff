@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use super::answer::Plan;
 use super::book::Book;
 use super::question::SeenItem;
-use super::shelf::{held, is_boots};
+use super::shelf::{held, is_boots, is_free_pair};
 use crate::screens::MatchRequest;
 use crate::Db;
 
@@ -67,7 +67,8 @@ impl MatchMemory {
         let me = &request.me;
         let usual = self.boots(db, book, request);
         let mine = held(db, book, &me.items, me.hidden_boots.as_ref(), usual);
-        let bought = self.see(Side::Me, &me.champion_id, mine, first);
+        let new = self.see(Side::Me, &me.champion_id, mine, first);
+        let bought = new.iter().any(|&id| !is_free_pair(id, &me.items, me.hidden_boots.as_ref()));
         if bought && !first {
             self.last_purchase = Some(request.minute);
         }
@@ -86,18 +87,18 @@ impl MatchMemory {
         order?.into_iter().find(|&id| is_boots(db, id))
     }
 
-    // Answers whether something is there that was not.
-    fn see(&mut self, side: Side, champion: &Option<String>, now: Vec<u32>, first: bool) -> bool {
+    // Answers what is there that was not.
+    fn see(&mut self, side: Side, champion: &Option<String>, now: Vec<u32>, first: bool) -> Vec<u32> {
         let kept = self.items.entry((side, champion.clone().unwrap_or_default())).or_default();
         let mut before = std::mem::take(kept);
         let since = (!first || self.minute <= FROM_THE_START).then_some(self.minute);
-        let mut new = false;
+        let mut new = Vec::new();
         *kept = now
             .into_iter()
             .map(|id| match before.iter().position(|item| item.id == id) {
                 Some(at) => before.swap_remove(at),
                 None => {
-                    new = true;
+                    new.push(id);
                     SeenItem { id, since }
                 }
             })

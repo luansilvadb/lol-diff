@@ -55,6 +55,8 @@ fn every_condition_is_read() {
         AllyWithin => (Condition::AllyWithin(300.0), pairs()),
         Tagged => (Condition::Tagged { tag: Tag::Poisoned }, duel()),
         Ramp => (ramp(RampBy::OwnerHealth, 1.0, 0.0), duel()),
+        TargetAlone => (Condition::TargetAlone(400.0), pairs()),
+        Surrounded => (Condition::Surrounded(400.0), duel()),
     );
     let mut proofs = Vec::new();
     for (name, (when, base)) in cases {
@@ -108,6 +110,12 @@ fn a_condition_also_lets_something_through() {
             amplify(Condition::AllyWithin(900.0)),
         ),
         given("farther", &kite(), amplify(Condition::FartherThan(100.0))),
+        given("alone", &duel(), amplify(Condition::TargetAlone(400.0))),
+        given(
+            "surrounded",
+            &pairs(),
+            amplify(Condition::Surrounded(900.0)),
+        ),
         given(
             "proc while low",
             &duel(),

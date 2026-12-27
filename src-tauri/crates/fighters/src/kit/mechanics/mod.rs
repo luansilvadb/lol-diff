@@ -12,12 +12,12 @@ pub(super) use again::{effect as again, is_a_blow};
 pub(crate) use later::parts as later;
 pub(super) use marks::burn;
 pub(super) use steady::on_hit;
-pub(super) use waiting::{event, of_what_was_dealt};
+pub(super) use waiting::{event, of_what_was_dealt, shortened};
 
 use combat::Effect;
 use gamedata::kit::{Kit, Mechanic};
 
-use super::{blows, changed, earned, milestone, rank};
+use super::{beside, blows, changed, earned, kept, milestone, rank};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -43,6 +43,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
             forms::effects(ctx, kit, mechanic, rank)
         }
         M::Later { .. } => later::effect(ctx, kit, mechanic, rank),
+        M::Spreads { .. } | M::OnLone { .. } => beside::effects(ctx, kit, mechanic, rank),
+        M::KeepsMore { .. } => kept::more(ctx, mechanic, rank),
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
         // On a key it goes into the ability itself.
         M::OnHitShare { slot, hit, .. } => {

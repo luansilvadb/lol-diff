@@ -16,8 +16,8 @@ pub fn plain(text: &str) -> String {
     regex!(r"[ \t]+").replace_all(&bare, " ").trim().to_string()
 }
 
-// Display-only suffixes: `@X*100@`, `@X.0@`, `@X.0*100@`.
-fn value_name(raw: &str) -> String {
+/// The name a marker holds, without the display-only suffixes: `@X*100@`, `@X.0@`, `@X.0*100@`.
+pub fn value_name(raw: &str) -> String {
     let bare = regex!(r"(\.-?\d+)?(\*-?[\d.]+)?$").replace(raw, "");
     bare.to_lowercase()
 }

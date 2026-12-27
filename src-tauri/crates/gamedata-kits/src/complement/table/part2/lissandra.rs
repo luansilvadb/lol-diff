@@ -1,9 +1,13 @@
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::R;
 use gamedata::kit::StateKind::{Stasis, Untargetable};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Reach, Said};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // A champion has to die near her first.
@@ -16,4 +20,17 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ByMissingHealth { at: "R", value: "HealAmount", target: false, most: Said(1), full: Said(1) }),
     // Only cast on herself, where it stuns nobody.
     Piece::Fix(Fix::When("R", "HealAmount", IfCondition)),
+    // The ice comes out of the one she froze.
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("R", "CalculatedDamage")],
+        only: &[],
+        controls: &[("R", Slow)],
+    },
+    // The radius of the ring, which its record keeps apart from how far it can be cast.
+    Piece::Fix(Fix::Reaches("W", Of("W", "275"))),
 ];

@@ -77,7 +77,12 @@ pub(crate) fn within(
 
 /// How far each member of the team of `i` stands from the enemy closest to it. Two of a team are
 /// at least as far apart as their depths are.
-fn depths(roster: &Roster, board: &Board, views: &[View; MAX_UNITS], i: usize) -> [f64; MAX_SIDE] {
+pub(super) fn depths(
+    roster: &Roster,
+    board: &Board,
+    views: &[View; MAX_UNITS],
+    i: usize,
+) -> [f64; MAX_SIDE] {
     let side = roster.side(i);
     let mut depths = [0.0; MAX_SIDE];
     for (a, depth) in depths.iter_mut().enumerate().take(roster.team(side).len()) {

@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 use super::recipes;
 use crate::auto;
+use crate::fallback;
 use crate::make::{run, Out, Subject};
 use crate::record::Record;
 use crate::text::{blocks, effects_of, Block};
@@ -41,8 +42,8 @@ pub fn read(record: &Record, name: &str, tooltip: &str) -> Effects {
     for block in &blocks {
         let subject = Subject { record, name: &block.name, text: &block.body };
         match recipes::recipe(&block.name) {
-            Some(recipe) => run(subject, &used, &mut out, &recipe),
-            None => auto::read(subject, block.active, &used, &mut out),
+            Some(recipe) => fallback::read(subject, block.active, &used, &mut out, &recipe),
+            None => auto::read(subject, block.active, auto::NEW, &used, &mut out),
         }
     }
     if let Some(recipe) = recipes::unnamed(name) {

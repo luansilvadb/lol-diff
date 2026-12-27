@@ -18,6 +18,9 @@ pub enum Rule {
     Empower { share: f64, of: Filter },
     /// The on-hit effects apply again, at this share of their strength.
     OnHitAgain { share: f64 },
+    /// One landing of any of `abilities` is `hits` of them on the same enemy, for the effects of the
+    /// holder that keep a count per enemy (`EveryNth`, `NthBeside`, `Stored`).
+    HitsMore { abilities: u16, hits: f64 },
     /// Each basic attack taken loses up to `flat`, never more than `at_most` of it.
     Block { flat: Formula, at_most: f64 },
     /// This share of the damage taken is dealt over `seconds` instead.

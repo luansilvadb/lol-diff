@@ -123,6 +123,7 @@ fn moved_by(kit: &Kit, of: Slot) -> bool {
         | M::Banks { slot, .. }
         | M::Echo { slot, .. } => *slot == of,
         M::Proxy { slot, .. } | M::Later { slot, .. } => *slot == of,
+        M::Spreads { .. } => super::beside::key_of(mechanic) == Some(of),
         M::Stored { release, .. } => *release == Some(of),
         M::Mark { applied, .. } => applied.contains(&Trigger::Cast(of)),
         M::Transform { slot, boosts, .. } => *slot == Some(of) && !boosts.is_empty(),

@@ -2,8 +2,9 @@
 
 use engine::plan::{usual, ItemQuestion, Plan, Skills};
 use engine::screens::{match_screen, Progress};
+use engine::Db;
 
-use crate::world::{db, effort, playing, question, SKILLS};
+use crate::world::{db, db_of_ways, effort, playing, question, SKILLS};
 
 fn begun(asked: &ItemQuestion) -> Plan {
     usual(db(), db().book().unwrap(), asked)
@@ -56,4 +57,22 @@ fn in_a_match_the_runes_are_not_worked_out_and_the_abilities_are() {
     let next = plan.further(db(), db().book().unwrap(), &effort()).unwrap();
     assert_eq!((next.perks, next.settled, next.skills.weighed), (perks, true, true));
     assert_eq!(Progress::of(Some(&begun(&asked))), Progress::Quick);
+}
+
+/// The items are chosen after the abilities, for whoever ranks them up that way.
+#[test]
+fn what_is_bought_goes_with_the_order_chosen_for_the_match_and_not_with_the_usual_one() {
+    const E: u32 = 3;
+    let mut asked = ItemQuestion { minute: 9.0, gold: Some(600.0), ..question() };
+    (asked.me.level, asked.me.ranks) = (Some(7), Some([1, 1, 4, 1]));
+    let bought = |db: &Db| {
+        let book = db.book().unwrap();
+        let begun = Plan { equipped: true, ..usual(db, book, &asked) };
+        begun.further(db, book, &effort()).unwrap()
+    };
+    let first = bought(db()).order[0];
+    // Nobody who finishes E first buys it: the points spent say so, whatever the usual order is.
+    let plan = bought(&db_of_ways(&[&[E, first]]));
+    assert_eq!(plan.asked().me.skills.as_ref(), Some(&plan.skills.order));
+    assert!(plan.skills.order != SKILLS && !plan.order.contains(&first), "{plan:?}");
 }

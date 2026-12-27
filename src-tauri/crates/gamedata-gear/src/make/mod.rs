@@ -6,7 +6,7 @@ mod reader;
 
 pub use effects::*;
 pub use out::{Out, PieceExt, ONE_BUFF};
-pub use reader::{hit, Read, Reader};
+pub use reader::{hit, Read, Reader, NO_VALUE};
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -56,6 +56,15 @@ fn both(subject: Subject, asked: &RefCell<BTreeSet<String>>, recipe: &RecipeRef)
     melee
 }
 
+/// Everything `recipe` asks for, and why it cannot be done where it cannot.
+pub fn attempt(subject: Subject, recipe: &RecipeRef) -> (BTreeSet<String>, Option<String>) {
+    let asked = RefCell::new(BTreeSet::new());
+    let Subject { record, name, text } = subject;
+    let fails = |ranged| recipe(&Reader { record, ranged, name, text, asked: &asked }, &mut Out::default()).err();
+    let failed = [false, true].into_iter().find_map(fails);
+    (asked.into_inner(), failed)
+}
+
 // Whether a fight would read the same from the two.
 fn same(one: &Out, other: &Out) -> bool {
     one.pieces == other.pieces && one.growth == other.growth && one.utility == other.utility
@@ -65,7 +74,7 @@ fn same(one: &Out, other: &Out) -> bool {
 /// is not using it: it is used where changing it changes a piece, a growth or a utility.
 pub fn run(subject: Subject, used: &RefCell<BTreeSet<String>>, out: &mut Out, recipe: &RecipeRef) {
     let asked = RefCell::new(BTreeSet::new());
-    let mut made = both(subject, &asked, recipe);
+    let made = both(subject, &asked, recipe);
     for name in asked.into_inner() {
         let Some(record) = subject.record.nudged(&name) else { continue };
         let changed = both(Subject { record: &record, ..subject }, &RefCell::default(), recipe);
@@ -73,9 +82,5 @@ pub fn run(subject: Subject, used: &RefCell<BTreeSet<String>>, out: &mut Out, re
             used.borrow_mut().insert(name);
         }
     }
-    out.pieces.append(&mut made.pieces);
-    out.growth.append(&mut made.growth);
-    out.utility.append(&mut made.utility);
-    out.unresolved.append(&mut made.unresolved);
-    out.review.append(&mut made.review);
+    out.append(made);
 }

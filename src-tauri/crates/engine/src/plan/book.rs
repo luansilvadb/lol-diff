@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use coach::tested::keystone;
 use coach::{appraise_match, main_lane, Build, Effort, Lane, Typical};
 use fighters::Sheets;
 use gamedata::gear::Gear;
@@ -10,7 +11,7 @@ use gamedata::{Champion, Kits};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
-use super::question::ItemQuestion;
+use super::question::{ItemQuestion, ItemSeat};
 
 /// The texts of kits.json, gear.json and typical.json, and those of the items in English.
 #[derive(Default)]
@@ -72,10 +73,22 @@ impl Book {
         self.sheets.items().any(|item| item.id == id)
     }
 
+    // Without one, where the champion is played most.
+    fn lane(&self, champion: &str, lane: Option<&str>) -> Lane {
+        lane.and_then(Lane::from_role).or_else(|| main_lane(&self.sheets, champion)).unwrap_or_default()
+    }
+
     /// What the champion usually buys in the lane; without one, where it is played most.
     pub fn usual(&self, champion: &str, lane: Option<&str>) -> Option<&Build> {
-        let lane = lane.and_then(Lane::from_role).or_else(|| main_lane(&self.sheets, champion));
-        self.typical.build(champion, lane.unwrap_or_default())
+        self.typical.build(champion, self.lane(champion, lane))
+    }
+
+    /// Whether people who bring what `me` did build each of `items`. Where nobody counted, anybody may.
+    pub(super) fn suits(&self, me: &ItemSeat, items: &[u32]) -> bool {
+        let rune = me.keystone.or_else(|| me.runes.as_ref()?.first().copied());
+        let choices = |champion: &str| self.typical.tested.as_ref()?.choices(champion, self.lane(champion, me.role.as_deref()));
+        let choices = me.champion.as_deref().and_then(choices);
+        rune.zip(choices).is_none_or(|(rune, choices)| choices.apart.goes(keystone(rune), items))
     }
 
     /// Seconds of fighting each of these orders is worth in the match, over buying nothing. For

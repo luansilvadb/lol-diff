@@ -26,6 +26,10 @@ pub(crate) struct Cast {
     pub retreat: f64,
     /// Enemies hit at once.
     pub area: f64,
+    /// It gets to each of them, wherever they stand.
+    pub everyone: bool,
+    /// Enemies it lands on beside the one its event did, in place of that one; 0 for that one.
+    pub beside: f64,
     /// In how many of the fights its caster finds it worth stopping for, 0..=1.
     pub worth: f64,
     /// Casts that one use counts as (its recasts included).
@@ -117,6 +121,16 @@ pub(crate) enum Waits {
 }
 
 impl Cast {
+    /// How much of each enemy past the first is there to be hit, `usual` being that of an area.
+    #[inline]
+    pub fn crowd(&self, usual: f64) -> f64 {
+        if self.everyone {
+            1.0
+        } else {
+            usual
+        }
+    }
+
     /// Nobody stands still in the middle of a fight for a heal or a shield worth less than what it
     /// would do meanwhile, `hurts` being its damage per second. Only for what takes longer than any
     /// other cast, and by how much it is worth, since nobody weighs it that finely.

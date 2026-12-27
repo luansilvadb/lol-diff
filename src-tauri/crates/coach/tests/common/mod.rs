@@ -6,6 +6,7 @@
 pub mod ask;
 pub mod bags;
 pub mod compare;
+pub mod decided;
 pub mod drawn;
 pub mod keys;
 pub mod matches;

@@ -5,7 +5,7 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -38,4 +38,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("R", Of("R", "ChargeTimeTooltip"))),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    // The flux of the blast is on those around as well, and the orb that comes next jumps to all of them.
+    spreads(&[Hit(E)], Target::Area, &[Take("Q", "QDamageCalc"), Take("Q", FLUX)]),
 ];

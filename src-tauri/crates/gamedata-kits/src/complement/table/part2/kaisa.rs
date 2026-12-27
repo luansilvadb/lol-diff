@@ -3,10 +3,11 @@ use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::Stat::{AbilityPower, AttackDamage, AttackSpeed};
 use gamedata::kit::StateKind::Invisible;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::{Always, AtBest};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Num, Piece, Take};
 
 use Num::{Of, Past, Percent, Reach, Said};
 
@@ -71,4 +72,15 @@ pub const PIECES: &[Piece] = &[
         states: &[(Invisible, Some(Of("E", "Effect7Amount")))],
         refund: None,
     },
+    // The missiles split among those around. One of them is a whole one for each enemy and the rest are
+    // weaker, whoever they go to: every other enemy turns one weaker missile into a whole one.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    Piece::Fix(Fix::AddPartOf {
+        at: "Q",
+        of: Take("Q", "TotalIndividualMissileDamage"),
+        share: Some("1+ExtraHitReduction*-1"),
+        count: Said(1),
+        kind: None,
+    }),
+    passes_on(&[Hit(Q)], Target::Area, &[Take("Q", "1+ExtraHitReduction")]),
 ];

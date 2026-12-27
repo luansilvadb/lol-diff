@@ -47,7 +47,8 @@ fn rewrite(effect: &mut Effect, wanted: DamageType) {
         | Effect::AttackIs { hits }
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
-        | Effect::Echo { hits, .. } => all(hits),
+        | Effect::Echo { hits, .. }
+        | Effect::NthBeside(combat::NthBeside { hits, .. }) => all(hits),
         Effect::Magazine { last, .. } => all(last),
         Effect::EveryNth {
             hits, per_stack, ..

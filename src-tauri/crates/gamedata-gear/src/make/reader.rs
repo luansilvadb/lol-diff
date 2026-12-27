@@ -11,6 +11,9 @@ use crate::record::Record;
 
 pub type Read<T> = Result<T, String>;
 
+/// How a recipe fails over a number the record lacks, before the number's name.
+pub const NO_VALUE: &str = "no data value ";
+
 pub struct Reader<'a> {
     pub record: &'a Record,
     pub ranged: bool,
@@ -30,7 +33,7 @@ impl Reader<'_> {
     /// A data value. One the record lacks is an error, never a zero.
     pub fn v(&self, name: &str) -> Read<f64> {
         self.note(name);
-        self.record.value(name).ok_or_else(|| format!("no data value {name}"))
+        self.record.value(name).ok_or_else(|| format!("{NO_VALUE}{name}"))
     }
 
     /// A data value that may be absent, as the files leave out zeros and whole effects alike.

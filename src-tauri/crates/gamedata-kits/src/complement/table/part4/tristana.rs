@@ -1,11 +1,12 @@
 use gamedata::kit::BoostStat::AttackRange;
+use gamedata::kit::ControlKind::{KnockBack, Stun};
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{E, R, W};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{holds_more, Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Reach};
 
@@ -43,4 +44,6 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("E", "ActiveDamage"), Take("E", "ActiveDamage")],
         controls: &[],
     },
+    // The shell throws back whoever stands by the target.
+    holds_more(&[Hit(R)], Target::Line, &[("R", KnockBack), ("R", Stun)]),
 ];

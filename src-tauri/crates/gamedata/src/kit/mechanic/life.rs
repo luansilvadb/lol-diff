@@ -19,6 +19,13 @@ macro_rules! life {
                 seconds: f64,
                 healed: Option<Formula>,
             },
+            /// `KeepsDamage` of `slot` keeps this much more with two enemies or more within `within`.
+            KeepsMore {
+                slot: Slot,
+                share: Formula,
+                within: f64,
+                seconds: f64,
+            },
             /// At most once per `cooldown` seconds, falling below `below` (0..1) of its health gives the
             /// champion `hits`.
             Lifeline {

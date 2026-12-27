@@ -3,6 +3,7 @@
 
 mod ability;
 mod aim;
+mod beside;
 mod bonus;
 mod control;
 mod effect;
@@ -18,6 +19,7 @@ mod trigger;
 
 pub use ability::{Ability, Channel, Recast, Shape, Shared};
 pub use aim::{Aim, AllyPick};
+pub use beside::NthBeside;
 pub use bonus::Bonus;
 pub use control::{Control, ControlKind, Crowd, Slow};
 pub use effect::Effect;

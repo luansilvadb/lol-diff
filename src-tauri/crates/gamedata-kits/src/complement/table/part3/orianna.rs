@@ -1,9 +1,10 @@
 use gamedata::kit::BoostStat::{Armor, MagicResist, MoveSpeed};
 use gamedata::kit::ControlKind::{KnockUp, Stun};
+use gamedata::kit::Slot::Q;
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Trigger::{Attack, Hit};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Gain, Num, Piece, Take};
 
 use Num::Of;
 
@@ -29,4 +30,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
     // It is aimed at one, and reaches whoever is on the way.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Line)),
+    // Whole on the first the Ball meets, and weaker from there on.
+    Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    passes_on(&[Hit(Q)], Target::Area, &[Take("Q", "ReducedDamage")]),
 ];

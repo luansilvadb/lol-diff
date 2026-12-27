@@ -1,0 +1,9 @@
+[
+{"id":1054,"nameEn":"Doran's Shield","gold":{"base":450,"purchasable":true,"total":450,"sell":180},"into":[],"category":"starter"},
+{"id":3008,"nameEn":"Gluttonous Greaves","gold":{"base":800,"purchasable":true,"total":1100,"sell":770},"into":[],"category":"boots"},
+{"id":6695,"nameEn":"Serpent's Fang","gold":{"base":625,"purchasable":true,"total":2500,"sell":1750},"into":[],"category":"legendary"},
+{"id":4628,"nameEn":"Horizon Focus","gold":{"base":600,"purchasable":true,"total":2700,"sell":1890},"into":[],"category":"legendary"},
+{"id":3091,"nameEn":"Wit's End","gold":{"base":550,"purchasable":true,"total":2800,"sell":1960},"into":[],"category":"legendary"},
+{"id":3302,"nameEn":"Terminus","gold":{"base":1100,"purchasable":true,"total":3000,"sell":2100},"into":[],"category":"legendary"},
+{"id":4633,"nameEn":"Riftmaker","gold":{"base":950,"purchasable":true,"total":3100,"sell":2170},"into":[],"category":"legendary"}
+]

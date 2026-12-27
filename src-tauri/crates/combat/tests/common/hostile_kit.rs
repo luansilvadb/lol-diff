@@ -114,7 +114,12 @@ impl Hostile {
             cast_time: self.number(0.4),
             range: self.number(700.0),
             projectile_speed: self.number(1500.0),
-            shape: self.one(&[Shape::Single, Shape::Area { targets }]),
+            shape: self.one(&[
+                Shape::Single,
+                Shape::Area { targets },
+                Shape::Everyone,
+                Shape::Beside { targets },
+            ]),
             packets: self.packets(),
             controls: self.controls(),
             slows: self.slows(),

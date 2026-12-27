@@ -11,7 +11,7 @@ use super::sanitize::{number, positive, share};
 use crate::input::{Ability, Channel, Shape, Shared};
 use crate::outcome::Source;
 use crate::rules::pace;
-use crate::sim::constants::WINDOW;
+use crate::sim::constants::{MAX_SIDE, WINDOW};
 
 /// `haste` is what shortens its cooldown.
 pub(crate) fn lower(
@@ -54,8 +54,14 @@ pub(crate) fn lower(
         to_foe: ability.dash_needs_enemy,
         lands_after: ctx.felt(number(ability.lands_after, 0.0, 10.0)) + late,
         area: match ability.shape {
-            Shape::Single => 1.0,
+            Shape::Single | Shape::Beside { .. } => 1.0,
             Shape::Area { targets } => number(targets, 1.0, 5.0),
+            Shape::Everyone => MAX_SIDE as f64,
+        },
+        everyone: ability.shape == Shape::Everyone,
+        beside: match ability.shape {
+            Shape::Beside { targets } => number(targets, 0.0, 5.0),
+            _ => 0.0,
         },
         casts: 1.0,
         worth: 1.0,

@@ -1,6 +1,7 @@
 //! Effect name to recipe.
 
 use super::*;
+use crate::auto;
 
 /// The recipe for an effect of this name, where one was written.
 pub fn recipe(name: &str) -> Option<Recipe> {
@@ -41,7 +42,7 @@ fn combat(name: &str) -> Option<Recipe> {
         "The Claws that Catch" => amps::claws_that_catch, "Dragonforce" => amps::dragonforce,
         "Focused Will" => amps::focused_will, "Carve" => amps::carve, "Fervor" => amps::fervor,
         "Bitter Cold" => amps::bitter_cold, "Lightshield Strike" => amps::lightshield_strike,
-        "Shield Reaver" => amps::shield_reaver,
+        "Shield Reaver" => amps::shield_reaver, "Crack the Shell" => amps::crack_the_shell,
         "Night Vigil" | "Scorn" | "Hexcharged" | "Cryocombustion" => amps::ultimate_haste,
         "Opening Barrage" => amps::opening_barrage, "Transcendence" => amps::transcendence,
         "Death" => assassin::death, "Taxes" => assassin::taxes, "Flux" => assassin::flux,
@@ -49,6 +50,9 @@ fn combat(name: &str) -> Option<Recipe> {
         "Sabotage" => assassin::sabotage, "Nightstalker" => assassin::nightstalker,
         "Blackout" => assassin::blackout, "Haunt" => assassin::haunt, "Wraith Step" => assassin::wraith_step,
         "Famine" => assassin::famine, "Feast" => assassin::feast,
+        "Wraithcaller" => assassin::wraithcaller, "Accursed Demise" => assassin::accursed_demise,
+        // Read from their sentences, which were checked to say all they do.
+        "Infinity" | "The Spring Court" | "Pact of Mania" | "Spectral Severance" => auto::told,
         "Grievous Wounds" | "Hackshorn" => wounds::grievous_wounds,
         _ => return None,
     })

@@ -29,12 +29,12 @@ impl Skills {
         }
     }
 
-    /// Those of someone in `seat` who otherwise goes by `build`.
+    /// Those of someone in `seat`, who goes by `build` where no order was chosen.
     pub fn of(seat: &Seat, build: &Build) -> Skills {
         let chosen = || finished_first(seat.skills.as_deref()?);
         Skills::Going {
             seen: seat.ranks,
-            order: build.skills.clone(),
+            order: seat.skills.as_ref().unwrap_or(&build.skills).clone(),
             first: seat.ranks.and_then(going_for).or_else(chosen),
         }
     }

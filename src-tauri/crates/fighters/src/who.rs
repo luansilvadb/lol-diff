@@ -2,6 +2,8 @@
 
 use gamedata::kit::Slot;
 
+use crate::farmed::Farmed;
+
 /// Who is fighting, with everything the items cannot change already decided.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Who {
@@ -17,6 +19,8 @@ pub(crate) struct Who {
     pub ranks: [u8; 5],
     /// Stacks brought into the fight, by the name formulas give them.
     pub counts: Vec<(String, f64)>,
+    /// The one of `counts` that a key farms, for each haste: there it is as an ordinary player has it.
+    pub farmed: Option<Farmed>,
     /// Haste of what items do, which only runes give.
     pub item_haste: f64,
     pub casts: Casts,

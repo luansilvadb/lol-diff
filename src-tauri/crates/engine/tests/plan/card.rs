@@ -1,10 +1,11 @@
 //! What the "?" of an item or of a build opens.
 
-use engine::plan::{card, whole_card, ItemQuestion, ItemSeat, SeenItem};
+use engine::plan::{self, card, whole_card, ItemQuestion, ItemSeat, Plan, SeenItem, Skills};
 use engine::screens::{FactorKind, WhyCard, WhyRequest};
+use engine::Db;
 
 use crate::common::{id, missing_in_languages};
-use crate::world::{db, effort, question};
+use crate::world::{db, db_of_ways, effort, question, SKILLS};
 
 const WORDS: [&str; 19] = [
     "lane", "encounter", "team", "tough", "toughTwo", "against", "againstTwo", "physical", "physicalTwo", "magic", "magicTwo",
@@ -107,4 +108,21 @@ fn every_word_of_it_is_in_every_language() {
     let because = WORDS.map(|word| format!("why.because.{word}"));
     let keys: Vec<String> = because.into_iter().chain(PLACES.map(|place| format!("why.second.{place}"))).collect();
     assert_eq!(missing_in_languages(&keys), Vec::<String>::new());
+}
+
+#[test]
+fn what_could_be_bought_instead_goes_with_the_ability_ranked_up_first() {
+    const E: u32 = 3;
+    let bare = request(Some("Infinity Edge"));
+    let instead = |db: &Db, asked: &WhyRequest| whole_card(db, db.book().unwrap(), asked, &effort()).unwrap().second.unwrap().id;
+    let usual = instead(db(), &bare);
+    let db = db_of_ways(&[&[E, usual]]);
+    // The question is told back with the order that was chosen, which is not the usual one.
+    let begun = plan::usual(&db, db.book().unwrap(), &bare.question);
+    let after = |order: &str| {
+        let skills = Skills { order: order.into(), weighed: true };
+        WhyRequest { question: Plan { skills, ..begun.clone() }.asked(), ..bare.clone() }
+    };
+    assert_eq!(instead(&db, &after(SKILLS)), usual);
+    assert_ne!(instead(&db, &after("EQWEEREQEQRQQWWRWW")), usual);
 }

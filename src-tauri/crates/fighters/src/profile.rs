@@ -5,6 +5,7 @@ use gamedata::kit::{Kit, Mechanic};
 use gamedata::Champion;
 
 use crate::context::{ordinary, Casts, Ctx, Who};
+use crate::farmed::Farmed;
 use crate::formula::worth;
 use crate::stats::Body;
 use crate::{counters, gear, guess, kit, ranks, Person, Sheets};
@@ -22,6 +23,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         adaptive_physical: body.adaptive_physical,
         ranks: [1; 5],
         counts: person.counters.clone(),
+        farmed: None,
         item_haste: 0.0,
         casts: Casts::default(),
     };
@@ -32,6 +34,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         Some([q, w, e, r]) => [1, q, w, e, r],
         None => ranks::usual(sheets, champion, kit, &who),
     };
+    who.farmed = farmed(person, kit, &who);
     who.casts = casts(&who, kit);
     spells(sheets, person, &mut who);
     who
@@ -81,6 +84,18 @@ fn brought(sheets: &Sheets, person: &Person, kit: &Kit, who: &mut Who) {
     for growth in person.runes.iter().filter_map(|id| sheets.rune(*id)).flat_map(|rune| &rune.growth) {
         add(&growth.name, gear::counted_units(growth, person.minute));
     }
+}
+
+/// Those of them that a key farms, unless the caller says how many there are.
+fn farmed(person: &Person, kit: &Kit, who: &Who) -> Option<Farmed> {
+    let mut names = kit.mechanics.iter().filter_map(|mechanic| match mechanic {
+        Mechanic::Counter { name, .. } => Some(name),
+        _ => None,
+    });
+    names.find_map(|name| {
+        let said = person.counters.iter().any(|(known, _)| known == name);
+        counters::farm(name, who, kit).filter(|_| !said)
+    })
 }
 
 /// Which abilities damage, and with what, from the way they came out.

@@ -1,0 +1,74 @@
+/* Settings, "Progress", beside the album: the ranks, what changed, and the numbers of one champion. */
+.pr-side { min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.pr-card { flex: none; padding: 16px; }
+.pr-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.pr-card-head span { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+.pr-axis, .pr-ends { display: flex; justify-content: space-between; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+/* Over the lines alone, which leave this much to the names and the numbers. */
+.pr-axis::before { content: ''; flex: none; width: 112px; }
+.pr-axis::after { content: ''; flex: none; width: 72px; }
+.pr-axis span:last-child { margin-left: auto; }
+.pr-tiers { margin: 0; padding: 0; list-style: none; }
+.pr-tiers li { display: flex; align-items: center; height: 32px; }
+.pr-tiers li > span { flex: none; width: 112px; }
+.pr-tiers strong { flex: none; width: 72px; text-align: right; }
+
+/* A line with the human builds in the middle. */
+.pr-line { position: relative; flex: 1; height: 32px; }
+.pr-line::before { content: ''; position: absolute; top: 11px; right: 0; left: 0; height: 10px; border-radius: 4px; background: var(--night-2); }
+.pr-line::after { content: ''; position: absolute; top: 4px; bottom: 4px; left: calc(50% - 1px); width: 2px; background: var(--active); }
+.pr-line i { position: absolute; top: 11px; height: 10px; }
+.pr-line .passes { border-radius: 0 4px 4px 0; background: var(--gold); }
+.pr-line .ties { background: var(--text-bright); }
+.pr-line .loses { border-radius: 4px 0 0 4px; background: var(--loss-dim); }
+
+.pr-moves { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.pr-moves h2 { margin-bottom: 8px; }
+.pr-moves button { display: flex; align-items: center; gap: 12px; width: 100%; height: 46px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; text-align: left; cursor: pointer; }
+.pr-moves button:hover { background: var(--night-2); }
+.pr-moves button:focus-visible { outline-offset: -2px; }
+.pr-moves .champ-icon { width: 36px; height: 36px; }
+.pr-moves button > span { flex: 1; min-width: 0; }
+.pr-moves strong, .pr-moves small { display: block; }
+.pr-moves small { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+.pr-moves b { padding-right: 4px; }
+.pr-moves b.passes { color: var(--gold); }
+.pr-moves b.down { color: var(--text-soft); }
+
+.pr-detail { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
+.pr-detail > * { flex: none; }
+.pr-detail > .btn { align-self: flex-start; }
+.pr-who { display: flex; align-items: center; gap: 16px; }
+.pr-who .champ-icon { width: 72px; height: 72px; border-radius: var(--r-control); }
+.pr-who h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 28px; line-height: 34px; }
+.pr-who small { color: var(--text-soft); font-size: var(--secondary-size); font-weight: 400; line-height: var(--secondary-line); }
+.pr-who span { display: flex; align-items: center; gap: 8px; color: var(--text-bright); }
+.pr-say { display: flex; flex-direction: column; gap: 4px; }
+.pr-say p { max-width: 38ch; line-height: 22px; text-wrap: pretty; }
+.pr-figure { font-size: 44px; line-height: 50px; }
+.pr-figure.words { font-size: 28px; line-height: 34px; }
+.pr-figure.passes { color: var(--gold); }
+
+.pr-band::before { top: 12px; height: 8px; }
+.pr-band i { top: 12px; height: 8px; border-radius: 4px; background: var(--outline-soft); }
+.pr-band b { position: absolute; z-index: 1; top: 9px; width: 14px; height: 14px; translate: -50% 0; border-radius: 50%; background: var(--active); box-shadow: 0 0 0 2px var(--night-1); }
+.pr-band b.passes { border-radius: 50%; background: var(--gold); }
+.pr-ends span:nth-child(2):not(:last-child) { color: var(--text); }
+
+.pr-evolution h3 { margin-bottom: 4px; line-height: 22px; }
+.pr-evolution svg { display: block; width: 100%; height: auto; }
+.pr-evolution line { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.pr-evolution polyline { fill: none; stroke: var(--text-soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pr-evolution circle { fill: var(--text); stroke: var(--night-1); stroke-width: 2; }
+.pr-evolution.passes polyline { stroke: var(--gold-dim); }
+.pr-evolution.passes circle { fill: var(--gold); }
+
+.pr-games { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.pr-games > div:first-child { display: flex; justify-content: space-between; gap: 16px; }
+.pr-games span { color: var(--text-bright); }
+.pr-track { height: 6px; overflow: hidden; border-radius: 3px; background: var(--night-3); }
+.pr-track i { display: block; height: 100%; border-radius: 3px; background: var(--text-soft); }
+.pr-games.passes .pr-track i { background: var(--gold-dim); }
+
+/* At the smallest window height one champion still fits without scrolling. */
+@media (max-height: 760px) { .pr-detail { gap: 12px; } }

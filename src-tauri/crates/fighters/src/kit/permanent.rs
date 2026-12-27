@@ -74,6 +74,7 @@ fn add(to: GearStat, amount: &Formula, rank: u8, times: f64) -> Rule<'_> {
 /// and for the form fought in.
 fn of_mechanic<'a>(ctx: &Ctx, kit: &'a Kit, mechanic: &'a Mechanic, out: &mut Vec<Rule<'a>>) {
     let rank = rank::of(ctx.who, kit, mechanic);
+    let mut farmed = false;
     let (boosts, times) = match mechanic {
         // The share may itself follow a stat, as critical chance.
         Mechanic::Drain { slot: None, on, share, .. } => {
@@ -81,13 +82,17 @@ fn of_mechanic<'a>(ctx: &Ctx, kit: &'a Kit, mechanic: &'a Mechanic, out: &mut Ve
             let to = if from_attacks { GearStat::LifeSteal } else { GearStat::Omnivamp };
             return out.push(add(to, share, rank.max(1), 1.0));
         }
-        Mechanic::Counter { name, boosts, .. } => (boosts, ctx.who.count(name).unwrap_or(0.0)),
+        Mechanic::Counter { name, boosts, .. } => {
+            farmed = ctx.who.farmed.as_ref().is_some_and(|farmed| farmed.name == name);
+            (boosts, ctx.who.count(name).unwrap_or(0.0))
+        }
         Mechanic::InForm { form: None, boosts, .. } => (boosts, changed::share(kit)),
         Mechanic::Transform { slot: None, boosts, .. } if changed::into(ctx.who, kit).is_some() => (boosts, 1.0),
         _ => return,
     };
-    for raised in boosts.iter().filter(|_| rank > 0 && times > 0.0) {
+    for raised in boosts.iter().filter(|_| rank > 0 && (times > 0.0 || farmed)) {
         match words::lasting(raised.stat) {
+            Some(to) if farmed => out.push(Rule { to, how: How::Farmed { amount: &raised.amount, rank } }),
             Some(to) => out.push(add(to, &raised.amount, rank, times)),
             None => ctx.note(|| LeftOut::new("P", format!("{:?} per stack", raised.stat), Why::NoWord, times)),
         }

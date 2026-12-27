@@ -1,12 +1,12 @@
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::AbilityHit;
+use gamedata::kit::Trigger::{AbilityHit, Hit};
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 const PRACTICE: &str = "DragonPractice";
 
@@ -52,4 +52,39 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("R", Of("R", "MomSpawnDelay"))),
     // Every bolt goes for the one with the least health.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
+    // The first tier: all of it, around the target. The second: bolts out of it, for half.
+    Piece::Spreads {
+        on: &[Hit(Q)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: Some((PRACTICE, Of("Q", "StackTier1"))),
+        also: &[Take("Q", "TotalDamage"), Take("Q", "Passive_QDamageIncrease")],
+        only: &[],
+        controls: &[],
+    },
+    Piece::Fix(Fix::AddPartOf {
+        at: "Q",
+        of: Take("Q", "TotalDamage"),
+        share: Some("Tier2_BlowbackPercentageDamage*0.01"),
+        count: Said(1),
+        kind: None,
+    }),
+    Piece::Fix(Fix::AddPartOf {
+        at: "Q",
+        of: Take("Q", "Passive_QDamageIncrease"),
+        share: Some("Tier2_BlowbackPercentageDamage*0.01"),
+        count: Said(1),
+        kind: None,
+    }),
+    Piece::Spreads {
+        on: &[Hit(Q)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Line,
+        from: Some((PRACTICE, Of("Q", "StackTier2"))),
+        also: &[],
+        only: &[Take("Q", "Tier2_BlowbackPercentageDamage")],
+        controls: &[],
+    },
 ];

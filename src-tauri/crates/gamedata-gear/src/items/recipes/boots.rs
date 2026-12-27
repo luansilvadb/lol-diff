@@ -4,6 +4,7 @@ use gamedata::gear::{Condition, DamageFilter, GearStat, Growth, GrowthEvent, On,
 use gamedata::kit::{BoostStat, HitKind};
 
 use crate::make::*;
+use crate::phrases::{per_takedown, said};
 use crate::written;
 
 pub fn ionian_insight(r: &Reader, out: &mut Out) -> Read<()> {
@@ -35,6 +36,10 @@ pub fn noxian_fervor(r: &Reader, out: &mut Out) -> Read<()> {
 
 /// Takedowns kept for the whole match, so it grows with the match and not within a fight.
 pub fn slay(r: &Reader, out: &mut Out) -> Read<()> {
+    // Since 17.1 the text gives the most it comes to, not how many times it counts.
+    if !r.has("MaxStacks") {
+        return said(per_takedown(r, out)?);
+    }
     out.growth.push(Growth {
         name: r.name.to_string(),
         per_unit: vec![grant(GearStat::Omnivamp, r.num("OmnivampOnTakedown")?, None)],

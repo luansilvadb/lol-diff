@@ -5,6 +5,7 @@ mod draft;
 mod drafts;
 mod facts;
 mod fights;
+mod follow;
 mod load;
 mod look;
 mod matches;
@@ -12,6 +13,7 @@ mod names;
 mod often;
 mod options;
 mod perks;
+mod progress;
 mod show;
 mod skills;
 mod strength;
@@ -50,8 +52,14 @@ coach fights <folder> [--all] [--near] [--where | --channels] [--matches N] [--s
                          real fights one by one: does the simulator know who comes out ahead?
 coach matches <folder> [<folder> ...] [--matches N] [--seed N] [--threads N]
                          public matches: does the bag the engine likes best win more of them?
+coach follow <folder> [--champion X] [--each N] [--games N] [--seed N] [--threads N]
+                         [--kept] [--whole N]
+                         real purchases: did whoever bought what the engine tells win more?
 coach often <file> [--tier iron|gold|diamond]
                          how often people fight in real matches, and with how many
+coach progress <found> <output>
+                         adds what `coach follow` found to the readings the app shows, and takes
+                         none of them out
 coach tune <file or folder> [--matches N] [--seed N] [--threads N]
                          the knobs of the simulator that real matches or fights support
 A champion may carry a gold lead: --vs mid=Syndra+2000
@@ -84,7 +92,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ("facts", [file, rest @ ..]) => facts::run(file, rest),
         ("fights", [folder, rest @ ..]) => fights::run(folder, rest),
         ("matches", [folder, ..]) if !folder.starts_with("--") => matches::run(rest),
+        ("follow", [folder, rest @ ..]) => follow::run(folder, rest),
         ("often", [file, rest @ ..]) => often::run(file, rest),
+        ("progress", [found, output]) => progress::run(found, output),
         ("tune", [from, rest @ ..]) => tune::run(from, rest),
         _ => Err(USAGE.to_string()),
     }

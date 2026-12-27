@@ -2,10 +2,11 @@ use gamedata::kit::BoostStat::DamageReduction;
 use gamedata::kit::Refunded::Itself;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::StateKind::Untargetable;
-use gamedata::kit::Trigger::{Attack, Takedown};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::{Attack, Hit, Takedown};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::{Beyond, Hundredths, Of, Said};
 
@@ -73,4 +74,6 @@ pub const PIECES: &[Piece] = &[
     // The strikes take as long as he is gone.
     Piece::Fix(Fix::Over("Q", "TotalDamage", Hundredths(109))),
     Piece::Fix(Fix::Over("Q", "SubesquentDamage", Hundredths(109))),
+    // With others near, each of them takes a whole strike.
+    spreads(&[Hit(Q)], Target::Area, &[Take("Q", "TotalDamage")]),
 ];

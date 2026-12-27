@@ -1,8 +1,9 @@
 //! Building the database into a folder: champions.json / items.json / runes.json /
 //! summoners.json hold language-independent data, kits.json and gear.json the combat sheets,
 //! typical.json what each champion usually buys, strength.json how much it wins in real matches,
-//! tested.json what real players have tried with it, texts/<lang>.json the translated names and
-//! descriptions, img/ the icons, and meta.json, written last, says the rest is complete.
+//! tested.json what real players have tried with it, progress.json (once measured) how far the
+//! engine has come, texts/<lang>.json the translated names and descriptions, img/ the icons, and
+//! meta.json, written last, says the rest is complete.
 //!
 //! Every source is read and analysed, and the usual builds worked out, before the first file is
 //! written, so a source that fails leaves the folder as it was.
@@ -12,8 +13,8 @@ use std::time::SystemTime;
 
 use coach::{draft, tested};
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA, STRENGTH_FILE,
-    TESTED_FILE, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, PROGRESS_FILE, SCHEMA,
+    STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE,
 };
 
 use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
@@ -22,7 +23,7 @@ use crate::output::{download_icons, write_file};
 use crate::sheets::sheets;
 use crate::source::{Source, Stamped};
 use crate::typical::Sources;
-use crate::{js, time, Error, Result};
+use crate::{js, kept, time, Error, Result};
 
 pub struct Options<'a> {
     pub out: &'a Path,
@@ -139,6 +140,9 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     // along.
     write_file(&options.out.join(STRENGTH_FILE), draft::KEPT.as_bytes())?;
     write_file(&options.out.join(TESTED_FILE), tested::KEPT.as_bytes())?;
+    if let Some(progress) = kept::PROGRESS {
+        write_file(&options.out.join(PROGRESS_FILE), progress)?;
+    }
     let meta = DbMeta {
         schema: Some(SCHEMA),
         version: patch.version,

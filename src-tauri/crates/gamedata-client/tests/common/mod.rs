@@ -6,10 +6,12 @@ mod site;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use gamedata::cdn::{FileEntry, Manifest};
 use gamedata::SCHEMA;
 use sha2::{Digest, Sha256};
+use time::OffsetDateTime;
 
 #[allow(unused_imports)] // Each test file is a program of its own and uses a part of this.
 pub use site::FakeSite;
@@ -52,6 +54,14 @@ pub fn entry(path: &str, content: &[u8]) -> FileEntry {
 pub fn manifest(release: u32, patch: &str, files: &Files) -> Manifest {
     let files = files.iter().map(|(path, content)| entry(path, content)).collect();
     Manifest { format: SCHEMA, release, patch: patch.to_string(), published_at: "2026-12-24T10:00:00.000Z".into(), files }
+}
+
+/// This very second, as the robot writes it. A date fixed here would grow older than the rule about a
+/// robot that stopped, and fail tests that have nothing to do with it.
+pub fn now() -> String {
+    let now = OffsetDateTime::from(SystemTime::now());
+    let (month, (hour, minute, second)) = (u8::from(now.month()), now.to_hms());
+    format!("{}-{month:02}-{:02}T{hour:02}:{minute:02}:{second:02}Z", now.year(), now.day())
 }
 
 pub fn write(path: &Path, content: &[u8]) {

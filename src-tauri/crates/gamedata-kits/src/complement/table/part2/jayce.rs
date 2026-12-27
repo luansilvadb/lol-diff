@@ -1,9 +1,12 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, MagicResist};
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -49,5 +52,16 @@ pub const PIECES: &[Piece] = &[
             Gain { at: "R", stat: Armor, value: "Resists", less: None },
             Gain { at: "R", stat: MagicResist, value: "Resists", less: None },
         ],
+    },
+    // The hammer comes down on everyone around the target.
+    Piece::Spreads {
+        on: &[Hit(Q)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Area,
+        from: None,
+        also: &[Take("Q", "Damage")],
+        only: &[],
+        controls: &[("Q", Slow)],
     },
 ];

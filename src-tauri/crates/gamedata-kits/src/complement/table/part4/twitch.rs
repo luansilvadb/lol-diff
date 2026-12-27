@@ -1,7 +1,9 @@
-use gamedata::kit::Slot::{E, W};
-use gamedata::kit::Trigger::{Attack, Cast, Takedown};
+use gamedata::kit::HitKind::Physical;
+use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::{Attack, Cast, Hit, Takedown};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -25,4 +27,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Ground("W", Said(0))),
     Piece::Goes(Goes::Shared("P", "Poisoned")),
     Piece::Goes(Goes::Shared("W", "Poisoned")),
+    // The bolts go through whoever is behind the target, a little weaker.
+    Piece::Fix(Fix::AddShareOfAttack("R", Physical, "FallOffDamage*-100+100")),
+    passes_on(&[Hit(R)], Target::Line, &[Take("R", "FallOffDamage")]),
 ];

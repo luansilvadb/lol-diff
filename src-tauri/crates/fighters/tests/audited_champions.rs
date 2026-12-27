@@ -2,7 +2,7 @@
 
 mod common;
 
-use combat::{Ability, Counted, Effect, Event, Fighter, PacketEffect, StateKind};
+use combat::{Ability, Condition, Counted, Effect, Event, Fighter, PacketEffect, StateKind};
 use common::{at_11, cast, close, fighter, key, struck, target, triggered};
 use fighters::Person;
 use gamedata::kit::Slot;
@@ -173,9 +173,15 @@ fn akali_is_hidden_for_half_of_her_shroud_and_khazix_twice() {
     assert!(akali.effects.iter().any(ring), "the ring readies an attack");
     let khazix = made("Khazix");
     assert_eq!((hidden(&khazix, R), khazix.abilities[R].recast.as_ref().map(|again| again.times)), (1.25, Some(1)));
-    // Alone the target is isolated: 180 and 1.05 of the bonus attack damage, and as much again and a tenth.
-    let alone = cast(&khazix, &khazix.abilities[Q])[0];
-    close(alone, 2.1 * 180.0);
+    // 180 and 1.05 of the bonus attack damage; isolated, the target takes as much again and a tenth.
+    let blow = cast(&khazix, &khazix.abilities[Q])[0];
+    close(blow, 180.0);
+    let isolated = |when: &[Condition]| matches!(when, [Condition::TargetAlone(_)]);
+    let more = khazix.effects.iter().find_map(|effect| match effect {
+        Effect::Triggered { when, does, .. } if isolated(when) => Some(cast(&khazix, does)[0]),
+        _ => None,
+    });
+    close(blow + more.expect("the isolated part"), 2.1 * 180.0);
     let ready = fighter(&Person { alone: false, ..at_11("Khazix") }, &[]);
     assert!(cast(&ready, &ready.abilities[Q])[0] > 0.0);
 }

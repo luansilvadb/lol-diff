@@ -1,0 +1,1 @@
+Testes de integração: um único programa por crate (tests/all/main.rs, com um módulo por assunto). Não crie arquivos soltos em tests/.

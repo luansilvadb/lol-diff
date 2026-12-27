@@ -1,9 +1,12 @@
 use gamedata::kit::BoostStat::{AttackRange, Health};
-use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Slot::E;
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::{Hit, Takedown};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Boost(
@@ -28,4 +31,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // The ground bursts under whoever is still there.
     Piece::Fix(Fix::LandsAfter("Q", Of("Q", "Effect4Amount"))),
+    // The spikes go on past the target.
+    Piece::Spreads {
+        on: &[Hit(E)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Cone,
+        from: None,
+        also: &[Take("E", "FlatDamageCalc")],
+        only: &[],
+        controls: &[("E", Slow)],
+    },
 ];

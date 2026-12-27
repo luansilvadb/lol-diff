@@ -2,7 +2,7 @@
 //! fights of this very match say.
 
 use advisor::needed;
-use coach::{skills_behind, try_advise_skills, Effort, Match};
+use coach::{skills_behind, try_advise_skills, Effort};
 
 use super::book::Book;
 use super::question::ItemQuestion;
@@ -25,6 +25,10 @@ pub struct Skills {
 
 pub(super) fn usual_skills(book: &Book, question: &ItemQuestion) -> Skills {
     let me = &question.me;
+    // A question asked again says which one was chosen for it.
+    if let Some(order) = &me.skills {
+        return Skills { order: order.clone(), weighed: true };
+    }
     let build = me.champion.as_deref().and_then(|id| book.usual(id, me.role.as_deref()));
     Skills { order: build.map(|build| build.skills.clone()).unwrap_or_default(), weighed: false }
 }
@@ -94,10 +98,10 @@ impl Skills {
         Some(Skills { order: if kept { self.order.clone() } else { chosen }, weighed: true })
     }
 
-    /// The match with this order gone by, for what is bought to go with it.
-    pub(super) fn on(&self, mut known: Match) -> Match {
-        known.me.skills = Some(self.order.clone()).filter(|order| !order.is_empty());
-        known
+    /// The question with this order gone by, for what is bought to go with it.
+    pub(super) fn on(&self, mut question: ItemQuestion) -> ItemQuestion {
+        question.me.skills = Some(self.order.clone()).filter(|order| !order.is_empty());
+        question
     }
 
     pub(super) fn shown(&self) -> SkillOrder {

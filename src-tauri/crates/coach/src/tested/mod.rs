@@ -19,6 +19,7 @@ mod going;
 mod keys;
 mod lanes;
 mod mixed;
+mod offered;
 mod outset;
 mod pairs;
 mod table;

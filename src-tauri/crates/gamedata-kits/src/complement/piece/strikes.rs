@@ -111,6 +111,24 @@ macro_rules! strikes {
                 hits: &'static [Take],
                 controls: &'static [(At, ControlKind)],
             },
+            /// Those beside the target take `also`, which it takes as well, and `only`, which it does not.
+            Spreads {
+                on: &'static [Trigger],
+                every: Num,
+                cooldown: Option<(At, Name)>,
+                over: Target,
+                /// Only from so many of that count of the match on.
+                from: Option<(Name, Num)>,
+                also: &'static [Take],
+                only: &'static [Take],
+                controls: &'static [(At, ControlKind)],
+            },
+            /// `more` is what an enemy with nobody of its own within `within` takes on top of the rest.
+            OnLone {
+                on: &'static [Trigger],
+                within: Num,
+                more: &'static [Take],
+            },
             /// The share is shown in percent.
             DealtAgain {
                 of: HitKind,

@@ -46,6 +46,9 @@ pub(super) fn effect(of: &Effect) -> String {
             let only = if when.is_empty() { String::new() } else { format!(" if {when:?}") };
             format!("on {on:?}{only}: {}", ability(does))
         }
+        Effect::NthBeside(combat::NthBeside { counted: by, every, targets, hits }) => {
+            format!("every {every} {} on one target, {} beside it: {}", counted(*by), short(*targets), strikes(hits))
+        }
         other => format!("{other:?}"),
     }
 }

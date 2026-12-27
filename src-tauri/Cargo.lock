@@ -2457,6 +2457,7 @@ dependencies = [
  "engine",
  "futures-util",
  "gamedata-client",
+ "mimalloc",
  "native-tls",
  "reqwest 0.12.28",
  "serde",

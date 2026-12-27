@@ -64,7 +64,7 @@ nothing, in the place of the problem.
 | Items | the usual build of the champion, bought from the first minute at the average pace |
 | When an item was bought | the minute the gold for it was there |
 | Runes, shards, spells, ranks | the usual ones of the table |
-| Stacks | left to `fighters`, by the minute |
+| Stacks | left to `fighters`, by the minute; those of troops killed with a key, by its haste and rank too |
 | Towers | as many as usual by this minute |
 
 From there on everyone goes on shopping (`advisor::Timeline`): what they have started first, then
@@ -141,6 +141,10 @@ on paper, by effects the simulator takes to be perfect, and nothing anybody play
   spent. The build goes with them, the ability finished first with the keystone and the items, and what does
   not fit is let go from the least to the most certain: the ability, then the keystone. `Request::going`
   carries both to `advisor`. No place is left with nothing to choose from: there the rule of before counts.
+  The items that give too little for their price are cut before that, and the cut may leave nothing of the
+  way to play somebody chose: then what it dropped comes back (`tested/offered.rs`). Of 979 keystones people
+  bring with 191 champions and lanes that was so in three, all of them Shaco's, who got physical items with
+  Arcane Comet. The purchases are weighed with the order of abilities chosen for the match, not the usual one.
 - Before a match the keystone is chosen first (`perks/routes.rs`). The two best pages are each worth what they
   bring with a build that goes with them, and a second build is only worked out where the first does not go
   with both. The page that comes out ahead with its own purchases is the one told.
@@ -581,6 +585,42 @@ is not as good as unseen, and anything from 0.5 to 1 goes with these matches. Th
 numbers says too little by itself: in the hidden half 1000 gold of defense wins -0.22 ±0.66 points
 and 1000 of damage +0.18 ±0.52, for 2.65 s (3.34 before) and 2.49 s.
 
+## Following the advice (`follow`)
+
+`coach follow <folder>` asks what the app is for: did whoever bought what the engine would have told
+them to win more than whoever did what most people do? It reads real purchases, a file for each champion
+and a purchase a line: the ten as they stood at that second, the finished item that came next, and what
+became of the match. The engine is asked about each as the app would ask it. It is never told what was
+bought, who won, or anything later, and what most people do is counted in the *other* half of the matches.
+
+People are held against each other only where the two disagree and the person did as one of them says, among
+those of the same champion, lane and item of the build (`matches::regress`), with the minute, my gold, my lead,
+that of my team, my level and the strength of the ten champions equal. Every interval counts matches and not
+players, and nothing is said with fewer than 30 people on either side.
+
+- **Wins** are what counts. Gold over the lane opponent, and kills and assists less deaths, from the
+  decision to 8 minutes after the item, are a second judge; where they say the opposite the table says so.
+- **Every decision** also counts once more: do those who leave more seconds behind win less?
+- **Runes, pages and spells** are asked about once a match, knowing only the ten champions.
+- **Untried** is what fewer than 30 people made there. It is neither a win nor a loss. A champion of which the
+  engine's keystone, one of its first three items or most of what it tells is untried is still *measuring*,
+  however good the rest looks (`verdict.rs`).
+- **Where the engine says too much** holds what each item and rune is worth to it over what others took there
+  against the matches it won, and tells how much of that goes with the kind of effect. Seconds are turned into
+  matches so that both go equally far from one thing to another: it is an order, not a measure of the engine.
+
+The search of a recommendation takes seconds, and this one asks tens of thousands of times: `weigh.rs` keeps the
+fights and cuts the paths short, and `bring.rs` looks for the best page of each keystone once for a champion in a
+lane, so that a match only chooses among them. `--whole 200` tells how often both go for the same item, and in a
+fifth as many matches for the same runes and spells. `--each` (1,500
+decisions of each champion), `--games` (150 matches of each for runes), `--seed`, `--threads` (4), `--champion`.
+Answers stay in `target/auditoria/conselho/`: with `--kept` only what is missing is asked, so a longer run goes
+on from a shorter one. After a change to the engine, run it without `--kept`. All that was found is kept in
+`target/auditoria/conselho.json`.
+
+Two things it cannot tell. A purchase is only there once the item was finished, so whoever lost before that is
+in no list. And the matches are of patches before the one the sheets are of.
+
 ## The knobs of the simulator (`tune`)
 
 `coach tune <file or folder>` looks for the values of `combat::KNOBS`, whatever they are, that do
@@ -611,6 +651,19 @@ judged on all the matches that were not drawn.
 Fights ask for no change today: in 300 matches every knob stays where it is, and values far from it
 tie with it. What they did teach were kinds of effect, by `--channels` and by who hurt whom: `dodging`,
 `bunched` and `back_focus` were chosen on two thirds of the matches and tried once on the others.
+
+## How far it has come (`progress`, `data/progress.json`)
+
+`progress` adds one measurement of the advice to the readings the app shows in Settings, "Progress". It
+never starts over: a file that does not read is an error, and an older reading is never taken away.
+
+- Of each champion and lane it keeps the verdict, the extra wins in 100 matches, the margin and the
+  matches, with two decimals. Whatever else the measurement tells stays out, the matches above all.
+- A lane still without an answer, with fewer than 1 in 10 of the matches of the champion, is left out.
+- The file goes into the database only when `data/progress.json` exists. Without it the app says that
+  the measurement has not arrived, so no example belongs there.
+- A reading takes about 21 KB with every champion in it (made-up numbers, 254 lanes): three of them are
+  62 KB, in a file every player downloads.
 
 ## Numbers that are a choice
 
@@ -650,6 +703,8 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `future/shopping.rs` | share of an item in hand from which it is what they are building | 30% |
 | `known/earned.rs` | gold of a kill and of an assist over the usual ones; gold gone in potions | 300; 120; 4% |
 | `facts/replay.rs` | parts of a match looked at; shortest match; range that stands in front | 1/6, 3/6, 5/6; 12 min; 325 |
+| `follow/weigh.rs`, `follow/look.rs` | minutes ahead an item is looked at; items looked at closely; least share of a scene that is fought | 9; 4; 10% |
+| `follow/verdict.rs`, `follow/made.rs` | margin that still makes a tie; times made under which nothing is proven | 3 in 100; 30 |
 | `tune/bench.rs` | what moving a knob over its range has to win; standard errors that are not chance | 1%; 2 |
 | `tune/evolve.rs` | standard errors for a knob picked among dozens of values; steps to its exact place | 3; 1/8 to 1/100 of the range |
 | `tune/ties.rs` | distance at which a knob is defined; standard errors for it | a quarter; 2.8 |
@@ -683,8 +738,8 @@ of 2200 (`Config::budget`) would lose 1.8% instead of 2.7%, and as much at worst
 | Order of the abilities | 0.23 s; 210 questions | 0.37 s; 215 |
 | Purchases | 1.22 s; 3029 questions | 1.78 s; 3967 |
 
-`why` takes 95 to 150 ms for all the items of an answer. `mimalloc` is only in the command: with the
-system's allocator threads wait for each other, which took a tenth more. The app decides its own.
+`why` takes 95 to 150 ms for all the items of an answer. `mimalloc` is in the command and in the app: with
+the system's allocator threads wait for each other, which took a tenth more.
 Nearly all of the time is `combat`'s, so an answer takes as long as the questions asked, and moves
 with every change to that crate.
 
@@ -725,10 +780,12 @@ and minutes already does what it is for.
     cargo run --release -p coach -- fights <folder of fights> --where
     cargo run --release -p coach -- fights <folder of fights> --channels
     cargo run --release -p coach -- matches <folder of public matches> [<another> ...]
+    cargo run --release -p coach -- follow <folder of purchases> --each 250
     cargo run --release -p coach -- often <matches told kill by kill.json>
     cargo run --release -p coach -- tune <matches.json or folder of fights>
     cargo run --release -p coach -- strength <matches, one a line> crates/coach/data/strength.json
     cargo run --release -p coach -- tested <matches that had each thing.json> <each two things.json> <each order of abilities.json> <each start.json> crates/coach/data/tested.json
+    cargo run --release -p coach -- progress target/auditoria/conselho.json crates/coach/data/progress.json
     cargo run --release -p coach -- draft top --vs top=Darius,mid=Ahri --with mid=Zed --ban Yasuo
     cargo run --release -p coach -- drafts <matches, one a line>
 

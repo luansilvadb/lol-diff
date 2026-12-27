@@ -1,9 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
-use gamedata::kit::ControlKind::KnockBack;
-use gamedata::kit::Trigger::AnyCast;
+use gamedata::kit::ControlKind::{KnockBack, KnockUp};
+use gamedata::kit::Slot::R;
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::{AnyCast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::Said;
 
@@ -25,4 +27,17 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("W", "ShieldAmount", Always)),
     Piece::Fix(Fix::NoOnHit("E", "InitialDamage")),
     Piece::Fix(Fix::Lasts("R", KnockBack, Said(1))),
+    // Whoever the one he kicks flies into.
+    Piece::Fix(Fix::AddControl("R", KnockUp, Said(1))),
+    Piece::Fix(Fix::Conditional("R", KnockUp)),
+    Piece::Spreads {
+        on: &[Hit(R)],
+        every: Said(1),
+        cooldown: None,
+        over: Target::Line,
+        from: None,
+        also: &[Take("R", "Damage")],
+        only: &[],
+        controls: &[("R", KnockUp)],
+    },
 ];

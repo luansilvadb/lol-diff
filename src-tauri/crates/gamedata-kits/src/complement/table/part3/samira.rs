@@ -1,10 +1,10 @@
 use gamedata::kit::ControlKind::KnockUp;
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
+use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Hit, Takedown};
 use gamedata::kit::When::IfCondition;
 use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece};
+use super::super::super::piece::{spreads, Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -49,4 +49,6 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Goes(Goes::Leap("P", LeapTo::Enemy)),
     Piece::Goes(Goes::Shared("P", "Immobilized")),
+    // The dash cuts whoever it goes through.
+    spreads(&[Hit(E)], Target::Line, &[Take("E", "DashDamage")]),
 ];

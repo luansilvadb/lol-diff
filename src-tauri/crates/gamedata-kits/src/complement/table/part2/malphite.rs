@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, MoveSpeed};
 use gamedata::kit::Slot::{E, W};
-use gamedata::kit::Stat;
-use gamedata::kit::Trigger::Attack;
+use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::{Stat, Target};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::Of;
 
@@ -43,4 +43,7 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("E", "Duration"),
         takes: &[Gain { at: "E", stat: AttackSpeed, value: "ASReduction", less: None }],
     },
+    // The aftershock goes on past the target.
+    Piece::Fix(Fix::PerAttack("W", "ThunderclapSplash")),
+    spreads(&[Hit(W)], Target::Cone, &[Take("W", "ThunderclapSplash")]),
 ];

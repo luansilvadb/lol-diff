@@ -38,6 +38,7 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         | M::Proxy { slot, .. }
         | M::WhileReady { slot, .. }
         | M::Later { slot, .. }
+        | M::KeepsMore { slot, .. }
         | M::Steal { slot, .. } => Some(*slot),
         // What a key repeats, or does while another lasts, is as strong as that key is.
         M::Echo { slot, copied, .. } => Some(copied.first().copied().unwrap_or(*slot)),
@@ -47,6 +48,7 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         M::KeyHaste { by, .. } => Some(*by),
         M::Mark { applied, .. } => single(applied),
         M::EveryNth { counted, .. } | M::OnCooldown { counted, .. } => single(counted),
+        M::Spreads { on, .. } | M::OnLone { on, .. } => single(on),
         M::Counter { per, .. } => single(per),
         _ => None,
     }
@@ -97,6 +99,8 @@ fn listed(mechanic: &Mechanic) -> usize {
         | M::WhileReady { hits: h, .. }
         | M::AtMaxStacks { hits: h, .. }
         | M::Primed { hits: h, .. }
+        | M::Spreads { hits: h, .. }
+        | M::OnLone { hits: h, .. }
         | M::Building { hits: h, .. }
         | M::Magazine { last: h, .. } => hits(h),
         M::OnCooldown { hits: h, cooldown, .. }

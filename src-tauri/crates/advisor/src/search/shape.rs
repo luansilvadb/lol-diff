@@ -32,6 +32,8 @@ pub(crate) struct Shape {
     /// What the rest of the build has to go with: the finished items held, as they were bought,
     /// and what else was chosen.
     pub(super) with: Vec<u32>,
+    /// How much of what else was chosen is not in `with`, for want of items.
+    pub(super) let_go: usize,
 }
 
 impl Shape {
@@ -99,6 +101,7 @@ impl Shape {
             taken: held.len(),
             apart: request.apart.clone(),
             with: Vec::new(),
+            let_go: 0,
             item_slots,
             owned,
             items,

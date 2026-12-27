@@ -3,8 +3,8 @@
 mod common;
 
 use combat::{
-    Against, Bonus, Condition, Counted, Crowd, DamageType, Effect, Event, Filter, Formula, Rule,
-    Stacks,
+    Against, Bonus, Condition, Counted, Crowd, DamageType, Effect, Event, Filter, Formula,
+    NthBeside, Rule, Stacks,
 };
 use common::coverage::{all_matter, attacks_and_casts, duel, kite, mine, pairs, Proof};
 use common::dummy::{flat, instant_bolt};
@@ -72,6 +72,9 @@ fn catalogue() -> Vec<(String, Effect)> {
             on: Event::Every, when: Vec::new(), does: Box::new(instant_bolt(150.0, 3.0)),
         },
         Rule => Effect::Rule(Rule::Empower { share: 0.2, of: Filter::Attacks }),
+        NthBeside => Effect::NthBeside(NthBeside {
+            counted: every, every: 3, targets: 1.0, hits: flat(200.0),
+        }),
     )
 }
 
@@ -99,7 +102,7 @@ fn every_effect_matters() {
                 return mine(&name, &deadly(), |f| f.effects.push(given.clone()));
             }
             let base = match () {
-                () if name.ends_with("Aura") => pairs(),
+                () if name.ends_with("Aura") || name.ends_with("NthBeside") => pairs(),
                 () if name.ends_with("SlowOnHit") => kite(),
                 () if name.ends_with("WhileReady") => saving(),
                 () => duel(),

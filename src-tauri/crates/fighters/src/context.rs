@@ -76,6 +76,20 @@ impl<'c> Ctx<'c> {
         self.known().stats
     }
 
+    /// Stacks brought into the fight. Those a key farms depend on the haste of the items.
+    pub fn count(&self, name: &str) -> Option<f64> {
+        let Some(farmed) = self.who.farmed.as_ref().filter(|farmed| farmed.name == name) else {
+            return self.who.count(name);
+        };
+        match self.known {
+            Some(known) => Some(farmed.count(known)),
+            None => {
+                self.ask();
+                self.who.count(name)
+            }
+        }
+    }
+
     /// Units of growth the item being translated has: like the stats, known only with the items.
     pub fn units(&self) -> f64 {
         self.units.get().unwrap_or_else(|| {

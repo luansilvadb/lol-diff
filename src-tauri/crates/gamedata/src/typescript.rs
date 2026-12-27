@@ -38,7 +38,13 @@ fn declarations() -> Vec<String> {
         ItemText,
         RuneText,
         SummonerText,
-        DbTexts
+        DbTexts,
+        Verdict,
+        ProgressLane,
+        ProgressTotal,
+        ProgressTier,
+        ProgressReading,
+        ProgressFile
     ]
 }
 

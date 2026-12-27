@@ -3,7 +3,7 @@
 import { isStage, type Stage } from '../../core/navigation/stages.ts';
 import { Store } from './Store.ts';
 
-export type LibraryName = 'champions' | 'items';
+export type LibraryName = 'champions' | 'items' | 'force';
 export type ViewName = Stage | LibraryName | 'history' | 'build' | 'champion' | 'settings';
 // The entries of the sidebar; each one gathers several views.
 export type SectionName = 'now' | 'history' | 'library' | 'settings';
@@ -26,7 +26,7 @@ export class Navigator {
 
   navigate(name: ViewName, params: Record<string, string> = {}) {
     if (isStage(name)) this.lastStage = name;
-    if (name === 'champions' || name === 'items') this.lastLibrary = name;
+    if (name === 'champions' || name === 'items' || name === 'force') this.lastLibrary = name;
     this.store.set({ name, params });
   }
 

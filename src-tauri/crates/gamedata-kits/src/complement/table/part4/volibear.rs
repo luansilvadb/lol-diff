@@ -1,9 +1,10 @@
 use gamedata::kit::BoostStat::Health;
 use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -45,4 +46,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // The bolt falls two seconds after the cloud shows, in no file.
     Piece::Fix(Fix::LandsAfter("E", Hundredths(200))),
+    // The lightning jumps to those closest to the target.
+    spreads(&[Attack], Target::Area, &[Take("P", "ChainLightningDamage")]),
 ];

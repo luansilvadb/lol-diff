@@ -30,6 +30,8 @@ mod draw;
 mod effort;
 #[allow(clippy::indexing_slicing)]
 pub mod facts;
+#[allow(clippy::indexing_slicing)]
+pub mod follow;
 mod future;
 mod judge;
 mod known;
@@ -39,6 +41,7 @@ pub mod matches;
 mod parallel;
 mod perks;
 mod problem;
+pub mod progress;
 mod reasons;
 mod signals;
 mod skills;
@@ -60,7 +63,7 @@ pub use perks::{
     advise_perks_with, perks_behind, settle_perks, try_advise_perks, Page, PerkAdvice,
 };
 pub use problem::Problem;
-pub use reasons::{appraise_match, explain_match};
+pub use reasons::{appraise_match, choices_let_go, explain_match};
 pub use skills::{advise_skills_with, skills_behind, try_advise_skills, SkillAdvice};
 pub use typical::{
     generate, generate_from, Build, Change, Extra, Made, Making, Progress, Tied, Typical, ROUNDS,

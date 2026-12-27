@@ -1,10 +1,10 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Trigger::{Attack, Cast, Hit};
+use gamedata::kit::{Refunded, Target};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{passes_on, Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -81,4 +81,15 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["E"])),
     // The records of the key itself give it no time.
     Piece::Fix(Fix::CastTime("W", Of("W", "Cast_Time_Base"))),
+    // Meanwhile her attacks spread to those near the target.
+    passes_on(&[Hit(Q)], Target::Area, &[Take("Q", "Calc_Damage_Spread")]),
+    Piece::Fix(Fix::AddPartOf {
+        at: "R",
+        of: Take("Q", "Calc_Damage_Spread"),
+        share: None,
+        count: Hundredths(40),
+        kind: None,
+    }),
+    Piece::Fix(Fix::PerAttack("R", "Calc_Damage_Spread")),
+    passes_on(&[Hit(R)], Target::Area, &[Take("R", "Calc_Damage_Spread")]),
 ];

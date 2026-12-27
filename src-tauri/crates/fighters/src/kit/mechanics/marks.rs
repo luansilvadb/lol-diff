@@ -7,7 +7,7 @@ use super::{again, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{control, hits};
+use crate::kit::{control, hits, repeats};
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -32,7 +32,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
                 let per_second = share / lasting(ctx, hit, rank, seconds);
                 dealt.extend(hits::strikes(ctx, std::slice::from_ref(&once(hit)), rank, per_second));
             }
-            vec![Effect::Stored {
+            let mut out = repeats::repeated(casts, counted);
+            out.push(Effect::Stored {
                 counted: words::counted(casts, counted),
                 max,
                 release: release.and_then(|slot| casts.index(slot)),
@@ -40,7 +41,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
                 first: hits::strikes(ctx, first, rank, 1.0),
                 each: hits::strikes(ctx, each, rank, 1.0),
                 at_max: bonus,
-            }]
+            });
+            out
         }
         Mechanic::Mark { applied, spent, seconds, hits: dealt, controls } => {
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
