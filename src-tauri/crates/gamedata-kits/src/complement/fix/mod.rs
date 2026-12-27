@@ -7,6 +7,7 @@ mod bonuses;
 mod controls;
 mod keys;
 mod landing;
+mod needs;
 mod waits;
 
 use added::added;
@@ -15,9 +16,12 @@ use bonuses::bonuses;
 use controls::controls;
 use keys::keys;
 use landing::landing;
+use needs::needs;
 use waits::waits;
 
-use gamedata::kit::{BoostStat, ControlKind, HitKind, Refunded, Slot, Stat, StateKind, Target, Trigger, When};
+use gamedata::kit::{
+    BoostStat, Circumstance, ControlKind, HitKind, Refunded, Slot, Stat, StateKind, Target, Trigger, When,
+};
 
 use super::values::{At, Gain, Name, Num, Take};
 
@@ -29,8 +33,9 @@ pub enum CritPart {
     ExceptStacks,
     /// Only the ordinary attack is critical; the modified damage itself is not.
     BaseAttack,
-    /// As `BaseAttack`, with the written extra share of attack damage on a critical hit.
-    BaseAttackWithExtra(f64),
+    /// Only that share of total attack damage is critical, when the damage is more than one attack's
+    /// worth and the rest of it, base and ability power included, is not.
+    TotalAttack(f64),
 }
 
 macro_rules! whole {
@@ -45,4 +50,4 @@ macro_rules! whole {
 }
 
 // Each file hands its variants, after those it was given, to the next one named here.
-landing! { [amounts added bonuses controls waits keys whole] }
+landing! { [amounts added bonuses controls waits keys needs whole] }

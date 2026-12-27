@@ -2,8 +2,6 @@
 
 mod common;
 
-use std::path::Path;
-
 use coach::draft::{Draft, Strength, KEPT};
 use coach::Lane;
 use common::strengths::damage;
@@ -99,15 +97,9 @@ fn the_notes_of_a_first_pick_go_from_good_to_bad_around_the_usual_one() {
     }
 }
 
-/// Where the data folder is not there, there is nothing to compare with.
 #[test]
 fn whoever_is_in_it_is_a_champion_of_the_game() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let Ok(text) = std::fs::read_to_string(root.join("../../../resources/data/champions.json"))
-    else {
-        return eprintln!("skipped: no resources/data");
-    };
-    let all: Vec<gamedata::Champion> = serde_json::from_str(&text).expect("the champions read");
+    let all = common::champions();
     for champion in kept().lanes.iter().flat_map(|lane| lane.champions.keys()) {
         assert!(all.iter().any(|one| one.id == *champion), "{champion}");
     }

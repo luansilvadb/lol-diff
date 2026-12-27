@@ -54,6 +54,7 @@ pub trait PieceExt {
     fn cooldown_each(&mut self, seconds: Formula) -> &mut Self;
     fn when(&mut self, condition: Condition) -> &mut Self;
     fn radius(&mut self, units: f64) -> &mut Self;
+    fn max_radius(&mut self, units: f64) -> &mut Self;
     fn range(&mut self, units: f64) -> &mut Self;
     fn active(&mut self) -> &mut Self;
     /// Nothing of it happens to an owner who fights alone.
@@ -82,6 +83,11 @@ impl PieceExt for Piece {
 
     fn radius(&mut self, units: f64) -> &mut Self {
         self.radius = Some(units);
+        self
+    }
+
+    fn max_radius(&mut self, units: f64) -> &mut Self {
+        self.max_radius = Some(units);
         self
     }
 

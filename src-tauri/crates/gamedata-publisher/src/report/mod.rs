@@ -9,6 +9,7 @@ use gamedata::cdn::HeldReason;
 pub use render::{markdown, text};
 
 use crate::candidate::IconCount;
+use crate::problems::without_numbers;
 use crate::proof::Reviewed;
 use crate::validate::{NumberChange, SheetNotes};
 
@@ -18,6 +19,8 @@ pub const EXIT_HELD: u8 = 3;
 pub const EXIT_SOURCES_DOWN: u8 = 4;
 /// The run that first finds something wrong with a sheet fails with this, after publishing.
 pub const EXIT_SHEETS: u8 = 5;
+/// How a proof that did not run is told from what one found, among what was already told.
+const UNPROVED: &str = "unproved ";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Outcome {
@@ -74,6 +77,8 @@ pub struct Report {
     pub newly_unread: Vec<String>,
     /// Something of the proof nobody was told of yet.
     pub sheet_news: bool,
+    /// Why the proof did not run: nothing checked the sheets of the build looked at.
+    pub unchecked: Option<String>,
     /// Why data is held, and whether `approve` can publish it.
     pub reasons: Vec<HeldReason>,
     pub approvable: bool,
@@ -89,6 +94,16 @@ impl Report {
         self.newly_unread = reviewed.unread.clone();
         self.sheet_news = !reviewed.problems.is_subset(told);
         told.clone_from(&reviewed.problems);
+    }
+
+    /// The proof did not run, for `why`. Each cause is news once, and again once a proof has run
+    /// or another cause has taken its place; what the last proof found stays told.
+    pub fn sheets_unproved(&mut self, why: &str, told: &mut BTreeSet<String>) {
+        let cause = format!("{UNPROVED}{}", without_numbers(why));
+        self.sheet_news = !told.contains(&cause);
+        told.retain(|known| !known.starts_with(UNPROVED));
+        told.insert(cause);
+        self.unchecked = Some(why.to_string());
     }
 
     pub fn exit_code(&self) -> u8 {

@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
-use gamedata::kit::ControlKind::{Root, Slow};
+use gamedata::kit::Circumstance::Far;
+use gamedata::kit::ControlKind::{KnockUp, Root, Slow};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Target;
@@ -61,9 +62,13 @@ pub const PIECES: &[Piece] = &[
     // The third of the damage is what whoever is rolled over takes. Champions meet the ball itself: he
     // rolls it for some three seconds, which grow it to a little over half, and does nothing else.
     Piece::Fix(Fix::Drop("W", "NoImpactSnowballDamage")),
-    Piece::Fix(Fix::When("W", "MaximumSnowballDamage", AtBest)),
+    // The three-second roll is 60% of the game's five-second maximum damage time.
+    Piece::Fix(Fix::UsuallyLess("W", "MaximumSnowballDamage", Num::Hundredths(60))),
     Piece::Fix(Fix::CastTime("W", Said(3))),
     Piece::Fix(Fix::Reaches("W", Of("W", "MaximumSnowballRollDistance"))),
+    // Its own speed rises from 425 to 595 over levels 1–18; use their mean from the game data.
+    Piece::Fix(Fix::Speed("W", Of("W", "MinimumSnowballMissileSpeed+AdditionalStartingSpeed+AdditionalSpeedPerLevel*8.5"))),
     // His attacks sweep past the target, which takes none of it.
     passes_on(&[Attack], Target::Cone, &[Take("P", "CleaveDamage")]),
+    Piece::Fix(Fix::ControlNeeds("W", KnockUp, Far)),
 ];

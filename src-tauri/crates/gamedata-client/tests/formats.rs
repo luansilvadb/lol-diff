@@ -37,7 +37,6 @@ fn former_bases_are_dropped_at_the_start_and_the_bundled_one_is_updated() {
     keeper.mend(&site);
     keeper.look(&site);
     assert_eq!(shown(&keeper), Some((1, Origin::Bundled)));
-    assert_eq!(keeper.situation().status.outdated, None);
 
     let next: Files = changed(&sample(), "champions.json", br#"[{"id":"Zed"}]"#);
     site.fail_from.store(0, Ordering::SeqCst);

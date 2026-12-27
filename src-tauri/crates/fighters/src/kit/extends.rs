@@ -28,9 +28,17 @@ pub(super) fn stretch(ctx: &Ctx, kit: &Kit, slot: Slot, packets: &mut [Packet]) 
     if more <= 0.0 && least <= 0.0 {
         return;
     }
+    let lasting = |packet: &mut Packet| match &mut packet.effect {
+        PacketEffect::Boost { seconds, .. } | PacketEffect::State { seconds, .. } => Some(*seconds),
+        _ => None,
+    };
+    let whole = packets.iter_mut().filter_map(lasting).fold(0.0, f64::max);
     for packet in packets {
         if let PacketEffect::Boost { seconds, .. } | PacketEffect::State { seconds, .. } = &mut packet.effect {
-            *seconds = (*seconds + more).max(least);
+            // What ends before the rest is a burst at the start, not what the key goes on giving.
+            if *seconds >= whole {
+                *seconds = (*seconds + more).max(least);
+            }
         }
     }
 }

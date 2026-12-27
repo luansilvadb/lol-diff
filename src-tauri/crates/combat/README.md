@@ -173,6 +173,10 @@ else of the team who still fights is within so many units, and what it gives to 
 those. What is for an ally is nobody's once there is none left, not the caster's, unless the pick says
 `OrCaster`; and nobody presses a key that does nothing else.
 
+What binds two of a team (`Rule::Redirect`, `Rule::AllyVamp`, `sim/bond.rs`) holds only `within` so many
+units, by the same reach as an area. The healing is a share of the damage the ally deals, flows as life
+steal does, and takes the holder's heal and shield power.
+
 **The same thing twice** (`Ability.shared`). Whoever got something of a `group` from one of its
 owners gets only `share` of another's within `seconds`, in whatever order the two act: damage,
 heals, shields and boosts, on friends and enemies. Not controls. Cuts of resistance (`Reduction`,
@@ -186,7 +190,8 @@ triggered effect applies counts too, but sets no other effect off, or it would f
 **Counting on each enemy.** With `per_target`, `EveryNth` keeps a count per enemy, and so do `Stored`
 and `NthBeside`, whose hits go to those beside the enemy the count was on. An ability that lands more
 than once a use says how many times in `Rule::HitsMore` (`sim/further.rs`): each landing is one hit
-for everything else.
+for everything else. An attack that is only now and then what is counted, as the charged one that
+also leaves a mark, counts as a share of one (`Rule::AttacksCount`).
 
 ### Knobs (`Tuning`, walked by index through `KNOBS`)
 
@@ -265,7 +270,8 @@ Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner 
 | `Refund`, `RefundTotal` | `PacketEffect::Refund{abilities, share}`; a share of the whole cooldown is seconds worked out by the caller |
 | `Restore` | `PacketEffect::Mana` |
 | `Defer`, `ClearDeferred` | `Rule::Defer`, `PacketEffect::ClearDeferred` |
-| `Redirect` | `Rule::Redirect{share, of}`; one that protects a single ally names it by `of`, an `AllyPick` |
+| `Redirect` | `Rule::Redirect{share, of, within}`; one that protects a single ally names it by `of`, an `AllyPick` |
+| heal for a share of an ally's damage | `Rule::AllyVamp{share, of, within}` |
 | `ShieldBreak` | `PacketEffect::ShieldBreak` |
 | `OnHitAgain` | `Rule::OnHitAgain`; on enemies beside the target: an `Ability` with `on_hit` and an `Aim::Splash` packet, of 0 damage if it has none |
 | `Crit` | `PacketEffect::Crit{true_bonus}` with `Delivery::NextAttacks` |

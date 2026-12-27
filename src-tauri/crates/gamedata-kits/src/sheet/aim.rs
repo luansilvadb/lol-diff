@@ -3,7 +3,7 @@
 use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Slot, Target, Timing, Trigger, Whom};
 use lazy_regex::regex;
 
-use super::{given, numbers, skillshot};
+use super::{flight, given, numbers, skillshot};
 use crate::game::{Records, Spell};
 
 pub fn target(spell: Spell, text: &str, hits_enemies: bool) -> Target {
@@ -44,11 +44,11 @@ pub struct Aim {
 impl Aim {
     /// `target` is what the words and the record's own targeting make of it.
     pub fn new(family: &[Spell], spell: Spell, target: Target) -> Self {
-        let (range, aimed) = (numbers::range(spell), skillshot::pointed(spell));
+        let (range, aimed) = (flight::range(family), skillshot::pointed(spell));
         let target = if aimed { skillshot::shape(family, target) } else { target };
         Self {
             range,
-            missile_speed: numbers::missile_speed(family),
+            missile_speed: flight::missile_speed(family, range),
             target,
             aimed,
             width: skillshot::width(family, target, range),
@@ -107,7 +107,9 @@ pub fn settle(records: &Records, abilities: &mut [Ability], mechanics: &[Mechani
             ability.range = records.named(&ability.spell).and_then(numbers::unsaid_range);
         }
         if !ability.aimed {
-            let several = given::to_friends(ability).any(|help| matches!(help.whom, Whom::Team | Whom::OtherAllies));
+            // A wall stands for whoever is behind it, however far.
+            let several = given::to_friends(ability)
+                .any(|help| help.what != "Screen" && matches!(help.whom, Whom::Team | Whom::OtherAllies));
             let spell = records.named(&ability.spell).filter(|_| several);
             ability.width = spell.and_then(|spell| skillshot::helped_within(&records.family(spell), ability.target));
         }

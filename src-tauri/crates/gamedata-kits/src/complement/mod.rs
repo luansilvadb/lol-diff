@@ -18,6 +18,7 @@ mod grants;
 mod ground;
 mod growth;
 mod mechanics;
+mod needs;
 mod pace;
 mod parts;
 mod piece;
@@ -55,11 +56,11 @@ pub fn speaks_of_passive(champion: &str) -> bool {
     table::pieces(champion).iter().any(|piece| format!("{piece:?}").contains("\"P\""))
 }
 
-/// Whether holding the key makes it hit harder, hold longer or reach farther. A dash carries its own
-/// distance.
+/// Whether holding the key makes it hit harder, hold longer, or reach or dash farther.
 fn grows(ability: &Ability) -> bool {
-    let far = ability.charge.and_then(|charge| charge.reach).filter(|_| ability.dash.is_none());
-    far.is_some_and(|far| far > ability.range.unwrap_or(0.0))
+    let near = [Some(ability.range.unwrap_or(0.0)), ability.dash.and_then(|dash| dash.distance)];
+    let far = ability.charge.and_then(|charge| charge.reach);
+    far.is_some_and(|far| near.into_iter().flatten().any(|near| far > near))
         || ability.hits.iter().any(|hit| hit.when == When::AtBest)
         || ability.controls.iter().any(|control| control.longest.is_some())
 }

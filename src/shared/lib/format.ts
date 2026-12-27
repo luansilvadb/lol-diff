@@ -16,6 +16,14 @@ export const fmtGold = (v: number, locale: string) =>
 export const kdaRatio = (k: number, d: number, a: number, locale: string) => fmtFixed((k + a) / Math.max(1, d), locale, 2);
 export const pct = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${Math.round(x * 100)}%`);
 export const percent = (wins: number, games: number) => (games ? Math.round((wins / games) * 100) : 0);
+// Riot numbers its files 16.24.1 and tells the player 26.24, from season 15 on. Only for what is
+// shown: folders, links and comparisons keep the number of the files.
+export const fmtPatch = (version: string) => {
+  const parts = /^(\d+)\.(\d+)(\.\d+)*$/.exec(version);
+  if (!parts) return version;
+  const season = Number(parts[1]);
+  return `${season >= 15 ? season + 10 : season}.${parts[2]}`;
+};
 export const fmtDate = (ms: number, locale: string) => new Date(ms).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 
 // The class of a lead, which gives it the colour of the side that has it.

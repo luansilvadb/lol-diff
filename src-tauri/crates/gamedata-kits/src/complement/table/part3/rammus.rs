@@ -1,7 +1,7 @@
-use gamedata::kit::ControlKind::{KnockBack, Slow, Stun};
-use gamedata::kit::Slot::W;
+use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow, Stun};
+use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Attacked;
+use gamedata::kit::Trigger::{Attacked, Cast, Hit};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
@@ -29,4 +29,13 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
     Piece::Fix(Fix::Reaches("R", Of("R", "BaseCastRange"))),
     Piece::Goes(Goes::Width("R", Of("R", "TremorsAoERange"))),
+    // Only when it ends the ball he came rolling in, whose own blow is counted with it.
+    Piece::Primed {
+        counted: &[Cast(Q)],
+        needs: Num::Said(1),
+        seconds: Some(Of("Q", "RollDuration")),
+        on: &[Hit(R)],
+        hits: &[],
+        controls: &[("R", KnockUp)],
+    },
 ];

@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::KnockBack;
+use gamedata::kit::Circumstance::Far;
+use gamedata::kit::ControlKind::{KnockBack, Root};
 use gamedata::kit::Refunded::Itself;
 use gamedata::kit::Slot::E;
 use gamedata::kit::StateKind::Untargetable;
@@ -30,4 +31,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::StateFor("W", Untargetable, Hundredths(40))),
     // The sapling is lobbed, however far.
     Piece::Fix(Fix::Flight("E", "MaokaiEMissile")),
+    Piece::Fix(Fix::ControlNeeds("R", Root, Far)),
 ];

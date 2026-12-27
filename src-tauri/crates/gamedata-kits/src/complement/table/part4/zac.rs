@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     // The record holds the shortest leap.
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "MaxRange")), blink: false }),
     Piece::Fix(Fix::Reaches("E", Of("E", "MaxRange"))),
+    // That is the leap held to its most already: the record's growing range is a rank ahead.
+    Piece::Fix(Fix::ChargesTo("E", Of("E", "MaxRange"))),
 ];

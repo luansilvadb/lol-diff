@@ -55,5 +55,5 @@ is worth what it costs in the shop, 12 gold.
 
 ## Development
 
-`cargo test -p advisor` needs no sheets but for `growing` and `real_catalog`, which read
-`target/gear/gear.json`.
+`cargo test -p advisor` needs no sheets but for `growing`, `more_gold` and `real_catalog`, which read
+`target/gear/gear.json` and fail without it.

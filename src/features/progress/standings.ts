@@ -10,6 +10,8 @@ export const FILTERS: Filter[] = ['all', ...ROLES, 'pool'];
 export type Pool = Record<string, string[]>;
 export interface Champion { id: string; name: string; positions: Role[] }
 
+export const hasProgress = (base: { progress: readonly ProgressReading[] } | null): boolean => !!base?.progress.length;
+
 // A champion in one of its lanes; without one when no source has a lane for it yet.
 export interface Picked { id: string; role: Role | null }
 

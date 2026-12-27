@@ -4,7 +4,7 @@ mod common;
 
 use advisor::{Catalog, Kind, Lane, Opening, Owned, Player, Timeline};
 use common::*;
-use gamedata::gear::{Condition, Gear, Growth, GrowthEvent, ItemSheet, Piece, Source};
+use gamedata::gear::{Condition, Growth, GrowthEvent, ItemSheet, Piece, Source};
 
 /// The counts an item owned from the start is asked about with, minute by minute.
 fn counts(catalog: &Catalog, id: u32, lane: Lane) -> Vec<f64> {
@@ -59,12 +59,7 @@ fn a_count_that_does_nothing_is_never_asked_about() {
 /// something may be among those it takes as standing still.
 #[test]
 fn no_real_item_that_uses_its_count_stands_still() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/gear/gear.json");
-    let Ok(text) = std::fs::read_to_string(path) else {
-        eprintln!("skipped: no sheets in src-tauri/target");
-        return;
-    };
-    let gear: Gear = serde_json::from_str(&text).expect("gear.json is a Gear");
+    let gear = real_gear(GEAR);
     let catalog = Catalog::new(&gear.items);
     let mut still = 0;
     for sheet in gear.items.iter().filter(|sheet| !sheet.growth.is_empty()) {

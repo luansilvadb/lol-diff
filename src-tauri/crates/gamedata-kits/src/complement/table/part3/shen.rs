@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::StateKind::Dodge;
 use gamedata::kit::Trigger::AnyCast;
 use gamedata::kit::When::{Always, IfCondition};
@@ -14,13 +15,16 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Single("Q", "BaseFlatDamage")),
     Piece::Fix(Fix::Count("Q", "BaseFlatDamage", Of("Q", "NumEnhancedAttacks"))),
     Piece::Fix(Fix::NextAttack("Q", "EmpPercentHealth")),
-    // Whoever fights him has the blade called through them: the three attacks are the strong ones, and
-    // quicker for as long as they take.
+    // With the blade called through a champion the three attacks are the strong ones, and quicker for as
+    // long as they take.
     Piece::Fix(Fix::When("Q", "EmpPercentHealth", Always)),
+    Piece::Fix(Fix::HitNeeds("Q", "EmpPercentHealth", Combo)),
     Piece::Fix(Fix::When("Q", "BasePercentHealth", IfCondition)),
+    Piece::Fix(Fix::HitLacks("Q", "BasePercentHealth", Combo)),
     Piece::Fix(Fix::Count("Q", "EmpPercentHealth", Of("Q", "NumEnhancedAttacks"))),
     Piece::Fix(Fix::DropBoost("Q", AttackSpeed)),
     Piece::Fix(Fix::Boost(Gain { at: "Q", stat: AttackSpeed, value: "SteroidAS", less: None }, Some(Said(3)))),
+    Piece::Fix(Fix::BoostNeeds("Q", AttackSpeed, Combo)),
     Piece::Fix(Fix::Empowers("Q", Of("Q", "NumEnhancedAttacks"), Some(Of("Q", "AttackBuffDuration")))),
     // Attacks on whoever stands in the zone, himself included, do nothing.
     Piece::Fix(Fix::StateFor("W", Dodge, Of("W", "ZoneDuration"))),

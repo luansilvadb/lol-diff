@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
-use gamedata_client::{Keeper, Situation, Status};
+use gamedata_client::{Keeper, Situation};
 
 /// The base on screen, as plain data.
 #[derive(Clone, Debug, PartialEq)]
@@ -17,17 +17,10 @@ pub struct Shown {
     pub files: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Published {
     pub shown: Option<Shown>,
     pub situation: Situation,
-}
-
-impl Default for Published {
-    fn default() -> Self {
-        let status = Status { patch: None, release: None, outdated: None };
-        Self { shown: None, situation: Situation { status, problem: None } }
-    }
 }
 
 impl Published {

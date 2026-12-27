@@ -35,8 +35,8 @@ pub struct Candidate {
     pub warnings: Vec<String>,
     pub declared_items: Vec<u32>,
     pub icons: IconCount,
-    /// What the proof of the sheets did; None when it could not run (`warnings` says why).
-    pub reviewed: Option<Reviewed>,
+    /// What the proof of the sheets did, or why it did not run.
+    pub reviewed: std::result::Result<Reviewed, String>,
 }
 
 /// What the new sheets are proved against.
@@ -48,10 +48,24 @@ pub struct Proving<'a> {
     pub same_reading: bool,
 }
 
-// The proof never holds a database: one it fails on goes out as it was built.
+fn caught<T>(run: impl FnOnce() -> std::result::Result<T, String>) -> std::result::Result<T, String> {
+    catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|panic| {
+        let text = panic.downcast_ref::<&str>().map(ToString::to_string);
+        let said = text.or_else(|| panic.downcast_ref::<String>().cloned()).unwrap_or_default();
+        Err(format!("it panicked: {said}"))
+    })
+}
+
+// The proof never holds a database: one it fails on goes out as it was built, with what the
+// published sheets remember.
 fn proved(proving: Proving, mut draft: Draft) -> std::result::Result<Reviewed, String> {
-    let run = catch_unwind(AssertUnwindSafe(|| proof::review(proving.previous, &mut draft, proving.same_reading)));
-    run.unwrap_or_else(|_| Err("it panicked".to_string()))
+    let done = caught(|| proof::review(proving.previous, &mut draft, proving.same_reading));
+    let (Err(why), Some(previous)) = (&done, proving.previous) else { return done };
+    let carried = caught(|| proof::carry(previous, &mut draft).map_err(|e| e.to_string()));
+    match carried {
+        Ok(()) => done,
+        Err(lost) => Err(format!("{why}; what was remembered of the sheets was lost too: {lost}")),
+    }
 }
 
 pub enum Built {
@@ -119,14 +133,8 @@ pub fn build(
     }
     let (downloaded, reused) = source.counts();
     *asked = source.into_asked();
-    let mut report = built?;
-    let reviewed = match verdict.take() {
-        Some(Err(why)) => {
-            report.warnings.push(format!("the proof of the sheets did not run: {why}"));
-            None
-        }
-        done => done.and_then(std::result::Result::ok),
-    };
+    let report = built?;
+    let reviewed = verdict.take().unwrap_or_else(|| Err("the builder never asked for it".to_string()));
     let total = keep_icons(env, &report, &folder, &patch.stamp, cache)?;
     if !report.failures.is_empty() {
         return Ok(Built::IconsMissing(report.failures));

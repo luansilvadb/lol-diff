@@ -42,6 +42,7 @@ fn store(env: &Env, state: &State, icons: &mut IconCache, digest: &str, candidat
         patch: candidate.patch.clone(),
         files: candidate.files.clone(),
         declared_items: Some(candidate.declared_items.clone()),
+        unchecked: candidate.reviewed.as_ref().err().cloned(),
     };
     build.save(&env.site)?;
     // Last: at every moment the stored build has all of its files.

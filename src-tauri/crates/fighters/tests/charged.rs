@@ -56,9 +56,14 @@ fn nobody_holds_a_punch_that_attacks_are_worth_more_than() {
 
 #[test]
 fn what_is_no_time_held_is_no_charge() {
-    // Farther, not longer; and a hammer held up throws its target out of the fight.
+    // Farther, not longer: he goes some of the way from the least to the most ("based on distance
+    // travelled"), whatever his attacks are worth meanwhile.
     let sion = fighter(&at_11("Sion"), &[]);
-    close(cast(&sion, &sion.abilities[R])[0], 300.0 + 0.4 * power(&sion).1);
+    let bonus = power(&sion).1;
+    let (least, most) = (300.0 + 0.4 * bonus, 900.0 + 1.2 * bonus);
+    close(cast(&sion, &sion.abilities[R])[0], least + 0.4 * (most - least));
+    assert_eq!((sion.abilities[R].cast_time, sion.abilities[R].held), (0.125, 0.0));
+    // A hammer held up throws its target out of the fight.
     let poppy = fighter(&at_11("Poppy"), &[]);
     close(cast(&poppy, &poppy.abilities[R])[0], 150.0 + 0.45 * power(&poppy).1);
 }

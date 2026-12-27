@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
-import { fmtFixed, fmtGold, fmtSigned, fmtWinRate, kdaRatio, leadTone, rateFromOffset } from '../../../src/shared/lib/format.ts';
+import { fmtFixed, fmtGold, fmtPatch, fmtSigned, fmtWinRate, kdaRatio, leadTone, rateFromOffset } from '../../../src/shared/lib/format.ts';
 
 test('a gold amount in the thousands is shortened and a negative one keeps its sign', () => {
   assert.strictEqual(fmtGold(2340, 'en-GB'), '2.3k');
@@ -47,4 +47,10 @@ test('a note is told as a win rate, and what was not measured has none', () => {
 
 test('a win rate stays within the readable percent range', () => {
   assert.deepStrictEqual([rateFromOffset(100), rateFromOffset(-100), rateFromOffset(0)], [99, 1, 50]);
+});
+
+test('the patch is the one the player knows, ten seasons ahead of the files from 15 on', () => {
+  assert.deepStrictEqual(['16.24.1', '16.24', '17.1.1', '15.1.1', '16.21.123.4567'].map(fmtPatch), ['26.24', '26.24', '27.1', '25.1', '26.21']);
+  assert.deepStrictEqual(['14.5.1', '9.1'].map(fmtPatch), ['14.5', '9.1']);
+  assert.deepStrictEqual(['latest', '16', '16.24-beta', ''].map(fmtPatch), ['latest', '16', '16.24-beta', '']);
 });

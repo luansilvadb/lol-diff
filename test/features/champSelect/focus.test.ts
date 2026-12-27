@@ -3,7 +3,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { CounterPick, Reason } from '../../../src/core/recommendation/generatedTypes.ts';
-import { cardReasons, focusOf, hasLongName, headlineReasons, reasonDirection, shortKey } from '../../../src/features/champSelect/focus.ts';
+import { cardLine, cardReasons, focusOf, hasLongName, headlineReasons, reasonDirection, shortKey } from '../../../src/features/champSelect/focus.ts';
+import { Translator } from '../../../src/shared/i18n/Translator.ts';
 import { fixture } from '../../helpers.ts';
 
 const picks = (...ids: string[]) => fixture<CounterPick[]>(ids.map((id) => ({ id })));
@@ -49,6 +50,22 @@ test('the history reason has a short form for each side', () => {
     [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.laneAhead', 1))],
     ['draft.short.historyGood', 'draft.short.historyBad', 'draft.short.laneAhead'],
   );
+});
+
+test('a counter card says "but" only with something before it to set the weak point against', () => {
+  const [pool, magic, few] = [reason('reason.inPool', 1), reason('reason.onlyMagic', -1), reason('reason.fewMatches', 0)];
+  const lines = (lang: string) => [[pool, magic], [magic], [magic, few]].map((reasons) => cardLine(reasons, new Translator(lang).t));
+
+  assert.deepStrictEqual(lines('pt-BR'), [
+    'Do seu pool, mas deixa o time só com dano mágico',
+    'Deixa o time só com dano mágico',
+    'Deixa o time só com dano mágico, ainda sem partidas suficientes',
+  ]);
+  assert.deepStrictEqual(lines('en'), [
+    'In your pool, but leaves the team with magic damage only',
+    'Leaves the team with magic damage only',
+    'Leaves the team with magic damage only, not enough matches yet',
+  ]);
 });
 
 test('every reason of the engine has a short form in both languages', () => {

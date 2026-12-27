@@ -1,5 +1,7 @@
 //! The corrections no champion uses yet, applied to a recording so that they are known to work.
 
+mod needs;
+
 use gamedata::kit::{Ability, BoostStat, HitKind, Refunded, Slot, StateKind, Target, Timing, Trigger, Whom};
 use serde_json::Value as Json;
 

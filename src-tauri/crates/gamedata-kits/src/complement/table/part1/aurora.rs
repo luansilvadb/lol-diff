@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Takedown};
@@ -26,4 +27,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", Slow)),
     Piece::Fix(Fix::AddSlow { at: "R", percent: "SlowPercent*-100", seconds: Said(2) }),
     Piece::Fix(Fix::NoCast(&["W"])),
+    Piece::Fix(Fix::ControlNeeds("R", Slow, Spot)),
 ];

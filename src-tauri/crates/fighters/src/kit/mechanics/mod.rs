@@ -49,6 +49,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         M::Spreads { .. } | M::OnLone { .. } => beside::effects(ctx, kit, mechanic, rank),
         M::KeepsMore { .. } => kept::more(ctx, mechanic, rank),
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
+        M::Evolves { marks: Some(_), .. } => milestone::marks(ctx, mechanic),
         // On a key it goes into the ability itself.
         M::OnHitShare { slot, hit, .. } => {
             blows::heard(ctx, kit, *slot, hit);

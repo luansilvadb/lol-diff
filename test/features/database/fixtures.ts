@@ -11,7 +11,9 @@ export function answer(patch: string, name = 'Ahri', revision = 1): BaseAnswer {
   });
 }
 
-export const situation = (patch: string): DatabaseSituation => ({ patch, release: 1, outdated: null, problem: null });
+// `detail` tells one situation from another.
+export const situation = (detail: string, fetchFailing = false): DatabaseSituation =>
+  ({ problem: { cause: 'offline', detail }, fetchFailing });
 
 export function fakeSource(current: () => BaseAnswer | null = () => answer('16.1.1')) {
   const changed: (() => void)[] = [];
@@ -19,7 +21,7 @@ export function fakeSource(current: () => BaseAnswer | null = () => answer('16.1
   const asked: string[] = [];
   const source: DatabaseSource = {
     load: async (lang) => { asked.push(lang); return current(); },
-    status: async () => situation('16.1.1'),
+    status: async () => situation('asked'),
     onChanged: async (fn) => { changed.push(fn); return () => {}; },
     onStatus: async (fn) => { status.push(fn); return () => {}; },
     assetUrl: (dir, rel, revision) => `${dir}/${rel}?v=${revision}`,

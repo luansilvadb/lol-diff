@@ -26,6 +26,9 @@ pub const PIECES: &[Piece] = &[
     )),
     Piece::Fix(Fix::OfOwn("W", AttackRange, Stat::AttackRange)),
     Piece::Cleanse { slot: R, only_slows: false },
+    Piece::Goes(Goes::Cleanse("R", Whom::Team)),
+    // Each ally his abilities touch carries the blow, not only he.
+    Piece::Goes(Goes::To("P", "BurnDamage", Whom::OtherAllies)),
     Piece::Goes(Goes::Boost("W", AttackRange, Whom::Team)),
     Piece::Goes(Goes::Boost("E", MoveSpeed, Whom::AllyOrSelf)),
     Piece::Goes(Goes::Boost("R", Tenacity, Whom::Team)),

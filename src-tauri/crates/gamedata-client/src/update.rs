@@ -1,15 +1,11 @@
 //! One look for new data.
 
-use gamedata::cdn::Index;
-
 use crate::remote::read_index;
 use crate::{Base, Bases, Error, Fetch};
 
-/// What it found. The parts are independent: the index can be read and the installation still
-/// fail, and then both the index and the error are there.
+/// What it found.
 #[derive(Debug)]
 pub struct Round {
-    pub index: Option<Index>,
     /// A newer base, now complete on disk.
     pub installed: Option<Base>,
     pub error: Option<Error>,
@@ -27,7 +23,7 @@ impl Bases {
     pub fn update(&self, fetch: &dyn Fetch) -> Round {
         let index = match read_index(fetch) {
             Ok(index) => index,
-            Err(error) => return Round { index: None, installed: None, error: Some(error) },
+            Err(error) => return Round { installed: None, error: Some(error) },
         };
         let active = self.active();
         let kept = active.as_ref().is_some_and(|base| self.keeps(base));
@@ -37,6 +33,6 @@ impl Bases {
             Some(Err(error)) => (None, Some(error)),
             None => (None, None),
         };
-        Round { index: Some(index), installed, error }
+        Round { installed, error }
     }
 }

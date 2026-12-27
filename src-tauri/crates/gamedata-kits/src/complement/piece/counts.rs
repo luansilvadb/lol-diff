@@ -28,6 +28,20 @@ macro_rules! counts {
                 boosts_of: Option<At>,
                 gains: &'static [Gain],
             },
+            /// `Stacking` of the casts of `slot`, which give one more when they go towards a champion.
+            StackingToward {
+                slot: Slot,
+                max: Num,
+                seconds: Num,
+                boosts_of: Option<At>,
+            },
+            /// `EveryNth` of marks that a charged attack, one in `one_in`, also leaves.
+            ChargedMarks {
+                counted: &'static [Trigger],
+                every: Num,
+                one_in: Num,
+                controls: &'static [(At, ControlKind)],
+            },
             Empower {
                 counted: &'static [Trigger],
                 every: Num,

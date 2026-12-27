@@ -17,9 +17,7 @@ fn shaken(world: &World, draw: &mut Draw) -> Sheets {
             }
         }
     }
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/kits/kits.json");
-    let kits = std::fs::read_to_string(path).expect("kits.json");
-    let kits = serde_json::from_str(&kits).expect("kits.json");
+    let kits = common::read("src-tauri/target/kits/kits.json");
     Sheets::new(&champions, kits, world.gear.clone())
 }
 

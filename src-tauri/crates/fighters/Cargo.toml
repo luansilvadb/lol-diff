@@ -17,6 +17,10 @@ cli = ["dep:serde_json", "dep:serde"]
 name = "fighters"
 required-features = ["cli"]
 
+[[test]]
+name = "all"
+path = "tests/all/main.rs"
+
 [dependencies]
 combat = { path = "../combat" }
 gamedata = { path = "../gamedata" }

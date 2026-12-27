@@ -124,15 +124,11 @@ fn name(packet: &Packet) -> String {
     }
 }
 
-/// A key that either helps a friend or hurts an enemy: with friends it helps, alone it hurts.
+/// A key that either helps a friend or hurts an enemy: alone it hurts.
 pub(super) fn one_use(ctx: &Ctx, from: &str, out: &mut combat::Ability) {
-    let other = if ctx.who.alone { "cast on an ally" } else { "cast on an enemy" };
-    ctx.note(|| LeftOut::new(from, other, Why::OtherForm, 0.0));
-    let hurts = ctx.who.alone;
-    out.packets.retain(|packet| (packet.aim == Aim::Enemy) == hurts);
-    if !hurts {
-        out.controls.clear();
-        out.slows.clear();
-        (out.aimed, out.width, out.shape) = (false, 0.0, combat::Shape::Single);
+    if !ctx.who.alone {
+        return super::allies::split(ctx, from, out);
     }
+    ctx.note(|| LeftOut::new(from, "cast on an ally", Why::OtherForm, 0.0));
+    out.packets.retain(|packet| packet.aim == Aim::Enemy);
 }

@@ -51,5 +51,7 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::NextAttack("P", "ActiveTotalExecuteDamage")),
     Piece::Fix(Fix::HitFromLevel("P", "ActiveTotalExecuteDamage", "LevelForPassiveRank2")),
+    // What the explosion deals to the others takes critical strikes.
+    Piece::Fix(Fix::Crit("P", "ActiveTotalExecuteDamage")),
     passes_on(&[Hit(E)], Target::Area, &[Take("P", "ActiveTotalExecuteDamage")]),
 ];

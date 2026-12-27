@@ -17,6 +17,7 @@ pub(super) fn is_all(one: &Effect, channel: Channel) -> bool {
             one,
             Effect::Barrier { .. } | Effect::Rule(Rule::Overheal { .. })
         ),
+        Channel::SelfHeal => matches!(one, Effect::Rule(Rule::AllyVamp { .. })),
         Channel::AllyBoost => matches!(one, Effect::Aura { .. }),
         Channel::Slow => matches!(one, Effect::SlowOnHit { .. }),
         Channel::Speed => matches!(one, Effect::Speed { .. }),

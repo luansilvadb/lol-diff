@@ -1,5 +1,7 @@
 //! A champion's sheet as abilities, lasting effects and rules over its stats.
 
+mod again;
+mod allies;
 mod aura;
 mod beside;
 mod blows;
@@ -21,9 +23,11 @@ mod leap;
 mod low;
 mod mechanics;
 mod milestone;
+mod odds;
 mod passes_on;
 mod passive;
 mod permanent;
+mod pierce;
 mod price;
 mod ramps;
 mod rank;
@@ -50,6 +54,7 @@ pub(crate) use hits::{crits, lands, ticks};
 pub(crate) use hold::{settle, Hold};
 pub(crate) use keys::Key;
 pub(crate) use mechanics::later;
+pub(crate) use odds::settled;
 pub(crate) use refunds::give_back;
 
 pub(crate) struct Champion<'a> {
@@ -110,6 +115,8 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
         use crate::left_out::{LeftOut, Why};
         ctx.note(|| LeftOut::new(format!("{:?}", what.0), &what.1.what, Why::Unresolved, 0.0));
     }
+
+    odds::told(ctx, kit);
 
     let rules = permanent::rules(ctx, kit, &passive, &keys);
     let mut bag = permanent::drains(&passive);

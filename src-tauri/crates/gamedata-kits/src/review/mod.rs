@@ -1,6 +1,9 @@
 //! Which sheets look like they need a complement: what the automatic reading could not say.
 
+mod absurd;
 mod plausible;
+
+pub use absurd::of as absurd;
 
 use gamedata::kit::{Ability, Hit, HitKind, Mechanic, When};
 

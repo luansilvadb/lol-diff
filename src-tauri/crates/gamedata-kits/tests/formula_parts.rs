@@ -32,7 +32,8 @@ fn health_of_the_target() {
     let jarvan = kit("jarvaniv");
     // Once per target every few seconds: a piece of its own, not every attack.
     assert!(ability(&jarvan, Slot::P).hits.is_empty());
-    let Some(Mechanic::OnCooldown { hits, cooldown, .. }) = jarvan.mechanics.first() else {
+    let passive = jarvan.mechanics.iter().find(|mechanic| matches!(mechanic, Mechanic::OnCooldown { .. }));
+    let Some(Mechanic::OnCooldown { hits, cooldown, .. }) = passive else {
         panic!("{:?}", jarvan.mechanics);
     };
     let Some(cadence) = hits.iter().find(|h| h.source == "TooltipCurrentHealthDamage*100") else {

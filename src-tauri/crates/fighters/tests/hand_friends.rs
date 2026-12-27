@@ -86,7 +86,8 @@ fn one_key_with_two_uses_helps_a_friend_or_hurts_an_enemy() {
         packets.any(|packet| packet.aim == Aim::Enemy)
     };
     assert!(hurts(&made("Lulu", true)) && aims("Lulu", true, E).is_empty());
-    assert!(!hurts(&made("Lulu", false)));
+    // With friends each use goes one way or the other: both are there, for a share of the uses.
+    assert!(hurts(&made("Lulu", false)) && !aims("Lulu", false, E).is_empty());
 }
 
 /// How far a key goes in, and how far it takes the champion away.

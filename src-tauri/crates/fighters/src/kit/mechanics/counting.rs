@@ -1,19 +1,29 @@
 //! Every so many attacks or abilities, and what builds up one by one.
 
-use combat::{Bonus, Condition, Counted, Effect, Event, Strike};
+use combat::{Bonus, Condition, Counted, Effect, Event, Rule, Strike};
 use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
 
 use super::counts::{self, stacking};
 use super::{again, event, takedowns, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::number;
-use crate::kit::{boost, control, cooldown, hits, rank, repeats, shared};
+use crate::kit::{allies, boost, control, cooldown, hits, rank, repeats, shared};
 use crate::words;
 
 pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     let casts = &ctx.who.casts;
     match mechanic {
-        Mechanic::EveryNth { counted, every, hits: dealt, per_stack, controls, boosts, per_attack, target_wait } => {
+        Mechanic::EveryNth {
+            counted,
+            every,
+            hits: dealt,
+            per_stack,
+            controls,
+            boosts,
+            per_attack,
+            target_wait,
+            attack_in,
+        } => {
             let events = words::counted(casts, counted);
             // An attack that lands more than once gets there sooner.
             let one = f64::from(per_attack.unwrap_or(1).max(1));
@@ -27,7 +37,7 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
             }
             let dealt_after = repeats::spaced(ctx, counted, every, wait) * sooner(ctx, kit, every);
             let mut out = Vec::new();
-            let struck = hits::strikes(ctx, dealt, rank, dealt_after);
+            let struck = hits::strikes(ctx, dealt, rank, dealt_after * allies::touched(ctx, kit, dealt));
             let before = hits::strikes(ctx, per_stack, rank, 1.0);
             if !struck.is_empty() || !before.is_empty() || crowd != combat::Crowd::default() {
                 let per_target = repeats::counts_each(counted);
@@ -42,8 +52,9 @@ pub(super) fn every(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<
                     per_stack: before,
                     crowd,
                 });
-                out.extend(counts::worth(ctx, counted, u16::from(every)));
                 out.extend(counts::ready(kit, events, every));
+                let share = attack_in.map(|one_in| 1.0 / f64::from(one_in.max(1)));
+                out.extend(share.map(|share| Effect::Rule(Rule::AttacksCount { counted: events, share })));
             }
             out.extend(again::from(ctx, dealt, counted, f64::from(every)));
             let mut packets = hits::aid(ctx, kit, None, dealt, rank);
@@ -77,6 +88,7 @@ fn sooner(ctx: &Ctx, kit: &Kit, every: u8) -> f64 {
     });
     1.0 + more.sum::<f64>()
 }
+
 /// The next basic ability also does its conditional part: on average, one basic ability's worth.
 fn empowered(ctx: &Ctx, kit: &Kit, counted: &[Trigger], every: u8) -> Vec<Effect> {
     let mut extra: Vec<Strike> = Vec::new();
@@ -97,13 +109,13 @@ fn empowered(ctx: &Ctx, kit: &Kit, counted: &[Trigger], every: u8) -> Vec<Effect
     for strike in &mut extra {
         strike.damage = crate::formula::scaled(std::mem::take(&mut strike.damage), 1.0 / f64::max(keys, 1.0));
     }
-    if extra.is_empty() {
-        return Vec::new();
+    let mut out: Vec<Effect> = crate::kit::again::aid(ctx, kit, counted, every).into_iter().collect();
+    let (hits, per_stack, crowd) = (extra, Vec::new(), crate::kit::again::crowd(ctx, kit));
+    if !hits.is_empty() || crowd != combat::Crowd::default() {
+        let counted = words::counted(&ctx.who.casts, counted);
+        out.push(Effect::EveryNth { counted, every, per_target: false, hits, per_stack, crowd });
+        out.extend(counts::ready(kit, counted, every));
     }
-    let counted = words::counted(&ctx.who.casts, counted);
-    let (hits, per_stack, crowd) = (extra, Vec::new(), combat::Crowd::default());
-    let mut out = vec![Effect::EveryNth { counted, every, per_target: false, hits, per_stack, crowd }];
-    out.extend(counts::ready(kit, counted, every));
     out
 }
 
@@ -112,7 +124,7 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
         Mechanic::Stacking { counted, boosts, seconds, .. } if counted[..] == [Trigger::Takedown] => {
             takedowns::raise(ctx, boosts, *seconds, rank).into_iter().collect()
         }
-        Mechanic::Stacking { counted, max, boosts, seconds } => {
+        Mechanic::Stacking { counted, max, boosts, seconds, toward } => {
             let mut each = Bonus::default();
             let mut packets = Vec::new();
             for raised in boosts {
@@ -122,7 +134,11 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
                     packets.extend(boost::timed(ctx, PASSIVE, raised, rank, crate::guess::LASTING_SECONDS));
                 }
             }
-            let mut out = vec![stacking(ctx, counted, f64::from(*max), *seconds, each)];
+            let mut held = stacking(ctx, counted, f64::from(*max), *seconds, each);
+            if let (Some(_), Effect::Stacks(stacks)) = (toward, &mut held) {
+                stacks.per_cast += crate::guess::DASHES_TOWARD;
+            }
+            let mut out = vec![held];
             let events = words::counted(&ctx.who.casts, counted);
             out.extend(hits::whenever(Event::Counted(events), crate::guess::LASTING_SECONDS, packets));
             out

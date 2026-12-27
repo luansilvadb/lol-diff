@@ -1,3 +1,5 @@
+use gamedata::kit::Circumstance::Far;
+use gamedata::kit::ControlKind::Root;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::P;
 use gamedata::kit::StateKind::Block;
@@ -10,8 +12,9 @@ use Num::{Of, Said};
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("P", "PassiveBonusMissileDamage", Of("P", "PassiveBonusMissiles"))),
     Piece::AfterCast { seconds: Some(Of("P", "BonusAttackDuration")), hits: &[Take("P", "PassiveBonusMissileDamage")] },
-    // Overwhelm kills whoever has less left than it stores: here, what one whole Q has stored.
-    Piece::ExecuteUnder { slot: P, at: "R", health: "PassiveFlatDamage+spell.MelQ:Count*PassiveStackDamage" },
+    // Overwhelm kills whoever has less left than it stores: here, what one whole Q has stored. It
+    // grows with R; the bolts grow with Q, from 6 to 10, so 9 stands for them.
+    Piece::ExecuteUnder { slot: P, at: "R", health: "PassiveFlatDamage+9*PassiveStackDamage" },
     Piece::Fix(Fix::Drop("R", "PassiveFlatDamage")),
     // The nova destroys the projectiles that touch it, and shields and hurries her and the allies in
     // it. Only when it destroyed one does it hurt anybody: one blow for whoever threw it.
@@ -26,4 +29,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Add("R", Magic, "UltStackDamage", Always)),
     Piece::Fix(Fix::Times("R", "UltStackDamage", "spell.MelQ:Count")),
     Piece::Fix(Fix::LandsAfter("R", Of("R", "DisintegrateDelay"))),
+    Piece::Fix(Fix::ControlNeeds("E", Root, Far)),
 ];

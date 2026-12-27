@@ -1,6 +1,6 @@
 //! Who is fighting, and which of the simulator's abilities are what.
 
-use gamedata::kit::Slot;
+use gamedata::kit::{Hit, Slot};
 
 use crate::farmed::Farmed;
 
@@ -17,6 +17,8 @@ pub(crate) struct Who {
     pub adaptive_physical: bool,
     /// Ranks of the passive (always 1), Q, W, E and R.
     pub ranks: [u8; 5],
+    /// The hit of the ultimate that sizes the ground an item burns where it lands.
+    pub ultimate_hit: Option<Hit>,
     /// Stacks brought into the fight, by the name formulas give them.
     pub counts: Vec<(String, f64)>,
     /// The one of `counts` that a key farms, for each haste: there it is as an ordinary player has it.

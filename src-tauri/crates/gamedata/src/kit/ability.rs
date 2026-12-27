@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Formula, HealthCost, Help, Hit, Leap, State, Trigger, Whom};
+use super::{Boost, Control, Depends, Formula, HealthCost, Help, Hit, Leap, State, Trigger, Whom};
 use crate::gear::{Refund, Shred};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -60,6 +60,10 @@ pub struct Ability {
     pub charges: Option<Charges>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hits: Vec<Hit>,
+    /// What some of its parts need besides landing. Whatever is only there sometimes and is not
+    /// named here counts for nothing in an ordinary fight.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends: Vec<Depends>,
     /// Who gets the heals, shields and states that are not for the champion alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub helps: Vec<Help>,
@@ -180,7 +184,7 @@ pub struct Charge {
     pub seconds: f64,
     /// The champion walks and aims meanwhile.
     pub walks: bool,
-    /// How far it reaches held all the way, where holding takes it farther.
+    /// How far it reaches held all the way, where that grows, and how far it dashes if it does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reach: Option<f64>,
     /// Held all the way, what it sets off on its target hits that much harder.

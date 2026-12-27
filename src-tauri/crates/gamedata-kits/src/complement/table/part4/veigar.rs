@@ -1,4 +1,6 @@
 use gamedata::kit::BoostStat::AbilityPower;
+use gamedata::kit::Circumstance::Spot;
+use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::Slot::W;
 use gamedata::kit::Trigger::{AbilityHit, Takedown};
 
@@ -30,4 +32,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsAfter("E", Of("E", "CageDelay"))),
     // The tooltip writes in words where it stops growing: at a third of the target's health.
     Piece::Fix(Fix::GrowsTo { at: "R", low: "MinDamage", high: "MaxDamage", target: true, full: Hundredths(67) }),
+    // Only whoever touches the edge of the cage.
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Spot)),
 ];

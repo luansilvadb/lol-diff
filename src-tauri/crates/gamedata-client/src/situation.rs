@@ -1,15 +1,16 @@
-//! What the app is told: the status next to the patch and, for the screen shown while there is no
-//! data at all, why the last attempt failed.
+//! What the app is told: whether fetching new data is failing and, for the screen shown while there
+//! is no data at all, why the last attempt did.
 
 use serde::Serialize;
 
-use crate::{Error, Status};
+use crate::Error;
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Situation {
-    #[serde(flatten)]
-    pub status: Status,
     pub problem: Option<Problem>,
+    /// The look or the download failed, and so did the first retry: one stumble is not told.
+    pub fetch_failing: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -17,10 +17,13 @@ const ENOUGH_TO_TELL: usize = 20;
 
 /// Per app language, the effects of each item that has them.
 pub type ShopEffects = BTreeMap<&'static str, BTreeMap<u32, Vec<ItemEffectText>>>;
+/// Per app language, the passives and actives of each item as the game's tooltip tells them.
+pub type ShopPassives = BTreeMap<&'static str, BTreeMap<u32, String>>;
 
 pub struct Shop {
     pub items: Vec<Item>,
     pub effects: ShopEffects,
+    pub passives: ShopPassives,
 }
 
 fn is_sold(item: &ClientItem, rift: &HashSet<u32>) -> bool {
@@ -96,13 +99,19 @@ pub fn items(
     let mut reader = Reader { all, records, game, tally: Tally::default() };
     let mut items = Vec::with_capacity(sold.len());
     let mut effects = ShopEffects::new();
+    let mut passives = ShopPassives::new();
     for found in sold {
         let (item, per_lang) = reader.item(found);
-        for (lang, texts) in per_lang.into_iter().filter(|(_, texts)| !texts.is_empty()) {
-            effects.entry(lang).or_default().insert(item.id, texts);
+        for (lang, told) in per_lang {
+            if let Some(texts) = told.effects.filter(|texts| !texts.is_empty()) {
+                effects.entry(lang).or_default().insert(item.id, texts);
+            }
+            if let Some(told) = told.passives.filter(|told| !told.is_empty()) {
+                passives.entry(lang).or_default().insert(item.id, told);
+            }
         }
         items.push(item);
     }
     warnings.extend(reader.tally.finish(&game.url, items.len())?);
-    Ok(Shop { items, effects })
+    Ok(Shop { items, effects, passives })
 }

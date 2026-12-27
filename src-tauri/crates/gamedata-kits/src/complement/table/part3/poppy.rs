@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::{Ground, KnockBack, KnockUp, Slow};
+use gamedata::kit::Circumstance::Wall;
+use gamedata::kit::ControlKind::{Ground, KnockBack, KnockUp, Slow, Stun};
 use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Attack;
@@ -40,4 +41,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LetGo("R")),
     // The records time the hammer held up, not the quick blow.
     Piece::Fix(Fix::CastTime("R", Hundredths(25))),
+    Piece::Fix(Fix::HitNeeds("E", "TackleDamage", Wall)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Wall)),
 ];

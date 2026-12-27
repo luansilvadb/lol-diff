@@ -9,18 +9,25 @@ use std::sync::OnceLock;
 
 use combat::{simulate, Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scene, Stats, Strike};
 use fighters::{prepare, worth, Person, Sheets};
-pub use look::{given_back, key, later, raised, triggered};
+pub use look::{flat, given_back, key, later, plain, pressed, raised, triggered};
 pub use settled::settled;
 
 /// `LOLDIFF_SHEETS` is another folder of `kits/` and `gear/` than target, as it is for the coach: new
 /// sheets are tried before they take the place of the ones in use.
 fn read<T: serde::de::DeserializeOwned>(path: &str) -> T {
     let workspace = format!("{}/../..", env!("CARGO_MANIFEST_DIR"));
-    let path = match (path.strip_prefix("target/"), std::env::var("LOLDIFF_SHEETS")) {
+    let sheet = path.strip_prefix("target/");
+    let path = match (sheet, std::env::var("LOLDIFF_SHEETS")) {
         (Some(sheet), Ok(folder)) => format!("{folder}/{sheet}"),
         _ => format!("{workspace}/{path}"),
     };
-    let bytes = std::fs::read(&path).unwrap_or_else(|why| panic!("{path}: {why}"));
+    let bytes = std::fs::read(&path).unwrap_or_else(|why| {
+        let how = match sheet.and_then(|sheet| Some((sheet, sheet.rsplit('/').next()?))) {
+            Some((sheet, name)) => format!("`npm run fetch-data -- --local`, then copy resources/data/{name} to src-tauri/target/{sheet}"),
+            None => "`npm run fetch-data`".to_string(),
+        };
+        panic!("{path} is missing ({why}). Make it at the root of the project: {how}")
+    });
     serde_json::from_slice(&bytes).unwrap_or_else(|why| panic!("{path}: {why}"))
 }
 

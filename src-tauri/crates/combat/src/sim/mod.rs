@@ -14,6 +14,7 @@ mod apart;
 mod attacking;
 mod blow;
 pub(crate) mod board;
+mod bond;
 mod casting;
 pub(crate) mod chance;
 mod channeling;

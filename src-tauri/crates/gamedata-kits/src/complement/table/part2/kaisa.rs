@@ -54,6 +54,7 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("Q", "{b2bd0d2f}")],
         states: &[],
         refund: None,
+        marks: None,
     },
     Piece::Evolves {
         slot: W,
@@ -63,6 +64,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[],
         states: &[],
         refund: Some(("W", "Effect3Amount")),
+        // Three marks in place of two once it has evolved.
+        marks: Some(("W", "Effect5Amount")),
     },
     Piece::Evolves {
         slot: E,
@@ -72,6 +75,7 @@ pub const PIECES: &[Piece] = &[
         hits: &[],
         states: &[(Invisible, Some(Of("E", "Effect7Amount")))],
         refund: None,
+        marks: None,
     },
     // The missiles split among those around. One of them is a whole one for each enemy and the rest are
     // weaker, whoever they go to: every other enemy turns one weaker missile into a whole one.

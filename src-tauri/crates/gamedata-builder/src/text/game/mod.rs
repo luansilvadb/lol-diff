@@ -57,6 +57,24 @@ pub fn effect_texts(
     Ok(effects)
 }
 
+/// The passives and actives of the composed tooltip in the game's own markup, numbers filled in.
+pub fn tooltip_passives(
+    composed: &str,
+    record: &GameItem,
+    table: &StringTable,
+    lang: &str,
+) -> Result<String, Unsolved> {
+    let words = words::words(lang);
+    let mut told = Vec::new();
+    for section in sections::effect_sections(composed)? {
+        let text = render::render_markup(&template::expand(section, table)?, record, words)?;
+        if !text.is_empty() {
+            told.push(text);
+        }
+    }
+    Ok(told.join("<br><br>"))
+}
+
 // A number that cannot be worked out stays as its marker, which no rule reads as one.
 fn markup(block: sections::Block, record: &GameItem, unsolved: &mut Vec<Unsolved>) -> Markup {
     let mut values = Vec::new();

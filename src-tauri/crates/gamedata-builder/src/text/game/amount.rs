@@ -99,6 +99,11 @@ impl Amount {
         self
     }
 
+    /// Neither a number of its own nor a share of any stat.
+    pub fn is_nothing(&self) -> bool {
+        self.flat.is_zero() && self.terms.iter().all(|term| term.ratio.is_zero())
+    }
+
     /// None when a stat changes it.
     pub fn constant(&self) -> Option<Span> {
         self.terms.is_empty().then_some(self.flat)
@@ -132,6 +137,11 @@ impl Value {
 
     pub fn ranged(&self) -> &Amount {
         self.ranged.as_ref().unwrap_or(&self.melee)
+    }
+
+    /// Nothing for melee and ranged owners alike.
+    pub fn is_nothing(&self) -> bool {
+        self.melee.is_nothing() && self.ranged().is_nothing()
     }
 
     pub fn map(self, change: impl Fn(Amount) -> Amount) -> Self {

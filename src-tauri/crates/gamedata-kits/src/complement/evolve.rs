@@ -5,13 +5,13 @@ use gamedata::kit::{CooldownRefund, Mechanic, Refund, Refunded, Scope, StatRef, 
 use super::adjust::time;
 use super::find::Sheet;
 use super::parts::{count, Taken};
-use super::piece::Piece;
+use super::piece::{Num, Piece};
 use super::unlocks::standing;
 use crate::formula::algebra;
 
 pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mechanic, String> {
     Ok(match piece {
-        Piece::Evolves { slot, stat, bonus, at, hits, states, refund } => {
+        Piece::Evolves { slot, stat, bonus, at, hits, states, refund, marks } => {
             let scope = if bonus { Scope::Bonus } else { Scope::Total };
             let states = states.iter().map(|(kind, seconds)| {
                 Ok(State { kind: *kind, seconds: seconds.map(|n| time(sheet, n)).transpose()?, within: None })
@@ -29,6 +29,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 hits: standing(sheet, taken, hits)?,
                 states,
                 refunds: given.into_iter().collect(),
+                marks: marks.map(|(at, name)| count(sheet, Num::Of(at, name))).transpose()?,
             }
         }
         Piece::CountsSooner { slot, seconds, every } => {

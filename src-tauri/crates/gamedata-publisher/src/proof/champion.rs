@@ -4,12 +4,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fighters::{LeftOut, Why};
 use gamedata::kit::Slot;
-use gamedata::kit_key;
 use gamedata_kits::{promises, Promise};
 use serde_json::Value;
 
 use super::atoms::{self, Atoms};
-use super::{delivered, Base, Code, Finding};
+use super::{claims, delivered, doubts, Base, Code, Finding};
 
 const KEYS: [(&str, Slot); 5] = [("P", Slot::P), ("Q", Slot::Q), ("W", Slot::W), ("E", Slot::E), ("R", Slot::R)];
 
@@ -17,7 +16,7 @@ fn text<'a>(value: &'a Value, field: &str) -> Option<&'a str> {
     value.get(field).and_then(Value::as_str)
 }
 
-fn of_key<'a>(kit: &'a Value, key: &'a str) -> impl Iterator<Item = &'a Value> {
+pub(super) fn of_key<'a>(kit: &'a Value, key: &'a str) -> impl Iterator<Item = &'a Value> {
     let all = kit.get("abilities").and_then(Value::as_array).into_iter().flatten();
     all.filter(move |ability| text(ability, "slot") == Some(key))
 }
@@ -30,18 +29,16 @@ fn several(ability: &Value) -> bool {
     twice || hits().filter(damage).filter(|hit| text(hit, "when") == Some("Always")).count() > 1
 }
 
-/// Everything the sheet holds for one key: its abilities, every form of them and its mechanics.
-pub(super) fn carried(kit: &Value, key: &str) -> Atoms {
+// The abilities `wanted` of one key and its mechanics, which name no form.
+fn gathered(kit: &Value, key: &str, wanted: impl Fn(&Value) -> bool) -> Atoms {
     let mut found = Atoms::new();
-    let mut forms = 0;
-    for ability in of_key(kit, key) {
-        forms += 1;
+    for ability in of_key(kit, key).filter(|ability| wanted(ability)) {
         atoms::walk(ability, &mut found);
         if several(ability) {
             found.insert(atoms::Atom { what: "several".into(), counted: true });
         }
     }
-    if forms > 1 {
+    if of_key(kit, key).count() > 1 {
         found.insert(atoms::Atom { what: "form".into(), counted: true });
     }
     for (name, body) in atoms::mechanics(kit, key) {
@@ -51,36 +48,24 @@ pub(super) fn carried(kit: &Value, key: &str) -> Atoms {
     found
 }
 
-// The tooltips where there are any, and the short texts every database carries.
-fn words(base: &Base, id: &str, slot: Slot) -> String {
-    let full = base.words.get(&kit_key(id)).into_iter().flatten().filter(|said| said.slot == slot);
-    let mut all: Vec<String> = full.map(|said| said.words.clone()).collect();
-    if let Some(texts) = base.parts.english.champions.get(id) {
-        let short = match slot {
-            Slot::P => Some(&texts.passive.description),
-            Slot::Q => texts.spells.first().map(|spell| &spell.description),
-            Slot::W => texts.spells.get(1).map(|spell| &spell.description),
-            Slot::E => texts.spells.get(2).map(|spell| &spell.description),
-            Slot::R => texts.spells.get(3).map(|spell| &spell.description),
-        };
-        all.extend(short.cloned());
-    }
-    all.join("<br><br>")
+/// Everything the sheet holds for one key: its abilities, every form of them and its mechanics.
+pub(super) fn carried(kit: &Value, key: &str) -> Atoms {
+    gathered(kit, key, |_| true)
 }
 
 fn short(sentence: &str) -> String {
     sentence.chars().take(90).collect()
 }
 
-// The words against the sheet, one promise at a time.
-fn promised(key: &str, said: &[(Promise, String)], atoms: &Atoms, out: &mut Vec<Finding>) {
+// The words against the sheet, one promise at a time; `of` names the form they speak of.
+fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, out: &mut Vec<Finding>) {
     for (promise, sentence) in said {
         let Some(present) = delivered::broken(*promise, atoms) else { continue };
         let name = delivered::name(*promise);
         let (code, what) = if present {
-            (Code::Uncounted, format!("{name}: only behind a condition the fight does not count"))
+            (Code::Uncounted, format!("{name}: only behind a condition the fight does not count{of}"))
         } else {
-            (Code::Missing, format!("{name}: not in the sheet (\"{}\")", short(sentence)))
+            (Code::Missing, format!("{name}: not in the sheet{of} (\"{}\")", short(sentence)))
         };
         let finding = Finding::new(code, key, what);
         out.push(if present { finding } else { finding.weighed(delivered::telling(*promise)) });
@@ -120,6 +105,23 @@ fn left_out(base: &Base, id: &str) -> BTreeMap<String, Vec<Finding>> {
     all
 }
 
+// The sheet's own doubts, each at the key it begins with ("Q", "E/SpiderE").
+fn doubted(kit: &Value, out: &mut Vec<Finding>) {
+    for line in doubts::lines(kit) {
+        let (head, rest) = line.split_once(": ").unwrap_or_default();
+        let (key, form) = head.split_once('/').map_or((head, None), |(key, form)| (key, Some(form)));
+        let (at, what) = if KEYS.iter().any(|(known, _)| *known == key) {
+            (key, form.map_or_else(|| rest.to_string(), |form| format!("{form}: {rest}")))
+        } else {
+            ("all", line.to_string())
+        };
+        // What the reading gave up on is repeated among them, and is already told as such.
+        if !out.iter().any(|told| told.code == Code::Unread && told.at == at && told.what == rest) {
+            out.push(doubts::finding(at, what));
+        }
+    }
+}
+
 /// Every finding of one champion; a champion without a sheet lacks everything.
 pub fn champion(base: &Base, id: &str) -> Vec<Finding> {
     let Some(kit) = base.kit(id) else {
@@ -129,9 +131,19 @@ pub fn champion(base: &Base, id: &str) -> Vec<Finding> {
     let mut out = Vec::new();
     for (key, slot) in KEYS {
         let atoms = carried(kit, key);
-        let said = promises(&words(base, id, slot));
         let before = out.len();
-        promised(key, &said, &atoms, &mut out);
+        let spoken = claims::words(base, id, slot, kit, key);
+        for (form, words) in &spoken {
+            let said = promises(words);
+            match *form {
+                Some(form) => {
+                    let of = form.map(|name| format!(" of the {name} form")).unwrap_or_default();
+                    let own = gathered(kit, key, |ability| claims::speaks_of(&spoken, form, text(ability, "form")));
+                    promised(key, &of, &said, &own, &mut out);
+                }
+                None => promised(key, "", &said, &atoms, &mut out),
+            }
+        }
         unread(kit, key, &mut out);
         out.extend(left.remove(key).unwrap_or_default());
         let nothing = atoms.is_empty() && out.len() == before;
@@ -139,6 +151,7 @@ pub fn champion(base: &Base, id: &str) -> Vec<Finding> {
             out.push(Finding::new(Code::Vanished, key, "nothing in the sheet speaks of it and nothing says why"));
         }
     }
+    doubted(kit, &mut out);
     let unique: BTreeSet<Finding> = out.into_iter().collect();
     unique.into_iter().collect()
 }

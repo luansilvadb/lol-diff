@@ -13,10 +13,10 @@ use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 use serde_json::Value;
 
-use super::compare::{gap, newly_unread};
+use super::compare::gap;
 use super::memory::{record, remember, remembered, tooltips};
 use super::write::{self, GearFile};
-use super::{compare, unmoved, Base, Compared, Decision, Fate, Kind, Parts};
+use super::{compare, newly_unread, unmoved, Base, Compared, Decision, Fate, Kind, Parts};
 use crate::files;
 use crate::validate::{sheets_would_hold, Database};
 
@@ -32,7 +32,7 @@ pub struct Reviewed {
     pub kept: Vec<String>,
     /// A line for each record that goes out as under study.
     pub studied: Vec<String>,
-    /// What the reading stopped understanding since the published database.
+    /// What the reading newly gives up on or reads by approximation.
     pub unread: Vec<String>,
     /// One for each thing wrong, to tell the owner of it once.
     pub problems: BTreeSet<String>,
@@ -166,7 +166,7 @@ fn judged(candidate: &Base, previous: &Previous, draft: &Draft, same_reading: bo
     if sheets_would_hold(previous.db, new.champions, new.items, new.kits, new.gear) {
         decisions.iter_mut().for_each(|decision| decision.fate = Fate::Study);
     }
-    Ok((decisions, newly_unread(candidate, &published)))
+    Ok((decisions, newly_unread(candidate, &published, &|_, _| true)))
 }
 
 /// Amends `draft` against `previous`, if there is one. On an error the draft is left as it was.

@@ -4,7 +4,7 @@ use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
 use gamedata::kit::{Refunded, Target};
 
-use super::super::super::piece::{spreads, Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{spreads, CritPart, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Past, Said};
 
@@ -41,6 +41,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Conditional("R", Stun)),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["E"])),
+    // A critical strike adds only one attack damage's worth to it, not its base nor its ability power.
+    Piece::Fix(Fix::CritSplit("E", "TotalDamageTooltip", CritPart::TotalAttack(1.0))),
     // The punch goes on to those behind the target.
     spreads(&[Hit(E)], Target::Cone, &[Take("E", "TotalDamageTooltip")]),
     // Whoever stands in her way is hurt as much, and stunned.
@@ -54,4 +56,6 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("R", Stun)],
     },
+    // Held to its most it goes this far: the record's growing range stops 10 short.
+    Piece::Fix(Fix::ChargesTo("Q", Of("Q", "MinDashRange+ExtraDashRangeAtMaxCharge"))),
 ];

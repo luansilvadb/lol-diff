@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::{Ground, Slow};
+use gamedata::kit::Circumstance::Behind;
+use gamedata::kit::ControlKind::{Ground, Slow, Stun};
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
 
@@ -21,4 +22,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::OnlyWith("E", "BonusPoisonedDamage", "Poisoned")),
     // Wider than its mark on the ground, in no file.
     Piece::Goes(Goes::Width("Q", Of("Q", "200"))),
+    Piece::Fix(Fix::ControlLacks("R", Stun, Behind)),
+    Piece::Fix(Fix::ControlNeeds("R", Slow, Behind)),
 ];

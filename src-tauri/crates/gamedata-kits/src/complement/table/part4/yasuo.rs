@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::ArmorPenPercent;
+use gamedata::kit::Circumstance::BonusArmor;
 use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Cast;
@@ -34,7 +35,8 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "R", stat: ArmorPenPercent, value: "RPercentArmorPen", less: None },
         Some(Of("R", "RBuffDuration")),
     )),
-    Piece::Fix(Fix::ConditionalBoost("R", ArmorPenPercent)),
+    Piece::Fix(Fix::BoostByCrit("R", ArmorPenPercent)),
+    Piece::Fix(Fix::BoostNeeds("R", ArmorPenPercent, BonusArmor)),
     // Only on whoever is in the air already: nothing to walk out of.
     Piece::Goes(Goes::Aimed("R", false)),
     // The records time the animation: none of them makes the champion stop.
@@ -43,4 +45,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ShieldLasts("P", Said(1))),
     // Only onto somebody in the air, whoever sent them there.
     Piece::Goes(Goes::Shared("R", "Airborne")),
+    // The wall stops them for whoever stands behind it.
+    Piece::Goes(Goes::Screens("W")),
 ];

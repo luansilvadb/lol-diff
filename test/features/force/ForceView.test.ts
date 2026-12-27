@@ -48,7 +48,7 @@ test('a proven lane shows its champions in groups, with the first of the list be
   assert.strictEqual(faces(html), db.champions.filter((c) => c.positions.includes('TOP')).length);
   assert.strictEqual(html.split('class="force-cell" aria-pressed="true"').length, 2);
   for (const text of ['Kit roubado', 'Sempre bom', 'Na média', 'Um pouco abaixo', 'Sempre sofre', 'No pior momento', 'Vai bem contra', 'Lutas simuladas']) assert.ok(read.includes(text), text);
-  assert.ok(read.includes('Calculado pelo motor em 4.200.000 lutas simuladas, patch 16.24'));
+  assert.ok(read.includes('Calculado pelo motor em 4.200.000 lutas simuladas, patch 26.24'));
   assert.ok(read.some((text) => /^Kit roubado, 1º de \d+ do topo$/.test(text)));
 });
 
@@ -71,7 +71,7 @@ test('the panel is about the champion chosen, in the language of the app', () =>
 
   assert.ok(read.includes('Thresh'));
   assert.ok(read.some((text) => /, #\d+ of \d+ as support$/.test(text)));
-  assert.ok(read.includes('Worked out by the engine in 4,200,000 simulated fights, patch 16.24'));
+  assert.ok(read.includes('Worked out by the engine in 4,200,000 simulated fights, patch 26.24'));
 });
 
 test('a lane still to be proven shows one line and no champion at all', () => {
@@ -102,4 +102,11 @@ test('a malformed optional file leaves the force tab out without a screen error'
   assert.strictEqual(faces(html), 0);
   assert.ok(!html.includes(TABS['pt-BR']));
   assert.strictEqual(html, open(ChampionsView, null));
+});
+
+test('a file without the figures the screen says of it is left out the same way', () => {
+  const whole = exampleForce(db.champions, ['TOP']);
+  for (const [name, broken] of Object.entries({ 'no fights': { fights: undefined }, 'fights null': { fights: null }, 'no patch': { patch: undefined } })) {
+    assert.strictEqual(open(ForceView, null, {}, { ...whole, ...broken }), open(ChampionsView, null), name);
+  }
 });

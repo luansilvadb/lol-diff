@@ -5,6 +5,7 @@ import { useService } from '../../../shared/hooks/services.tsx';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
+import { fmtPatch } from '../../../shared/lib/format.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
 import { BuildService } from '../../builds/index.ts';
 import { ChampionsView, joinList, LibraryBar, useGameData } from '../../database/index.ts';
@@ -36,7 +37,7 @@ function Lists({ force, first }: { force: Force; first: Role }) {
   };
   return (
     <div className="lib">
-      <LibraryBar section="force" note={t('force.source', { n: force.fights.toLocaleString(locale), patch: force.patch })} />
+      <LibraryBar section="force" note={t('force.source', { n: force.fights.toLocaleString(locale), patch: fmtPatch(force.patch) })} />
       <div className="force-layout">
         <section ref={groups} className="sup force-list">
           <div className="force-head">

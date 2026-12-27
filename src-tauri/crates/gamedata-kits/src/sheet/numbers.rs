@@ -8,7 +8,7 @@ use crate::formula::algebra::{collapse, round};
 use crate::game::{Records, Spell};
 
 /// Ranges this long are the game's "anywhere".
-const GLOBAL: f64 = 20_000.0;
+pub(super) const GLOBAL: f64 = 20_000.0;
 
 /// The values from rank 1 to `ranks` of a list that starts `first` places in; empty when all 0.
 pub fn by_rank(list: &[f64], first: usize, ranks: u8) -> Vec<f64> {
@@ -119,20 +119,6 @@ pub fn range(spell: Spell) -> Option<f64> {
     let shown = first(spell.list("castRangeDisplayOverride"));
     let range = shown.or_else(|| first(spell.current("castRangeValues", "castRange")))?;
     (range < GLOBAL).then(|| round(range))
-}
-
-fn flight(spell: &Spell) -> Option<f64> {
-    let movement = spell.field("mMissileSpec")?.get("movementComponent")?;
-    let speed = movement.get("mSpeed").or_else(|| movement.get("mInitialSpeed"))?;
-    speed.as_f64()
-}
-
-/// Of the first record that flies, else the speed the cast declares.
-pub fn missile_speed(family: &[Spell]) -> Option<f64> {
-    // The game writes 20 for "no missile" and a billion for "instant".
-    let real = |speed: &f64| (100.0..GLOBAL).contains(speed);
-    let declared = || family.first()?.number("missileSpeed").filter(real);
-    family.iter().find_map(|spell| flight(spell).filter(real)).or_else(declared).map(round)
 }
 
 /// How an ability refills: what it waits, what it holds and how that grows with the rank.

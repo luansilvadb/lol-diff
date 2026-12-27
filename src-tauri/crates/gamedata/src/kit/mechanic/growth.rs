@@ -101,6 +101,10 @@ macro_rules! growth {
                 states: Vec<State>,
                 #[serde(default, skip_serializing_if = "Vec::is_empty")]
                 refunds: Vec<CooldownRefund>,
+                /// The marks each landing of the key leaves on its target once it has this, in place of
+                /// those of the sheet's counts.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                marks: Option<u8>,
             },
         }
     };

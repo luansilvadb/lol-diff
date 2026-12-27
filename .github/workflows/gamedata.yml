@@ -15,7 +15,7 @@
 #
 # A run fails when new data is held (run it again with `approve` to publish it), when the sources
 # have been unreachable for a day, or, once for each problem and after publishing, when the proof of
-# the combat sheets finds one that lacks something.
+# the combat sheets finds one that lacks something or cannot run at all.
 name: Game data
 
 on:
@@ -124,7 +124,7 @@ jobs:
           code=0
           src-tauri/target/robot/gamedata-publisher "${args[@]}" --site site || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # 3 (new data held), 4 (sources down) and 5 (a sheet newly found wanting) still publish
+          # 3 (new data held), 4 (sources down) and 5 (the proof of the sheets wants a look) still publish
           # what changed; the verdict job fails the run afterwards. Anything else is a fault: nothing
           # is committed.
           case "$code" in
@@ -225,7 +225,7 @@ jobs:
         run: |
           case "$CODE" in
             3) echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it." ;;
-            5) echo "::error title=Game data sheets::The data was published, but a combat sheet lacks something: under study, or kept as it was. The summary of the publish job says which and what." ;;
+            5) echo "::error title=Game data sheets::A combat sheet lacks something (under study, or kept as it was), or their proof did not run and the sheets were not checked. The proof never holds data back. The summary of the publish job says which it is, and why." ;;
             *) echo "::error title=Game data sources::The sources or icons have been unavailable for a day." ;;
           esac
           exit 1

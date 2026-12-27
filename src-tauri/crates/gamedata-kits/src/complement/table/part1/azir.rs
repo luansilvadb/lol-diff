@@ -23,4 +23,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropBoosts("P")),
     // They push for a whole second, which no record says.
     Piece::Fix(Fix::Lasts("R", KnockBack, Said(1))),
+    // The record shows only where the wall starts: it pushes to this far (wiki).
+    Piece::Fix(Fix::Reaches("R", Num::Of("R", "400"))),
 ];

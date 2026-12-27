@@ -1,6 +1,6 @@
 //! What a champion has for good once a count kept over the match is high enough.
 
-use combat::{Aim, Effect, PacketEffect};
+use combat::{Aim, Effect, PacketEffect, Rule};
 use gamedata::kit::{Hit, Kit, Mechanic, When};
 
 use super::hits::{self, Way};
@@ -46,7 +46,7 @@ fn gained(ctx: &Ctx, hits: &[Hit], way: &Way, out: &mut combat::Ability) {
 
 /// What a key has once a stat of the champion is high enough, by the items it holds.
 pub(super) fn evolved(ctx: &Ctx, mechanic: &Mechanic, way: &Way, out: &mut combat::Ability) {
-    let Mechanic::Evolves { slot, stat, at, hits, states, refunds } = mechanic else { return };
+    let Mechanic::Evolves { slot, stat, at, hits, states, refunds, .. } = mechanic else { return };
     if own(&ctx.stats(), stat) < *at {
         return;
     }
@@ -54,6 +54,16 @@ pub(super) fn evolved(ctx: &Ctx, mechanic: &Mechanic, way: &Way, out: &mut comba
     out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &format!("{slot:?}"), s, way.rank, way.seconds)));
     let itself = ctx.who.casts.of(*slot);
     out.packets.extend(refunds.iter().flat_map(|back| give_back(ctx, &back.refund, way.rank, itself)));
+}
+
+/// The marks an evolved key leaves on whoever it lands on.
+pub(super) fn marks(ctx: &Ctx, mechanic: &Mechanic) -> Vec<Effect> {
+    let Mechanic::Evolves { slot, stat, at, marks: Some(marks), .. } = mechanic else { return Vec::new() };
+    let abilities = ctx.who.casts.of(*slot);
+    if own(&ctx.stats(), stat) < *at || abilities == 0 {
+        return Vec::new();
+    }
+    vec![Effect::Rule(Rule::HitsMore { abilities, hits: f64::from(*marks) })]
 }
 
 /// The part that belongs to no key, or that finishes off whoever a key hits.

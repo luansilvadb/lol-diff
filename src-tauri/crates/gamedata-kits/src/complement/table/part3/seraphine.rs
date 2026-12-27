@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::ControlKind::{Root, Stun};
 use gamedata::kit::Slot::{E, Q, W};
 use gamedata::kit::Target;
@@ -36,4 +37,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["R"], Target::Line)),
     Piece::Fix(Fix::Reaches("R", Of("R", "RRange"))),
     Piece::Goes(Goes::Width("R", Of("R", "320"))),
+    Piece::Fix(Fix::ControlNeeds("E", Root, Combo)),
 ];

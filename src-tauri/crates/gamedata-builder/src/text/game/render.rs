@@ -5,6 +5,10 @@ use lazy_regex::{regex, Captures};
 use super::words::Words;
 use super::{format, marker, Unsolved};
 use crate::model::GameItem;
+use crate::text::sentences;
+
+// Stands where the game has nothing to state: no string of its own has this character.
+const NOTHING: &str = "\u{1}";
 
 // A number the game counts during the match ("@f2@"), alone in parentheses, says nothing outside.
 fn without_live(text: &str) -> String {
@@ -74,12 +78,42 @@ fn plain(text: &str, words: &Words) -> String {
     first.chain(letters).collect()
 }
 
-pub(super) fn render(text: &str, record: &GameItem, words: &Words) -> Result<String, Unsolved> {
+// A value of nothing is not stated: a data value the record leaves out reads as 0.
+fn number(record: &GameItem, name: &str, unit: &str, words: &Words) -> Result<String, Unsolved> {
+    let value = marker::value(record, name)?;
+    Ok(if value.is_nothing() { NOTHING.to_string() } else { format::value(&value, unit, words) })
+}
+
+// What holds nothing goes: the parentheses around it ("a cooldown of 0s"), else its sentence.
+fn without_nothing(text: String) -> String {
+    if !text.contains(NOTHING) {
+        return text;
+    }
+    let text = regex!(r"\s*\([^()]*\x01[^()]*\)").replace_all(&text, "");
+    sentences::without(&text, |sentence| sentence.contains(NOTHING))
+}
+
+fn filled(
+    text: &str,
+    words: &Words,
+    write: impl FnMut(&str, &str) -> Result<String, Unsolved>,
+) -> Result<String, Unsolved> {
     let text = joined_cooldown(&icons(&without_empty(text), words));
-    let filled = markers(&text, |name, unit| {
-        Ok(format::value(&marker::value(record, name)?, unit, words))
+    Ok(without_nothing(markers(&text, write)?))
+}
+
+pub(super) fn render(text: &str, record: &GameItem, words: &Words) -> Result<String, Unsolved> {
+    let filled = filled(text, words, |name, unit| number(record, name, unit, words))?;
+    Ok(plain(&filled, words))
+}
+
+/// The string with its numbers filled in and its markup kept; a value that cannot be worked out
+/// takes its sentence with it.
+pub(super) fn render_markup(text: &str, record: &GameItem, words: &Words) -> Result<String, Unsolved> {
+    let filled = filled(text, words, |name, unit| {
+        Ok(number(record, name, unit, words).unwrap_or_else(|_| NOTHING.to_string()))
     })?;
-    // A cooldown of nothing is not one.
-    let none = format!("({}: 0s)", words.cooldown);
-    Ok(plain(&filled.replace(&none, ""), words))
+    let text = regex!(r"\s+").replace_all(&filled, " ");
+    let text = regex!(r" ([.,;:!?)])").replace_all(&text, "$1");
+    Ok(regex!(r"^(?:\s|<br\s*/?>)+|(?:\s|<br\s*/?>)+$").replace_all(&text, "").into_owned())
 }

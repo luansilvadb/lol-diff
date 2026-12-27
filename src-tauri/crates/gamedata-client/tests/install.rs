@@ -56,7 +56,7 @@ fn a_damaged_copy_in_the_active_base_is_downloaded_not_carried_over() {
 }
 
 #[test]
-fn a_release_that_is_not_newer_is_only_noted() {
+fn a_release_that_is_not_newer_is_left_alone() {
     let dir = folder("install-not-newer");
     write_base(&dir.join("bundled"), 3, &sample());
     let bases = Bases::new(dir.join("root"), dir.join("bundled"));
@@ -64,7 +64,6 @@ fn a_release_that_is_not_newer_is_only_noted() {
         let site = FakeSite::with(release, "16.24.1", &sample());
         let round = bases.update(&site);
         assert!(round.succeeded() && round.installed.is_none());
-        assert_eq!(round.index.unwrap().release, release);
         assert_eq!(site.asked(), [index_path()]);
     }
     assert!(!dir.join("root").exists());
@@ -101,7 +100,7 @@ fn an_index_of_another_format_and_a_manifest_of_another_release_are_refused() {
     let site = FakeSite::default();
     site.publish_manifest(&Manifest { format: gamedata::SCHEMA + 1, ..manifest(2, "16.25.1", &sample()) });
     let round = bases.update(&site);
-    assert!(round.index.is_none());
+    assert!(round.installed.is_none());
     assert!(matches!(round.error, Some(Error::Contract(_))));
     site.publish(2, "16.25.1", &sample());
     site.put(&manifest_path(2), &serde_json::to_vec(&manifest(9, "16.25.1", &sample())).unwrap());

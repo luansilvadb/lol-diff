@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::StateKind::{Invisible, Untargetable};
@@ -35,4 +36,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Cone)),
     // Each attack or ability shows her for about a second: hidden for half of the shroud.
     Piece::Fix(Fix::StateFor("W", Invisible, Of("W", "BaseDuration*0.5"))),
+    Piece::Fix(Fix::ControlNeeds("Q", Slow, Spot)),
 ];

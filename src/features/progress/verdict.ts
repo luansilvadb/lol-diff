@@ -1,8 +1,7 @@
 // The motor's verdict and the estimates it wrote for the two parts.
 import type { ProgressLane, Verdict } from '../../core/data/types.ts';
 
-// From the best to the least certain, which is also the order of the album.
-export const VERDICTS: Verdict[] = ['passes', 'ties', 'loses', 'measuring'];
+export { VERDICTS } from '../../core/data/types.ts';
 
 // A number that may be zero is only a tie when its margin is within this many wins in 100, as
 // `coach follow` counts it. With a wider one it may still turn out to be anything.

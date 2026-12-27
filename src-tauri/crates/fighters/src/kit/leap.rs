@@ -21,8 +21,13 @@ pub(super) fn put(ctx: &Ctx, from: &str, attack: &Attack, sheet: &Ability, out: 
         ctx.note(|| LeftOut::new(from, "how far the dash goes", Why::Guessed, guess::DASH));
     }
     let distance = given.unwrap_or(guess::DASH).min(guess::FAR);
+    // A blink to a friend ends where the fight is: a way in if it hurts there, and never a way out.
+    let joins = leap.to == LeapTo::Ally && leap.blink;
+    if joins && !sheet.hits.iter().any(|hit| crate::words::damage(hit.kind).is_some()) {
+        return;
+    }
     // With a friend to go to, a dash to one is a way out: it reaches no enemy.
-    if matches!(leap.to, LeapTo::Away | LeapTo::Ally) {
+    if !joins && matches!(leap.to, LeapTo::Away | LeapTo::Ally) {
         let far = combat::Formula::flat(distance);
         out.packets.push(boost::packet(PacketEffect::Retreat, far, Aim::Caster));
         return;

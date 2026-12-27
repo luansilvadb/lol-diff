@@ -67,6 +67,7 @@ pub const PIECES: &[Piece] = &[
         Some(Of("E", "Duration")),
     )),
     Piece::Fix(Fix::Empowers("E", Said(1), Some(Of("E", "Duration")))),
+    Piece::Goes(Goes::Boost("E", MoveSpeed, gamedata::kit::Whom::Both)),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["E"])),
     // The leap is as long as the tooltip of the game shows it, without a value.

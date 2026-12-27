@@ -43,15 +43,16 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             vec![Effect::AttackIs { hits: split(part, *kind) }]
         }
         Mechanic::Revive { cooldown, health, seconds } => {
-            // A key cast on allies: the simulator brings back only whoever has the effect.
-            if !ctx.who.alone && kit.abilities.iter().any(|a| a.slot == Slot::R && a.target == Target::Ally) {
-                ctx.note(|| LeftOut::new("R", "bringing an ally back", Why::NoWord, 0.0));
-            }
+            // A key that can also go to an ally (`allies::rescue`) is the champion's own half as often.
+            let lent = !ctx.who.alone && kit.abilities.iter().any(|a| a.slot == Slot::R && a.target == Target::Ally);
+            let kept = if lent { 1.0 - guess::ON_A_FRIEND } else { 1.0 };
             let share = number(ctx, health, rank) / ctx.stats().health.max(1.0);
             vec![Effect::Revive {
                 health_share: share.clamp(0.01, 1.0),
                 delay: seconds.unwrap_or(guess::MARK_SECONDS),
-                cooldown: cooldown.as_ref().map_or(0.0, |given| back_in(ctx, kit, number(ctx, given, rank), rank)),
+                cooldown: cooldown
+                    .as_ref()
+                    .map_or(0.0, |given| back_in(ctx, kit, number(ctx, given, rank), rank) / kept),
             }]
         }
         Mechanic::DealtAgain { of, share, .. } => {
@@ -70,6 +71,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             extends::left_out(ctx, kit, *slot);
             Vec::new()
         }
+        // On the key itself.
+        Mechanic::Pierces { .. } => Vec::new(),
         // These two are stats of the champion: see `permanent`.
         Mechanic::Drain { .. } => Vec::new(),
         other => {

@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackDamage, DamageReduction};
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::{KnockUp, Pull, Stun};
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::StateKind::Stasis;
@@ -62,4 +63,7 @@ pub const PIECES: &[Piece] = &[
     // He swings the glaive all around him.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Area)),
     Piece::Fix(Fix::Reaches("E", Of("E", "DashDistance"))),
+    // Only with the edge of the slice.
+    Piece::Fix(Fix::HitNeeds("E", "BonusDamageCalc", Spot)),
+    Piece::Fix(Fix::HitNeeds("E", "PercentHPDamage", Spot)),
 ];

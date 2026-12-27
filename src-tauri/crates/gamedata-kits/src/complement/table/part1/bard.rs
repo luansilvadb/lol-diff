@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::MoveSpeed;
-use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Circumstance::WallOrAnother;
+use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::R;
 use gamedata::kit::Trigger::Attack;
@@ -38,4 +39,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Waits { counted: &[Attack], cooldown: ("P", "BaseMeepSpawnCD*0.75"), hits: &[], controls: &[("P", Slow)] },
     // The record says anywhere; the bolt has a reach.
     Piece::Fix(Fix::Reaches("Q", Num::Reach("BardQMissile"))),
+    Piece::Fix(Fix::ControlNeeds("Q", Stun, WallOrAnother)),
 ];

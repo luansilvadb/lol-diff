@@ -16,7 +16,7 @@ pub(crate) fn further(
 ) {
     for &(mask, more) in &offense.further {
         let abilities = mask & counted.abilities;
-        for ability in 0..MAX_CASTS {
+        for (ability, casts) in events.casts.iter().enumerate().take(MAX_CASTS) {
             if abilities & (1 << ability) == 0 {
                 continue;
             }
@@ -26,7 +26,7 @@ pub(crate) fn further(
                 .map(|(_, weight)| weight - 1.0)
                 .sum::<f64>()
                 + 1.0;
-            for (landed, hit) in landed.iter_mut().zip(events.casts[ability]) {
+            for (landed, hit) in landed.iter_mut().zip(casts) {
                 *landed += hit * more * weight;
             }
         }

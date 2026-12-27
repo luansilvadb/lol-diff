@@ -69,15 +69,45 @@ pub(crate) const USED_AGAIN: f64 = 0.8;
 
 /// Share of the weapons that come back which the champion is there to catch.
 pub(crate) const CAUGHT: f64 = 0.8;
-/// Fights that a champion who hides by standing still starts from hiding.
+/// Fights that start with the champion out of sight, for one who can hide before them: what hiding
+/// by standing still arms, and what a first blow from where nobody sees gets.
 pub(crate) const OUT_OF_HIDING: f64 = 0.5;
 
 /// Fights that a champion whose count is never lost comes to with all of it.
 pub(crate) const COMES_COUNTED: f64 = 0.75;
+/// Dashes of a key that gives more for going towards a champion that do go towards one: most fights
+/// are fought facing it, and a dash sideways to it still counts.
+pub(crate) const DASHES_TOWARD: f64 = 0.75;
 /// Takedowns made with one key in particular, of those of who has one that comes back for it.
 pub(crate) const OWN_BLOW: f64 = 0.5;
 /// Uses of something that a takedown makes last longer during which there is one.
 pub(crate) const TAKEDOWN_MEANWHILE: f64 = 0.3;
+
+/// How often an ordinary player gets what an ability only does sometimes, by what it takes. In no
+/// file and in no match the app keeps, which tell damage and not how it was dealt: chosen low, so
+/// that nobody is picked for the best case, and the same for every champion.
+///
+/// Terrain where the enemy happens to be: a fight has a wall near for part of it, and who fears it
+/// stands away from it.
+pub(crate) const AGAINST_A_WALL: f64 = 0.3;
+/// Terrain the champion brings along or carries its target to.
+pub(crate) const AGAINST_A_CHOSEN_WALL: f64 = 0.5;
+/// The middle, the edge or the tip, a third to half of the area.
+pub(crate) const ON_THE_BEST_SPOT: f64 = 0.4;
+/// Of the way from the least to the most of what grows with the distance.
+pub(crate) const OF_THE_WAY: f64 = 0.4;
+/// Another key of the champion first, on the same enemy.
+pub(crate) const AFTER_ANOTHER_KEY: f64 = 0.6;
+/// A bar kept in its best part.
+pub(crate) const IN_THE_BEST_STATE: f64 = 0.5;
+/// In a fight somebody nearly always strikes who stands in it.
+pub(crate) const STRUCK_MEANWHILE: f64 = 0.8;
+/// A target that has turned away: one in three.
+pub(crate) const FROM_BEHIND: f64 = 0.33;
+/// Somebody else on the other side, or on the way.
+pub(crate) const ANOTHER_BESIDE: f64 = 0.3;
+/// Below the line of health its text gives, of those it is used on.
+pub(crate) const WITH_LITTLE_HEALTH: f64 = 0.5;
 
 /// Energy towards an Energized attack, of the 100 it takes: 6 an attack, and one for each 24 units
 /// walked, which a fighter does for about a third of the time.
@@ -95,6 +125,8 @@ pub(crate) const PHYSICAL_SHIELD: f64 = 0.6;
 pub(crate) const HURT_STACKS_PER_SECOND: f64 = 0.8;
 /// More hits than anyone takes while something that says no number holds.
 pub(crate) const ALL_HITS: f64 = 100.0;
+/// Seconds between the ticks of damage that a sheet gives only as a whole over a while.
+pub(crate) const DAMAGE_TICK: f64 = 0.5;
 /// Longer than any fight.
 pub(crate) const WHOLE_FIGHT: f64 = 60.0;
 /// What works once and breaks is there for one fight of a match.
@@ -110,3 +142,12 @@ pub(crate) const STAYS_FULL: f64 = 0.75;
 /// Of each hit, the most that points taken off it are worth: the champions whose texts name a limit
 /// (Amumu, Fizz, Leona) have the same one.
 pub(crate) const MOST_OF_A_HIT: f64 = 0.5;
+
+/// Share of its uses that goes to an ally, for a key that could as well go to an enemy or stay with
+/// its owner. No measure of it: half.
+pub(crate) const ON_A_FRIEND: f64 = 0.5;
+/// Share of the damage taken that a wall against projectiles keeps from those behind it: about half
+/// of what a team deals flies, and an ally is behind it about half of the time.
+pub(crate) const SCREENED: f64 = 0.25;
+/// Allies one ability of a support touches: one with what is aimed at a friend, more with an area.
+pub(crate) const ALLIES_TOUCHED: f64 = 1.5;

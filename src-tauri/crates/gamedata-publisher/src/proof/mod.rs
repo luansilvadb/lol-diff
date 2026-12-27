@@ -5,16 +5,24 @@
 //! - `atoms`: what a sheet carries, hit by hit and effect by effect
 //! - `champion`, `gear`: what one record lacks on its own
 //! - `compare`: what the new database lost or changed against the published one
+//! - `claims`: which part of a sheet each promise of the words is held against
+//! - `aside`: the words a `utility` entry answers for
+//! - `doubts`: what the reading is unsure of, told and listed when new
 //! - `review`: the robot's step, which amends a database before it is written (`write`)
+//! - `carry`: what takes its place in a round whose proof did not run
 //! - `memory`: what the next run compares with, carried in the sheets
 //!
 //! A new kind of check goes in `champion` or `gear`, as one more list of findings.
 
+mod aside;
 mod atoms;
 mod base;
+mod carry;
 mod champion;
+mod claims;
 mod compare;
 mod delivered;
+mod doubts;
 mod gear;
 mod memory;
 mod record;
@@ -24,8 +32,10 @@ mod write;
 use serde::Serialize;
 
 pub use base::{Base, Parts, Words};
+pub use carry::carry;
 pub use champion::champion;
 pub use compare::{compare, Compared, Decision, Fate};
+pub use doubts::newly_unread;
 pub use gear::{item, rune};
 pub use record::unmoved;
 pub use review::{review, Previous, Reviewed};
@@ -47,6 +57,8 @@ pub enum Code {
     Lost,
     /// The game's record is the same and the sheet is not.
     Changed,
+    /// Read by approximation, as the sheet itself says.
+    Review,
 }
 
 /// One thing a sheet lacks.

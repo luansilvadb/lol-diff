@@ -2,6 +2,7 @@
 // one language, lookups by id, and icon URLs. The engine works on `db` (language independent).
 import type { BaseAnswer, Db, DbMeta, DbTexts, Force, ProgressReading } from '../../core/data/types.ts';
 import { cleanItemText } from './itemText.ts';
+import { forceOf, readingsOf } from './measured.ts';
 import type { UiChampion, UiItem, UiRune, UiSummoner } from './types.ts';
 
 export class GameData {
@@ -30,8 +31,8 @@ export class GameData {
     this.release = base.release ?? 0;
     this.revision = base.revision ?? 0;
     this.finishedBoots = new Set(base.finishedBoots);
-    this.force = base.force ?? null;
-    this.progress = base.progress?.readings ?? [];
+    this.force = forceOf(base.force);
+    this.progress = readingsOf(base.progress);
     this.db = db;
     this.meta = db.meta;
     this.iconUrl = iconUrl;

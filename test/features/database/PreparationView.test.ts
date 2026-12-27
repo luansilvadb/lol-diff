@@ -18,7 +18,7 @@ async function screen(problem: DatabaseProblem | null) {
   const rust = fakeSource(() => null);
   const database = registry.add(DatabaseService, new DatabaseService(i18n, rust.source));
   await database.load('pt-BR');
-  rust.tell({ ...situation(''), patch: null, release: null, problem });
+  rust.tell({ ...situation(''), problem });
   return renderToStaticMarkup(createElement(ServicesProvider, { registry, children: createElement(PreparationView) }));
 }
 

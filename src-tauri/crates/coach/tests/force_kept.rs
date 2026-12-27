@@ -1,6 +1,6 @@
 //! The list of the engine kept with the code: small, whole, and as it was written.
 
-use std::path::Path;
+mod common;
 
 use coach::force::{Force, KEPT, MINUTES};
 
@@ -42,15 +42,9 @@ fn every_number_of_it_is_over_the_usual_pick_and_comes_with_its_margin() {
     }
 }
 
-/// Where the data folder is not there, there is nothing to compare with.
 #[test]
 fn whoever_is_in_it_is_a_champion_of_the_game() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let Ok(text) = std::fs::read_to_string(root.join("../../../resources/data/champions.json"))
-    else {
-        return eprintln!("skipped: no resources/data");
-    };
-    let all: Vec<gamedata::Champion> = serde_json::from_str(&text).expect("the champions read");
+    let all = common::champions();
     for champion in kept().lanes.values().flat_map(|of| of.champions.keys()) {
         assert!(all.iter().any(|one| one.id == *champion), "{champion}");
     }

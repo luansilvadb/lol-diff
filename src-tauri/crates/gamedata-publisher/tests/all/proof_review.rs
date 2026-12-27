@@ -4,15 +4,15 @@
 use std::path::PathBuf;
 
 use gamedata_builder::review::{Draft, Evidence};
-use gamedata_publisher::proof::{review, Previous, Reviewed};
+use gamedata_publisher::proof::{carry, review, Previous, Reviewed};
 use gamedata_publisher::validate::Database;
 use serde_json::{json, Value};
 
 use crate::proof_world::{hit, World};
 
-struct Files {
-    champions: String,
-    items: String,
+pub struct Files {
+    pub champions: String,
+    pub items: String,
     runes: String,
     kits: Vec<u8>,
     gear: Vec<u8>,
@@ -20,7 +20,7 @@ struct Files {
 }
 
 impl Files {
-    fn of(world: &World) -> Self {
+    pub fn of(world: &World) -> Self {
         Self {
             champions: serde_json::to_string(&world.champions).unwrap(),
             items: serde_json::to_string(&world.items).unwrap(),
@@ -32,7 +32,7 @@ impl Files {
     }
 
     /// `bin` stands for the game's file of the champion Probe.
-    fn review(&mut self, previous: Option<&Previous>, bin: &[u8]) -> Reviewed {
+    pub fn review(&mut self, previous: Option<&Previous>, bin: &[u8]) -> Reviewed {
         let mut evidence = Evidence::default();
         evidence.champions.insert("Probe".to_string(), bin);
         let mut draft = Draft {
@@ -47,12 +47,27 @@ impl Files {
         review(previous, &mut draft, true).unwrap()
     }
 
-    fn kits(&self) -> Value {
+    /// What a round whose proof did not run does to the files in its place.
+    pub fn carry(&mut self, previous: &Previous) {
+        let evidence = Evidence::default();
+        let mut draft = Draft {
+            champions: &mut self.champions,
+            items: &mut self.items,
+            runes: &mut self.runes,
+            kits: &mut self.kits,
+            gear: &mut self.gear,
+            texts: &self.texts,
+            evidence: &evidence,
+        };
+        carry(previous, &mut draft).unwrap();
+    }
+
+    pub fn kits(&self) -> Value {
         serde_json::from_slice(&self.kits).unwrap()
     }
 }
 
-fn published(name: &str, world: &World, files: &Files) -> (Database, PathBuf) {
+pub fn published(name: &str, world: &World, files: &Files) -> (Database, PathBuf) {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
@@ -74,7 +89,7 @@ fn published(name: &str, world: &World, files: &Files) -> (Database, PathBuf) {
 }
 
 /// Publishes the world as it is, then reviews `next` against it with the champion's file `bin`.
-fn after(name: &str, next: &World, bin: &[u8]) -> (Files, Files, Reviewed) {
+pub fn after(name: &str, next: &World, bin: &[u8]) -> (Files, Files, Reviewed) {
     let first = World::new();
     let mut old = Files::of(&first);
     old.review(None, b"one");

@@ -1,6 +1,7 @@
 // The list of a lane, from the file of the base: nothing of a lane that was not proven, and nothing
 // at all when the file is missing or is not the one this screen was drawn for.
 import { ROLES, type ChampionForce, type Force, type Role } from '../../core/data/types.ts';
+import { finite, record } from '../../shared/lib/shape.ts';
 import { tierOf, type Tier } from './tiers.ts';
 
 export interface Standing extends ChampionForce { id: string; tier: Tier; place: number }
@@ -9,8 +10,6 @@ interface Base { force: Force | null; champ: (id: string) => object | null }
 
 // The texts and the drawing speak of four moments.
 const MOMENTS = 4;
-const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 function readable(value: unknown): value is ChampionForce {
   if (!record(value) || !Array.isArray(value.moments) || value.moments.length !== MOMENTS) return false;

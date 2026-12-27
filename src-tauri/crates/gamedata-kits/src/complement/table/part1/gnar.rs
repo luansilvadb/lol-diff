@@ -1,7 +1,8 @@
 use gamedata::kit::BoostStat::{
     Armor, AttackDamage, AttackRange, AttackSpeed, FlatMoveSpeed, Health, MagicResist, MoveSpeed,
 };
-use gamedata::kit::ControlKind::{KnockBack, Slow};
+use gamedata::kit::Circumstance::ChosenWall;
+use gamedata::kit::ControlKind::{KnockBack, Slow, Stun};
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
@@ -53,4 +54,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
     Piece::Goes(Goes::Aimed("R", false)),
     Piece::Fix(Fix::Reaches("R", Of("R", "RAoESize"))),
+    // He chooses where they are thrown.
+    Piece::Fix(Fix::HitNeeds("R", "WallDamage", ChosenWall)),
+    Piece::Fix(Fix::ControlNeeds("R", Stun, ChosenWall)),
 ];

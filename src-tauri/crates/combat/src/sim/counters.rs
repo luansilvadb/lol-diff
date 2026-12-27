@@ -17,6 +17,9 @@ pub(crate) fn cycles<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     for (c, cycle) in roster.units[i].offense.cycles.iter().enumerate() {
         let offense = &roster.units[i].offense;
         let mut landed = events.counting(cycle.counted, &offense.times);
+        if cycle.attack_share < 1.0 {
+            events.lighten(cycle.counted, 1.0 - cycle.attack_share, &mut landed);
+        }
         if cycle.per_target {
             further(offense, events, cycle.counted, &offense.times, &mut landed);
         }

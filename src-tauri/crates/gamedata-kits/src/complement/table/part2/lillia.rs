@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Sleep;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Cast;
@@ -27,4 +28,5 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("R", "TotalDamage")],
         controls: &[("R", Sleep)],
     },
+    Piece::Fix(Fix::HitNeeds("W", "FlatDamageSweetSpot", Spot)),
 ];

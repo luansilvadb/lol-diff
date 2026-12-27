@@ -16,11 +16,7 @@ pub fn finished(world: &World) -> impl Iterator<Item = &ItemSheet> {
 pub fn altered(world: &World, change: impl Fn(&mut ItemSheet)) -> World {
     let mut gear = world.gear.clone();
     gear.items.iter_mut().for_each(change);
-    let text = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../target/kits/kits.json"
-    ));
-    let kits = serde_json::from_str(&text.expect("kits.json")).expect("kits.json");
+    let kits = super::read("src-tauri/target/kits/kits.json");
     World {
         champions: world.champions.clone(),
         sheets: Sheets::new(&world.champions, kits, gear.clone()),

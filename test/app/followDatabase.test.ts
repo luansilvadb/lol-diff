@@ -33,7 +33,7 @@ async function app(hasData: boolean) {
 test('the client and the history are read again with a new database, or with the first one', async () => {
   for (const hasData of [true, false]) {
     const { calls, arrive, rust } = await app(hasData);
-    rust.tell(situation('16.1.1'));
+    rust.tell(situation('no network', true));
     assert.deepStrictEqual(calls, [], 'nothing of the data changed yet');
     await arrive('16.2.1');
     assert.deepStrictEqual(calls, ['client', 'history']);

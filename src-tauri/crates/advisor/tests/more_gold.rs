@@ -8,20 +8,13 @@ mod rule;
 
 use advisor::{advise, parallel, Advice, Catalog, Config, Kind, Owned, Request};
 use common::*;
-use gamedata::gear::Gear;
 use rule::{fickle, is_traded, whim};
 
 const STEP: usize = 50;
 const THREADS: usize = 4;
 
-fn real() -> Option<Catalog> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/gear/gear.json");
-    let Ok(text) = std::fs::read_to_string(path) else {
-        eprintln!("skipped: no sheets in src-tauri/target");
-        return None;
-    };
-    let gear: Gear = serde_json::from_str(&text).expect("gear.json is a Gear");
-    Some(Catalog::new(&gear.items))
+fn real() -> Catalog {
+    Catalog::new(&real_gear(GEAR).items)
 }
 
 fn of(catalog: &Catalog, kind: Kind) -> Vec<u32> {
@@ -73,7 +66,7 @@ fn sweep(catalog: &Catalog, target: u32) -> Vec<String> {
 
 #[test]
 fn more_gold_never_trades_a_part_for_another_in_any_big_item() {
-    let Some(catalog) = real() else { return };
+    let catalog = real();
     let big = of(&catalog, Kind::Finished);
     assert!(big.len() > 80, "{} big items", big.len());
     let wrong = parallel::map(THREADS, &big, |&id| sweep(&catalog, id)).concat();
@@ -137,7 +130,7 @@ fn eventful(catalog: &Catalog, seed: u64) -> Vec<String> {
 
 #[test]
 fn nothing_that_happens_trades_a_part_while_the_next_item_is_the_same() {
-    let Some(catalog) = real() else { return };
+    let catalog = real();
     let seeds: Vec<u64> = (0..40).collect();
     let wrong = parallel::map(THREADS, &seeds, |&seed| eventful(&catalog, seed)).concat();
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));

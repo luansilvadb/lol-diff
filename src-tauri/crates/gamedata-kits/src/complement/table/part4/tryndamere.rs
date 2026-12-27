@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackDamage, CritChance};
+use gamedata::kit::Circumstance::Behind;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, W};
@@ -16,7 +17,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Stacking {
         counted: &[Attack, Hit(E)],
         max: Said(14),
-        seconds: Said(8),
+        // Fury only falls eight seconds after combat: never in a fight.
+        seconds: Said(0),
         boosts_of: None,
         gains: &[Gain { at: "P", stat: CritChance, value: "PassiveCritConversionTooltip*7", less: None }],
     },
@@ -57,4 +59,5 @@ pub const PIECES: &[Piece] = &[
         },
         Some(Of("R", "TryndRDuration")),
     )),
+    Piece::Fix(Fix::ControlNeeds("W", Slow, Behind)),
 ];

@@ -84,11 +84,13 @@ fn every_rule_matters() {
         OnHitAgain => (Rule::OnHitAgain { share: 0.5 }, on_hitting),
         Block => (Rule::Block { flat: Formula::flat(40.0), at_most: 0.5 }, duel()),
         Defer => (Rule::Defer { share: 0.5, seconds: 5.0 }, duel()),
-        Redirect => (Rule::Redirect { share: 0.6, of: combat::AllyPick::All }, pairs()),
+        Redirect => (Rule::Redirect { share: 0.6, of: combat::AllyPick::All, within: 1.0e4 }, pairs()),
+        AllyVamp => (Rule::AllyVamp { share: 0.5, of: combat::AllyPick::Strongest, within: 1.0e4 }, pairs()),
         Overheal => (Rule::Overheal { cap: Formula::flat(600.0) }, sated()),
         HitsMore => (Rule::HitsMore { abilities: 0b1, hits: 3.0 }, counting_each()),
         ComesCounted => (Rule::ComesCounted { counted: attacks_and_casts(), already: 4.0 }, counting_all()),
         CountsTimes => (Rule::CountsTimes { ability: 0, times: 3.0 }, counting_all()),
+        AttacksCount => (Rule::AttacksCount { counted: attacks_and_casts(), share: 0.2 }, counting_all()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()

@@ -15,6 +15,11 @@
 .draft-team { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .draft-team h2 { color: var(--ally); }
 .draft-team.enemy h2 { color: var(--enemy); text-align: right; }
+/* In a short window the lanes and the parts of the screen sit closer, so that nothing scrolls. */
+@media (max-height: 760px) {
+  .draft { gap: 8px; }
+  .draft-team { gap: 4px; }
+}
 
 .draft-slot {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0;

@@ -7,7 +7,7 @@ use coach::{Build, Lane, Page, Typical};
 use common::mixes::finished_first;
 use common::rules::{check_order, check_page};
 use common::tries::{finished, large};
-use common::{world, World, LANES};
+use common::{shipped, world, World, LANES};
 
 /// As the table was before it told how abilities are ranked up, how deadly fights are, or which
 /// orders tie.
@@ -96,29 +96,16 @@ fn check_tried(world: &World, table: &Typical, who: &str, lane: Lane, build: &Bu
     tried.spells.contains(&4)
 }
 
-/// Over the table the app comes with, when there is one.
+/// Over the table the app comes with.
 #[test]
 fn every_build_of_the_table_is_one_the_game_accepts() {
     let Some(world) = world() else { return };
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../resources/data/typical.json"
+    let table = shipped();
+    let mut all = table.builds.values().flat_map(|all| all.values());
+    assert!(
+        all.any(|build| !build.skills.is_empty()),
+        "resources/data/typical.json has no whole pages: run `npm run fetch-data`"
     );
-    let table = std::fs::read_to_string(path).ok();
-    let table: Option<Typical> = table.and_then(|text| serde_json::from_str(&text).ok());
-    let builds = |table: &Typical| {
-        table
-            .builds
-            .values()
-            .flat_map(|all| all.values().cloned())
-            .collect()
-    };
-    let all: Vec<coach::Build> = table.as_ref().map(builds).unwrap_or_default();
-    if all.iter().all(|build| build.skills.is_empty()) {
-        eprintln!("skipped: no table with whole pages in resources/data");
-        return;
-    }
-    let table = table.expect("a table with builds");
     for champion in &world.champions {
         let lanes = table.builds.get(&champion.id);
         let lanes = lanes.unwrap_or_else(|| panic!("{} is not in the table", champion.id));

@@ -1,6 +1,7 @@
 // What is said of where a champion stands. Each sentence says no more than its number does.
 import type { ProgressReading, Role } from '../../core/data/types.ts';
 import type { Translator } from '../../shared/i18n/Translator.ts';
+import { fmtPatch } from '../../shared/lib/format.ts';
 import type { Move } from './moves.ts';
 import type { Filter, Standing } from './standings.ts';
 import { waitOf } from './verdict.ts';
@@ -39,4 +40,4 @@ export const filterText = (filter: Filter, t: Text['t']) =>
 // The day is written without a time, which a time zone would move to the day before.
 export const dayText = (at: string, locale: string) => new Date(at).toLocaleDateString(locale, { timeZone: 'UTC' });
 
-export const stampText = ({ at, patch }: ProgressReading, { t, locale }: Text) => t('progress.stamp', { day: dayText(at, locale), patch });
+export const stampText = ({ at, patch }: ProgressReading, { t, locale }: Text) => t('progress.stamp', { day: dayText(at, locale), patch: fmtPatch(patch) });

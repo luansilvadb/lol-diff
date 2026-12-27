@@ -2,7 +2,7 @@
 
 use gamedata::kit::{Ability, Kit, Mechanic, Slot, Timing, Trigger, When};
 
-use super::{changed, whom};
+use super::{allies, changed, whom};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -102,6 +102,7 @@ fn works(kit: &Kit, ability: &Ability) -> bool {
         || !ability.refunds.is_empty()
         || ability.dash.is_some()
         || gives_back(kit, ability.slot)
+        || allies::rescues(kit, ability)
         || (ability.form.is_none() && (moved_by(kit, ability.slot) || kept_by(kit, ability.slot)))
 }
 

@@ -1,4 +1,5 @@
-use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
+use gamedata::kit::Circumstance::Stance;
 use gamedata::kit::Target;
 use gamedata::kit::When::AtBest;
 
@@ -20,4 +21,9 @@ pub const PIECES: &[Piece] = &[
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
     Piece::Fix(Fix::Ground("R", Of("R", "BurnLingerTime"))),
+    // In the danger zone, which he fights to stay in.
+    Piece::Fix(Fix::HitNeeds("Q", "EmpoweredDamage", Stance)),
+    Piece::Fix(Fix::HitNeeds("W", "EmpoweredShield", Stance)),
+    Piece::Fix(Fix::BoostNeeds("W", MoveSpeed, Stance)),
+    Piece::Fix(Fix::HitNeeds("E", "EmpDamage", Stance)),
 ];

@@ -20,5 +20,6 @@ mod stacking;
 mod trigger;
 mod wait;
 
+pub(crate) use ground::ultimate_hit;
 pub(crate) use growth::{counted_units, grown};
 pub(crate) use plan::{item, rune, shard, spell, Group, Plan};

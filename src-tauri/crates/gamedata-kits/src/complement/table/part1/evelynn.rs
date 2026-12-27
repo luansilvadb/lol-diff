@@ -1,6 +1,7 @@
+use gamedata::kit::Circumstance::Unseen;
 use gamedata::kit::ControlKind::Charm;
 use gamedata::kit::Target;
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::{AtBest, IfCondition};
 
 use super::super::super::piece::{Fix, Num, Piece};
 
@@ -25,4 +26,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
     // The mark holds nobody until this long after it is put, in no file.
     Piece::Fix(Fix::LandsAfter("W", Hundredths(250))),
+    Piece::Fix(Fix::When("E", "EmpoweredDamage", AtBest)),
+    Piece::Fix(Fix::HitNeeds("E", "EmpoweredDamage", Unseen)),
+    // Neither the reach nor the way back is in the files (wiki): without them it reached across a fight.
+    Piece::Fix(Fix::Reaches("R", Num::Of("R", "500"))),
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Of("R", "700")), blink: true }),
 ];

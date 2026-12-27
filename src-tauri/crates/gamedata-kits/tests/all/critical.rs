@@ -10,7 +10,7 @@ fn fixture(path: &str) -> Value {
     serde_json::from_slice(&bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-fn kit(champion: &str) -> Kit {
+pub(super) fn kit(champion: &str) -> Kit {
     let strings = Strings::from_table(&fixture("critical/lol.stringtable.json"));
     let file = fixture(&format!("critical/characters/{champion}.bin.json"));
     read_champion(champion, &file, &strings).unwrap_or_else(|error| panic!("{champion}: {error}"))
@@ -20,7 +20,7 @@ fn q(sheet: &Kit) -> &gamedata::kit::Ability {
     ability(sheet, Slot::Q)
 }
 
-fn ability(sheet: &Kit, slot: Slot) -> &gamedata::kit::Ability {
+pub(super) fn ability(sheet: &Kit, slot: Slot) -> &gamedata::kit::Ability {
     sheet.abilities.iter().find(|ability| ability.slot == slot && ability.form.is_none()).expect("ability")
 }
 
@@ -117,7 +117,7 @@ fn volibear_q_keeps_its_bonus_damage_out_of_critical_strikes() {
 }
 
 #[test]
-fn renekton_w_keeps_bonus_damage_plain_and_adds_its_written_critical_share() {
+fn renekton_w_leaves_its_critical_strike_to_the_attack_alone() {
     let sheet = kit("renekton");
     let hit = ability(&sheet, Slot::W)
         .hits
@@ -126,12 +126,15 @@ fn renekton_w_keeps_bonus_damage_plain_and_adds_its_written_critical_share() {
         .expect("W damage");
     assert!(!hit.crit);
     assert!(!hit.replaces_attack);
-    assert_eq!(value(hit, 200.0, 0.0, 0.0, 1.0), 290.0);
-    assert_eq!(2.0 * 200.0 + value(hit, 200.0, 0.0, 0.0, 1.0), 690.0);
+    // At rank 5, 130 + 150% AD of 200 is 430; the attack is 200 of it and the rest, 230, never crits.
+    // The attack's own strike is the whole of the critical: items are not counted a second time.
+    assert_eq!(value(hit, 200.0, 0.0, 0.0, 1.0), 230.0);
+    assert_eq!(2.0 * 200.0 + value(hit, 200.0, 0.0, 0.0, 1.0), 630.0);
     let fury = ability(&sheet, Slot::W).hits.iter().find(|hit| hit.source == "EmpTotalDamage").expect("empowered W damage");
     assert!(!fury.crit);
     assert!(!fury.replaces_attack);
-    assert_eq!(value(fury, 200.0, 0.0, 0.0, 1.0), 505.0);
+    // With fury, 195 + 225% AD of 200 is 645, less the attack's 200.
+    assert_eq!(value(fury, 200.0, 0.0, 0.0, 1.0), 445.0);
 }
 
 fn contains_key(value: &Value, key: &str) -> bool {

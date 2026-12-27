@@ -9,8 +9,15 @@ use super::item_tally::Tally;
 use crate::model::{GameItem, GameItems, StringTable};
 use crate::text::{self, Unsolved};
 
-/// Per app language, in the order of `GameItems::strings`; empty when the language has none.
-pub(super) type Effects = Vec<(&'static str, Vec<ItemEffectText>)>;
+/// What one language's tooltip says of an item; None where it cannot be read.
+pub(super) struct Told {
+    pub effects: Option<Vec<ItemEffectText>>,
+    /// Its passives and actives in the game's markup, numbers filled in.
+    pub passives: Option<String>,
+}
+
+/// Per app language, in the order of `GameItems::strings`; empty when the game's files lack the item.
+pub(super) type Effects = Vec<(&'static str, Told)>;
 
 /// The composed tooltip of an item in one language, with the table it came from.
 struct Tooltip<'a> {
@@ -68,10 +75,11 @@ pub(super) fn read(
         if is_english(lang) {
             tally.unsolved(label, "values", &score(features, composed, record, table));
         }
-        match text::effect_texts(composed, record, table, lang) {
-            Ok(texts) => effects.push((lang, texts)),
-            Err(why) => tally.unsolved(label, &format!("{lang} effects"), &[why]),
-        }
+        let texts = text::effect_texts(composed, record, table, lang);
+        let texts = texts.map_err(|why| tally.unsolved(label, &format!("{lang} effects"), &[why])).ok();
+        // A tooltip that cannot be read was tallied just above.
+        let passives = text::tooltip_passives(composed, record, table, lang).ok();
+        effects.push((lang, Told { effects: texts, passives }));
     }
     effects
 }

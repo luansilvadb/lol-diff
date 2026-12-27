@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::FlatMoveSpeed;
+use gamedata::kit::Circumstance::Stance;
 use gamedata::kit::ControlKind::KnockUp;
 use gamedata::kit::Slot::{Q, R, W};
 use gamedata::kit::StateKind::Untargetable;
@@ -53,4 +54,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Reaches("RekSaiWBurrowed", Of("W", "KnockupRange"))),
     // The three attacks also hurt those near the target.
     spreads(&[Hit(Q)], Target::Area, &[Take("Q", "TotalDamageTooltip")]),
+    Piece::Fix(Fix::HitNeeds("E", "EmpoweredDamageCalculation", Stance)),
 ];

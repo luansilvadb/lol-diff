@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Behind;
 use gamedata::kit::ControlKind::{Fear, Slow};
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{R, W};
@@ -72,4 +73,5 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("R", "STDamage"), Take("R", "STDamage")],
         controls: &[],
     },
+    Piece::Fix(Fix::HitNeeds("E", "ShivDamage", Behind)),
 ];

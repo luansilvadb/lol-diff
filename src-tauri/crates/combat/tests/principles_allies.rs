@@ -90,7 +90,12 @@ fn a_protection_for_one_ally_protects_one() {
         ranged(1.0e6, 100.0, 1.0, 5000.0),
     ];
     let taken_over = |of| {
-        let rule = Rule::Redirect { share: 0.3, of };
+        let within = 1.0e4;
+        let rule = Rule::Redirect {
+            share: 0.3,
+            of,
+            within,
+        };
         let team = |holder: Fighter| {
             let strong = ranged(1.0e5, 200.0, 1.0, 550.0);
             let weak = ranged(1.0e5, 30.0, 1.0, 550.0);

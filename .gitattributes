@@ -4,3 +4,5 @@
 *.ico binary
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# Each one is a list of modules that several jobs add to at the same time.
+src-tauri/crates/*/tests/all/main.rs merge=union

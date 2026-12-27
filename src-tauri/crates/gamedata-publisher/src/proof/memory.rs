@@ -57,7 +57,8 @@ pub(super) fn remember(sheets: (&mut Kits, &mut GearFile), candidate: &Base, evi
     let (kits, gear) = sheets;
     let proof = |kind: Kind, id: &str| {
         let gaps: Vec<String> = prove(candidate, kind, id).iter().filter(|f| f.sure).map(gap).collect();
-        let mut proof = json!({ "record": record(evidence, candidate.parts().english, kind, id), "gaps": gaps });
+        let record = record(evidence, candidate.parts().english, kind, id);
+        let mut proof = json!({ "record": record, "gaps": gaps, "formed": true });
         if kind == Kind::Champion {
             proof["said"] = json!(tooltips(evidence, id));
         }

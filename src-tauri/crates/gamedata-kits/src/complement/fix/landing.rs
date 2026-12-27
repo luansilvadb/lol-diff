@@ -9,8 +9,6 @@ macro_rules! landing {
             Below(At, Name, Num),
             Count(At, Name, Num),
             Drop(At, Name),
-            /// The hit lands once more (a last shot that deals double).
-            Again(At, Name),
             /// The tooltip names one hit twice.
             Single(At, Name),
             /// Lands with every attack.

@@ -14,6 +14,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Renewed("R", Takedown)),
     Piece::Fix(Fix::DefaultCast(&["R"])),
     Piece::Fix(Fix::ConditionalBoost("P", MoveSpeed)),
+    // The damage by the health left crits for less than an attack does.
+    Piece::Fix(Fix::CritWeight("Q", "TotalPercentHealthOnHit", Of("Q", "HealthCritMod"))),
     Piece::Mark {
         applied: &[Hit(Q), Hit(W)],
         spent: &[Attack],

@@ -9,7 +9,7 @@ use std::time::Duration;
 use gamedata::cdn::{file_path, index_path, manifest_path, Index, Manifest};
 use gamedata_client::{Error, Fetch, Result};
 
-use super::{entry, manifest, now, Files};
+use super::{entry, manifest, Files};
 
 #[derive(Default)]
 pub struct FakeSite {
@@ -47,7 +47,7 @@ impl FakeSite {
             release: manifest.release,
             patch: manifest.patch.clone(),
             published_at: manifest.published_at.clone(),
-            checked_at: now(),
+            checked_at: manifest.published_at.clone(),
             held: None,
         };
         self.put(&index_path(), &serde_json::to_vec(&index).unwrap());

@@ -22,6 +22,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         alone: person.alone,
         adaptive_physical: body.adaptive_physical,
         ranks: [1; 5],
+        ultimate_hit: None,
         counts: person.counters.clone(),
         farmed: None,
         item_haste: 0.0,
@@ -34,6 +35,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         Some([q, w, e, r]) => [1, q, w, e, r],
         None => ranks::usual(sheets, champion, kit, &who),
     };
+    who.ultimate_hit = gear::ultimate_hit(&who, kit);
     who.farmed = farmed(person, kit, &who);
     who.casts = casts(&who, kit);
     spells(sheets, person, &mut who);

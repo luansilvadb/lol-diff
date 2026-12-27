@@ -70,7 +70,15 @@ fn champions(inputs: &Inputs, warnings: &mut Vec<String>) -> Result<Vec<Champion
 }
 
 // The texts of every app language, written as they go to the files.
-fn texts(inputs: &Inputs, items: &[Item], shop: &assemble::ShopEffects) -> Result<Vec<(&'static str, String)>> {
+fn texts(
+    inputs: &Inputs,
+    items: &[Item],
+    shop: &assemble::ShopEffects,
+    passives: &assemble::ShopPassives,
+    warnings: &mut Vec<String>,
+) -> Result<Vec<(&'static str, String)>> {
+    let translated = inputs.translations.iter().filter_map(|(_, files)| files.as_ref());
+    let left_out = assemble::left_out(std::iter::once(&inputs.english).chain(translated));
     let english =
         Language { files: &inputs.english, champions: &inputs.champions.english, strings: english_table(inputs)? };
     let mut all = Vec::new();
@@ -80,7 +88,9 @@ fn texts(inputs: &Inputs, items: &[Item], shop: &assemble::ShopEffects) -> Resul
             champions: champions.as_ref().unwrap_or(english.champions),
             strings: table(inputs, lang)?,
         };
-        let texts: DbTexts = assemble::texts_of(&language, &english, &inputs.champions.all, items, shop.get(lang))?;
+        let mut texts: DbTexts =
+            assemble::texts_of(&language, &english, &inputs.champions.all, items, shop.get(lang))?;
+        assemble::correct(&mut texts, lang, passives.get(lang), &left_out, warnings);
         all.push((*lang, js::stringify(&texts)?));
     }
     Ok(all)
@@ -109,7 +119,7 @@ pub fn build_database_reviewed(
 
     progress("analyzing");
     let champions = champions(&inputs, &mut warnings)?;
-    let Shop { items, effects } =
+    let Shop { items, effects, passives } =
         assemble::items(&inputs.english.items, &inputs.rift.items, &inputs.items, &mut warnings)?;
     let runes = assemble::runes(&inputs.english.styles, &inputs.english.perks, &inputs.perks)?;
     let summoners = assemble::summoners(&inputs.english.summoners, &inputs.rift.spells, english_table(&inputs)?)?;
@@ -118,7 +128,7 @@ pub fn build_database_reviewed(
     let mut sheets = sheets(&inputs, &records, english_table(&inputs)?, &patch.number, &mut warnings)?;
     let mut champions_file = js::stringify(&champions)?;
     let (mut items_file, mut runes_file) = (js::stringify(&items)?, js::stringify(&runes)?);
-    let texts = texts(&inputs, &items, &effects)?;
+    let texts = texts(&inputs, &items, &effects, &passives, &mut warnings)?;
     let evidence = evidence(&inputs, english_table(&inputs)?, &items, &runes);
     review(Draft {
         champions: &mut champions_file,

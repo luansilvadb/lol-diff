@@ -1,10 +1,12 @@
-// The tab as it is drawn: what it says without a measurement, with one and with two.
-import { createElement } from 'react';
+// The tab as it is drawn: what it says without a measurement, with one and with two, and when
+// Settings offers it at all.
+import { createElement, Fragment } from 'react';
 import { test } from 'vitest';
 import assert from 'node:assert';
 import type { ProgressReading } from '../../../src/core/data/types.ts';
 import { ProgressStamp, ProgressTab } from '../../../src/features/progress/index.ts';
 import type { Filter } from '../../../src/features/progress/standings.ts';
+import { SettingsView } from '../../../src/features/settings/index.ts';
 import { BEFORE, LATEST, lane, reading } from './readings.ts';
 import { base, draw, words } from './screen.ts';
 
@@ -60,4 +62,40 @@ test('without ranks or a second reading the album has the whole width', () => {
 
 test('the day is the one of the reading, whatever the time zone', () => {
   assert.strictEqual(words(draw(base([BEFORE, LATEST]), createElement(ProgressStamp))), 'Medido em 10/02/2027, patch 9.1');
+  const ofFiles = { ...LATEST, patch: '16.24.1' };
+  assert.strictEqual(words(draw(base([ofFiles]), createElement(ProgressStamp))), 'Medido em 10/02/2027, patch 26.24');
+});
+
+// What Settings draws of the file on this tab: the stamp of the header and the tab itself. Each
+// value stands for the `readings` of a progress.json that is JSON of another shape.
+const settings = (readings: unknown) => words(draw(base(readings as ProgressReading[]),
+  createElement(Fragment, null, createElement(ProgressStamp), createElement(ProgressTab, { pool: {} }))));
+const WRONG = { 'readings {}': {}, 'readings [{}]': [{}], 'readings [null]': [null], 'a reading without champions': [{ at: '2027-02-10', patch: '9.1' }] };
+
+for (const [name, readings] of Object.entries(WRONG)) {
+  test(`${name} draws Settings as a base without a measurement does`, () => {
+    assert.strictEqual(settings(readings), settings(null));
+  });
+}
+
+test('the readings that are right are shown beside those that are not', () => {
+  assert.strictEqual(settings([null, BEFORE, {}, LATEST, { at: '2027-03-01', patch: '9.2' }]), settings([BEFORE, LATEST]));
+});
+
+const screen = (readings: ProgressReading[] | null, tab?: string) =>
+  draw(readings === null ? null : base(readings), createElement(SettingsView, { version: '1.0.0' }), { tab });
+const chips = (html: string) => words(html.match(/<div class="set-tabs".*?<\/div>/)![0]);
+
+test('without a measurement Settings has no Progress tab, and with one it has', () => {
+  for (const readings of [null, []]) assert.strictEqual(chips(screen(readings)), 'Seu jogo Widget Aplicativo Atualizações');
+  assert.strictEqual(chips(screen([LATEST])), 'Seu jogo Widget Aplicativo Atualizações Progresso');
+  assert.match(screen([LATEST], 'progress'), /class="pr-board/);
+});
+
+test('whoever was on a Progress tab that is no longer there opens the first', () => {
+  for (const readings of [null, []]) {
+    const html = screen(readings, 'progress');
+    assert.match(html, /class="set-game"/);
+    assert.doesNotMatch(words(html), /Progresso|A medição ainda não chegou/);
+  }
 });

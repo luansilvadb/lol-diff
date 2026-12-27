@@ -7,7 +7,7 @@ import { cascadeDelay } from '../../../shared/lib/cascade.ts';
 import { cx, fmtWinRate } from '../../../shared/lib/format.ts';
 import { EASE_OUT, GLIDE } from '../../../shared/ui/motion/transitions.ts';
 import { useGameData } from '../../database/index.ts';
-import { cardReasons, shortKey } from '../focus.ts';
+import { cardLine } from '../focus.ts';
 import { Portrait } from './Portrait.tsx';
 
 // From this length on a name is set smaller, so it stays beside the score.
@@ -19,7 +19,6 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
   const { t, locale } = useTranslator();
   const data = useGameData();
   const name = data.champName(rec.id);
-  const why = cardReasons(rec.reasons).map((r) => t(shortKey(r), r.params)).join(', ');
   return (
     <m.button type="button" className="draft-rec" aria-pressed={active} onClick={onClick} layout="position" layoutDependency={place}
       initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE_OUT, delay: cascadeDelay(place, count) } }}
@@ -31,7 +30,7 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
           <span className="draft-rec-score cap num">{fmtWinRate(rec.measured ? rec.score : null, locale)}</span>
         </span>
       </span>
-      <span className="draft-rec-why">{why.charAt(0).toUpperCase() + why.slice(1)}</span>
+      <span className="draft-rec-why">{cardLine(rec.reasons, t)}</span>
     </m.button>
   );
 }

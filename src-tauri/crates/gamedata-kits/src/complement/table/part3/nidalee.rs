@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Far;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::{Target, Whom};
@@ -47,7 +48,10 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Renewed("R", Hit(Q))),
     Piece::Goes(Goes::To("E", "TotalHealing", Whom::AllyOrSelf)),
     Piece::Goes(Goes::To("E", "MaxHealing", Whom::AllyOrSelf)),
+    // The speed goes with the heal.
+    Piece::Goes(Goes::Boost("E", gamedata::kit::BoostStat::AttackSpeed, Whom::AllyOrSelf)),
     Piece::Fix(Fix::Dash { at: "Pounce", distance: Some(Reach("Pounce")), blink: false }),
     // It goes no farther than the first it meets.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
+    Piece::Fix(Fix::HitNeeds("Q", "HumanMaximumDamage", Far)),
 ];

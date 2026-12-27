@@ -155,14 +155,14 @@ test('the situation follows the events, which are newer than the first answer', 
   const rust = fakeSource();
   const service = new DatabaseService(new I18nService(), rust.source);
   await service.load('en');
-  assert.deepStrictEqual(service.store.get().situation, situation('16.1.1'));
+  assert.deepStrictEqual(service.store.get().situation, situation('asked'));
 
-  rust.tell(situation('16.2.1'));
-  assert.deepStrictEqual(service.store.get().situation, situation('16.2.1'));
+  rust.tell(situation('told'));
+  assert.deepStrictEqual(service.store.get().situation, situation('told'));
 
   const early = fakeSource();
-  const source = { ...early.source, status: async () => { early.tell(situation('16.3.1')); return situation('16.1.1'); } };
+  const source = { ...early.source, status: async () => { early.tell(situation('early')); return situation('asked'); } };
   const late = new DatabaseService(new I18nService(), source);
   await late.load('en');
-  assert.deepStrictEqual(late.store.get().situation, situation('16.3.1'));
+  assert.deepStrictEqual(late.store.get().situation, situation('early'));
 });

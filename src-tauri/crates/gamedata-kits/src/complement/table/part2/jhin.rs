@@ -27,8 +27,14 @@ pub const PIECES: &[Piece] = &[
     // Four shots, each a wait after the one before, and no attack meanwhile.
     Piece::Fix(Fix::CastTime("R", Of("R", "MInimumDelayBetweenShots*4"))),
     Piece::Fix(Fix::Channeled("R")),
-    // The fourth bullet of the curtain lands twice as hard.
-    Piece::Fix(Fix::Again("R", "DamageCalc")),
+    // The fourth bullet of the curtain is a sure critical strike, for the whole multiplier, which his
+    // own reduction does not touch.
+    Piece::Fix(Fix::SureCritShot {
+        at: "R",
+        value: "DamageCalc",
+        multiplier: Of("R", "FourthShotMultiplier"),
+        weight: Rest("P", "CritReductionPercent"),
+    }),
     Piece::Fix(Fix::ByMissingHealth {
         at: "R",
         value: "DamageCalc",

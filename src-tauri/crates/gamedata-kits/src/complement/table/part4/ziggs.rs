@@ -26,4 +26,6 @@ pub const PIECES: &[Piece] = &[
     }),
     // The mines take that long to arm, which no record says.
     Piece::Fix(Fix::LandsAfter("E", Hundredths(50))),
+    // It bounces on past where it is thrown, to this far in all (wiki): the files hold only the throw.
+    Piece::Fix(Fix::Reaches("Q", Num::Of("Q", "1400"))),
 ];

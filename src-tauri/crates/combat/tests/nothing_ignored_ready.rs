@@ -61,7 +61,14 @@ fn whose_it_is_and_whom_it_covers_matters() {
         },
         radius,
     };
-    let redirect = |of| Effect::Rule(Rule::Redirect { share: 0.4, of });
+    let redirect = |of| {
+        let within = 1.0e4;
+        Effect::Rule(Rule::Redirect {
+            share: 0.4,
+            of,
+            within,
+        })
+    };
     // An ally with the same shred, and one more to choose from.
     let mut team = pairs();
     let extra: Fighter = common::ranged(1500.0, 40.0, 1.0, 550.0);

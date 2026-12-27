@@ -39,6 +39,9 @@ pub struct Piece {
     pub range: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radius: Option<f64>,
+    /// The radius grows from `radius` to this when damage creates the area.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_radius: Option<f64>,
     /// How many units it can touch at once, where limited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub targets: Option<Formula>,

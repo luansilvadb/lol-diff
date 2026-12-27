@@ -1,5 +1,4 @@
-//! What a use of each key is worth where uses are counted, how far along a count comes to the fight,
-//! and stacks that only some keys leave.
+//! How far along a count comes to the fight, and stacks that only some keys leave.
 
 use combat::{Bonus, Counted, Effect, Rule, Stacks};
 use gamedata::kit::{Kit, Slot, Trigger};
@@ -10,31 +9,6 @@ use crate::words;
 
 fn is_of(trigger: &Trigger, slot: Slot) -> bool {
     matches!(trigger, Trigger::Cast(of) | Trigger::Hit(of) if *of == slot)
-}
-
-/// For a count of `every`: keys listed more than once leave as many each time, never more than one
-/// whole round.
-pub(super) fn worth(ctx: &Ctx, counted: &[Trigger], every: u16) -> Vec<Effect> {
-    let casts = &ctx.who.casts;
-    let any = words::counted(casts, counted).abilities;
-    let all = counted.iter().any(|trigger| matches!(trigger, Trigger::AnyCast | Trigger::AbilityHit));
-    let mut out = Vec::new();
-    for slot in [Slot::Q, Slot::W, Slot::E, Slot::R] {
-        let named = counted.iter().filter(|trigger| is_of(trigger, slot)).count();
-        let keys = casts.of(slot) & any;
-        let raw_times = named + usize::from(all && named > 0);
-        let times = raw_times.min(usize::from(every.max(1)));
-        let repeats = usize::from(counted.contains(&Trigger::AbilityHit))
-            + counted.iter().filter(|trigger| **trigger == Trigger::Hit(slot)).count();
-        if times > 1 {
-            if repeats == raw_times {
-                continue;
-            }
-            let of = (0..16u8).filter(|index| keys & (1 << index) != 0);
-            out.extend(of.map(|ability| Effect::Rule(Rule::CountsTimes { ability, times: times as f64 })));
-        }
-    }
-    out
 }
 
 /// A count the champion comes to the fight with full, but for the fights that follow one in which it

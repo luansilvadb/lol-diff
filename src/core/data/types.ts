@@ -1,10 +1,13 @@
 // The champion and item database. The types of its files come from the gamedata crate, which writes
 // them (generatedTypes.ts); here is only what the app has of its own.
-import type { Champion, DbMeta, DbTexts, Item, ProgressFile, RawDatabase, Role, RuneData, SummonerSpell } from './generatedTypes.ts';
+import type { Champion, DbMeta, DbTexts, Item, ProgressFile, RawDatabase, Role, RuneData, SummonerSpell, Verdict } from './generatedTypes.ts';
 
 export * from './generatedTypes.ts';
 
 export const ROLES: Role[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT'];
+
+// From the best to the least certain, which is also the order of the Progress album.
+export const VERDICTS: Verdict[] = ['passes', 'ties', 'loses', 'measuring'];
 
 // How strong each champion is by simulated fights alone (force.json, written by `coach force`).
 // Every figure is fights won more in 100 than the usual pick of the lane, with its 95% margin.
@@ -54,18 +57,10 @@ export interface BaseAnswer {
   finishedBoots?: number[];
 }
 
-// Why the data on screen is not the newest (gamedata-client, status.rs).
-export type Outdated =
-  | { code: 'download'; patch: string; error: string }
-  | { code: 'held'; patch: string }
-  | { code: 'stale' };
-
 // Why the last attempt to get the data failed (gamedata-client, situation.rs).
 export interface DatabaseProblem { cause: 'offline' | 'server' | 'local'; detail: string }
 
 export interface DatabaseSituation {
-  patch: string | null;
-  release: number | null;
-  outdated: Outdated | null;
   problem: DatabaseProblem | null;
+  fetchFailing: boolean;
 }

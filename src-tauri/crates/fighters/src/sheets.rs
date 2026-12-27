@@ -4,9 +4,12 @@ use gamedata::gear::{Gear, ItemSheet, RuneSheet, ShardSheet, SpellSheet};
 use gamedata::kit::Kit;
 use gamedata::{kit_key, Champion, Kits};
 
+use crate::kit::settled;
+
 /// Every sheet, by the name or number it is asked for. Built once.
 pub struct Sheets {
     champions: HashMap<String, Champion>,
+    /// With what is only there sometimes already averaged.
     kits: Kits,
     items: Vec<ItemSheet>,
     /// Where each item is in `items`.
@@ -20,7 +23,7 @@ impl Sheets {
     pub fn new(champions: &[Champion], kits: Kits, gear: Gear) -> Self {
         Self {
             champions: champions.iter().map(|c| (kit_key(&c.id), c.clone())).collect(),
-            kits,
+            kits: kits.into_iter().map(|(key, kit)| (key, settled(kit))).collect(),
             places: gear.items.iter().enumerate().map(|(place, item)| (item.id, place)).collect(),
             items: gear.items,
             runes: gear.runes.into_iter().map(|rune| (rune.id, rune)).collect(),

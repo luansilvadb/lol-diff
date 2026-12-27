@@ -5,6 +5,7 @@ mod aim;
 pub mod attack;
 pub mod ceiling;
 mod fades;
+mod flight;
 pub mod forms;
 mod given;
 mod health_cost;
@@ -19,6 +20,7 @@ pub(crate) use ability::tooltip;
 
 pub use ability::{ability, passive_cooldown};
 pub use aim::{settle, Aim};
+pub use flight::flies_straight;
 pub use given::OF_THE_ENEMY;
 pub use internal::limit_passive;
 pub use numbers::range;

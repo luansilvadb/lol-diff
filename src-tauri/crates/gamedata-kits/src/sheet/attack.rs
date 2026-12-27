@@ -28,10 +28,10 @@ fn windup(records: &Records) -> f64 {
 }
 
 // The flight of the first of the champion's attack records that has one.
-fn missile(records: &Records) -> Option<f64> {
+fn missile(records: &Records, reach: f64) -> Option<f64> {
     let name = format!("{}BasicAttack", records.alias);
     let spell = records.named(&name)?;
-    super::numbers::missile_speed(&[spell])
+    super::flight::missile_speed(&[spell], Some(reach))
 }
 
 pub fn attack(records: &Records) -> Attack {
@@ -47,6 +47,6 @@ pub fn attack(records: &Records) -> Attack {
         attack_speed_per_level: round(read("attackSpeedPerLevelModifiable") / 100.0),
         base_growth_per_level: None,
         ranged_from_level: None,
-        missile_speed: ranged.then(|| missile(records)).flatten(),
+        missile_speed: ranged.then(|| missile(records, range)).flatten(),
     }
 }

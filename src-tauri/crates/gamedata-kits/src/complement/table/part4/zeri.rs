@@ -1,6 +1,8 @@
+use gamedata::kit::Circumstance::Wall;
 use gamedata::kit::Slot::{E, P, R};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
+use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{every_nth, passes_on, Fix, Num, Piece, Take};
 
@@ -55,4 +57,7 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::PerAttack("E", "ActiveDamageThatCanCrit")),
     passes_on(&[Hit(E)], Target::Line, &[Take("E", "ActiveDamageThatCanCrit")]),
+    // Through a wall it is a critical strike, and this figure takes the place of the plain one.
+    Piece::Fix(Fix::When("W", "WallDamage", AtBest)),
+    Piece::Fix(Fix::HitNeeds("W", "WallDamage", Wall)),
 ];

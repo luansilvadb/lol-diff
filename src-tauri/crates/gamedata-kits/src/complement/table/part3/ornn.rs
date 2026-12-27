@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::ChosenWall;
 use gamedata::kit::ControlKind::{KnockUp, Slow};
 use gamedata::kit::Slot::{E, R, W};
 use gamedata::kit::StateKind::CcImmune;
@@ -49,4 +50,6 @@ pub const PIECES: &[Piece] = &[
     // He walks on breathing fire, and does nothing else.
     Piece::Fix(Fix::CastTime("W", Of("W", "BreathDuration"))),
     Piece::Fix(Fix::Reaches("W", Of("W", "RectangleLength"))),
+    // Against the pillar of his own Q, or a wall.
+    Piece::Fix(Fix::ControlNeeds("E", KnockUp, ChosenWall)),
 ];

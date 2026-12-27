@@ -4,7 +4,7 @@ use combat::{Ability, Effect};
 use gamedata::gear::{Effect as Does, GearStat, Growth, ItemSheet, Piece, RuneSheet, ShardSheet, SpellSheet, Trigger};
 use gamedata::kit::{Hit, Unresolved};
 
-use super::{always, keep, shared, single, trigger};
+use super::{always, hits, keep, shared, single, trigger};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::late::Late;
@@ -138,7 +138,10 @@ fn group<'a>(ctx: &Ctx, name: &'a str, pieces: Vec<&'a Piece>, kind: Kind) -> Gr
         match piece.trigger {
             Trigger::Always => always::piece(ctx, piece, &mut out),
             Trigger::Active if kind == Kind::Item => pressed.push(piece),
-            _ => set_off.push(piece),
+            _ => match hits::of_ally(ctx, piece) {
+                Some(share) => always::off_ally(ctx, piece, share, &mut out),
+                None => set_off.push(piece),
+            },
         }
     }
     if !pressed.is_empty() {

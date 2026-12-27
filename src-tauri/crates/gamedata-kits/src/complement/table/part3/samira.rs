@@ -51,4 +51,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Shared("P", "Immobilized")),
     // The dash cuts whoever it goes through.
     spreads(&[Hit(E)], Target::Line, &[Take("E", "DashDamage")]),
+    // For as long as it fires.
+    Piece::TakesLifeSteal { slot: R, seconds: Hundredths(228), share: ("R", "LifestealMod*100") },
 ];

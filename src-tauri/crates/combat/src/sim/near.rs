@@ -75,6 +75,22 @@ pub(crate) fn within(
     near
 }
 
+/// How much each of the team of `i` is within `radius` of it.
+pub(super) fn tethered(
+    roster: &Roster,
+    board: &Board,
+    views: &[View; MAX_UNITS],
+    i: usize,
+    radius: f64,
+) -> [f64; MAX_SIDE] {
+    let zone = Zone {
+        radius,
+        range: None,
+        delay: 0.0,
+    };
+    within(roster, board, views, i, zone)
+}
+
 /// How far each member of the team of `i` stands from the enemy closest to it. Two of a team are
 /// at least as far apart as their depths are.
 pub(super) fn depths(

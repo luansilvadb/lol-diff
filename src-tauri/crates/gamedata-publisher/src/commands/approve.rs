@@ -47,6 +47,7 @@ pub fn approve(env: &Env) -> Result<Report> {
         new_champions: verdict.new_champions,
         new_items: verdict.new_items,
         numbers: verdict.numbers,
+        unchecked: build.unchecked.clone(),
         warnings,
         ..Report::default()
     };

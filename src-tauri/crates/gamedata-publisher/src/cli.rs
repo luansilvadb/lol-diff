@@ -30,7 +30,7 @@ gamedata-publisher <command> --site <folder> [options]
   --help               show this text
 
 Exit code: 0 done, 1 failed, 2 wrong usage, 3 new data held, 4 sources unreachable for too long,
-5 published, with a sheet newly found wanting.";
+5 a sheet newly found wanting, or a proof of the sheets that did not run; neither holds data.";
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Command {

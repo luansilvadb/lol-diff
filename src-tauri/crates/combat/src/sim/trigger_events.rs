@@ -1,14 +1,14 @@
 //! How much of a triggered effect's event the step held, and on which enemies when it says.
 
-use super::constants::MAX_SIDE;
+use super::coef::{seen, Seen};
+use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::events::Events;
 use super::landed;
 use super::ledger::Ledger;
 use super::nth::{self, Needed};
 use super::smooth::{covered, ramp};
 use super::step::Step;
-use super::triggers::on_target;
-use crate::input::{Against, Event, Hitters};
+use crate::input::{Against, Condition, Event, Hitters};
 use crate::model::cast::{Cast, Trigger};
 
 /// Damage worth this share of health a second counts as being hurt.
@@ -131,4 +131,46 @@ pub(crate) fn happened<L: Ledger>(
             landing(nth::count(step, (i, c), needed, hits))
         }
     }
+}
+
+/// Leaves of what lands on each enemy what its target conditions let through.
+pub(crate) fn on_target<L: Ledger>(
+    step: &Step<L>,
+    i: usize,
+    (trigger, bearing): (&Trigger, Option<[f64; MAX_SIDE]>),
+    on: &mut [f64; MAX_SIDE],
+) {
+    let aim = &step.aim[i];
+    let when = trigger.when.iter().filter(|when| of_target(**when));
+    for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
+        if *hit <= 0.0 {
+            continue;
+        }
+        for when in when.clone() {
+            *hit *= match (when, bearing) {
+                (Condition::Tagged { .. }, Some(bearing)) => bearing[k],
+                _ => super::coef::holds(*when, &seen_by(step, i, aim.first + k, k)),
+            };
+        }
+    }
+}
+
+pub(crate) fn seen_by<'s, L: Ledger>(step: &'s Step<L>, i: usize, j: usize, k: usize) -> Seen<'s> {
+    let views: &[_; MAX_UNITS] = step.view;
+    let distance = step.aim[i].distance[k];
+    seen(step.roster, step.board, views, (i, j), distance, step.dt)
+}
+
+/// Whether a condition reads whom something lands on.
+pub(crate) fn of_target(when: Condition) -> bool {
+    matches!(
+        when,
+        Condition::TargetBelow(_)
+            | Condition::TargetAbove(_)
+            | Condition::FartherThan(_)
+            | Condition::CloserThan(_)
+            | Condition::TargetImpaired
+            | Condition::TargetAlone(_)
+            | Condition::Tagged { .. }
+    )
 }

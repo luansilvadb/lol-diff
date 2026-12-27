@@ -1,3 +1,5 @@
+use gamedata::kit::Circumstance::Spot;
+use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::R;
 use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::Attack;
@@ -30,4 +32,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::CastTime("W", Hundredths(110))),
     // The leap takes half a second wherever it goes.
     Piece::Fix(Fix::CastTime("R", Hundredths(50))),
+    // Only with the outer half.
+    Piece::Fix(Fix::HitNeeds("W", "OuterEdgeTooltip", Spot)),
+    Piece::Fix(Fix::ControlNeeds("W", Slow, Spot)),
 ];

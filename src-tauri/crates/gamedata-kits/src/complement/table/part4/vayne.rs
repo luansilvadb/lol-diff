@@ -1,3 +1,5 @@
+use gamedata::kit::Circumstance::Wall;
+use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::StateKind::Invisible;
 use gamedata::kit::Trigger::{Attack, Cast, Takedown};
@@ -30,4 +32,6 @@ pub const PIECES: &[Piece] = &[
         states: &[(Invisible, Some(Of("R", "TumbleStealthDuration")))],
         cooldown_less: Some(("R", "TumbleCDReduction")),
     },
+    Piece::Fix(Fix::HitNeeds("E", "EmpoweredDamageTT", Wall)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Wall)),
 ];

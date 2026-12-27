@@ -52,4 +52,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::NoCast(&["R"])),
     Piece::Fix(Fix::Cooldown("R", "120")),
     Piece::Fix(Fix::ConditionalBoost("R", MoveSpeed)),
+    // How far she leaps back off the enemy, in no file (wiki).
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "525")), blink: false }),
 ];

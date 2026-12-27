@@ -59,8 +59,11 @@ fn a_passive_two_items_share_works_once() {
 #[test]
 fn what_is_left_out_is_told() {
     let vayne = prepare(sheets(), &person("Vayne", 11)).expect("a sheet");
-    let wall = vayne.left_out().iter().find(|left| left.from == "E" && left.why == Why::Conditional);
+    let wall = vayne.left_out().iter().find(|left| left.from == "E" && left.why == Why::Guessed);
     assert!(wall.is_some_and(|left| left.size > 0.0), "the wall she may pin someone to: {:?}", vayne.left_out());
+    let darius = prepare(sheets(), &person("Darius", 11)).expect("a sheet");
+    let handle = darius.left_out().iter().find(|left| left.from == "Q" && left.why == Why::Conditional);
+    assert!(handle.is_some_and(|left| left.size > 0.0), "the handle, for who stands too near: {:?}", darius.left_out());
     let (kraken, _) = item("Kraken Slayer");
     assert!(!vayne.item_left_out(kraken).is_empty());
     // Its healing starts eight seconds after the last blow.

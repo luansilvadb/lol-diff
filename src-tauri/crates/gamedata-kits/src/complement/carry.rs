@@ -7,6 +7,8 @@ use super::find::{base, Sheet};
 use super::fixes::{ability, hits};
 use super::parts::many;
 use super::piece::{Fix, Piece};
+use super::tune::by_level;
+use super::whose::{quoted, ranked};
 use crate::formula::algebra;
 
 fn own(stat: Stat) -> gamedata::kit::Formula {
@@ -31,8 +33,16 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         Fix::AddPartOf { at, of, share, count, kind } => {
             let mut new = sheet.hits(of)?.into_iter().next().ok_or("no hit")?;
             if let Some(share) = share {
-                new.formula = algebra::mul(new.formula, sheet.formula(at, share)?);
-                new.source = base(share).to_string();
+                let part = sheet.formula(at, share)?;
+                // Two keys' ranks in one figure would both be read at one of them: the ultimate's
+                // are set by champion level, so it is written by level and the other's rank is left.
+                let another = quoted(&sheet.records, share).is_some_and(|slot| slot != Slot::R);
+                let two = another && ranked(&part) && ability(sheet, of.0)?.slot == Slot::R;
+                if two {
+                    new.formula = by_level(new.formula);
+                }
+                new.formula = algebra::mul(new.formula, part);
+                new.source = if two { share } else { base(share) }.to_string();
             }
             (new.count, new.when, new.on_hit) = (sheet.number(count)?, When::Always, false);
             new.kind = kind.unwrap_or(new.kind);
@@ -74,10 +84,13 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         Fix::DropRefunds(at) => ability(sheet, at)?.refunds.clear(),
         own @ (Fix::AimedAs(..)
         | Fix::Reaches(..)
+        | Fix::Speed(..)
+        | Fix::ChargesTo(..)
         | Fix::Ground(..)
         | Fix::LandsOn(..)
         | Fix::AddShareOf { .. }
         | Fix::SureCrit { .. }
+        | Fix::SureCritShot { .. }
         | Fix::OwnPace(..)
         | Fix::Variant(..)
         | Fix::NoCrit(..)

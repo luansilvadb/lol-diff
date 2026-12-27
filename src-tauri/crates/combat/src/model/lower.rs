@@ -1,12 +1,19 @@
 //! `Formula` to `Amount`, for one user against everyone who could receive it.
 
 use super::amount::Amount;
-use super::offense::Snare;
 use super::payload::Hit;
 use super::sanitize::{coef, number, share};
 use super::stat_value::{value, Value};
-use crate::input::{Crowd, Formula, Scope, Stat, Stats, Strike, Term};
+use crate::input::{ControlKind, Crowd, Formula, Scope, Stat, Stats, Strike, Term};
 use crate::sim::constants::MAX_UNITS;
+
+/// Controls and slows, sanitized.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Snare {
+    pub controls: Vec<(ControlKind, f64)>,
+    /// Share and seconds.
+    pub slows: Vec<(f64, f64)>,
+}
 
 /// What a formula is lowered against: the user and every unit of the fight.
 pub(crate) struct Against<'a> {

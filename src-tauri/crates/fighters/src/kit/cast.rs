@@ -5,8 +5,8 @@ use gamedata::kit::{Ability, Kit, Mechanic, Slot, Target, Timing, When};
 
 use super::keys::Key;
 use super::{
-    aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, ramps, refunds, shared,
-    shove, slot, whom,
+    allies, aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, ramps, refunds,
+    shared, shove, slot, whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -45,9 +45,11 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
     leap::put(ctx, &from, &kit.attack, sheet, &mut out);
     cooldown::set(ctx, kit, key, &way, &mut out);
     let mut gifts: Vec<whom::Gift> = Vec::new();
+    let mut lent: Vec<Packet> = Vec::new();
 
     for (hit, share) in hits::counting(ctx, &from, &sheet.hits, rank) {
-        if stays(hit, &way) || aura::apart(ctx, sheet, hit).is_some() || shared::waits(hit) {
+        let own = allies::lend(ctx, sheet, hit, &way, share, &mut lent);
+        if !own || stays(hit, &way) || aura::apart(ctx, sheet, hit).is_some() || shared::waits(hit) {
             continue;
         }
         if hit.on_hit && matches!(hit.timing, Timing::Instant | Timing::Over(_) | Timing::Every { .. }) {
@@ -64,6 +66,8 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
     out.packets.extend(shove::thrown(sheet));
     gifts.extend(boost::gifts(ctx, &from, key, &way));
+    gifts.extend(allies::screen(sheet, &way));
+    gifts.extend(allies::rescue(ctx, kit, sheet, rank, &mut out));
     out.packets.extend(whom::settle(ctx, &from, gifts));
     let mut shreds: Vec<Packet> =
         sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)).collect();
@@ -86,6 +90,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
         whom::one_use(ctx, &from, &mut out);
     }
     around::pressed(&mut out, sheet.target == Target::Line);
+    allies::hand_over(&mut out, lent);
     out.packets.extend(price::health(ctx, kit, sheet, &way));
     out
 }

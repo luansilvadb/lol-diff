@@ -95,6 +95,7 @@ fn deferred_damage_arrives_later_and_redirected_damage_on_someone_else() {
         Rule::Redirect {
             share: 0.5,
             of: combat::AllyPick::All,
+            within: 1.0e4,
         },
     );
     let taken = |second: Fighter| {

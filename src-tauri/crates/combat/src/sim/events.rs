@@ -87,6 +87,15 @@ impl Events {
         sum
     }
 
+    /// Takes `off` of each attack back out of what `counted` gave.
+    pub fn lighten(&self, counted: Counted, off: f64, landed: &mut [f64; MAX_SIDE]) {
+        if counted.attacks {
+            for (k, landed) in landed.iter_mut().enumerate() {
+                *landed -= off * (self.attacks[k] + self.again[k] + self.alone[k]);
+            }
+        }
+    }
+
     /// Uses of the abilities in the mask, or of any for 0.
     #[inline]
     pub fn uses(&self, abilities: u16) -> f64 {

@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow};
+use gamedata::kit::Circumstance::Far;
+use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow, Stun};
 use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::CcImmune;
 use gamedata::kit::When::{Always, IfCondition};
@@ -47,4 +48,6 @@ pub const PIECES: &[Piece] = &[
         controls: &[],
     },
     Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: false }),
+    Piece::Fix(Fix::HitNeeds("R", "MaxDamageTotal", Far)),
+    Piece::Fix(Fix::ControlNeeds("R", Stun, Far)),
 ];

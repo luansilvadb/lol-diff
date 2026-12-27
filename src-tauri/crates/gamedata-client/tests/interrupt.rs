@@ -30,7 +30,6 @@ fn a_network_failure_at_any_request_keeps_the_previous_base() {
         site.fail_from.store(request, Ordering::SeqCst);
         let round = bases.update(&site);
         assert!(matches!(round.error, Some(Error::Download { .. })), "request {request}");
-        assert_eq!(round.index.is_some(), request > 1);
         assert_eq!(names(&dir.join("root")), Vec::<String>::new(), "request {request}");
         assert_eq!(bases.active().unwrap().release(), 1);
     }

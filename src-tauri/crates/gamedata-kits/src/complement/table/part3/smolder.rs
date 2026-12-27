@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Target;
@@ -87,4 +88,6 @@ pub const PIECES: &[Piece] = &[
         only: &[Take("Q", "Tier2_BlowbackPercentageDamage")],
         controls: &[],
     },
+    Piece::Fix(Fix::HitNeeds("R", "TooltipOnly_TotalSweetspotDamage", Spot)),
+    Piece::Fix(Fix::ControlNeeds("R", Slow, Spot)),
 ];

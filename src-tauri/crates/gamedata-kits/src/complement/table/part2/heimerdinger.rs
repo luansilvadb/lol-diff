@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, W};
@@ -44,4 +45,5 @@ pub const PIECES: &[Piece] = &[
     // Each rocket stops at the first it meets, and so do those of the ultimate, thrown the same way.
     Piece::Fix(Fix::AimedAs("R", "HeimerdingerW")),
     Piece::Fix(Fix::LandsOn(&["W", "R"], Target::Single)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Spot)),
 ];

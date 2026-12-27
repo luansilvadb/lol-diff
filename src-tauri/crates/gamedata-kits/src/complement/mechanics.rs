@@ -24,6 +24,18 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             boosts: Vec::new(),
             per_attack: None,
             target_wait: None,
+            attack_in: None,
+        },
+        Piece::ChargedMarks { counted, every, one_in, controls: wanted } => Mechanic::EveryNth {
+            counted: counted.to_vec(),
+            every: count(sheet, every)?,
+            hits: Vec::new(),
+            per_stack: Vec::new(),
+            controls: controls(sheet, wanted)?,
+            boosts: Vec::new(),
+            per_attack: None,
+            target_wait: None,
+            attack_in: Some(count(sheet, one_in)?),
         },
         Piece::Stored { counted, release, max, seconds, while_held, first, each, at_max } => Mechanic::Stored {
             counted: counted.to_vec(),
@@ -78,6 +90,17 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 max: many(sheet, Some(max))?.unwrap_or(1),
                 seconds,
                 boosts: stacking(sheet, seconds, boosts_of, gains)?,
+                toward: None,
+            }
+        }
+        Piece::StackingToward { slot, max, seconds, boosts_of } => {
+            let seconds = sheet.number(seconds)?;
+            Mechanic::Stacking {
+                counted: vec![gamedata::kit::Trigger::Cast(slot)],
+                max: many(sheet, Some(max))?.unwrap_or(1),
+                seconds,
+                boosts: stacking(sheet, seconds, boosts_of, &[])?,
+                toward: Some(slot),
             }
         }
         Piece::Proxy { slot, max, seconds, interval, hits, replaces } => {

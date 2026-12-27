@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 use common::{changed, folder, names, sample, write, write_base, FakeSite};
 use gamedata::cdn::{index_path, Held, Index};
-use gamedata_client::{Bases, Cause, Keeper, Outdated};
+use gamedata_client::{Bases, Cause, Keeper, Situation};
 
 const NEW: &[u8] = br#"[{"id":"Zed"}]"#;
 
@@ -44,7 +44,7 @@ fn with_no_base_it_asks_again_soon_and_says_the_network_is_missing() {
 }
 
 #[test]
-fn a_newer_release_takes_the_screen_and_a_missing_one_marks_it_outdated() {
+fn a_newer_release_takes_the_screen_and_one_that_cannot_be_had_is_tried_again() {
     let dir = folder("keeper-update");
     write_base(&dir.join("bundled"), 1, &sample());
     let site = FakeSite::with(1, "16.1.1", &sample());
@@ -55,7 +55,6 @@ fn a_newer_release_takes_the_screen_and_a_missing_one_marks_it_outdated() {
     site.publish(2, "16.2.1", &changed(&sample(), "champions.json", NEW));
     keeper.look(&site);
     assert_eq!(shown(&keeper), Some((2, 2)));
-    assert_eq!(keeper.situation().status.outdated, None);
 
     // The index arrives, the files of release 3 do not.
     site.publish(3, "16.3.1", &changed(&sample(), "champions.json", br#"[{"id":"Ahri"}]"#));
@@ -63,20 +62,73 @@ fn a_newer_release_takes_the_screen_and_a_missing_one_marks_it_outdated() {
     site.fail_from.store(3, Ordering::SeqCst);
     assert_eq!(keeper.look(&site).as_secs(), 300);
     assert_eq!(shown(&keeper), Some((2, 2)));
-    assert!(matches!(keeper.situation().status.outdated, Some(Outdated::Download { patch, .. }) if patch == "16.3.1"));
+    assert_eq!(keeper.situation().problem.map(|problem| problem.cause), Some(Cause::Offline));
+    assert!(!keeper.situation().fetch_failing);
+
+    site.asked();
+    assert_eq!(keeper.look(&site).as_secs(), 600);
+    assert!(keeper.situation().fetch_failing);
 }
 
 #[test]
-fn a_held_release_is_said_to_be_held() {
+fn a_failing_fetch_is_told_from_the_first_retry_on_until_one_works() {
+    let dir = folder("keeper-failing");
+    write_base(&dir.join("bundled"), 1, &sample());
+    let site = FakeSite::with(1, "16.1.1", &sample());
+    let mut keeper = keeper(&dir);
+    let told = [true, true, true, false, true].map(|off| {
+        down(&site, off);
+        keeper.look(&site);
+        keeper.situation().fetch_failing
+    });
+    assert_eq!(told, [false, true, true, false, false]);
+}
+
+/// A picture is gone and the site cannot give it back: the repair fails while the look works.
+fn unmendable(name: &str) -> (Keeper, FakeSite) {
+    let dir = folder(name);
+    write_base(&dir.join("root").join("1"), 1, &sample());
+    fs::remove_file(dir.join("root").join("1").join("img/champion/Annie.png")).unwrap();
+    let site = FakeSite::with(1, "16.1.1", &changed(&sample(), "img/champion/Annie.png", b"another"));
+    (keeper(&dir), site)
+}
+
+#[test]
+fn a_repair_that_goes_on_failing_is_tried_again_and_not_told() {
+    let (mut keeper, site) = unmendable("keeper-unmended");
+    let waits = [(); 2].map(|()| {
+        keeper.mend(&site);
+        keeper.look(&site).as_secs()
+    });
+    assert_eq!(waits, [300, 600]);
+    assert_eq!(keeper.situation(), Situation::default());
+}
+
+#[test]
+fn failed_repairs_do_not_count_as_failed_looks() {
+    let (mut keeper, site) = unmendable("keeper-unmended-stumble");
+    let told = [false, true, true, false].map(|off| {
+        down(&site, off);
+        keeper.mend(&site);
+        keeper.look(&site);
+        keeper.situation().fetch_failing
+    });
+    assert_eq!(told, [false, false, true, false]);
+}
+
+#[test]
+fn a_robot_that_holds_data_back_or_stopped_long_ago_is_nothing_to_tell() {
     let dir = folder("keeper-held");
     write_base(&dir.join("bundled"), 1, &sample());
     let site = FakeSite::with(1, "16.1.1", &sample());
-    let held = Held { patch: "16.2.1".into(), since: "2026-12-24T10:00:00.000Z".into(), reasons: Vec::new() };
+    let held = Held { patch: "16.2.1".into(), since: "2020-01-01T00:00:00.000Z".into(), reasons: Vec::new() };
     let index = Index { format: gamedata::SCHEMA, release: 1, patch: "16.1.1".into(), published_at: held.since.clone(), checked_at: held.since.clone(), held: Some(held) };
     site.put(&index_path(), &serde_json::to_vec(&index).unwrap());
     let mut keeper = keeper(&dir);
-    keeper.look(&site);
-    assert_eq!(keeper.situation().status.outdated, Some(Outdated::Held { patch: "16.2.1".into() }));
+    assert_eq!(keeper.look(&site).as_secs(), 3600);
+    assert_eq!(shown(&keeper), Some((1, 1)));
+    assert_eq!(keeper.situation(), Situation::default());
+    assert_eq!(serde_json::to_string(&keeper.situation()).unwrap(), r#"{"problem":null,"fetchFailing":false}"#);
 }
 
 #[test]

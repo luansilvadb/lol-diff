@@ -80,6 +80,16 @@ pub(crate) fn put<L: Ledger>(
     grant(step, to, parcel, worth, times);
 }
 
+/// What a heal or shield of `from` on `to` is multiplied by.
+pub(crate) fn power<L: Ledger>(step: &Step<L>, from: usize, to: usize) -> f64 {
+    let (giver, taker) = (&step.view[from], &step.view[to]);
+    let units = &step.roster.units;
+    let power =
+        (1.0 + units[from].stats.heal_shield_power + giver.bonus.heal_shield_power) * giver.out;
+    let welcome = 1.0 + units[to].stats.healing_received;
+    power * (welcome + taker.bonus.healing_received).max(0.0)
+}
+
 /// Fills `gift` with the heals and shields of the parcel and sends it on its way.
 fn cover<L: Ledger>(
     step: &mut Step<L>,
@@ -89,12 +99,8 @@ fn cover<L: Ledger>(
     (times, dealt, spent): (f64, f64, f64),
 ) {
     let (from, to) = (gift.from, gift.to);
-    let (giver, taker) = (&step.view[from], &step.view[to]);
-    let units = &step.roster.units;
-    let power =
-        (1.0 + units[from].stats.heal_shield_power + giver.bonus.heal_shield_power) * giver.out;
-    let welcome = 1.0 + units[to].stats.healing_received;
-    let power = power * (welcome + taker.bonus.healing_received).max(0.0);
+    let taker = &step.view[to];
+    let power = power(step, from, to);
     let shields = power * (1.0 - taker.shield_break.clamp(0.0, 1.0));
     gift.times = times * spent;
     if let Some(heal) = &parcel.heal {

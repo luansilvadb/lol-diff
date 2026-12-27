@@ -31,6 +31,10 @@ pub enum Goes {
     Shared(At, Name),
     /// What its dash is good for.
     Leap(At, LeapTo),
+    /// Who has its controls lifted.
+    Cleanse(At, Whom),
+    /// The key puts a wall against projectiles before the allies.
+    Screens(At),
 }
 
 fn help(sheet: &mut Sheet, at: At, what: String, whom: Whom) -> Result<(), String> {
@@ -81,6 +85,8 @@ pub fn apply(sheet: &mut Sheet, goes: Goes) -> Result<(), String> {
         Goes::Shared(_, state) if !OF_THE_ENEMY.contains(&state) => return Err(format!("no team shares {state}")),
         Goes::Shared(at, state) => help(sheet, at, state.to_string(), Whom::Team)?,
         Goes::Either(at) => ability(sheet, at)?.either = true,
+        Goes::Cleanse(at, whom) => help(sheet, at, "Cleanse".to_string(), whom)?,
+        Goes::Screens(at) => help(sheet, at, "Screen".to_string(), Whom::OtherAllies)?,
         Goes::Leap(at, to) => {
             let found = ability(sheet, at)?.dash.as_mut();
             found.ok_or_else(|| format!("no dash in {at}"))?.to = to;

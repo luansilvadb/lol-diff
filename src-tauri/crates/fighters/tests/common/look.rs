@@ -2,10 +2,11 @@
 
 use std::sync::OnceLock;
 
-use combat::{Ability, BoostStat, Condition, Delivery, Effect, Event, Fighter, PacketEffect};
-use gamedata::kit::Slot;
+use combat::{Ability, BoostStat, Condition, Delivery, Effect, Event, Fighter, PacketEffect, Stats};
+use fighters::{prepare, worth, Person};
+use gamedata::kit::{Hit, Slot};
 
-use super::{on, read_kits};
+use super::{on, read_kits, sheets};
 
 /// The key of a champion as the sheet tells it, in the form it starts with.
 pub fn key(champion: &str, slot: Slot) -> &'static gamedata::kit::Ability {
@@ -64,4 +65,24 @@ pub fn raised(made: &Fighter, wanted: BoostStat) -> Option<(Event, f64, f64)> {
             _ => None,
         })
     })
+}
+
+/// A figure with no stat in it: what the ranks alone give.
+pub fn plain(hit: &Hit, rank: u8) -> f64 {
+    hit.formula.value(rank, 11, &|_| 0.0)
+}
+
+/// The champion alone, with nothing bought, and one of the keys it presses.
+pub fn pressed(who: &Person, slot: Slot) -> (Fighter, Ability) {
+    let (made, from) = prepare(sheets(), who).expect("the champion has a sheet").explained(&[]);
+    let place = from.abilities.iter().position(|name| *name == format!("{slot:?}"));
+    let ability = made.abilities[place.unwrap_or_else(|| panic!("no {slot:?} is pressed"))].clone();
+    (made, ability)
+}
+
+/// What a key deals by its ranks alone: no stat of the champion, no health of the target.
+pub fn flat(ability: &Ability) -> f64 {
+    let nobody = Stats { health: 0.0, base_health: 0.0, ..Stats::default() };
+    let harm = ability.packets.iter().filter(|packet| matches!(packet.effect, PacketEffect::Damage(_)));
+    harm.map(|packet| worth(&packet.amount, &nobody, &nobody)).sum()
 }

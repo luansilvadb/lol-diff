@@ -1,10 +1,8 @@
 //! What an attack, a hit or a cast sets off comes from that and from nothing else: each rule on the
 //! champions that showed it, by hand from the words of the game.
 
-mod common;
-
 use combat::{Ability, BoostStat, Effect, Event, Fighter, PacketEffect};
-use common::{at_11, close, fighter, given_back, on, raised, triggered};
+use super::common::{at_11, cast, close, fighter, given_back, on, raised, struck, triggered};
 
 const Q: usize = 0;
 const W: usize = 1;
@@ -72,10 +70,10 @@ fn each_hit_of_a_key_that_ramps_up_brings_the_next_sooner_and_stronger() {
     let rampage = &made.abilities[Q];
     // 4 seconds, less 0.75 for each of up to three stacks: 4, 3.25, 2.5 and then 1.75.
     assert!((1.75..3.4).contains(&rampage.cooldown), "{}", rampage.cooldown);
-    let sheet = common::key("Hecarim", gamedata::kit::Slot::Q);
+    let sheet = super::common::key("Hecarim", gamedata::kit::Slot::Q);
     assert_eq!(sheet.cooldown, [4.0]);
     // Rank 5 with no items: 3% more for each stack, three at most.
-    let plain = common::cast(&made, rampage)[0];
+    let plain = cast(&made, rampage)[0];
     let alone = 180.0 + 0.9 * made.stats.bonus_attack_damage;
     assert!(plain > alone * 1.02 && plain < alone * 1.12, "{plain} for {alone}");
 }
@@ -108,4 +106,27 @@ fn spending_the_fury_heals_reksai() {
     // 9% to 21% of her health with the bar full.
     let share = healed / made.stats.health;
     assert!((0.05..=0.16).contains(&share), "{share}");
+}
+
+#[test]
+fn the_pillar_of_brand_hurts_who_is_ablaze_a_quarter_more() {
+    let made = fighter(&at_11("Brand"), &[]);
+    let pillar = combat::Counted { attacks: false, abilities: 1 << W };
+    let more = made.effects.iter().find_map(|effect| match effect {
+        Effect::Mark { spent, hits, .. } if *spent == pillar => Some(struck(&made, hits)[1]),
+        _ => None,
+    });
+    close(more.expect("what the pillar adds on the ablaze"), 0.25 * cast(&made, &made.abilities[W])[1]);
+}
+
+#[test]
+fn the_e_of_vex_gives_a_quarter_of_the_wait_of_her_fear_back() {
+    let made = fighter(&at_11("Vex"), &[]);
+    let wait = triggered(&made).find_map(|(on, _, does)| match on {
+        Event::Counted(counted) if !counted.attacks => Some(does.cooldown),
+        _ => None,
+    });
+    // 19 seconds at this level, and every E that lands takes a quarter of them off.
+    let wait = wait.expect("the fear");
+    assert!(wait > 14.0 && wait < 18.0, "{wait}");
 }

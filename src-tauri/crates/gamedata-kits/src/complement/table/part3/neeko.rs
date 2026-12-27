@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::Circumstance::Another;
 use gamedata::kit::ControlKind::Root;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Attack;
@@ -50,4 +51,5 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("Q", "SecondDamage")],
         controls: &[],
     },
+    Piece::Fix(Fix::ControlNeeds("E", Root, Another)),
 ];

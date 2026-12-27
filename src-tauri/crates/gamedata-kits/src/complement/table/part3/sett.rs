@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Circumstance::Another;
+use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::{Physical, True};
 use gamedata::kit::Slot::{P, R, W};
 use gamedata::kit::Trigger::Hit;
@@ -60,4 +61,5 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("R", Slow)],
     },
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Another)),
 ];

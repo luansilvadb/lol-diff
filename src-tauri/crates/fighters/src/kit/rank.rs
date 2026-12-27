@@ -8,12 +8,14 @@ const BASIC: [Slot; 3] = [Slot::Q, Slot::W, Slot::E];
 
 /// The rank to read `mechanic` at; 0 when the key it hangs on has not been learned.
 pub(super) fn of(who: &Who, kit: &Kit, mechanic: &Mechanic) -> u8 {
-    if let Some(slot) = named(mechanic) {
-        return who.rank(slot);
-    }
-    match listed(mechanic) {
-        0 | 1 => 1,
-        listed => who.rank(likely(kit, listed)),
+    let listed = listed(mechanic);
+    match named(mechanic) {
+        // A passive has one rank: figures it lists by rank are another key's, and it is there
+        // before that one is learned.
+        Some(Slot::P) if listed > 1 => who.rank(likely(kit, listed)).max(1),
+        Some(slot) => who.rank(slot),
+        None if listed <= 1 => 1,
+        None => who.rank(likely(kit, listed)),
     }
 }
 

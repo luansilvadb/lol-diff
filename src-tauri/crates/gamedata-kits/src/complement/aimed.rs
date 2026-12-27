@@ -1,6 +1,6 @@
 //! Corrections of what a key is aimed at, and of attacks that keep a pace or a strike of their own.
 
-use gamedata::kit::{Attack, Boost, BoostStat, Formula, Scope, Stat, StatRef, Timing, When};
+use gamedata::kit::{Attack, Boost, BoostStat, Formula, Scope, Slot, Stat, StatRef, Timing, When};
 
 use super::add::hit;
 use super::find::{base, Sheet};
@@ -32,6 +32,15 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let range = sheet.number(range)?;
             ability(sheet, at)?.range = Some(range).filter(|range| *range > 0.0);
         }
+        Fix::Speed(at, speed) => {
+            let speed = sheet.number(speed)?;
+            ability(sheet, at)?.missile_speed = Some(speed);
+        }
+        Fix::ChargesTo(at, reach) => {
+            let reach = sheet.number(reach)?;
+            let charge = ability(sheet, at)?.charge.as_mut().ok_or_else(|| format!("{at} is not held"))?;
+            charge.reach = Some(reach);
+        }
         Fix::LandsOn(keys, target) => {
             for at in keys {
                 ability(sheet, at)?.target = target;
@@ -57,6 +66,14 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let formula = algebra::mul(own(Stat::AttackDamage), algebra::mul(more, missing));
             let new = hit(gamedata::kit::HitKind::Physical, formula, name, When::Always, Timing::Instant);
             ability(sheet, at)?.hits.push(new);
+        }
+        Fix::SureCritShot { at, value, multiplier, weight } => {
+            let mut shot = hits(sheet, at, value)?.first().map(|h| (**h).clone()).ok_or("no hit")?;
+            // The champion's own share of the multiplier is undone: the sure strike keeps the whole.
+            let raised = algebra::scale(own(Stat::CritDamage), 1.0 / sheet.number(weight)?);
+            let more = algebra::add(raised, algebra::constant(sheet.number(multiplier)? - 3.0));
+            (shot.formula, shot.count) = (algebra::mul(shot.formula, more), 1.0);
+            ability(sheet, at)?.hits.push(shot);
         }
         Fix::Variant(at, form) => {
             let mut copy = ability(sheet, at)?.clone();
@@ -108,6 +125,14 @@ pub fn attack(sheet: &Sheet, pieces: &[Piece], attack: &mut Attack) -> Result<()
                 }
             }
             attack.ranged_from_level = far.into_iter().min();
+        }
+        // Whoever trades its attack for a key attacks from as far as that key reaches.
+        if let Piece::AttackIs { hits } = piece {
+            let key = hits.first().and_then(|take| sheet.index(take.0).ok()).and_then(|i| sheet.abilities.get(i));
+            let reach = key.filter(|key| key.slot != Slot::P).and_then(|key| key.range);
+            if let Some(reach) = reach.filter(|reach| attack.ranged && *reach > attack.range) {
+                attack.range = reach;
+            }
         }
         if let Piece::Fix(Fix::Shoots(range)) = piece {
             (attack.range, attack.ranged) = (f64::from(*range), true);

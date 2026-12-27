@@ -107,7 +107,8 @@ fn haste_shortens_the_wait_of_a_key_and_not_of_a_passive() {
     };
     let haste = in_team("Zilean", &["Cosmic Drive"]).stats.ability_haste;
     assert!(haste > 0.0);
-    close(revives("Zilean", &["Cosmic Drive"]), 60.0 * 100.0 / (100.0 + haste));
+    // Half of the uses go to an ally, so his own comes half as often.
+    close(revives("Zilean", &["Cosmic Drive"]), 2.0 * 60.0 * 100.0 / (100.0 + haste));
     close(revives("Anivia", &["Cosmic Drive"]), 240.0);
     close(revives("Jinx", &["Guardian Angel", "Cosmic Drive"]), 300.0);
 }

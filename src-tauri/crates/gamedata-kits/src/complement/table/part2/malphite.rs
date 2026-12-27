@@ -46,4 +46,6 @@ pub const PIECES: &[Piece] = &[
     // The aftershock goes on past the target.
     Piece::Fix(Fix::PerAttack("W", "ThunderclapSplash")),
     spreads(&[Hit(W)], Target::Cone, &[Take("W", "ThunderclapSplash")]),
+    // The record's 700 is not the charge: 1500 plus his 335 base movement speed (wiki and game data).
+    Piece::Fix(Fix::Speed("R", Of("R", "1835"))),
 ];

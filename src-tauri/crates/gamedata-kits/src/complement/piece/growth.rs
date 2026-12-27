@@ -84,6 +84,8 @@ macro_rules! growth {
                 states: &'static [(StateKind, Option<Num>)],
                 /// What landing `slot` gives back of its cooldown, in percent.
                 refund: Option<(At, Name)>,
+                /// The marks each landing of `slot` leaves once it has evolved.
+                marks: Option<(At, Name)>,
             },
         }
     };

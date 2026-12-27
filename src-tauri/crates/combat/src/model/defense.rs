@@ -29,7 +29,9 @@ pub(crate) struct Defense {
     /// Share of damage taken that is dealt later, and over how long.
     pub defer: Option<(f64, f64)>,
     /// Share of the damage it takes for others, and for whom.
-    pub redirect: Option<(f64, AllyPick)>,
+    pub redirect: Option<(f64, AllyPick, f64)>,
+    /// Share of an ally's damage that heals this one, which ally, and how near they must be.
+    pub ally_vamp: Option<(f64, AllyPick, f64)>,
     /// Most shield that healing past full health keeps.
     pub overheal: Option<Amount>,
 }
@@ -83,6 +85,7 @@ impl Default for Defense {
             block: None,
             defer: None,
             redirect: None,
+            ally_vamp: None,
             overheal: None,
         }
     }

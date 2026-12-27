@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::{HealingReceived, Omnivamp};
-use gamedata::kit::ControlKind::Pull;
+use gamedata::kit::Circumstance::Spot;
+use gamedata::kit::ControlKind::{KnockUp, Pull};
 use gamedata::kit::Refunded::Itself;
 use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Target;
@@ -48,4 +49,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["W"], Target::Single)),
     // Each swing reaches as far as its script says; the first is the farthest.
     Piece::Fix(Fix::Reaches("Q", Of("Q", "625"))),
+    // Only with the edge of the blade, on each of the three swings.
+    Piece::Fix(Fix::Over("Q", "QEdgeDamage", Num::Casts("AatroxQWrapperCast", 2, "AatroxQWrapperCast"))),
+    Piece::Fix(Fix::Lasts("Q", KnockUp, Num::Multiple("Q", "QKnockupDuration", 3))),
+    Piece::Fix(Fix::HitNeeds("Q", "QEdgeDamage", Spot)),
+    Piece::Fix(Fix::ControlNeeds("Q", KnockUp, Spot)),
 ];

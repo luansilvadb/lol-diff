@@ -80,7 +80,7 @@ pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option
             let mut crowd = kit::held(ctx, &piece.name, std::slice::from_ref(control), 1).crowd();
             // Frost on the ground: it slows whoever is on it, and they walk out.
             for slow in &mut crowd.slows {
-                slow.seconds = slow.seconds.min(ground::stay(piece, slow.share).unwrap_or(f64::INFINITY));
+                slow.seconds = slow.seconds.min(ground::stay(ctx, piece, slow.share).unwrap_or(f64::INFINITY));
             }
             one(Effect::AfterCast { hits: Vec::new(), cooldown: wait, crowd })
         }
@@ -132,7 +132,7 @@ fn dealt(ctx: &Ctx, piece: &Piece, does: &Does, hit: &Hit, free: bool, wait: f64
                 _ => return None,
             };
             // Ground that burns stops burning whoever left it.
-            let seconds = ground::stay(piece, 0.0).map_or(seconds, |stay| seconds.min(stay));
+            let seconds = ground::stay(ctx, piece, 0.0).map_or(seconds, |stay| seconds.min(stay));
             // A burn cannot wait for a moment of the fight: it counts for the rest of it.
             let late = keep::live(piece).iter().any(|when| matches!(when, Condition::AfterSeconds(_)));
             let share = if late { guess::AFTER_WARMUP } else { 1.0 };

@@ -24,8 +24,9 @@ pub const PIECES: &[Piece] = &[
     // She calls back at least the three feathers that root, each weaker than the one before.
     Piece::Fix(Fix::Ramped { at: "E", value: "FeatherDamage", step: Some("FeatherFalloff*-1"), more: 2 }),
     Piece::Fix(Fix::Certain("E", Root)),
-    // Straight up: the distance is the reach of the daggers.
+    // Straight up: the distance is the reach of the daggers, which the range shown cuts short.
     Piece::Fix(Fix::DropDash("R")),
+    Piece::Fix(Fix::Reaches("R", Num::Reach("XayahRMissile"))),
     // Up there she does nothing else; the tooltip writes the time in words.
     Piece::Fix(Fix::CastTime("R", Hundredths(150))),
     Piece::Fix(Fix::QuickerCast {

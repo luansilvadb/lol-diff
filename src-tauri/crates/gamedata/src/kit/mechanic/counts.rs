@@ -21,6 +21,9 @@ macro_rules! counts {
                 /// Seconds before the same target is counted again.
                 #[serde(default, skip_serializing_if = "Option::is_none")]
                 target_wait: Option<Formula>,
+                /// An attack is one in so many of the count: a charged one every so often leaves its mark.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                attack_in: Option<u8>,
             },
             /// `counted` leave stacks on the target, each dealing `while_held`. Casting `release` spends
             /// them all: `first` once there is one stack, `each` for every stack after it.
@@ -45,6 +48,9 @@ macro_rules! counts {
                 max: u16,
                 seconds: f64,
                 boosts: Vec<Boost>,
+                /// A cast of that key adds one more when it goes towards an enemy champion.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                toward: Option<Slot>,
             },
             /// After every `every` of `counted`, the next basic ability also does what it only does on a
             /// condition: its empowered version.

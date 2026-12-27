@@ -9,7 +9,7 @@ use coach::{advise_skills_with, Match, Seat, SkillAdvice, Typical};
 use common::keys::{at_each_level, check_keys, finished, number};
 use common::rules::check_order;
 use common::tries::little;
-use common::{world, World, LANES};
+use common::{shipped, world, World, LANES};
 
 fn kept() -> Typical {
     let tested: Tested = serde_json::from_str(KEPT).expect("the table reads");
@@ -146,20 +146,14 @@ fn whoever_goes_a_way_nobody_tried_is_told_what_a_champion_without_data_is() {
     assert!(order.starts_with("QWQ"), "{order}");
 }
 
-/// Over the table the app comes with, when there is one.
+/// Over the table the app comes with.
 #[test]
 fn every_build_of_the_usual_ones_ranks_up_as_was_tried() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../resources/data/typical.json"
+    let table = shipped();
+    let tested = table.tested.as_ref().filter(|one| !one.skills.is_empty());
+    let tested = tested.expect(
+        "resources/data/typical.json has no orders of abilities: run `npm run fetch-data`",
     );
-    let text = std::fs::read_to_string(path).ok();
-    let table: Option<Typical> = text.and_then(|text| serde_json::from_str(&text).ok());
-    let tested = table.as_ref().and_then(|table| table.tested.as_ref());
-    let (Some(table), Some(tested)) = (&table, tested.filter(|one| !one.skills.is_empty())) else {
-        eprintln!("skipped: no table with orders of abilities in resources/data");
-        return;
-    };
     for (who, lanes) in &table.builds {
         for (lane, build) in lanes {
             let lane = LANES.iter().find(|(_, name)| name == lane);

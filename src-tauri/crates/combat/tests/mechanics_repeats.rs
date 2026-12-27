@@ -109,6 +109,13 @@ fn an_ability_that_applies_on_hit_effects_counts_as_a_hit() {
 }
 
 #[test]
+fn an_attack_may_count_as_only_a_share_toward_a_count() {
+    // Thirty attacks counting half each are fifteen: five cycles of three.
+    let half = Effect::Rule(Rule::AttacksCount { counted: Counted::ATTACKS, share: 0.5 });
+    near(dealt(&with(every_third(turret()), half)), 3000.0 + 5.0 * 90.0, 1.0);
+}
+
+#[test]
 fn stacks_grow_with_repeated_hits() {
     let stored = |fighter| {
         with(

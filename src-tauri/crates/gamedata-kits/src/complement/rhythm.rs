@@ -1,7 +1,7 @@
 //! Pieces about counts that carry more than hits: a wait, a bonus, a weaker share for what comes
 //! after the first, a floor of health.
 
-use gamedata::kit::{Boost, Mechanic, Stat, StatRef};
+use gamedata::kit::{Boost, Mechanic, Scope, Stat, StatRef};
 
 use super::adjust::time;
 use super::find::Sheet;
@@ -33,6 +33,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 boosts: gained(sheet, gains, lasts)?,
                 per_attack: per_attack.map(|n| count(sheet, n)).transpose()?,
                 target_wait: wait.map(|(at, name)| sheet.formula(at, name)).transpose()?,
+                attack_in: None,
             }
         }
         Piece::Bleed { counted, max, seconds, while_held, further } => Mechanic::Stored {
@@ -108,6 +109,12 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 on: on.to_vec(),
                 share: algebra::scale(sheet.formula(share.0, share.1)?, 0.01),
             }
+        }
+        Piece::TakesLifeSteal { slot, seconds, share } => {
+            let steal = StatRef { stat: Stat::LifeSteal, scope: Scope::Total, target: false };
+            let share = algebra::scale(sheet.formula(share.0, share.1)?, 0.01);
+            let share = algebra::mul(share, algebra::stat(steal, vec![1.0]));
+            Mechanic::Drain { slot: Some(slot), seconds: Some(time(sheet, seconds)?), on: Vec::new(), share }
         }
         Piece::DealtAgain { of, share, kind } => {
             Mechanic::DealtAgain { of, share: algebra::scale(sheet.formula(share.0, share.1)?, 0.01), kind }

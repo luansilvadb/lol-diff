@@ -1,21 +1,21 @@
-// The title of the screen, the five tabs, the note that a change was saved and what a tab says there.
+// The title of the screen, its tabs, the note that a change was saved and what a tab says there.
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { ReactNode } from 'react';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { LEAVE, OPEN } from '../../../shared/ui/motion/transitions.ts';
 import { ViewChip } from '../../../shared/ui/ViewChip.tsx';
-import { SETTINGS_TABS, type SettingsTab } from '../tabs.ts';
+import type { SettingsTab } from '../tabs.ts';
 
-interface Props { tab: SettingsTab; onTab: (tab: SettingsTab) => void; saved: boolean; children?: ReactNode }
+interface Props { tabs: readonly SettingsTab[]; tab: SettingsTab; onTab: (tab: SettingsTab) => void; saved: boolean; children?: ReactNode }
 
-export function SettingsHeader({ tab, onTab, saved, children }: Props) {
+export function SettingsHeader({ tabs, tab, onTab, saved, children }: Props) {
   const t = useT();
   return (
     <div className="set-head">
       <h1>{t('settings.title')}</h1>
       <div className="set-tabs" role="group" aria-label={t('settings.tabs')}>
-        {SETTINGS_TABS.map((id) => <ViewChip key={id} group="settings" active={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</ViewChip>)}
+        {tabs.map((id) => <ViewChip key={id} group="settings" active={tab === id} onClick={() => onTab(id)}>{t(`settings.tab.${id}`)}</ViewChip>)}
       </div>
       <span className="set-saved" role="status">
         <AnimatePresence>

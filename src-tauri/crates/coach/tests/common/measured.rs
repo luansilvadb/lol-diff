@@ -11,12 +11,7 @@ use super::{team, Draw, World, LANES};
 const MATCHES: usize = 12;
 
 pub fn table() -> Typical {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../resources/data/typical.json"
-    );
-    let text = std::fs::read_to_string(path).expect("run `npm run fetch-data` first");
-    serde_json::from_str(&text).expect("a table")
+    super::shipped()
 }
 
 /// Matches at different minutes: everybody known, as in a game. `LOLDIFF_SEED` draws others, to

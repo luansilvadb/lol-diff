@@ -7,11 +7,23 @@ mod drawn;
 use std::collections::BTreeMap;
 
 use advisor::{Catalog, Config, Deadly, Held, Judge, Lane, Player, Request, Scene, Situation};
-use gamedata::gear::{Category, GearStat, ItemSheet, Limit};
+use gamedata::gear::{Category, Gear, GearStat, ItemSheet, Limit};
 
 pub use drawn::{drawn, Draw};
 
 pub const BOOTS: u32 = 1001;
+
+/// Where the builders leave the sheets of the items.
+pub const GEAR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/gear/gear.json");
+
+/// A real `gear.json`. A test that lacks it fails: one that passes for want of its data has proven
+/// nothing.
+pub fn real_gear(path: &str) -> Gear {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|why| {
+        panic!("{path} is missing ({why}). Make it at the root of the project: `npm run fetch-data -- --local`, then copy resources/data/gear.json to src-tauri/target/gear/gear.json")
+    });
+    serde_json::from_str(&text).unwrap_or_else(|why| panic!("{path}: {why}"))
+}
 
 /// A finished item bought whole.
 pub fn item(id: u32, price: u32) -> ItemSheet {

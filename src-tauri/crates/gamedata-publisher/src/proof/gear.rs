@@ -7,7 +7,7 @@ use gamedata_kits::promises;
 use serde_json::Value;
 
 use super::atoms::{self, Atom, Atoms};
-use super::{delivered, Base, Code, Finding, Kind};
+use super::{aside, claims, delivered, doubts, Base, Code, Finding, Kind};
 
 /// The parts of a sheet of gear that carry effects, each entry with the effect's name.
 const PARTS: [&str; 3] = ["pieces", "growth", "utility"];
@@ -42,7 +42,7 @@ pub(super) fn unread(sheet: &Value) -> impl Iterator<Item = (&str, &str)> {
 }
 
 // Sheets name an effect as the words do, or by part of that name.
-fn alike(one: &str, other: &str) -> bool {
+pub(super) fn alike(one: &str, other: &str) -> bool {
     let (one, other) = (one.to_lowercase(), other.to_lowercase());
     !one.is_empty() && !other.is_empty() && (one.contains(&other) || other.contains(&one))
 }
@@ -72,11 +72,14 @@ fn effects(base: &Base, kind: Kind, id: u32) -> Vec<(String, String)> {
 }
 
 fn promised(effects: &[(String, String)], sheet: &Value, out: &mut Vec<Finding>) {
-    let mut atoms = Atoms::new();
-    carried(sheet).into_values().for_each(|of_effect| atoms.extend(of_effect));
+    let held = carried(sheet);
     for (effect, text) in effects {
+        let atoms = claims::of_effect(effects, &held, effect);
         for (promise, _) in promises(text) {
             let Some(present) = delivered::broken(promise, &atoms) else { continue };
+            if aside::answers(promise, &atoms, text) {
+                continue;
+            }
             let what = delivered::name(promise);
             let (code, what) = if present {
                 (Code::Uncounted, format!("{what}: only behind a condition the fight does not count"))
@@ -100,6 +103,10 @@ fn gear(base: &Base, kind: Kind, id: u32) -> Vec<Finding> {
     }
     promised(&effects, sheet, &mut out);
     out.extend(unread(sheet).map(|(what, why)| Finding::new(Code::Unread, what, why)));
+    out.extend(doubts::lines(sheet).map(|line| {
+        let (at, what) = line.split_once(": ").unwrap_or(("all", line));
+        doubts::finding(at, what)
+    }));
     if kind == Kind::Item {
         let missing = |why: Why| why.is_missing() && !matches!(why, Why::Unresolved | Why::NoAlly);
         let left = base.item_left_out(id).into_iter().filter(|left| missing(left.why));

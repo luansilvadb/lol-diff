@@ -6,9 +6,10 @@ use super::super::super::piece::{Fix, Goes, Piece};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::PerAttack("P", "CombinedDamage")),
-    // The speed is for whoever she casts it on when that is no enemy.
-    Piece::Fix(Fix::ConditionalBoost("W", MoveSpeed)),
-    Piece::Fix(Fix::ConditionalBoost("W", AttackSpeed)),
+    // Speed for an ally or a polymorph for an enemy, for the same cooldown.
+    Piece::Goes(Goes::Boost("W", MoveSpeed, Whom::OtherAlly)),
+    Piece::Goes(Goes::Boost("W", AttackSpeed, Whom::OtherAlly)),
+    Piece::Goes(Goes::Either("W")),
     // Pix jumps, not her.
     Piece::Fix(Fix::DropDash("E")),
     Piece::Fix(Fix::NoCast(&["E", "R"])),

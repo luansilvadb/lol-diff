@@ -3,7 +3,7 @@
 use combat::{Bonus, Effect};
 use gamedata::kit::{Hit, Kit, Mechanic, Timing, Trigger};
 
-use super::{again, counts, spent, PASSIVE};
+use super::{again, spent, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
@@ -42,7 +42,6 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
                 each: hits::strikes(ctx, each, rank, 1.0),
                 at_max: bonus,
             });
-            out.extend(counts::worth(ctx, counted, max));
             out.extend(spent::aid(ctx, kit, (counted, *release, max), (first, each), rank));
             out
         }

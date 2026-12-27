@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Slot, Stat, StatRef, Timing, Trigg
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{beside, blows, boost, changed, control, cooldown, kept, milestone, whom};
+use super::{allies, beside, blows, boost, changed, control, cooldown, kept, milestone, pierce, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -81,7 +81,8 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             } else {
                 PacketEffect::Cleanse { airborne: false }
             };
-            out.packets.push(boost::packet(effect, combat::Formula::flat(1.0), Aim::Caster));
+            let lifted = boost::packet(effect, combat::Formula::flat(1.0), Aim::Caster);
+            out.packets.extend(allies::cleanse(ctx, &from, key.sheet, lifted));
         }
         M::EnemyStasis { seconds, .. } => {
             let state = PacketEffect::State { kind: StateKind::Stasis, seconds: number(ctx, seconds, rank) };
@@ -112,6 +113,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             let effect = PacketEffect::Boost { stat: Fight::Omnivamp, seconds };
             out.packets.push(boost::packet(effect, lower(ctx, share, rank), Aim::Caster));
         }
+        M::Pierces { armor, .. } => pierce::through(ctx, &from, armor, rank, out),
         M::Milestone { .. } => milestone::on_key(ctx, kit, mechanic, way, out),
         M::Evolves { .. } => milestone::evolved(ctx, mechanic, way, out),
         _ => {}
@@ -137,6 +139,7 @@ fn key_of(mechanic: &Mechanic) -> Option<Slot> {
         | M::Shatters { slot }
         | M::BlocksFirst { slot, .. }
         | M::SpendsCharges { slot, .. }
+        | M::Pierces { slot, .. }
         | M::Evolves { slot, .. } => Some(*slot),
         M::Transform { slot, .. } | M::Drain { slot, .. } | M::Milestone { slot, .. } => *slot,
         M::Spreads { .. } => beside::key_of(mechanic),

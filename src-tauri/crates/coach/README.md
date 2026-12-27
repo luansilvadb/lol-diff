@@ -767,6 +767,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `force/field.rs`, `cli/force.rs` | minutes looked at; matches drawn | 10, 18, 26, 34; 200 |
 | `force/fights.rs` | share of the minute under which a fight is not simulated | 0.5% |
 | `force/check` | part of a lane that is its top, and its bottom; times its champions are drawn again | a quarter; 4,000 |
+| `fighters`, `guess.rs` | how often what a key does only sometimes happens: a wall, a wall the champion brings; best spot of an area, part of the way of what grows with the distance; another key first, bar in its best part; struck meanwhile, unseen, from behind, another enemy beside, target low on health | 30%, 50%; 40%, 40%; 60%, 50%; 80%, 40%, 33%, 30%, 50% |
 | `draft/measure/table.rs` | matches before anything is said of a champion in a lane, and of two who meet | 200; 30 |
 | `draft/measure/choose.rs` | patches that judge a table, after the last one it was made from | 3 |
 | `draft/measure/wins.rs` | matches that say nothing each type of damage starts with | 100 |
@@ -856,7 +857,9 @@ scene, and keeps it in `target/auditoria/valor.json`: a strange build is first a
 there. The table is the one the app comes with, `resources/data/typical.json`, or the one
 `LOLDIFF_TYPICAL` names, which is made on the spot when it is not there. The sheets come from
 `target/kits/kits.json` and `target/gear/gear.json`, or from the same two folders where
-`LOLDIFF_SHEETS` says; without them the tests skip and say so. `draft` and `drafts` read
+`LOLDIFF_SHEETS` says. The tests read the two in `target/` and the tables of `resources/data`, and fail
+saying which file is missing: `npm run fetch-data` at the root makes `resources/data`, and with
+`-- --local` it makes from the sources the `kits.json` and `gear.json` to copy into `target/`. `draft` and `drafts` read
 `data/strength.json`, or the table `LOLDIFF_STRENGTH` names, and `force --check` reads and writes
 `data/force.json`, or the list `LOLDIFF_FORCE` names. `typical` keeps to `data/tested.json`, or to
 the table `LOLDIFF_TESTED` names. `strength` draws the hidden half by
@@ -864,3 +867,8 @@ the table `LOLDIFF_TESTED` names. `strength` draws the hidden half by
 
 `cargo test --release -p coach --test legal` checks the page and the order of abilities of every
 champion against the game's rules; without `--release` it looks at one champion in six.
+
+`cargo test --release -p coach --test all -- --ignored anybody_brings --nocapture` asks for the build of
+every keystone people bring with every champion and lane, and holds that it goes with the keystone and
+the ability. It works out some 980 builds, a matter of minutes. The tests that always run ask only about
+those that leave three items or more out.

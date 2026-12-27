@@ -36,8 +36,18 @@ fn tidy(line: &str, markdown: bool) -> String {
     }
 }
 
+// Before everything else: what follows was published, or held, with no proof behind its sheets.
+fn unchecked(report: &Report) -> Option<(String, Vec<String>)> {
+    let why = report.unchecked.clone()?;
+    let what = match report.outcome {
+        Outcome::Published | Outcome::Approved => "PUBLISHED WITHOUT being checked",
+        _ => "NOT checked",
+    };
+    Some((format!("Combat sheets {what}, the proof did not run"), vec![why]))
+}
+
 fn sections(report: &Report) -> Vec<(String, Vec<String>)> {
-    let mut all = Vec::new();
+    let mut all: Vec<_> = unchecked(report).into_iter().collect();
     let mut counts = Vec::new();
     if let Some((champions, items)) = report.records {
         counts.push(format!("{champions} champions, {items} items"));

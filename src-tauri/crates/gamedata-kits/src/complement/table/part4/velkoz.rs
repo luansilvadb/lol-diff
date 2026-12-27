@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::HitKind::True;
 use gamedata::kit::Slot::{E, Q, R, W};
@@ -38,4 +39,5 @@ pub const PIECES: &[Piece] = &[
     },
     // How wide the ray is is in no file.
     Piece::Goes(Goes::Width("R", Of("R", "175"))),
+    Piece::Fix(Fix::HitNeeds("R", "TotalDamage", Combo)),
 ];

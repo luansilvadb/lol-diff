@@ -1,20 +1,20 @@
 //! What the app shows and what it knows about it. One thread drives it: `open`, then `mend` and
 //! `look`, over and over. Everything here blocks.
 
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-use crate::{damaged, is_readable, status, Base, Bases, Depth, Error, Fetch, Problem, Schedule, Seen, Situation};
+use crate::{damaged, is_readable, Base, Bases, Depth, Error, Fetch, Problem, Schedule, Situation};
 
 pub struct Keeper {
     bases: Bases,
     shown: Option<Base>,
-    /// Newer than `shown` while it cannot be read.
-    newest: Option<Base>,
     /// Grows whenever the files on screen change, so that they are read again.
     revision: u32,
-    seen: Option<Seen>,
     /// Of the last look.
     failure: Option<Error>,
+    /// Looks failed in a row, apart from the schedule, which also counts the repair: only the source
+    /// of the data being out is told.
+    failed_looks: u32,
     /// Of the repair, while it is still to be done.
     unmended: Option<Error>,
     mended: bool,
@@ -29,7 +29,7 @@ impl Keeper {
         if bases.active().as_ref().is_some_and(is_readable) {
             let _ = bases.clean();
         }
-        let mut keeper = Self { bases, shown: None, newest: None, revision: 0, seen: None, failure: None, unmended: None, mended: false, schedule: Schedule::default() };
+        let mut keeper = Self { bases, shown: None, revision: 0, failure: None, failed_looks: 0, unmended: None, mended: false, schedule: Schedule::default() };
         keeper.choose(false);
         keeper
     }
@@ -43,10 +43,12 @@ impl Keeper {
     }
 
     pub fn situation(&self) -> Situation {
-        let failure = self.failure.as_ref().or(self.unmended.as_ref());
-        let message = failure.map(ToString::to_string);
-        let status = status(self.shown.as_ref(), self.newest.as_ref(), self.seen.as_ref(), message.as_deref());
-        Situation { status, problem: failure.map(Problem::of) }
+        Situation { problem: self.failure.as_ref().map(Problem::of), fetch_failing: self.failed_looks > 1 }
+    }
+
+    /// Why the repair is still to be done: for the log only, never for the screen.
+    pub fn unmended(&self) -> Option<&Error> {
+        self.unmended.as_ref()
     }
 
     /// Checks every file of the newest base and downloads the damaged ones again. Once per run of
@@ -70,11 +72,8 @@ impl Keeper {
 
     /// One look for new data. Returns how long to wait before the next one.
     pub fn look(&mut self, fetch: &dyn Fetch) -> Duration {
-        let round = self.bases.update(fetch);
-        if let Some(index) = round.index {
-            self.seen = Some(Seen { index, at: SystemTime::now() });
-        }
-        self.failure = round.error;
+        self.failure = self.bases.update(fetch).error;
+        self.failed_looks = if self.failure.is_some() { self.failed_looks.saturating_add(1) } else { 0 };
         self.choose(false);
         if self.shown.is_none() {
             self.schedule.without_base()
@@ -89,6 +88,5 @@ impl Keeper {
             self.revision += 1;
         }
         self.shown = next;
-        self.newest = self.bases.active();
     }
 }

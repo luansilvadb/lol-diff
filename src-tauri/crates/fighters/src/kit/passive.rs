@@ -152,7 +152,8 @@ pub(super) fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> 
 
 /// Damage a pressed ability adds to every attack for good: its passive half.
 pub(super) fn half(ctx: &Ctx, kit: &Kit, key: &super::Key, way: &hits::Way) -> Vec<Effect> {
-    let stays = |hit: &&Hit| super::cast::stays(hit, way) && hit.when == When::Always;
+    let mine = |hit: &&Hit| super::allies::own_too(ctx, key.sheet, hit);
+    let stays = |hit: &&Hit| super::cast::stays(hit, way) && hit.when == When::Always && mine(hit);
     let stays: Vec<&Hit> = key.sheet.hits.iter().filter(stays).collect();
     let mut out = on_attacks(ctx, kit, key.slot, &stays, key.rank);
     for hit in stays {

@@ -25,13 +25,28 @@ pub enum Rule {
     Block { flat: Formula, at_most: f64 },
     /// This share of the damage taken is dealt over `seconds` instead.
     Defer { share: f64, seconds: f64 },
-    /// This share of the damage taken by the allies picked goes to the holder.
-    Redirect { share: f64, of: AllyPick },
+    /// This share of the damage taken by the allies picked goes to the holder, while they are
+    /// `within` of it.
+    Redirect {
+        share: f64,
+        of: AllyPick,
+        within: f64,
+    },
+    /// The holder is healed by this share of the damage the allies picked deal, while they are
+    /// `within` of it.
+    AllyVamp {
+        share: f64,
+        of: AllyPick,
+        within: f64,
+    },
     /// Healing past full health is kept as a shield, up to `cap`.
     Overheal { cap: Formula },
     /// The count of these events that sets every n-th off, on whomever it is, is `already` that far
     /// as the fight starts.
     ComesCounted { counted: Counted, already: f64 },
+    /// An attack counts for only `share` of one toward the count of these events: a charged attack
+    /// every so often is all that leaves a mark.
+    AttacksCount { counted: Counted, share: f64 },
     /// A use of `ability` counts for `times` where something counts it: for every n-th, or as
     /// stacks on a target.
     CountsTimes { ability: u8, times: f64 },

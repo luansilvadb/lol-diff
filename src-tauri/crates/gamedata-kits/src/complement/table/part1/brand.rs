@@ -1,4 +1,5 @@
-use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::Circumstance::Combo;
+use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
@@ -61,4 +62,7 @@ pub const PIECES: &[Piece] = &[
     },
     // With somebody beside the target, the bounces that would be lost on Brand go to them.
     spreads(&[Hit(R)], Target::Cone, &[Take("R", "TotalDamage")]),
+    // Only on whoever burns already.
+    Piece::Fix(Fix::HitNeeds("W", "EmpoweredDamage", Combo)),
+    Piece::Fix(Fix::ControlNeeds("R", Slow, Combo)),
 ];

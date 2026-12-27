@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::ControlKind::{KnockUp, Slow};
 use gamedata::kit::Slot::{E, Q, R};
 
@@ -40,4 +41,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Later { slot: R, seconds: Said(2), within: Some(Width("R")), hits: &[], controls: &[("R", KnockUp)] },
     // The thorns take that long to come up, which no record says.
     Piece::Fix(Fix::LandsAfter("Q", Hundredths(62))),
+    Piece::Fix(Fix::ControlNeeds("E", Slow, Combo)),
 ];

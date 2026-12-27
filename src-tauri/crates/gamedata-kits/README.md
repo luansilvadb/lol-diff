@@ -14,7 +14,10 @@ cargo run -p gamedata-kits -- target/kits/raw target/kits/kits.json   # all of t
 ```
 
 `UNRESOLVED` lines are what could not be read. A `REVIEW complement: ...` line means a piece
-names something the game no longer has: fix the name, never type the number.
+names something the game no longer has: fix the name, never type the number. The other `REVIEW`
+lines are numbers that cannot be right (`src/review/absurd.rs`): a projectile slower than walking,
+an aimed key with no range, a ranged champion's line shorter than the attack, a dash with no length,
+a sum with more figures than the key it follows has ranks.
 
 ## Writing a complement
 
@@ -56,7 +59,7 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 
 | Piece | For |
 | --- | --- |
-| `EveryNth`, `every_nth` | every Nth attack or cast |
+| `EveryNth`, `every_nth`, `ChargedMarks` | every Nth attack or cast, and the marks a charged attack also leaves |
 | `Stored`, `Mark`, `Reset` | stacks or marks on the target |
 | `Spreads`; `spreads`, `spreads_every`, `passes_on`, `holds_more` | what goes on to the enemies beside the target: `also` what the target takes too, `only` what it does not, `controls` what holds them |
 | `OnLone` | what only a target with none of its team near takes |
@@ -65,7 +68,7 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 | `EnemyStasis`, `Isolates`, `Shatters` | whom it lands on can neither act nor be hurt, fights nobody else, loses its shields |
 | `AfterCast`, `Recast`, `RapidFire`, `Magazine`, `Boomerang` | how attacks and casts chain |
 | `OnCooldown`, `WhileReady` | at most once per cooldown, or while a key is ready |
-| `Stacking` | bonuses that build up during the fight, or that a `Takedown` gives |
+| `Stacking`, `StackingToward` | bonuses that build up during the fight, or that a `Takedown` gives; one more for a dash towards an enemy |
 | `Counter` | stacks kept from earlier in the match, under a readable name |
 | `Proxy`, `Echo` | summons and copies that strike on their own |
 | `Execute`, `CritRule`, `Transform`, `Steal`, `Gate`, `Empower`, `AttackIs` | the rest |
@@ -77,7 +80,9 @@ reading got that wrong:
 | --- | --- |
 | `Aimed`, `Width` | whether it can be dodged, and where its width is written |
 | `To`, `State`, `Boost` | whom a heal or shield, a state or a bonus is for (`Whom`) |
-| `Either` | a key that helps a friend or hurts an enemy, never both at once |
+| `Either` | a key that helps a friend or hurts an enemy, never both at once: with friends it does each in half of its uses, alone it hurts |
+| `Cleanse` | whom the lifting of controls is for |
+| `Screens` | a wall against projectiles: the allies behind it take less |
 | `Leap` | how far a dash goes and what it is for: free, onto an enemy, to an ally, away |
 | `Within` | the part of a help that stays around the champion while the rest reaches farther |
 | `Shared` | a state of the enemy that is there for the whole team: see below |
@@ -110,6 +115,18 @@ A fight in normal use adds up only what is `When::Always`: mark alternatives `At
 needs something first `IfCondition`, and what only wants a friend nearby `WithAlly`, which every
 fight but a duel has.
 
+What is there in some fights and not in others also says **what it needs** (`Ability::depends`):
+`HitNeeds`, `ControlNeeds` and `BoostNeeds` name a hit, a control or a stat raised and the kind of
+thing it takes (`Circumstance`: a wall, the best spot of the area, the distance, another key first, a full
+bar...); `HitLacks` and `ControlLacks`, what is there when that does not happen; `RaisesUpTo`, what a
+stat raised gets to. Never how often it happens: that is one figure for each kind, the same for every
+champion, in `fighters/src/guess.rs`. Without one of these, `IfCondition` counts for nothing and
+`AtBest` only where there is no ordinary hit. No guess is needed when the simulator can see it for
+itself: another key that has just landed (`Primed`, `Mark`), little health left (`Below`), critical
+strikes (`BoostByCrit`).
+
+`TakesLifeSteal` is for a key whose damage heals by the life steal of the champion.
+
 ## Aim, recipients and dashes
 
 Read without a complement wherever the files allow it:
@@ -124,6 +141,10 @@ Read without a complement wherever the files allow it:
   before the missile's, and that one before the cursor's. Absent when no file names it. On what
   harms nobody and helps several allies it is how far that help reaches: the spell's own `Radius`
   or `AoERadius`, then its aura's, then the range of what opens around its caster.
+- **`missile_speed`** and **`range`** (`src/sheet/flight.rs`): a speed of 100 or less belongs to a
+  record that only counts something, and 347.8 is what a record carries when none was set. What
+  gathers or loses speed flies at its mean. The range is the one the game shows, unless the record
+  and its missile agree on a longer one, or a cone opens farther.
 - **`lands_after`**: seconds between the cast and what it gives, when the tooltip opens with "After
   @X@ seconds" and that holds for all of it, or when a complement names the delay (`LandsAfter`).
   Help that comes in parts, or that something may hurry, has none. The flight of a missile is not in

@@ -30,4 +30,6 @@ pub const PIECES: &[Piece] = &[
     // Whole on the first it meets, and wider and weaker from there on.
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Single)),
     passes_on(&[Hit(Q)], Target::Line, &[Take("Q", "SecondaryDamage")]),
+    // How far the net throws her back, in no file (wiki).
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Num::Of("E", "390")), blink: false }),
 ];

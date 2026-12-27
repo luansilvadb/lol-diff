@@ -16,6 +16,9 @@ pub const PIECES: &[Piece] = &[
     // another or once that one is dead. Half of the damage stands for it: with less she would outlive
     // any fight, and what she buys to survive would weigh nothing at all.
     Piece::Fix(Fix::Grant(Gain { at: "P", stat: DamageReduction, value: "50", less: None })),
+    // The Best Friend's attacks deal it too.
+    Piece::Fix(Fix::PerAttack("Q", "OnHitDamageCalc")),
+    Piece::Goes(Goes::To("Q", "OnHitDamageCalc", OtherAlly)),
     // The heal comes with what she lands, for her and for who carries her.
     Piece::Goes(Goes::To("P", "HealAmount", Both)),
     Piece::Waits {
@@ -55,4 +58,7 @@ pub const PIECES: &[Piece] = &[
     // Five waves, one after another.
     Piece::Fix(Fix::Over("R", "TotalMissileDamage", Num::Channel("R"))),
     Piece::Fix(Fix::Over("R", "TotalHealPerWave", Num::Channel("R"))),
+    // Steered, it has no speed or reach of its own: those of the empowered flight and of the cast.
+    Piece::Fix(Fix::Speed("Q", Of("Q", "AfterburnerSpeed"))),
+    Piece::Fix(Fix::Reaches("Q", Num::Reach("YuumiQCast"))),
 ];

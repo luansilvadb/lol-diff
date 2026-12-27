@@ -127,6 +127,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         charges,
         dash,
         hits,
+        depends: Vec::new(),
         helps,
         either: false,
         banks: false,

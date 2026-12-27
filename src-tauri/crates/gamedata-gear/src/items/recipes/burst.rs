@@ -64,10 +64,9 @@ pub fn hatefog(r: &Reader, out: &mut Out) -> Read<()> {
     let effects = vec![burn, shred(None, Some(cut), false, seconds)];
     let reach = r.v("AOESize")?;
     let most = r.v("MaxRadius")?;
-    out.review(format!("{}: the zone grows with the ultimate's damage, up to {most} units", r.name));
     // A champion keeps one zone at a time, whoever made it.
     let zone = out.piece(r.name, Trigger::UltimateHit, On::Area, effects);
-    zone.radius(reach).cooldown_each(constant(seconds)).one_at_a_time();
+    zone.radius(reach).max_radius(most).cooldown_each(constant(seconds)).one_at_a_time();
     Ok(())
 }
 

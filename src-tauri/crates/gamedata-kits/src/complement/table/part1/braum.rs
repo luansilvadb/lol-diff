@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::{Armor, MagicResist};
-use gamedata::kit::ControlKind::Stun;
+use gamedata::kit::Circumstance::Far;
+use gamedata::kit::ControlKind::{KnockUp, Stun};
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::IfCondition;
@@ -24,8 +25,10 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::PerAttack("P", "OnHitDamage")),
     Piece::Fix(Fix::When("P", "OnHitDamage", IfCondition)),
     Piece::BlocksFirst { slot: E, seconds: ("E", "ShieldHoldDuration") },
+    Piece::Goes(Goes::Screens("E")),
     Piece::Goes(Goes::Boost("W", Armor, Whom::Both)),
     Piece::Goes(Goes::Boost("W", MagicResist, Whom::Both)),
     // He leaves the first of the four, and the attacks of anyone beside him the others.
     Piece::Goes(Goes::To("P", "TotalDamage", Whom::Team)),
+    Piece::Fix(Fix::ControlNeeds("R", KnockUp, Far)),
 ];

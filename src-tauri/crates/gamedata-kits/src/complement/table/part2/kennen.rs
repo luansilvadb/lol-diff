@@ -7,12 +7,12 @@ use super::super::super::piece::{Fix, Num, Piece, Take};
 use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
-    // The third mark on a target stuns it. Each bolt of the storm leaves one, and three at most.
-    Piece::EveryNth {
-        counted: &[AbilityHit, Hit(R), Hit(R)],
+    // The third mark on a target stuns it. Each bolt of the storm leaves one, and three at most; the
+    // charged attack, every fifth one, leaves one too.
+    Piece::ChargedMarks {
+        counted: &[Attack, AbilityHit, Hit(R), Hit(R)],
         every: Said(3),
-        hits: &[],
-        per_stack: &[],
+        one_in: Said(5),
         controls: &[("P", Stun)],
     },
     // Its critical strikes multiply it by 1.4, not by 2, and by as much less of what items add.

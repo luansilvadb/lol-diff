@@ -64,8 +64,8 @@ pub const RETRY_PAUSE: Duration = Duration::from_millis(500);
 /// their own within hours.
 pub const OUTAGE_GRACE: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// How often an idle robot says it is alive: often enough for the app to notice a stopped one,
-/// rare enough to be one commit a day.
+/// How often an idle robot says it is alive, in the index's `checked_at`: often enough to see that it
+/// stopped, rare enough to be one commit a day. The app tells the player nothing about it.
 pub const PULSE: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Releases that can be rolled back to; older files are removed.

@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed};
+use gamedata::kit::Circumstance::Struck;
 use gamedata::kit::Trigger::{AbilityHit, AnyCast, Attack};
 use gamedata::kit::{LeapTo, Target};
 
@@ -49,4 +50,5 @@ pub const PIECES: &[Piece] = &[
     // How wide the sweep and the slam are is in no file.
     Piece::Goes(Goes::Width("Q", Of("Q", "400"))),
     Piece::Goes(Goes::Width("R", Of("R", "130"))),
+    Piece::Fix(Fix::HitNeeds("W", "Calc_Damage_High", Struck)),
 ];

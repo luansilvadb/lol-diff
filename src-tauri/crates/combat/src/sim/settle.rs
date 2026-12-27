@@ -2,6 +2,7 @@
 //! netted over the same seconds, then whatever happens as health gets low.
 
 use super::absorb::{self, redirect};
+use super::bond::drain;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::gone::{hold_back, turned};
 use super::ledger::Ledger;
@@ -146,4 +147,5 @@ pub(crate) fn leech<L: Ledger>(step: &Step<L>, tally: &mut Tally) {
             .map(|j| steal * step.inbox[j].attack_damage[a] + vamp * step.inbox[j].damage[a])
             .sum();
     }
+    drain(step, tally);
 }

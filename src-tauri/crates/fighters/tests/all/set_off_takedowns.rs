@@ -1,10 +1,8 @@
 //! What a takedown sets off: each rule on the champions that showed it, by hand from the words of the
 //! game.
 
-mod common;
-
 use combat::{Ability, BoostStat, Event, Fighter, PacketEffect};
-use common::{at_11, close, fighter, given_back, on, raised, triggered};
+use super::common::{at_11, close, fighter, given_back, on, raised, triggered};
 
 const W: usize = 1;
 const R: usize = 3;
@@ -70,5 +68,33 @@ fn a_takedown_while_it_lasts_makes_an_ultimate_longer() {
         ("Vayne", BoostStat::AttackDamage, 10.0, 4.0),
     ] {
         close(lasts(fighter(&at_11(name), &[]).abilities.last().expect("keys"), stat), own + 0.3 * more);
+    }
+}
+
+#[test]
+fn a_takedown_gives_naafiri_the_shield_of_her_second_leap() {
+    let made = fighter(&at_11("Naafiri"), &[]);
+    let shields = |does: &Ability| {
+        does.packets.iter().any(|packet| matches!(packet.effect, PacketEffect::Shield { .. }))
+    };
+    assert!(triggered(&made).any(|(on, _, does)| *on == Event::Takedown && shields(does)));
+}
+
+#[test]
+fn a_death_nearby_heals_swain_by_a_fragment() {
+    let made = fighter(&at_11("Swain"), &[]);
+    let healed = triggered(&made).filter(|(on, ..)| **on == Event::Takedown).find_map(|(_, _, does)| {
+        does.packets.iter().find(|packet| packet.effect == PacketEffect::Heal).map(|packet| on(&made, &packet.amount))
+    });
+    // 6% of his health at this level.
+    close(healed.expect("the fragment"), 0.06 * made.stats.health);
+}
+
+#[test]
+fn a_key_that_must_make_the_takedown_itself_gets_it_half_the_times() {
+    // The bits are those of the keys that have something to press, in their order.
+    for (champion, key, share) in [("Irelia", 0b0001, 0.5), ("Kalista", 0b0010, 0.5), ("Talon", 0b0001, 0.25)] {
+        let back = given_back(&fighter(&at_11(champion), &[]), |on| *on == Event::Takedown);
+        assert!(back.contains(&(key, true, share)), "{champion}: {back:?}");
     }
 }

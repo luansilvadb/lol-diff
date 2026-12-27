@@ -2,7 +2,7 @@ use gamedata::kit::ControlKind::KnockBack;
 use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::StateKind::AttackReset;
-use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
+use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::IfCondition;
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
@@ -19,14 +19,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Magazine { shots: Said(2), reload: Some(Said(2)), last: &[] },
     // Not on champions.
     Piece::Fix(Fix::DropControl("P", KnockBack)),
-    // Two stacks for a dash towards a champion; every hit keeps them.
-    Piece::Stacking {
-        counted: &[Cast(E), Cast(E)],
-        max: Of("E", "MaxStacks"),
-        seconds: Of("E", "BuffDuration"),
-        boosts_of: Some("E"),
-        gains: &[],
-    },
+    // Two stacks for a dash towards a champion, one for any other. Damage to a champion keeps them, so
+    // they never run out while he fights.
+    Piece::StackingToward { slot: E, max: Of("E", "MaxStacks"), seconds: Said(0), boosts_of: Some("E") },
     Piece::Extends { slot: E, on: &[Attack, AbilityHit], seconds: ("E", "BuffDuration") },
     // For each of the four pellets.
     Piece::Fix(Fix::Refund {
@@ -47,7 +42,7 @@ pub const PIECES: &[Piece] = &[
     // The powder goes off a while later, as the tooltip writes in words, sooner only at a wall.
     Piece::Later {
         slot: Q,
-        seconds: Said(2),
+        seconds: Said(1),
         within: Some(Width("GravesQReturn")),
         hits: &[Take("Q", "TotalDetonationDamage")],
         controls: &[],

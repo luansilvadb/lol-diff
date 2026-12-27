@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::ChosenWall;
 use gamedata::kit::ControlKind::{Stun, Suppress};
 use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::StateKind::SlowImmune;
@@ -39,4 +40,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Num::Reach("E")), blink: false }),
     // The boulder also hurts those around the target.
     spreads(&[Hit(Q)], Target::Area, &[Take("Q", "AbilityDamage")]),
+    Piece::Fix(Fix::HitNeeds("E", "PinDamage", ChosenWall)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, ChosenWall)),
 ];

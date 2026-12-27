@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::{Far, Spot};
 use gamedata::kit::ControlKind::Stun;
 
 use super::super::super::piece::{Fix, Goes, Num, Piece};
@@ -20,4 +21,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Over("R", "TooltipTotalDamage", Of("R", "CDPerShot*5"))),
     Piece::Fix(Fix::Over("R", "RampDamageCalc", Of("R", "CDPerShot*5"))),
     Piece::Goes(Goes::Width("W", Of("W", "275"))),
+    Piece::Fix(Fix::HitNeeds("W", "SweetSpotTotalDamage", Spot)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Far)),
 ];

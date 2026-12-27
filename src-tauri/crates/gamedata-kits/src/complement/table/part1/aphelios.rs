@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackDamage, AttackRange, AttackSpeed, Lethality, MoveSpeed};
+use gamedata::kit::Circumstance::Among;
 use gamedata::kit::ControlKind::{Root, Slow};
 use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::Q;
@@ -108,4 +109,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Cooldown("ApheliosGravitumQ", "GravitumQCD")),
     Piece::Fix(Fix::Cooldown("ApheliosInfernumQ", "InfernumQCD")),
     Piece::Fix(Fix::Cooldown("ApheliosCrescendumQ", "CrescendumQCD")),
+    // One of the five weapons holds, of the two he has at a time.
+    Piece::Fix(Fix::AddControl("Q", Root, Of("ApheliosGravitumQ", "RootDuration"))),
+    Piece::Fix(Fix::ControlNeeds("Q", Root, Among { have: 2, of: 5 })),
 ];

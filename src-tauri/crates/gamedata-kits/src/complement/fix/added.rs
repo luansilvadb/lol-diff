@@ -51,6 +51,15 @@ macro_rules! added {
                 name: Name,
                 weight: Num,
             },
+            /// A hit, one of several alike, that is always a critical strike: lands once more with what
+            /// the strike adds to it, `multiplier` times it and what items add to the multiplier.
+            /// `weight` (0..1) is what the champion's own critical strikes keep of the multiplier.
+            SureCritShot {
+                at: At,
+                value: Name,
+                multiplier: Num,
+                weight: Num,
+            },
             /// That share (0..1) of the hit is dealt as `kind` instead.
             SplitKind {
                 at: At,

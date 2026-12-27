@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::{Armor, AttackSpeed, HealingReceived, LifeSteal, MagicResist, MoveSpeed};
-use gamedata::kit::ControlKind::Fear;
+use gamedata::kit::Circumstance::Wall;
+use gamedata::kit::ControlKind::{Fear, Stun};
 use gamedata::kit::HitKind::Heal;
 use gamedata::kit::Slot::{E, Q, R};
 use gamedata::kit::Trigger::{Attack, Hit};
@@ -76,4 +77,6 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("R", Fear)],
     },
+    Piece::Fix(Fix::HitNeeds("E", "WallHitDamage", Wall)),
+    Piece::Fix(Fix::ControlNeeds("E", Stun, Wall)),
 ];

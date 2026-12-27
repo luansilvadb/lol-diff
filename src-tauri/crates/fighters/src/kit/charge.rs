@@ -73,10 +73,13 @@ fn held_for(ctx: &Ctx, sheet: &Ability, rank: u8, charge: Charge, share: f64) ->
             control.conditional = false;
         }
     }
-    // A dash says its own distance.
-    if let (Some(far), None) = (charge.reach, &sheet.dash) {
-        let near = sheet.range.unwrap_or(0.0);
-        held.range = Some(near + share * (far - near).max(0.0)).filter(|range| *range > 0.0);
+    // The reach and the dash each go that share of the way to the farthest, and never back.
+    if let Some(far) = charge.reach {
+        let grown = |near: f64| near + share * (far - near).max(0.0);
+        held.range = Some(grown(sheet.range.unwrap_or(0.0))).filter(|range| *range > 0.0);
+        if let Some(dash) = &mut held.dash {
+            dash.distance = dash.distance.map(grown);
+        }
     }
     held.charge = Some(Charge { seconds, ..charge });
     held

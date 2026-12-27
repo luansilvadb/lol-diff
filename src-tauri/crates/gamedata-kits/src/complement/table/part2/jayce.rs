@@ -1,4 +1,4 @@
-use gamedata::kit::BoostStat::{Armor, AttackSpeed, MagicResist};
+use gamedata::kit::BoostStat::{Armor, AttackSpeed, MagicResist, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
@@ -6,7 +6,9 @@ use gamedata::kit::Target;
 use gamedata::kit::Trigger::Hit;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use gamedata::kit::Whom;
+
+use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -29,6 +31,8 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "JayceHyperCharge", stat: AttackSpeed, value: "PercentIncreasedAS*100", less: None },
         Some(Said(1)),
     )),
+    // The gate speeds whoever goes through it.
+    Piece::Goes(Goes::Boost("JayceAccelerationGate", MoveSpeed, Whom::Team)),
     Piece::Fix(Fix::NoCast(&["Q", "W", "R", "JayceHyperCharge", "JayceAccelerationGate"])),
     // The base keys are the hammer's; the ultimate swaps to the cannon.
     Piece::Transform {

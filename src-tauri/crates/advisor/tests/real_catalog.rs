@@ -17,11 +17,8 @@ use gamedata::gear::Gear;
 use stand_in::StandIn;
 
 fn load() -> Gear {
-    let path = std::env::var("LOLDIFF_GEAR").unwrap_or_else(|_| {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/gear/gear.json").to_string()
-    });
-    let text = std::fs::read_to_string(&path).expect("gear.json is readable");
-    serde_json::from_str(&text).expect("gear.json is a Gear")
+    let path = std::env::var("LOLDIFF_GEAR").unwrap_or_else(|_| common::GEAR.to_string());
+    common::real_gear(&path)
 }
 
 /// Named states of a match: minute, gold in hand, pace of earnings and what is owned.

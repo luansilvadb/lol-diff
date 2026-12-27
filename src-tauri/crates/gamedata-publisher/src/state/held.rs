@@ -55,6 +55,9 @@ pub struct HeldBuild {
     /// Item ids `from` and `into` may name. None for a release that was published before, whose
     /// references were checked then.
     pub declared_items: Option<Vec<u32>>,
+    /// Why the proof of the sheets did not run on it, for whoever approves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unchecked: Option<String>,
 }
 
 const FILE: &str = "held.json";

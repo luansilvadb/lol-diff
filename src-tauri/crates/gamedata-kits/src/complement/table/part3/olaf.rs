@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackSpeed, LifeSteal};
+use gamedata::kit::Circumstance::Far;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Shield;
 use gamedata::kit::Refunded;
@@ -33,4 +34,5 @@ pub const PIECES: &[Piece] = &[
     // One second at the closest he can throw it, and three only from afar.
     Piece::Fix(Fix::Lasts("Q", Slow, Of("Q", "MinSlowDuration"))),
     Piece::Fix(Fix::UpTo("Q", Slow, Of("Q", "MaxSlowDuration"))),
+    Piece::Fix(Fix::ControlNeeds("Q", Slow, Far)),
 ];

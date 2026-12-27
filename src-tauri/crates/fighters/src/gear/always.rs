@@ -13,6 +13,7 @@ use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::late::Late;
+use crate::left_out::{LeftOut, Why};
 use crate::stats::{How as Way, Rule};
 use crate::words;
 
@@ -78,9 +79,8 @@ fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
         Does::Overheal { cap } => one(Effect::Rule(Fight::Overheal { cap: lower(ctx, cap, 1) })),
         Does::Redirect { .. } if ctx.who.alone => Vec::new(),
         Does::Redirect { share } => {
-            // Whoever is chosen before the fight is whoever matters most in it.
-            let of = if piece.on == On::Allies { AllyPick::Others } else { AllyPick::Strongest };
-            one(Effect::Rule(Fight::Redirect { share: number(ctx, share, 1), of }))
+            let of = if piece.on == On::Allies { AllyPick::Others } else { BOUND };
+            one(Effect::Rule(Fight::Redirect { share: number(ctx, share, 1), of, within: tether(piece) }))
         }
         Does::Grant(grant) if grant.stat == GearStat::AbilityHaste && live.is_empty() => {
             let haste = number(ctx, &grant.amount, 1);
@@ -118,6 +118,24 @@ fn kept_up(
         return Vec::new();
     }
     vec![Effect::Triggered { on: Event::Every, when: live.to_vec(), does: Box::new(does) }]
+}
+
+/// Healing by a share of what an ally deals, `share` of it. Nobody stands beside one that is alone.
+pub(super) fn off_ally<'a>(ctx: &Ctx, piece: &'a Piece, share: f64, out: &mut Group<'a>) {
+    if ctx.who.alone {
+        ctx.note(|| LeftOut::new(&piece.name, "healing off what an ally deals", Why::NoAlly, share));
+        return;
+    }
+    let vamp = Fight::AllyVamp { share, of: BOUND, within: tether(piece) };
+    out.effects.push(Late::Ready(vec![Effect::Rule(vamp)]));
+}
+
+/// Whoever is chosen before the fight is whoever matters most in it.
+const BOUND: AllyPick = AllyPick::Strongest;
+
+/// How near an ally has to stay for what binds the two to hold.
+fn tether(piece: &Piece) -> f64 {
+    piece.radius.or(piece.range).unwrap_or(guess::FAR)
 }
 
 const AGAIN: f64 = 1.0;

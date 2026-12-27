@@ -34,37 +34,51 @@ pub struct World {
     pub typical: Typical,
 }
 
-fn read<T: DeserializeOwned>(path: &str) -> Option<T> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let text = std::fs::read_to_string(root.join(path)).ok()?;
-    Some(serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}")))
+/// A file that is made and not kept with the code, its path told from the root of the project. A
+/// test that lacks it fails: one that passes for want of its data has proven nothing.
+pub fn read<T: DeserializeOwned>(path: &str) -> T {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let text = std::fs::read_to_string(root.join(path)).unwrap_or_else(|why| {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let how = if path.contains("/target/") {
+            format!("`npm run fetch-data -- --local`, then copy resources/data/{name} to {path}")
+        } else {
+            "`npm run fetch-data`".to_string()
+        };
+        panic!("{path} is missing ({why}). Make it at the root of the project: {how}")
+    });
+    serde_json::from_str(&text).unwrap_or_else(|why| panic!("{path}: {why}"))
+}
+
+/// The table the app ships with.
+pub fn shipped() -> Typical {
+    read("resources/data/typical.json")
+}
+
+pub fn champions() -> Vec<Champion> {
+    read("resources/data/champions.json")
 }
 
 /// The sheets of the champions, to make other `Sheets` with.
 pub fn kits() -> Option<Kits> {
-    read("target/kits/kits.json")
+    Some(read("src-tauri/target/kits/kits.json"))
 }
 
-/// Read once for all the tests of a file. The sheets are made by the builders and not kept with
-/// the code: where nobody has made them there is nothing to test, and the test says so.
+/// Read once for all the tests of a file. Always there: where its files are not, reading them fails.
 pub fn world() -> Option<&'static World> {
-    static WORLD: OnceLock<Option<World>> = OnceLock::new();
-    let world = WORLD.get_or_init(|| {
-        let champions: Vec<Champion> = read("../resources/data/champions.json")?;
-        let kits = kits()?;
-        let gear: Gear = read("target/gear/gear.json")?;
+    static WORLD: OnceLock<World> = OnceLock::new();
+    Some(WORLD.get_or_init(|| {
+        let champions = champions();
+        let kits = read("src-tauri/target/kits/kits.json");
+        let gear: Gear = read("src-tauri/target/gear/gear.json");
         let sheets = Sheets::new(&champions, kits, gear.clone());
-        Some(World {
+        World {
             champions,
             sheets,
             gear,
             typical: Typical::default(),
-        })
-    });
-    if world.is_none() {
-        eprintln!("skipped: no sheets in src-tauri/target");
-    }
-    world.as_ref()
+        }
+    }))
 }
 
 /// A small generator of numbers that are the same on every run.

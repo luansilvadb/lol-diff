@@ -1,5 +1,6 @@
 // The champion the screen is about and how its reasons are shown.
 import type { CounterPick, Reason } from '../../core/recommendation/generatedTypes.ts';
+import type { Translator } from '../../shared/i18n/Translator.ts';
 
 const HEADLINE = 4;
 // Wins in 100 a weak point must take to have a place on a counter's card.
@@ -40,6 +41,15 @@ export function cardReasons(reasons: Reason[]): Reason[] {
 export function shortKey(reason: Reason): string {
   if (reason.key === 'counter.history') return `draft.short.${(reason.delta ?? 0) > 0 ? 'historyGood' : 'historyBad'}`;
   return reason.key.replace(/^reason\./, 'draft.short.');
+}
+
+// The line of a counter's card. A weak point says "but" only after a point to set it against.
+export function cardLine(reasons: Reason[], t: Translator['t']): string {
+  const line = cardReasons(reasons).map((r, i) => {
+    const point = t(shortKey(r), r.params);
+    return i && (r.delta ?? 0) < 0 ? t('draft.but', { point }) : point;
+  }).join(', ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 export function reasonDirection(delta: number | undefined): { symbol: '↑' | '↓'; key: 'draft.helps' | 'draft.hurts' } | null {

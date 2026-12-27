@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::atoms::Atoms;
@@ -47,6 +48,19 @@ pub(super) fn gap(finding: &Finding) -> String {
     format!("{} {}: {what}", code.unwrap_or_default(), finding.at)
 }
 
+// A gap remembered from before forms were told apart speaks for every form of its key. The memory
+// that tells them apart says so (`formed`).
+fn formed(published: Option<&Value>) -> bool {
+    published.is_some_and(|sheet| sheet["proof"]["formed"] == true)
+}
+
+fn unformed(gap: &str) -> &str {
+    match gap.rsplit_once(" of the ") {
+        Some((head, tail)) if tail.ends_with(" form") => head,
+        _ => gap,
+    }
+}
+
 fn sheet<'a>(base: &'a Base, kind: Kind, id: &str) -> Option<&'a Value> {
     match kind {
         Kind::Champion => base.kit(id),
@@ -83,6 +97,14 @@ fn parts(kind: Kind, sheet: &Value) -> BTreeMap<String, Atoms> {
     ["P", "Q", "W", "E", "R"].into_iter().map(|key| (key.to_string(), of_key(sheet, key))).collect()
 }
 
+/// What a published sheet counted, part by part; one that went out unchecked still tells what the
+/// sheet before it counted.
+pub(super) fn holds(kind: Kind, sheet: &Value) -> BTreeMap<String, BTreeSet<String>> {
+    let carried = sheet.get("proof").and_then(|proof| proof.get("held"));
+    let carried = carried.and_then(|held| BTreeMap::deserialize(held).ok());
+    carried.unwrap_or_else(|| parts(kind, sheet).into_iter().map(|(at, atoms)| (at, counted(&atoms))).collect())
+}
+
 // An effect the game's own words no longer name was taken out or renamed by the game: what the
 // words say now is checked on its own.
 fn retired(compared: &Compared, kind: Kind, id: &str, effect: &str) -> bool {
@@ -94,10 +116,10 @@ fn retired(compared: &Compared, kind: Kind, id: &str, effect: &str) -> bool {
 fn lost(compared: &Compared, kind: Kind, id: &str, before: &Value) -> Vec<Finding> {
     let after = sheet(compared.candidate, kind, id).map(|after| parts(kind, after)).unwrap_or_default();
     let mut out = Vec::new();
-    let held = parts(kind, before).into_iter().filter(|(at, _)| !retired(compared, kind, id, at));
-    for (at, atoms) in held {
+    let held = holds(kind, before).into_iter().filter(|(at, _)| !retired(compared, kind, id, at));
+    for (at, before) in held {
         let now = after.get(&at).map(counted).unwrap_or_default();
-        let gone: Vec<String> = counted(&atoms).difference(&now).cloned().collect();
+        let gone: Vec<String> = before.difference(&now).cloned().collect();
         if !gone.is_empty() {
             let what = format!("no longer counts: {}", gone.join(", "));
             out.push(Finding::new(Code::Lost, at, what));
@@ -112,6 +134,12 @@ fn studied(base: &Base, kind: Kind, id: &str) -> BTreeSet<String> {
     listed.into_iter().flatten().filter_map(|at| at.as_str().map(str::to_string)).collect()
 }
 
+// Under study, or gone out in a round without proof: nothing to fall back on.
+fn proven(base: &Base, kind: Kind, id: &str) -> bool {
+    let unchecked = sheet(base, kind, id).is_some_and(|sheet| sheet["proof"]["unchecked"] == true);
+    studied(base, kind, id).is_empty() && !unchecked
+}
+
 fn failures(compared: &Compared, kind: Kind, id: &str, known: bool) -> Vec<Finding> {
     let mut found = prove(compared.candidate, kind, id);
     found.retain(|finding| finding.sure);
@@ -120,10 +148,13 @@ fn failures(compared: &Compared, kind: Kind, id: &str, known: bool) -> Vec<Findi
     }
     let before = sheet(compared.published, kind, id);
     let after = sheet(compared.candidate, kind, id);
-    let mut baseline = remembered(before).unwrap_or_else(|| prove(compared.published, kind, id).iter().map(gap).collect());
+    let memory = remembered(before);
+    let old = memory.is_some() && !formed(before);
+    let mut baseline = memory.unwrap_or_else(|| prove(compared.published, kind, id).iter().map(gap).collect());
     let open = studied(compared.published, kind, id);
     baseline.retain(|gap| !open.iter().any(|at| gap.split(' ').nth(1) == Some(&format!("{at}:"))));
-    let mut all: Vec<Finding> = found.into_iter().filter(|finding| !baseline.contains(&gap(finding))).collect();
+    let told = |gap: String| baseline.contains(&gap) || (old && baseline.contains(unformed(&gap)));
+    let mut all: Vec<Finding> = found.into_iter().filter(|finding| !told(gap(finding))).collect();
     if let Some(before) = before {
         all.extend(lost(compared, kind, id, before));
         let unmoved = compared.same_reading && (compared.identical)(kind, id);
@@ -139,29 +170,10 @@ fn decide(compared: &Compared, kind: Kind, id: &str, name: &str, known: bool) ->
     if findings.is_empty() {
         return None;
     }
-    // A published sheet that is itself under study is nothing to fall back on.
-    let proven = studied(compared.published, kind, id).is_empty();
+    let proven = proven(compared.published, kind, id);
     let fallback = known && proven && sheet(compared.published, kind, id).is_some() && (compared.same)(kind, id);
     let fate = if fallback { Fate::Keep } else { Fate::Study };
     Some(Decision { kind, id: id.to_string(), name: name.to_string(), fate, findings })
-}
-
-fn unread(base: &Base, kind: Kind, id: &str) -> BTreeSet<String> {
-    let notes = prove(base, kind, id).into_iter().filter(|finding| finding.code == Code::Unread);
-    notes.map(|finding| format!("{}: {}", finding.at, finding.what)).collect()
-}
-
-/// What the reading gives up on now and did not in the published sheets, the slight doubts too.
-pub(super) fn newly_unread(candidate: &Base, published: &Base) -> Vec<String> {
-    let mut all = Vec::new();
-    for kind in Kind::ALL {
-        for (id, name) in candidate.ids(kind) {
-            let before = unread(published, kind, &id);
-            let new = unread(candidate, kind, &id).into_iter().filter(|note| !before.contains(note));
-            all.extend(new.map(|note| format!("{} {name}: {note}", kind.name())));
-        }
-    }
-    all
 }
 
 /// Every record of the candidate that fails.

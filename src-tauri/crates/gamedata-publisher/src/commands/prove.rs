@@ -65,7 +65,8 @@ fn compared(asked: &Asked, published: &Path, candidate: &Base, words: &Words) ->
         let fate = if d.fate == proof::Fate::Keep { "keep-previous" } else { "under-study" };
         json!({ "kind": d.kind, "id": d.id, "name": d.name, "fate": fate, "findings": d.findings })
     });
-    Ok(json!({ "failing": failing.collect::<Vec<_>>() }))
+    let unread = proof::newly_unread(candidate, &base, &wanted);
+    Ok(json!({ "failing": failing.collect::<Vec<_>>(), "unread": unread }))
 }
 
 pub fn prove(asked: &Asked) -> Result<Value> {

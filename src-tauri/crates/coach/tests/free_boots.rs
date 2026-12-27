@@ -2,8 +2,8 @@
 
 mod common;
 
-use coach::{advise_with, waits_for_boots, Answer, Item, Lane, Match, Seat, Typical};
-use common::{effort, holding, played, world, Draw, World};
+use coach::{advise_with, waits_for_boots, Answer, Item, Lane, Match, Seat};
+use common::{effort, holding, played, shipped, world, Draw, World};
 use gamedata::gear::Category;
 
 const FOOTWEAR: u32 = 8304;
@@ -137,19 +137,11 @@ fn without_the_rune_the_score_changes_nothing() {
     assert_eq!(ask(world, &known), before);
 }
 
-/// Over the table the app comes with, when there is one.
+/// Over the table the app comes with.
 #[test]
 fn no_build_of_the_table_with_the_rune_begins_with_boots() {
     let Some(world) = world() else { return };
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../resources/data/typical.json"
-    );
-    let Ok(text) = std::fs::read_to_string(path) else {
-        eprintln!("skipped: no table in resources/data");
-        return;
-    };
-    let table: Typical = serde_json::from_str(&text).expect("a table");
+    let table = shipped();
     let lanes = table.builds.iter();
     let all = lanes.flat_map(|(who, lanes)| lanes.values().map(move |build| (who, build)));
     for (who, build) in all.filter(|(_, build)| build.runes.contains(&FOOTWEAR)) {

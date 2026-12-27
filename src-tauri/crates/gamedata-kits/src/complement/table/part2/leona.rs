@@ -1,5 +1,6 @@
 use gamedata::kit::BoostStat::{Armor, FlatReduction, MagicResist};
-use gamedata::kit::ControlKind::Slow;
+use gamedata::kit::Circumstance::Spot;
+use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::LeapTo;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Hit;
@@ -37,4 +38,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Leap("E", LeapTo::Enemy)),
     // The beam falls this long after the ground is marked, in no file.
     Piece::Fix(Fix::LandsAfter("R", Hundredths(63))),
+    Piece::Fix(Fix::ControlNeeds("R", Stun, Spot)),
+    Piece::Fix(Fix::ControlLacks("R", Slow, Spot)),
 ];

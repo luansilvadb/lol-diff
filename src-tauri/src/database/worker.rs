@@ -43,8 +43,14 @@ fn run(app: &AppHandle, state: &GameData, root: &Path, bundled: PathBuf, ready: 
     };
     loop {
         keeper.mend(&fetch);
+        if let Some(error) = keeper.unmended() {
+            eprintln!("game data: {error}");
+        }
         publish(app, state, &keeper);
         let wait = keeper.look(&fetch);
+        if let Some(problem) = keeper.situation().problem {
+            eprintln!("game data: {}", problem.detail);
+        }
         publish(app, state, &keeper);
         if keeper.shown().is_some() {
             legacy::remove(root);

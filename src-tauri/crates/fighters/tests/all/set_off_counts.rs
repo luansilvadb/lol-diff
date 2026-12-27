@@ -3,10 +3,8 @@
 
 use std::collections::BTreeMap;
 
-mod common;
-
 use combat::{BoostStat, Effect, Event, Fighter, PacketEffect, Rule};
-use common::{at_11, close, fighter, raised, struck, triggered};
+use super::common::{at_11, close, fighter, raised, struck, triggered};
 
 const W: usize = 1;
 const E: usize = 2;
@@ -157,12 +155,17 @@ fn stacks_come_from_what_is_counted_and_run_out() {
         });
         stacks.expect("it stacks")
     };
-    // Quickdraw only, two at a time, for four seconds.
+    // Quickdraw only: one stack, and another for the three in four dashes that go towards a champion.
+    // Damaging champions keeps them, so they do not run out while he fights.
     let graves = grit("Graves");
-    assert_eq!((graves.abilities, graves.per_cast, graves.per_attack), (1 << E, 2.0, 0.0));
-    close(graves.seconds, 4.0);
+    assert_eq!((graves.abilities, graves.per_cast, graves.per_attack), (1 << E, 1.75, 0.0));
+    close(graves.seconds, 0.0);
     // Every attack of Jax, for two and a half.
     let jax = grit("Jax");
     assert_eq!((jax.abilities, jax.per_cast, jax.per_attack), (0, 0.0, 1.0));
     close(jax.seconds, 2.5);
+    // Attacking a champion keeps those of Irelia, and fury only falls after combat.
+    for name in ["Irelia", "Tryndamere"] {
+        close(grit(name).seconds, 0.0);
+    }
 }

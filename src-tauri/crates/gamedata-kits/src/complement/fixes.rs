@@ -2,8 +2,8 @@
 
 use gamedata::kit::{Ability, Boost, Control, Factor, Hit, Stat, Timing, When};
 
-use super::add;
 use super::find::{base, Sheet};
+use super::needs;
 use super::piece::{At, Fix, Gain, Name, Take};
 use crate::formula::algebra;
 
@@ -78,11 +78,6 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             let count = sheet.number(count)?;
             hits(sheet, at, name)?.into_iter().for_each(|h| h.count = count);
         }
-        Fix::Again(at, name) => {
-            let mut again = hits(sheet, at, name)?.first().map(|h| (**h).clone()).ok_or("no hit")?;
-            again.count = 1.0;
-            ability(sheet, at)?.hits.push(again);
-        }
         Fix::Single(at, name) => {
             hits(sheet, at, name)?;
             let mut seen = false;
@@ -143,7 +138,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         Fix::Give(take, to) => give(sheet, take, to)?,
         // Forms are read before the fixes, with the other abilities.
         Fix::Form(..) => {}
-        other => add::apply(sheet, other)?,
+        other => needs::apply(sheet, other)?,
     }
     Ok(())
 }

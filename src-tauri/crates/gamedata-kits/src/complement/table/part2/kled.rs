@@ -1,4 +1,5 @@
 use gamedata::kit::BoostStat::{AttackSpeed, Health};
+use gamedata::kit::Circumstance::Far;
 use gamedata::kit::ControlKind::{Pull, Slow};
 use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Slot::{E, Q};
@@ -63,4 +64,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ShieldLasts("R", Said(2))),
     // Skaarl stops at the first champion he runs into.
     Piece::Fix(Fix::LandsOn(&["R"], Target::Single)),
+    Piece::Fix(Fix::HitNeeds("R", "MaximumChargeDamage", Far)),
 ];

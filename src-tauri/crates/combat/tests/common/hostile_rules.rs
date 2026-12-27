@@ -35,6 +35,12 @@ impl Hostile {
             Rule::Redirect {
                 share,
                 of: self.pick(),
+                within: self.number(2000.0),
+            },
+            Rule::AllyVamp {
+                share,
+                of: self.pick(),
+                within: self.number(2000.0),
             },
             Rule::Overheal { cap: amount },
             Rule::ComesCounted {
@@ -44,6 +50,10 @@ impl Hostile {
             Rule::CountsTimes {
                 ability,
                 times: self.number(3.0),
+            },
+            Rule::AttacksCount {
+                counted: self.counted(),
+                share: self.number(1.0),
             },
         ];
         let which = self.rng.below(some.len());

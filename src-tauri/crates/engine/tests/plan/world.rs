@@ -69,9 +69,13 @@ fn typical(db: &Db) -> Value {
 }
 
 fn with_typical(typical: &Value) -> Db {
+    with_sheets(typical, &kits(&read("champions.json")))
+}
+
+fn with_sheets(typical: &Value, kits: &Value) -> Db {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
     let db = Db::read(|file| match file {
-        "kits.json" => Some(kits(&read("champions.json")).to_string()),
+        "kits.json" => Some(kits.to_string()),
         "gear.json" => Some(runes(gear(&read("items.json"))).to_string()),
         "typical.json" => Some(typical.to_string()),
         file => fs::read_to_string(dir.join(file)).ok(),
@@ -89,9 +93,37 @@ pub fn db() -> &'static Db {
 /// The same where whoever plays Garen at the top and makes one of these choices, each the first of
 /// its list, buys none of the items after it. An ability finished first is its place, from 1.
 pub fn db_of_ways(choices: &[&[u32]]) -> Db {
+    with_typical(&of_ways(choices))
+}
+
+fn of_ways(choices: &[&[u32]]) -> Value {
     let mut typical = typical(&plain());
     typical["tested"] = json!({ "choices": { "Garen": { "TOP": [choices, []] } } });
-    with_typical(&typical)
+    typical
+}
+
+/// `db_of_ways` where Garen has an E that hits far harder, and takes far more of his ability power,
+/// the further it is ranked up: unlike the others, the order gone by changes what is worth buying.
+pub fn db_of_a_caster(choices: &[&[u32]]) -> Db {
+    let power = json!({ "c": [0.2, 0.8, 1.4, 2.0, 2.6], "x": [{ "Stat": { "stat": "AbilityPower" } }] });
+    let hit = json!({ "kind": "Magic", "formula": { "t": [{ "c": [20, 150, 300, 450, 600] }, power] },
+        "timing": "Instant", "when": "Always", "count": 1.0, "on_hit": false, "crit": false, "source": "made up" });
+    let e = json!({ "slot": "E", "spell": "made up", "ranks": 5, "cooldown": [3.0], "resource": "None",
+        "cast_time": 0.25, "range": 600.0, "missile_speed": null, "target": "Single", "hits": [hit] });
+    let mut sheets = kits(&read("champions.json"));
+    sheets["garen"]["abilities"] = json!([e]);
+    with_sheets(&of_ways(choices), &sheets)
+}
+
+/// The first item of `order` that is not a pair of boots, and whether it gives ability power.
+pub fn first_item(order: &[u32]) -> (u32, bool) {
+    let items = read("items.json");
+    let found = order.iter().find_map(|&id| {
+        let item = items.iter().find(|one| one["id"] == id)?;
+        let boots = item["category"].as_str().is_some_and(|category| category.starts_with("boots"));
+        (!boots).then(|| (id, item["features"]["stats"]["ap"].as_f64() > Some(0.0)))
+    });
+    found.expect("an item beside the boots")
 }
 
 /// Little work: the tests run without optimisations.

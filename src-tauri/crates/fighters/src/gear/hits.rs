@@ -1,7 +1,7 @@
 //! Hits that carry what an attack carries: on-hit effects on others, and life steal.
 
 use combat::{Ability, Aim, Counted, Effect, Event, Formula, PacketEffect, Scope, Stat, Term};
-use gamedata::gear::{Effect as Does, Piece};
+use gamedata::gear::{Effect as Does, Piece, Trigger};
 use gamedata::kit::{Factor, Hit, HitKind, Stat as Of};
 
 use super::aims::How;
@@ -59,6 +59,20 @@ fn of_dealt(ctx: &Ctx, heal: &Hit) -> f64 {
     with(1.0) - with(0.0)
 }
 
+/// The share of an ally's damage a piece heals by: what an ally's damage sets off gives back a part
+/// of that damage, not of the piece's own, which hits nobody. `None` for any other piece.
+pub(super) fn of_ally(ctx: &Ctx, piece: &Piece) -> Option<f64> {
+    if piece.trigger != Trigger::AllyDamage {
+        return None;
+    }
+    let share = |does: &Does| match does {
+        Does::Hit(heal) if heal.kind == HitKind::Heal => of_dealt(ctx, heal),
+        _ => 0.0,
+    };
+    let share: f64 = piece.effects.iter().map(share).sum();
+    (share > 0.0).then_some(share)
+}
+
 /// Healing for a share of what the same piece deals every so many attacks, spread the same way:
 /// that damage and what hangs on it are not one use there. `None` for any other hit.
 pub(super) fn heals_every(ctx: &Ctx, piece: &Piece, every: u8, heal: &Hit) -> Option<Vec<Effect>> {
@@ -71,13 +85,17 @@ pub(super) fn heals_every(ctx: &Ctx, piece: &Piece, every: u8, heal: &Hit) -> Op
     Some(each_attack(healing, every))
 }
 
-/// What the damage of a piece comes to past the resistances of an ordinary enemy.
-fn landed(ctx: &Ctx, piece: &Piece) -> f64 {
-    let through = |kind: HitKind| match kind {
+/// The share of damage of a kind that gets past the resistances of an ordinary enemy.
+pub(super) fn through(kind: HitKind) -> f64 {
+    match kind {
         HitKind::Physical => combat::mitigation::multiplier(ordinary().armor),
         HitKind::Magic => combat::mitigation::multiplier(ordinary().magic_resist),
         _ => 1.0,
-    };
+    }
+}
+
+/// What the damage of a piece comes to past the resistances of an ordinary enemy.
+fn landed(ctx: &Ctx, piece: &Piece) -> f64 {
     let dealt = |does: &Does| match does {
         Does::Hit(hit) => number(ctx, &hit.formula, 1) * hit.count * through(hit.kind),
         _ => 0.0,

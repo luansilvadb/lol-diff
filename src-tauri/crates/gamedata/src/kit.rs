@@ -4,6 +4,7 @@
 
 mod ability;
 mod control;
+mod depends;
 mod effect;
 mod formula;
 mod health_cost;
@@ -16,6 +17,7 @@ pub use ability::{
     Target, Unresolved,
 };
 pub use control::{Control, ControlKind, Dash, State, StateKind};
+pub use depends::{Circumstance, Depends};
 pub use effect::{Boost, BoostStat, Hit, HitKind, Timing, When};
 pub use formula::{Factor, Formula, Scope, Stat, StatRef, Term};
 pub use health_cost::{HealthCost, Spared};

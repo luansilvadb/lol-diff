@@ -1,8 +1,9 @@
 //! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
 //! `source` is the position in `Fighter::effects`, for the explanation of a fight.
 
+use super::lower::Snare;
 use super::payload::Hit;
-use crate::input::{BoostStat, Condition, ControlKind, Counted};
+use crate::input::{BoostStat, Condition, Counted};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offense {
@@ -91,6 +92,8 @@ pub(crate) struct Cycle {
     pub every: f64,
     pub already: f64,
     pub per_target: bool,
+    /// How much of one each attack counts.
+    pub attack_share: f64,
     /// Enemies its hits land on beside the one that was counted on, in place of it; 0 for that one.
     pub beside: f64,
     pub hits: Vec<Hit>,
@@ -189,12 +192,4 @@ pub(crate) struct Stack {
     pub seconds: f64,
     pub each: Gains,
     pub at_max: Gains,
-}
-
-/// Controls and slows, sanitized.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Snare {
-    pub controls: Vec<(ControlKind, f64)>,
-    /// Share and seconds.
-    pub slows: Vec<(f64, f64)>,
 }

@@ -8,6 +8,10 @@ use super::sanitize::{number, share};
 use crate::input::{Filter, Rule, Stats};
 use crate::rules::pace::MAX_HASTE;
 
+fn reach(distance: f64) -> f64 {
+    number(distance, 0.0, 20_000.0)
+}
+
 /// Run after the abilities and the other effects are compiled.
 pub(crate) fn lower(
     rule: &Rule,
@@ -73,8 +77,26 @@ pub(crate) fn lower(
             share: later,
             seconds,
         } => defense.defer = Some((share(*later), number(*seconds, 0.25, 60.0))),
-        Rule::Redirect { share: taken, of } => defense.redirect = Some((share(*taken), *of)),
+        Rule::Redirect {
+            share: taken,
+            of,
+            within,
+        } => defense.redirect = Some((share(*taken), *of, reach(*within))),
+        Rule::AllyVamp {
+            share: back,
+            of,
+            within,
+        } => defense.ally_vamp = Some((share(*back), *of, reach(*within))),
         Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
+        Rule::AttacksCount { counted, share } => {
+            for cycle in offense
+                .cycles
+                .iter_mut()
+                .filter(|cycle| cycle.counted == *counted)
+            {
+                cycle.attack_share = number(*share, 0.0, 1.0);
+            }
+        }
         Rule::ComesCounted { counted, already } => {
             let same = |cycle: &&mut Cycle| cycle.counted == *counted && !cycle.per_target;
             for cycle in offense.cycles.iter_mut().filter(same) {

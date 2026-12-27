@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::{MagicReduction, PhysicalReduction};
 use gamedata::kit::Trigger::{Attack, Attacked};
 use gamedata::kit::When::Always;
-use gamedata::kit::{LeapTo, Target};
+use gamedata::kit::{LeapTo, Target, Whom};
 
 use super::super::super::piece::{spreads_every, Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Channel, Of};
+use Num::{Channel, Of, Said};
 
 // Half of the charge, and what lingers after it.
 const GUARDED: Num = Of("W", "MaxChargeDuration*0.5+DRLingerDuration");
@@ -33,8 +33,16 @@ pub const PIECES: &[Piece] = &[
         Gain { at: "W", stat: PhysicalReduction, value: "PhysicalDamageReduction", less: None },
         Some(GUARDED),
     )),
-    // The shield it gives is the W's.
+    // The shield it gives the allies where he lands is that of the W's passive.
     Piece::Fix(Fix::Explained("R", "shield")),
+    Piece::Fix(Fix::AddPartOf {
+        at: "R",
+        of: Take("W", "TotalPassiveShield"),
+        share: None,
+        count: Said(1),
+        kind: None,
+    }),
+    Piece::Goes(Goes::To("R", "TotalPassiveShield", Whom::OtherAllies)),
     Piece::Fix(Fix::CastTime("R", Channel("R"))),
     // Not at an enemy, but he lands seconds later, for all to see.
     Piece::Goes(Goes::Aimed("R", true)),

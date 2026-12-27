@@ -6,23 +6,23 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Only whom it kills brings it back.
     Piece::Fix(Fix::OwnBlow("Q")),
-    // Abilities that land give the stacks; attacks only keep them.
+    // Abilities that land give the stacks; attacks only keep them, so in a fight they never run out.
     Piece::Stacking {
         counted: &[AbilityHit],
         max: Of("P", "MaxStacks"),
-        seconds: Of("P", "BuffDuration"),
+        seconds: Said(0),
         boosts_of: Some("P"),
         gains: &[],
     },
     Piece::AtMaxStacks {
         counted: &[AbilityHit],
         max: Of("P", "MaxStacks"),
-        seconds: Of("P", "BuffDuration"),
+        seconds: Said(0),
         hits: &[Take("P", "OnHitBonus")],
         times: None,
     },

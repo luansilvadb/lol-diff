@@ -49,12 +49,16 @@ fn a_circle_that_takes_its_time_can_be_walked_out_of() {
 fn whoever_is_held_does_not_walk_out_of_the_circle() {
     let redemption = presser("Redemption");
     let mut jailer = redemption.clone();
-    // Held from before the circle is called until long after.
+    // Held from the start of the fight until long after.
     let root = combat::Control { kind: combat::ControlKind::Root, seconds: 60.0 };
     jailer.abilities.push(Ability { cooldown: 5.0, range: 3000.0, controls: vec![root], ..Ability::default() });
-    let runs = walker(400.0);
-    let (free, held) = (pressed(&redemption, &runs)[0], pressed(&jailer, &runs)[0]);
-    assert!(held > 1.2 * free, "{held:.0} held, {free:.0} free");
+    let running = walker(400.0);
+    let (free, held) = (pressed(&redemption, &running)[0], pressed(&jailer, &running)[0]);
+    // All of it: the same circle on one who cannot take a step.
+    let whole = pressed(&redemption, &walker(0.0))[0];
+    assert!(free < 0.6 * whole, "{free:.0} of {whole:.0} on one who runs");
+    // Only what goes out in the same instant as the hold itself is walked out of.
+    assert!(held > 0.9 * whole, "{held:.0} of {whole:.0} on one who is held");
 }
 
 #[test]
@@ -100,11 +104,18 @@ fn burning_ground_burns_whoever_is_on_it() {
         Effect::Burn { seconds, .. } => Some(*seconds),
         _ => None,
     });
-    common::close(burn.expect("it burns"), 250.0 / 340.0);
+    let ultimate = lux.abilities.get(3).expect("Lux R");
+    let hit = ultimate.packets.iter().find(|packet| {
+        packet.aim == combat::Aim::Enemy && matches!(packet.effect, PacketEffect::Damage(_))
+    }).expect("Lux R damages");
+    let damage = worth(&hit.amount, &lux.stats, &common::target())
+        * combat::mitigation::multiplier(common::target().magic_resist);
+    let radius = 250.0 + 2.0_f64.powf(damage / 100.0);
+    common::close(burn.expect("it burns") * 340.0, radius);
     let less = |packet: &&combat::Packet| matches!(packet.effect, PacketEffect::Strip { .. });
     let strip = triggered(&lux).flat_map(|(_, _, does)| &does.packets).find(less).expect("it cuts resistance");
     let PacketEffect::Strip { seconds, .. } = strip.effect else { panic!("{strip:?}") };
-    common::close(seconds, 250.0 / 340.0);
+    common::close(seconds, radius / 340.0);
 }
 
 /// What the rune of someone about to die under fire gives in all, and each time it goes off.

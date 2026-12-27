@@ -66,6 +66,10 @@ fn ability(of: &Ability) -> Vec<String> {
     if let Some(dash) = &of.dash {
         add(format!("dash distance {:?} blink {} to {:?}", dash.distance, dash.blink, dash.to));
     }
+    for part in &of.depends {
+        let when = if part.unless { "without" } else { "with" };
+        add(format!("{} only {when} {:?}", part.what, part.on));
+    }
     for help in &of.helps {
         add(format!("{} is for {:?}", help.what, help.whom));
     }

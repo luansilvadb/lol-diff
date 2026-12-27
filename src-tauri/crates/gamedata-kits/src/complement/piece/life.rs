@@ -45,6 +45,12 @@ macro_rules! life {
                 on: &'static [Trigger],
                 share: (At, Name),
             },
+            /// The key's own damage takes life steal, at that share of it (shown in percent).
+            TakesLifeSteal {
+                slot: Slot,
+                seconds: Num,
+                share: (At, Name),
+            },
             BlocksFirst {
                 slot: Slot,
                 seconds: (At, Name),

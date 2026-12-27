@@ -1,3 +1,4 @@
+use gamedata::kit::Circumstance::{self, Among, Far, Low};
 use gamedata::kit::ControlKind::{Root, Slow, Stun};
 use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::Invisible;
@@ -6,6 +7,9 @@ use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
+
+/// Water, rock or grass, as often one as another.
+const ELEMENT: Circumstance = Among { have: 1, of: 3 };
 
 pub const PIECES: &[Piece] = &[
     // A new element gives the slash back.
@@ -32,4 +36,10 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "FinalDamage")],
         controls: &[],
     },
+    // One of the three elements, and the rock only below that line of health.
+    Piece::Fix(Fix::ControlNeeds("Q", Root, ELEMENT)),
+    Piece::Fix(Fix::ControlNeeds("Q", Slow, ELEMENT)),
+    Piece::Fix(Fix::HitNeeds("Q", "TremorDamage", ELEMENT)),
+    Piece::Fix(Fix::HitNeeds("Q", "TremorDamage", Low)),
+    Piece::Fix(Fix::ControlNeeds("R", Stun, Far)),
 ];

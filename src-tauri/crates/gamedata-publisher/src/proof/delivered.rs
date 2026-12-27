@@ -156,8 +156,8 @@ fn keeps(promise: Promise) -> (&'static str, &'static [&'static str]) {
 /// never counts it; `Some(false)` when it has no trace of it.
 pub(super) fn broken(promise: Promise, atoms: &Atoms) -> Option<bool> {
     let (_, starts) = keeps(promise);
-    let kept: Vec<bool> =
-        atoms.iter().filter(|atom| starts.iter().any(|start| atom.what.starts_with(start))).map(|atom| atom.counted).collect();
+    let speaks = |atom: &str| starts.iter().any(|start| atom.starts_with(start));
+    let kept: Vec<bool> = atoms.iter().filter(|atom| speaks(&atom.what)).map(|atom| atom.counted).collect();
     (!kept.contains(&true)).then_some(!kept.is_empty())
 }
 

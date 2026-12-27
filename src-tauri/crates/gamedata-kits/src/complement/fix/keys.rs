@@ -54,6 +54,10 @@ macro_rules! keys {
             DefaultCast(&'static [At]),
             /// How far the key reaches, where the record says "anywhere" and leaves the rest to its script.
             Reaches(At, Num),
+            /// How fast it flies, or the champion does with it, where no record says.
+            Speed(At, Num),
+            /// How far the key reaches and dashes once held to its most.
+            ChargesTo(At, Num),
             /// The key is aimed as that spell of its own: how far, how fast, at what.
             AimedAs(At, At),
             /// Whom the keys land on, where the records say otherwise: one, for a shot that goes no farther than
