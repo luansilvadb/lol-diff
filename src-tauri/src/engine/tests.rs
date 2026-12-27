@@ -6,6 +6,8 @@ use ::engine::screens::{draft_board, roles, DraftRequest, HistoryRequest, RolesR
 use super::*;
 use crate::database::Published;
 
+#[path = "tests/ahead.rs"]
+mod ahead;
 #[path = "tests/kept.rs"]
 mod kept;
 

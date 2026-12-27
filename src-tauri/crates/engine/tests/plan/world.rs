@@ -19,6 +19,8 @@ pub const SHARDS: [u32; 3] = [5008, 5008, 5011];
 pub const SPELLS: [u32; 2] = [4, 12];
 pub const SKILLS: &str = "QWEQQRQWQWRWWEEREE";
 const CONQUEROR: u32 = 8010;
+/// The rune with the free boots.
+pub const FOOTWEAR: u32 = 8304;
 
 /// Who stands for each lane.
 pub const CAST: [(&str, &str); 5] =
@@ -42,7 +44,11 @@ fn runes(mut gear: Value) -> Value {
         for (row, runes) in tree["slots"].as_array().unwrap().iter().enumerate() {
             out.extend(runes.as_array().unwrap().iter().map(|rune| {
                 let amount = if rune["id"] == CONQUEROR { 60 } else { 1 };
-                json!({ "id": rune["id"], "name": rune["nameEn"], "tree": tree["id"], "row": row, "pieces": piece(amount) })
+                let mut pieces = piece(amount);
+                if rune["id"] == FOOTWEAR {
+                    pieces[0]["conditions"] = json!([{ "AfterMinutes": 12.0 }]);
+                }
+                json!({ "id": rune["id"], "name": rune["nameEn"], "tree": tree["id"], "row": row, "pieces": pieces })
             }));
         }
     }

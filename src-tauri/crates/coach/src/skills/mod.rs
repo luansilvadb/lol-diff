@@ -4,6 +4,7 @@
 mod advice;
 mod ask;
 mod choose;
+mod first;
 mod orders;
 mod rules;
 mod still;
@@ -11,6 +12,7 @@ mod tried;
 
 pub use advice::{advise_skills_with, try_advise_skills, SkillAdvice};
 pub(crate) use choose::{choose, letters};
+pub(crate) use first::{finished_first, going_for};
 pub(crate) use orders::Course;
 pub(crate) use rules::{place, Ranks, Rules};
 pub use still::skills_behind;

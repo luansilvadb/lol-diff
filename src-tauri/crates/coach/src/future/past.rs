@@ -122,6 +122,7 @@ impl Actor {
                 boots_apart: lane == Lane::Bottom,
                 ..Slots::default()
             },
+            ..Player::default()
         };
         let timeline = Timeline::run(catalog, &shopper, &order, Opening::At(shop), minute);
         let grown = (level_at(lane, minute) - 1.0) / (level_at(lane, end) - 1.0).max(1.0);

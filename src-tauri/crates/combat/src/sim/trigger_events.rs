@@ -122,7 +122,7 @@ pub(crate) fn happened<L: Ledger>(
                     .zip(more)
                     .for_each(|(hit, more)| *hit += more);
             }
-            on_target(step, i, trigger, &mut hits);
+            on_target(step, i, (trigger, None), &mut hits);
             let needed = Needed {
                 every: f64::from(every.max(1)),
                 within,

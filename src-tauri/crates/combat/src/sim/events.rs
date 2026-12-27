@@ -17,6 +17,8 @@ pub(crate) struct Events {
     pub struck: [[f64; MAX_SIDE]; MAX_CASTS],
     /// Casts landed on each enemy, by ability.
     pub casts: [[f64; MAX_SIDE]; MAX_CASTS],
+    /// How much of those landed on each enemy carrying the tag that ability looks for.
+    pub bearing: [[f64; MAX_SIDE]; MAX_CASTS],
     /// Those that do something to whom they land on, by enemy, and each once however many it got.
     pub hits: [f64; MAX_SIDE],
     pub hitting: f64,
@@ -38,6 +40,7 @@ impl Events {
         for c in std::mem::take(&mut self.wrote).each() {
             self.casts[c] = [0.0; MAX_SIDE];
             self.struck[c] = [0.0; MAX_SIDE];
+            self.bearing[c] = [0.0; MAX_SIDE];
             self.used[c] = 0.0;
         }
     }

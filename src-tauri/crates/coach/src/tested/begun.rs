@@ -7,9 +7,12 @@ use advisor::{Catalog, Kind};
 use super::table::Tried;
 use crate::known::Match;
 
+type Goes<'g> = dyn Fn(u32, &[u32]) -> bool + 'g;
+
 /// Finished items and boots that a part I am seen to hold lets me go for, though they were not tried
 /// as the next one or with what I have finished.
-pub(super) fn begun(catalog: &Catalog, tried: &Tried, known: &Match) -> Vec<u32> {
+/// `goes` tells whether an item goes with what is held and with what else was chosen.
+pub(super) fn begun(catalog: &Catalog, tried: &Tried, known: &Match, goes: &Goes) -> Vec<u32> {
     let kind = |id: u32| catalog.get(id).map(|item| item.kind);
     let items = known.me.items.iter().flatten().map(|item| item.id);
     // The basic boots go into every pair and tell nothing of which one I am after.
@@ -18,7 +21,7 @@ pub(super) fn begun(catalog: &Catalog, tried: &Tried, known: &Match) -> Vec<u32>
         .collect();
     let mut out: Vec<u32> = bag
         .iter()
-        .flat_map(|&part| told_by(catalog, tried, &bag, part))
+        .flat_map(|&part| told_by(catalog, tried, (&bag, part), goes))
         .collect();
     // A pair that was being recommended and is begun stays, whatever else its part goes into. An
     // item does as well, and `advisor` sees to that.
@@ -30,7 +33,7 @@ pub(super) fn begun(catalog: &Catalog, tried: &Tried, known: &Match) -> Vec<u32>
 }
 
 /// The same for one `part` of `bag`.
-fn told_by(catalog: &Catalog, tried: &Tried, bag: &[u32], part: u32) -> Vec<u32> {
+fn told_by(catalog: &Catalog, tried: &Tried, (bag, part): (&[u32], u32), goes: &Goes) -> Vec<u32> {
     let held: Vec<u32> = bag.iter().filter_map(|&id| catalog.bought_as(id)).collect();
     let next = match held.len() {
         0 => &tried.first,
@@ -50,7 +53,7 @@ fn told_by(catalog: &Catalog, tried: &Tried, bag: &[u32], part: u32) -> Vec<u32>
     }
     // Tried there, and by nobody with what is held: only that is not asked of them.
     let usual: Vec<u32> = usual.iter().map(|item| item.id).collect();
-    if usual.iter().any(|&id| tried.apart.goes(id, &held)) {
+    if usual.iter().any(|&id| goes(id, &held)) {
         return Vec::new();
     }
     usual

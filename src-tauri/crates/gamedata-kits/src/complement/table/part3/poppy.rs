@@ -37,6 +37,7 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("Q", "BaseDamage"), Take("Q", "HealthDamagePercent")],
         controls: &[],
     },
+    Piece::Fix(Fix::LetGo("R")),
     // The records time the hammer held up, not the quick blow.
     Piece::Fix(Fix::CastTime("R", Hundredths(25))),
 ];

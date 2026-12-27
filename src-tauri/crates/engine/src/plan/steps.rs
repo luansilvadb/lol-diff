@@ -61,14 +61,14 @@ impl Plan {
     fn bought(self, db: &Db, book: &Book, effort: &Effort) -> Option<Plan> {
         let question = &self.question;
         let asked = self.perks.on(question);
-        let answer = found(try_advise(&book.sheets, &book.typical, &asked.known(book), effort))?;
-        let Some(answer) = answer else {
-            return Some(Plan { equipped: true, settled: true, reasoned: true, ..self });
-        };
-        // Before a match it was chosen with the page.
+        // Before a match it was chosen with the page. The items go with what it finishes first.
         let skills = match question.me.ranks {
             Some(_) => self.skills.chosen(book, &asked, effort)?,
             None => self.skills,
+        };
+        let answer = found(try_advise(&book.sheets, &book.typical, &skills.on(asked.known(book)), effort))?;
+        let Some(answer) = answer else {
+            return Some(Plan { equipped: true, settled: true, reasoned: true, skills, ..self });
         };
         let mut buy = answer.buy_now.buy;
         // Plain boots may be a stop of their own on the way: the screens show them as a part of the

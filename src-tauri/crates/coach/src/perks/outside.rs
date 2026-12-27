@@ -10,13 +10,13 @@ use gamedata::kit::{Factor, Formula, Scope, Stat};
 
 use crate::book::Book;
 use crate::future::Actor;
+use crate::known::{full_wait, MAGICAL_FOOTWEAR, SOONER};
 
 const TRIUMPH: u32 = 9111;
 const ABSORB_LIFE: u32 = 9101;
 const RELENTLESS_HUNTER: u32 = 8105;
 const TREASURE_HUNTER: u32 = 8135;
 const FIRST_STRIKE: u32 = 8369;
-const MAGICAL_FOOTWEAR: u32 = 8304;
 const CASH_BACK: u32 = 8321;
 const TRIPLE_TONIC: u32 = 8313;
 const BISCUITS: u32 = 8345;
@@ -34,9 +34,6 @@ const POTION: u32 = 2003;
 
 /// Enemies there are to take down for the first time.
 const ENEMIES: f64 = 5.0;
-/// The free boots come at this minute, sooner by this part of one for each takedown.
-const FOOTWEAR_AT: f64 = 12.0;
-const FOOTWEAR_SOONER: f64 = 0.75;
 /// The elixir of gold comes at this level.
 const AVARICE: u8 = 3;
 /// Either side strikes first as often as the other.
@@ -122,8 +119,8 @@ fn gold(book: &Book, me: &Actor, rune: &RuneSheet, now: &Moment) -> f64 {
         MAGICAL_FOOTWEAR => {
             // Until they come the pair is missed as much as the gold it takes is worth elsewhere:
             // that is the price a point of speed is counted at.
-            let sooner = 1.0 + FOOTWEAR_SOONER * often(GrowthEvent::Takedown, me.lane);
-            if now.minute >= FOOTWEAR_AT / sooner {
+            let sooner = 1.0 + SOONER * often(GrowthEvent::Takedown, me.lane);
+            if full_wait(rune).is_some_and(|wait| now.minute >= wait / sooner) {
                 amount(0.0)
             } else {
                 0.0

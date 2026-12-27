@@ -51,11 +51,17 @@ impl Catalog {
     }
 
     /// Any form of boots, the basic pair included.
-    pub(crate) fn is_boots(&self, id: u32) -> bool {
+    pub fn is_boots(&self, id: u32) -> bool {
         matches!(
             self.kind(id),
             Some(Kind::Boots | Kind::BootsUpgrade | Kind::BasicBoots)
         )
+    }
+
+    /// The pair that all the others are made from.
+    pub fn basic_boots(&self) -> Option<u32> {
+        let basic = |item: &&Item| item.kind == Kind::BasicBoots;
+        self.iter().find(basic).map(|item| item.id)
     }
 
     /// Items that stay in the inventory to the end of the match.

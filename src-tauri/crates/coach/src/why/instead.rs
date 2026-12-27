@@ -49,7 +49,7 @@ fn others(judge: &MatchJudge, order: &[u32], look: &Look) -> Vec<u32> {
     };
     let allowed = Allowed::to_me(judge);
     let owned = judge.me.player.owned.iter();
-    let before: Vec<u32> = owned.filter_map(|one| catalog.bought_as(one.id)).collect();
+    let before: Vec<u32> = owned.filter_map(|one| catalog.built_as(one.id)).collect();
     let whole_build = [before.as_slice(), order].concat();
     let tried = |id: u32| allowed.instead(&whole_build, look.item, id);
     let same = catalog.iter().filter(|other| other.kind == kind);

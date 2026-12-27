@@ -12,7 +12,7 @@ use crate::advise::Question;
 use crate::judge::MatchJudge;
 
 /// About when an average player has each of its items: the fights it is chosen for.
-const READY: [f64; 5] = [10.0, 16.0, 22.0, 28.0, 33.0];
+pub(super) const READY: [f64; 5] = [10.0, 16.0, 22.0, 28.0, 33.0];
 /// Items that go on being tried after the first choice: the best ones then.
 const SHORT_LIST: usize = 24;
 /// Boots come with the second item at the latest: walking is most of what they are for, and
@@ -24,12 +24,16 @@ const GROWN: f64 = 6.0;
 /// The items of one champion being tried in one match. Several orders are weighed there, and most
 /// of what they ask is the same: nothing is fought twice.
 pub(super) struct Trial<'a, 'b> {
-    judge: &'a MatchJudge<'b>,
+    pub(super) judge: &'a MatchJudge<'b>,
     /// The items that are of any use to it, which of them may be the first ones, and which do not
     /// go together.
     candidates: &'a [u32],
     places: &'a Places,
     apart: &'a Apart,
+    /// What else was chosen, which all of them have to go with.
+    going: &'a [u32],
+    /// No boots are sold until a free pair comes, which is after the first item.
+    awaits: bool,
     situation: Situation,
     /// By what is held, in the order it was bought, and the minute.
     known: RefCell<BTreeMap<(Vec<u32>, u64), f64>>,
@@ -51,15 +55,17 @@ impl<'a, 'b> Trial<'a, 'b> {
     pub fn new(asked: &'a Question<'b>) -> Self {
         Trial {
             judge: &asked.judge,
-            candidates: &asked.cut.kept,
+            candidates: asked.request.candidates.as_deref().unwrap_or_default(),
             places: &asked.request.places,
             apart: &asked.request.apart,
+            going: &asked.request.going,
+            awaits: asked.request.player.free_boots.is_some(),
             situation: asked.judge.book.usual(),
             known: RefCell::default(),
         }
     }
 
-    fn value(&self, ids: &[u32], minute: f64) -> f64 {
+    pub(super) fn value(&self, ids: &[u32], minute: f64) -> f64 {
         let asked = (ids.to_vec(), minute.to_bits());
         let known = self.known.borrow().get(&asked).copied();
         known.unwrap_or_else(|| {
@@ -99,13 +105,34 @@ impl<'a, 'b> Trial<'a, 'b> {
         ids.filter(|id| self.candidates.contains(id)).collect()
     }
 
+    /// Whether whoever has `held` and made the same choices builds `id` too.
+    fn goes(&self, id: u32, held: &[u32]) -> bool {
+        self.apart.goes(id, held) && self.apart.goes(id, self.going)
+    }
+
     /// Whether `id` may be bought at `place`, `held` being what was bought before it and `items`
     /// all there is to choose from.
     fn may(&self, place: usize, id: u32, held: &[u32], items: &[u32]) -> bool {
         let catalog = &self.judge.book.catalog;
         let legal = |id: u32| catalog.legal(&[held, &[id]].concat());
-        let fits = |id: u32| items.contains(&id) && self.apart.goes(id, held) && legal(id);
+        let fits = |id: u32| items.contains(&id) && self.goes(id, held) && legal(id);
         fits(id) && self.places.takes(place, id, fits)
+    }
+
+    /// The best of `boots` that go with what is held and with the `next` item. Where none does any
+    /// will do: nobody goes without.
+    fn pair(
+        &self,
+        held: &[u32],
+        next: Option<u32>,
+        boots: &[u32],
+        minute: f64,
+    ) -> Option<(f64, u32)> {
+        let pairs = self.ranked(held, boots, minute);
+        let with: Vec<u32> = held.iter().copied().chain(next).collect();
+        let going = |held: &[u32]| pairs.iter().find(|(_, id)| self.goes(*id, held));
+        let pair = going(&with).or_else(|| going(held)).or(pairs.first());
+        pair.copied()
     }
 
     /// `count` first items, the best for their price, that `order` does not begin with.
@@ -133,51 +160,29 @@ impl<'a, 'b> Trial<'a, 'b> {
         for (place, minute) in READY.into_iter().enumerate() {
             let ranked = self.ranked(&held, &items, minute);
             let wanted = |id: u32| place > 0 || first.is_none_or(|first| first == id);
-            let best = ranked
-                .iter()
-                .copied()
-                .find(|&(_, id)| wanted(id) && self.may(place, id, &held, &items));
+            let next = |held: &[u32]| {
+                let fits = |id: u32| wanted(id) && self.may(place, id, held, &items);
+                ranked.iter().copied().find(|&(_, id)| fits(id))
+            };
+            let mut best = next(&held);
             if !shod {
-                let pair = self.ranked(&held, &boots, minute).first().copied();
-                let sooner = |pair: &(f64, u32)| best.is_none_or(|item| pair.0 > item.0);
+                let pair = self.pair(&held, best.map(|(_, id)| id), &boots, minute);
+                let sooner =
+                    |pair: &(f64, u32)| !self.awaits && best.is_none_or(|item| pair.0 > item.0);
                 if let Some((_, id)) = pair.filter(|pair| place >= BOOTS_BY || sooner(pair)) {
                     held.push(id);
                     shod = true;
+                    best = next(&held).or(best);
                 }
             }
             held.extend(best.map(|(_, id)| id));
             // Whatever may come next stays, however far behind the best it is.
             let stays = |at: usize, id: u32| at < SHORT_LIST || self.places.lists(place + 1, id);
             let left = ranked.into_iter().map(|(_, id)| id);
-            let left = left.filter(|&id| self.apart.goes(id, &held)).enumerate();
+            let left = left.filter(|&id| self.goes(id, &held)).enumerate();
             let left = left.filter(|&(at, id)| stays(at, id) && !held.contains(&id));
             items = left.map(|(_, id)| id).collect();
         }
         held
-    }
-
-    /// How much better `new` is than `old` in the same fights, as a share of what `old` brings over
-    /// holding nothing: each as it stands when an average player has each of its items.
-    pub fn better(&self, new: &[u32], old: &[u32]) -> f64 {
-        let boots = |id: u32| {
-            let item = self.judge.book.catalog.get(id);
-            item.is_some_and(|item| item.kind == Kind::Boots)
-        };
-        let value = |order: &[u32]| -> f64 {
-            let held = |place: usize| {
-                let mut items = 0;
-                let ready = order.iter().take_while(|&&id| {
-                    items += usize::from(!boots(id));
-                    items <= place + 1
-                });
-                ready.copied().collect::<Vec<u32>>()
-            };
-            let places = READY.into_iter().enumerate();
-            places
-                .map(|(place, minute)| self.value(&held(place), minute))
-                .sum()
-        };
-        let (nothing, before) = (value(&[]), value(old));
-        (value(new) - before) / (before - nothing).max(f64::MIN_POSITIVE)
     }
 }

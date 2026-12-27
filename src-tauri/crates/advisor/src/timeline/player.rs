@@ -1,5 +1,6 @@
 //! What is known about one player at this minute: me, an ally or an enemy.
 
+use crate::catalog::Catalog;
 use crate::lane::Lane;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,4 +38,15 @@ pub struct Player {
     pub earned: f64,
     pub owned: Vec<Owned>,
     pub slots: Slots,
+    /// The minute the basic boots come for nothing, to whoever has the rune that brings them: until
+    /// then the game sells them none. None for everyone else, and once the pair is there.
+    pub free_boots: Option<f64>,
+}
+
+impl Player {
+    /// The minute boots come by themselves, while they are still on their way.
+    pub(crate) fn awaits_boots(&self, catalog: &Catalog) -> Option<f64> {
+        let shod = self.owned.iter().any(|owned| catalog.is_boots(owned.id));
+        self.free_boots.filter(|at| at.is_finite() && !shod)
+    }
 }

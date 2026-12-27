@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use advisor::{Apart, Lane};
 use serde::{Deserialize, Serialize};
 
+use super::choices::Choices;
 use super::keys::Keys;
 use super::lanes::ByLane;
 use super::outset::Outset;
@@ -24,10 +25,11 @@ pub struct Enough {
     pub lane: u32,
     /// An item in fewer matches than this, of all champions together, is new.
     pub known: u32,
-    /// Two items that chance alone would bring together in this many matches or more, and that met
-    /// in less than so many in 100 of those, are not built together.
-    pub expected: f64,
+    /// Two things do not go together when they met in less than so many in 100 of the matches that
+    /// chance alone would bring them together in, and when chance would leave them so few less than
+    /// `chance` times in 100.
     pub together: f64,
+    pub chance: f64,
 }
 
 impl Default for Enough {
@@ -37,8 +39,8 @@ impl Default for Enough {
             percent: 1.0,
             lane: 1500,
             known: 3000,
-            expected: 10.0,
             together: 25.0,
+            chance: 1.0,
         }
     }
 }
@@ -67,8 +69,8 @@ pub struct Tried {
     /// Boots that were not tried. They are fewer than those that were, and a pair that is new to
     /// everyone is none of them.
     pub unworn: Vec<u32>,
-    /// Pairs of `items` that whoever builds one of leaves out the other. None in `ALL`: of two
-    /// items that belong to two lanes it would say the same.
+    /// Pairs of items, boots among them, that whoever builds one of leaves out the other. None in
+    /// `ALL`: of two items that belong to two lanes it would say the same.
     pub apart: Apart,
 }
 
@@ -134,6 +136,9 @@ pub struct Tested {
     /// Finished items that hardly anybody had bought yet, with any champion.
     pub new: Vec<u32>,
     pub champions: ByLane<Tried>,
+    /// What goes with each keystone and with each ability finished first, by lane and never in
+    /// `ALL`. Empty in a table older than they are, which refuses none.
+    pub choices: ByLane<Choices>,
     /// The orders of the abilities, by the same names. Empty in a table older than they are, which
     /// refuses none.
     pub skills: ByLane<Keys>,
@@ -150,6 +155,11 @@ impl Tested {
     /// What was tried with a champion here. `None` for one that nobody had played yet.
     pub fn tried(&self, champion: &str, lane: Lane) -> Option<&Tried> {
         here(&self.champions, champion, lane)
+    }
+
+    /// What goes with its keystone and with the ability it finishes first.
+    pub fn choices(&self, champion: &str, lane: Lane) -> Option<&Choices> {
+        here(&self.choices, champion, lane)
     }
 
     /// The same of the order of its abilities.

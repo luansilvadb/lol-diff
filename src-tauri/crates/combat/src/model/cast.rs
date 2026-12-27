@@ -55,6 +55,8 @@ pub(crate) struct Cast {
     pub tempo: Option<(f64, f64)>,
     /// What an enemy has to carry for it to go to that enemy.
     pub needs: Option<Tag>,
+    /// What it sets off only on whoever carries this, whom it would rather go to.
+    pub seeks: Option<Tag>,
 }
 
 /// Which allies the friendly part goes to.

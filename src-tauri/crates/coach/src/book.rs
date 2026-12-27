@@ -78,7 +78,7 @@ impl<'a> Book<'a> {
     pub fn ranks(&self, actor: &Actor, minute: f64, level: u8) -> Option<Ranks> {
         let (seen, order) = match &actor.perks.skills {
             Skills::Fixed(ranks) => return Some(*ranks),
-            Skills::Going { seen, order } => (*seen, order),
+            Skills::Going { seen, order, .. } => (*seen, order),
         };
         if order.is_empty() {
             // A table from before orders were kept: what is seen now says nothing of later levels.

@@ -76,7 +76,7 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             if less.flat {
                 // Points off each hit, of the next few or of all of them.
                 let hits = less.hits.map_or(guess::ALL_HITS, f64::from);
-                give(out, AllyPick::StrongestInDanger, PacketEffect::Guard { hits, seconds }, amount);
+                give(out, AllyPick::StrongestInDanger, PacketEffect::Guard { hits, seconds, at_most: 1.0 }, amount);
             } else {
                 let share = amplify::part_taken(less.of);
                 give(
@@ -107,7 +107,14 @@ pub(super) fn carry(ctx: &Ctx, does: &Does, how: &How, out: &mut Ability) {
             let seconds = scaled(lower(ctx, share, 1), casts.ultimate_cooldown);
             out.packets.push(kit::packet(effect, seconds, Aim::Caster));
         }
-        Does::Restore { mana } => give(out, AllyPick::Neediest, PacketEffect::Mana, lower(ctx, mana, 1)),
+        // One reserve stands for both, and each of these fills only its own.
+        Does::Restore { mana } if ctx.who.uses_mana => {
+            give(out, AllyPick::Neediest, PacketEffect::Mana, lower(ctx, mana, 1))
+        }
+        Does::RestoreEnergy { energy } if ctx.who.uses_energy => {
+            give(out, AllyPick::Neediest, PacketEffect::Mana, Formula::flat(*energy))
+        }
+        Does::Restore { .. } | Does::RestoreEnergy { .. } => {}
         Does::ShieldBreak { amount, seconds } => {
             give(out, AllyPick::Weakest, PacketEffect::ShieldBreak { seconds: *seconds }, lower(ctx, amount, 1));
         }

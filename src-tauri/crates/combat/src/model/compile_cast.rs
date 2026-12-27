@@ -63,7 +63,12 @@ pub(crate) fn lower(
         resets_attack: ability.resets_attack,
         channel: ability.channel.map(channel),
         needs: ability.needs,
-        shot: walkable(ability).then(|| shot(ability, cast_time - during)),
+        shot: walkable(ability).then(|| {
+            shot(
+                ability,
+                cast_time - during - number(ability.held, 0.0, cast_time - during),
+            )
+        }),
         ..Cast::default()
     };
     cast.payload.controls = ability

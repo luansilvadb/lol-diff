@@ -3,14 +3,14 @@
 use std::path::Path;
 
 use advisor::{Catalog, Kind};
-use coach::tested::{begun, count, ranked, Begun, Counted, Pairs, Ranked, Tested};
+use coach::tested::{begun, count, ranked, Begun, Counted, Ranked, Tested, Together};
 
 use super::load::{data, read, write};
 use super::names::Names;
 
-pub fn run([file, pairs, skills, outset]: [&str; 4], output: &str) -> Result<(), String> {
+pub fn run([file, together, skills, outset]: [&str; 4], output: &str) -> Result<(), String> {
     let counted: Counted = read(Path::new(file))?;
-    let pairs: Pairs = read(Path::new(pairs))?;
+    let together: Together = read(Path::new(together))?;
     let skills: Ranked = read(Path::new(skills))?;
     let outset: Begun = read(Path::new(outset))?;
     let data = data()?;
@@ -23,16 +23,23 @@ pub fn run([file, pairs, skills, outset]: [&str; 4], output: &str) -> Result<(),
     let table = Tested {
         skills: ranked(&skills),
         outset: begun(&outset, &[of(Kind::Starter), of(Kind::Jungle)].concat()),
-        ..count(&counted, &pairs, &of(Kind::Finished), &of(Kind::Boots))
+        ..count(&counted, &together, &of(Kind::Finished), &of(Kind::Boots))
     };
     write(Path::new(output), &table)?;
     let lists = table.champions.values().flat_map(|lanes| lanes.values());
     println!(
-        "{} champions in {} lists, of {} players; {} pairs of items do not go together",
+        "{} champions in {} lists, of {} players; {} pairs of items and boots do not go together",
         table.champions.len(),
         lists.clone().count(),
         table.players,
         lists.map(|tried| tried.apart.0.len()).sum::<usize>()
+    );
+    let choices = table.choices.values().flat_map(|lanes| lanes.values());
+    println!(
+        "{} lanes with choices counted: {} pairs with a keystone or an ability do not go together, {} items are only for a choice",
+        choices.clone().count(),
+        choices.clone().map(|one| one.apart.0.len()).sum::<usize>(),
+        choices.flat_map(|one| one.own.values()).map(Vec::len).sum::<usize>()
     );
     let keys = table.skills.values().flat_map(|lanes| lanes.values());
     println!(

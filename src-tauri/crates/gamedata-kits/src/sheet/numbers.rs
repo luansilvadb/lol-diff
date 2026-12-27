@@ -1,7 +1,7 @@
 //! An ability's plain numbers. The game's lists do not all start alike: cooldowns and data values
 //! begin at rank 0 (not learned), costs at rank 1.
 
-use gamedata::kit::{Charges, CooldownByAttackSpeed, Resource};
+use gamedata::kit::{Charge, Charges, CooldownByAttackSpeed, Resource};
 use serde_json::Value as Json;
 
 use crate::formula::algebra::{collapse, round};
@@ -53,7 +53,9 @@ pub fn faked_cooldown(family: &[Spell], ranks: u8) -> Vec<f64> {
 
 pub fn cost(records: &Records, spell: Spell, ranks: u8, cost_text: &str) -> (Vec<f64>, Resource) {
     let cost = by_rank(&spell.current("manaValues", "mana"), 0, ranks);
-    if cost_text.to_lowercase().contains("health") {
+    let text = cost_text.to_lowercase();
+    // Where it takes both, the list is of the other one.
+    if text.contains("health") && !text.contains("mana") {
         return (cost, Resource::Health);
     }
     if cost.is_empty() {
@@ -71,6 +73,16 @@ pub fn cost(records: &Records, spell: Spell, ranks: u8, cost_text: &str) -> (Vec
 pub fn cast_time(spell: Spell) -> f64 {
     // Some records hold a negative time, which only offsets the animation.
     round(spell.number("mCastTime").or_else(|| spell.number("spellCastTime")).unwrap_or(0.0).max(0.0))
+}
+
+/// Seconds until something the player holds is at its most. `text` has to say that it is time, not the
+/// way gone meanwhile, that makes it grow.
+pub fn charge(spell: Spell, text: &str) -> Option<Charge> {
+    let says = |name: &str| spell.field(name).and_then(Json::as_bool).unwrap_or(false);
+    let by_time = lazy_regex::regex!(r"(?i)\bcharge (?:time|duration)\b").is_match(text);
+    let seconds = spell.list("mChannelDuration").get(1).copied().filter(|seconds| *seconds > 0.0);
+    let seconds = seconds.filter(|_| says("mUseChargeChanneling") && by_time)?;
+    Some(Charge { seconds: round(seconds), walks: says("mCanMoveWhileChanneling") })
 }
 
 /// What the game takes for a spell whose record names no range (Garen R, Sett R, Sylas W): no record

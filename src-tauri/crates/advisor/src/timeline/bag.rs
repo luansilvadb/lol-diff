@@ -87,6 +87,15 @@ impl Bag {
         });
     }
 
+    /// Puts in something that was not bought.
+    pub fn give(&mut self, id: u32, at: f64) {
+        self.slots.push(Slot {
+            id,
+            since: at,
+            new: false,
+        });
+    }
+
     /// Sells the least wanted thing outside `keep`: a starting item first, then a loose part.
     pub fn sell(&mut self, catalog: &Catalog, keep: &[usize]) -> Option<(u32, f64)> {
         let offer = |at: usize| -> Option<(u8, f64, u32, usize)> {

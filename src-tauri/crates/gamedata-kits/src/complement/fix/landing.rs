@@ -5,6 +5,8 @@ macro_rules! landing {
         $next! {
             [$($later)*] $($before)*
             When(At, Name, When),
+            /// Takes the place of the ordinary hit on those below that share of their health.
+            Below(At, Name, Num),
             Count(At, Name, Num),
             Drop(At, Name),
             /// The hit lands once more (a last shot that deals double).

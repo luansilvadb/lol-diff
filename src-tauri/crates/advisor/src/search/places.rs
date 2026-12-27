@@ -36,13 +36,19 @@ impl Places {
 
 impl Shape {
     /// Whether each of the first finished items of `order` may be where it is, and every one goes
-    /// with those before it. What every path begins with was settled before, and is not asked
-    /// about.
+    /// with those before it, as do the boots. What every path begins with was settled before, and
+    /// is not asked about.
     pub fn placed(&self, catalog: &Catalog, order: &[u32]) -> bool {
-        let finished = |id: u32| catalog.kind(id) == Some(Kind::Finished);
-        let items = order.iter().enumerate().filter(|(_, &id)| finished(id));
-        let mut places = (self.taken..).zip(items);
-        places.all(|(place, (at, &id))| {
+        let of = |kind: Kind| {
+            let all = order.iter().enumerate();
+            all.filter(move |(_, &id)| catalog.kind(id) == Some(kind))
+        };
+        let shod = of(Kind::Boots).all(|(at, &id)| {
+            let before = order.get(..at).unwrap_or_default();
+            at < self.lead.len() || self.wears(before, id)
+        });
+        let mut places = (self.taken..).zip(of(Kind::Finished));
+        shod && places.all(|(place, (at, &id))| {
             let before = order.get(..at).unwrap_or_default();
             let fits = |other| {
                 let there = self.items.contains(&other) && self.agrees(before, other);

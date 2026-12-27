@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use advisor::Apart;
-use coach::tested::{self, Counted, Pairs, Tested, Tried, ALL};
+use coach::tested::{self, Counted, Tested, Together, Tried, ALL};
 use coach::Lane;
 
 type Times<'a> = &'a [(u32, u32)];
@@ -36,7 +36,7 @@ const FINISHED: [u32; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const BOOTS: [u32; 3] = [3006, 3009, 3020];
 
 fn count(counted: &Counted, finished: &[u32]) -> Tested {
-    tested::count(counted, &Pairs::new(), finished, &BOOTS)
+    tested::count(counted, &Together::new(), finished, &BOOTS)
 }
 
 #[test]

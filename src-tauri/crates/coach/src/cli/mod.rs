@@ -36,11 +36,11 @@ coach typical <output> [rounds]   makes the table of usual builds
 coach strength <file> <output> [--seed N] [--threads N]
                          counts how strong each champion is in real matches, and proves it on the
                          half of them it was not counted from
-coach tested <file> <pairs> <skills> <outset> <output>
-                         what real players have tried with each champion, which items they do not
-                         build together, how they rank up abilities and what they begin with, which
-                         is all that is recommended: from how many matches had each thing, each pair
-                         of items, each order, and each starting item and three stat shards
+coach tested <file> <together> <skills> <outset> <output>
+                         what real players have tried with each champion, which items, keystones and
+                         first abilities they do not mix, how they rank up abilities and what they
+                         begin with, which is all that is recommended: from how many matches had each
+                         thing, each two of them, each order, and each starting item and three shards
 coach draft <lane> [--vs ...] [--with ...] [--ban champion,...] [champion ...]
                          the best picks of a draft, and what it says of others
 coach drafts <file>      the table of strength against matches it was not made from
@@ -76,8 +76,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ("typical", [output]) => typical::run(output, None),
         ("typical", [output, rounds]) => typical::run(output, Some(rounds)),
         ("strength", [file, output, rest @ ..]) => strength::run(file, output, rest),
-        ("tested", [file, pairs, skills, outset, output]) => {
-            tested::run([file, pairs, skills, outset], output)
+        ("tested", [file, together, skills, outset, output]) => {
+            tested::run([file, together, skills, outset], output)
         }
         ("draft", [lane, rest @ ..]) => draft::run(lane, rest),
         ("drafts", [file]) => drafts::run(file),

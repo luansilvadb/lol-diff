@@ -77,7 +77,12 @@ fn advice(
     };
     let course = Course::new(rules, ranks, level);
     let situation = situation(&judge, known, minute);
-    let found = choose(&judge, &course, &situation, (true, effort.planner.threads));
+    let threads = effort.planner.threads;
+    let owned = judge.me.player.owned.iter();
+    let held: Vec<u32> = owned
+        .filter_map(|one| book.catalog.built_as(one.id))
+        .collect();
+    let found = choose(&judge, &course, &situation, &held, (true, threads));
     let best = &found.best;
     Some(SkillAdvice {
         order: letters(&best.keys),

@@ -20,7 +20,7 @@ pub(crate) fn met<L: Ledger>(step: &Step<L>, i: usize, cast: &Cast) -> f64 {
     let met = match cast.waits {
         Waits::Foe => match cast.needs {
             None => aim.open(cast.range + gained),
-            Some(tag) => carrying(step, i, tag).open(cast.range + gained),
+            Some(tag) => carrying(step, i, tag).1.open(cast.range + gained),
         },
         Waits::Fight => need.at_least(aim.open(roster.units[i].reach + gained)),
         Waits::Threat => need,
@@ -49,14 +49,14 @@ fn company<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
     others.at_least(0.0).at_most(1.0)
 }
 
-/// Whom something that needs `tag` on them can go to.
-pub(crate) fn carrying<L: Ledger>(step: &Step<L>, i: usize, tag: Tag) -> Aim {
+/// How much each enemy carries `tag`, and whom something that needs it on them can go to.
+pub(crate) fn carrying<L: Ledger>(step: &Step<L>, i: usize, tag: Tag) -> ([f64; MAX_SIDE], Aim) {
     let aim = &step.aim[i];
     let mut on = [0.0; MAX_SIDE];
     for (k, on) in on.iter_mut().enumerate().take(aim.count) {
         *on = tagged(step.roster, step.board, step.dt, aim.first + k, tag);
     }
-    aim.only(on)
+    (on, aim.only(on))
 }
 
 /// How much of the step is lost to control: what a cleanse would give back, with what only the air

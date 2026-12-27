@@ -24,6 +24,7 @@ pub const PIECES: &[Piece] = &[
         most: Beyond("R", "MidDamageMult"),
         full: Hundredths(60),
     }),
+    Piece::Fix(Fix::Below("R", "MaxDamageCalc", Hundredths(40))),
     Piece::Fix(Fix::Explained("R", "Magic")),
     // What it spits up takes this long to come down, in no file.
     Piece::Fix(Fix::LandsAfter("R", Hundredths(60))),

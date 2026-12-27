@@ -1,7 +1,7 @@
 //! What a key does a while after it landed: the end of a chain, ground that goes off again.
 
 use combat::{Ability, Delivery, Effect, Event, Shape};
-use gamedata::kit::{Kit, Mechanic, Slot, Trigger, When};
+use gamedata::kit::{Hit, Kit, Mechanic, Slot, Timing, Trigger, When};
 
 use super::PASSIVE;
 use crate::context::Ctx;
@@ -20,12 +20,13 @@ pub(crate) fn parts(ctx: &Ctx, kit: &Kit, slot: Slot) -> Vec<Ability> {
 
 fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> {
     let Mechanic::Later { slot, seconds, within, hits: dealt, controls } = mechanic else { return None };
-    let way = hits::Way { rank, ..Default::default() };
+    let (stacks, seconds) = gathered(ctx, kit, dealt, *seconds);
+    let way = hits::Way { rank, stacks, ..Default::default() };
     let packets = hits::counting(ctx, PASSIVE, dealt, rank);
     let mut does = Ability {
         packets: packets.into_iter().map(|(hit, share)| hits::packet(ctx, hit, &way, share)).collect(),
         range: guess::FAR,
-        lands_after: *seconds,
+        lands_after: seconds,
         // Who can leave in time walks out of it as out of anything put on the ground.
         aimed: within.is_some(),
         width: within.unwrap_or(0.0),
@@ -48,6 +49,25 @@ fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> 
     }
     control::held(ctx, &format!("{slot:?}"), controls, rank).join(&mut does);
     Some(does)
+}
+
+/// The stacks that what lands on the target meanwhile leaves, for a part that grows with them, and
+/// how long it takes: with all it can hold it goes off at once.
+fn gathered(ctx: &Ctx, kit: &Kit, dealt: &[Hit], seconds: f64) -> (f64, f64) {
+    if !dealt.iter().any(|hit| hit.timing == Timing::PerStack) {
+        return (0.0, seconds);
+    }
+    let held = kit.mechanics.iter().find_map(|mechanic| match mechanic {
+        Mechanic::Stored { counted, release: None, max: Some(max), .. } => Some((counted, f64::from(*max))),
+        _ => None,
+    });
+    let Some((counted, most)) = held else { return (0.0, seconds) };
+    let by = words::counted(&ctx.who.casts, counted);
+    let attacks = if by.attacks { ctx.stats().attack_speed } else { 0.0 };
+    let casts = &ctx.who.casts;
+    let keys = casts.slots.iter().zip(casts.paces).filter(|(slot, _)| **slot & by.abilities != 0);
+    let pace = attacks + keys.map(|(_, pace)| pace).sum::<f64>();
+    ((pace * seconds).min(most), seconds.min(most / pace.max(f64::EPSILON)))
 }
 
 /// Whether the key itself lands on an enemy, whom the later part then finds again.

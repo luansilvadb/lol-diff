@@ -16,12 +16,13 @@ pub(super) fn complete(ctx: &Context, shape: &Shape, pool: &Pool, order: &mut Ve
         }
     }
     if !shape.has_boots(ctx.catalog, order) {
-        let boots = pool.boots.iter().copied();
-        if let Some(id) = boots
-            .filter(|&id| shape.allows(ctx.catalog, order, id))
-            .max_by(|&a, &b| worth(a).total_cmp(&worth(b)).then(b.cmp(&a)))
-        {
-            order.push(id);
-        }
+        let best = |boots: &[u32]| {
+            let boots = boots.iter().copied();
+            boots
+                .filter(|&id| shape.allows(ctx.catalog, order, id))
+                .max_by(|&a, &b| worth(a).total_cmp(&worth(b)).then(b.cmp(&a)))
+        };
+        let boots = best(&pool.boots).or_else(|| best(&shape.boots));
+        order.extend(boots);
     }
 }

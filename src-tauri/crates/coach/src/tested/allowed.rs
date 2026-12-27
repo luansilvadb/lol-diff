@@ -5,9 +5,11 @@ use advisor::{Kind, Lane, Places, Request};
 use gamedata::gear::GearStat;
 
 use super::begun::begun;
+use super::choices::Choices;
 use super::keys::Keys;
 use super::outset::Outset;
 use super::table::{Tested, Tried};
+use crate::advise::Question;
 use crate::book::Book;
 use crate::judge::MatchJudge;
 use crate::known::Match;
@@ -16,12 +18,16 @@ use crate::known::Match;
 /// item is for who builds crit, whatever the fights say of it on anybody else.
 const ALIKE: usize = 4;
 
+#[derive(Clone)]
 pub(crate) struct Allowed<'a> {
-    book: &'a Book<'a>,
+    pub(super) book: &'a Book<'a>,
     /// `None` where nothing is known, and anything goes.
-    known: Option<(&'a Tested, &'a Tried)>,
+    pub(super) known: Option<(&'a Tested, &'a Tried)>,
     keys: Option<&'a Keys>,
     outset: Option<&'a Outset>,
+    pub(super) choices: Option<&'a Choices>,
+    /// What was chosen that is no item, as `choices` names it, the keystone first.
+    pub(super) made: Vec<u32>,
     /// What a part that somebody has bought lets in as the next one, wherever it was tried.
     begun: Vec<u32>,
 }
@@ -35,19 +41,25 @@ impl<'a> Allowed<'a> {
             known,
             keys: table.and_then(|table| table.keys(champion, lane)),
             outset: table.and_then(|table| table.outset(champion, lane)),
+            choices: table.and_then(|table| table.choices(champion, lane)),
+            made: Vec::new(),
             begun: Vec::new(),
         }
     }
 
+    /// To me, with what I bring and the ability I am known to finish first.
     pub fn to_me(judge: &MatchJudge<'a>) -> Allowed<'a> {
-        Allowed::to(judge.book, &judge.me.champion, judge.me.lane)
+        let (me, perks) = (&judge.me, &judge.me.perks);
+        let keystone = perks.runes.first().copied();
+        Allowed::to(judge.book, &me.champion, me.lane).choosing(keystone, perks.skills.first())
     }
 
     /// The same for me in a match, with what I am seen to hold.
     pub fn holding(self, known: &Match) -> Allowed<'a> {
+        let goes = |id: u32, held: &[u32]| self.goes(id, held);
         let begun = self
             .known
-            .map(|(_, tried)| begun(&self.book.catalog, tried, known));
+            .map(|(_, tried)| begun(&self.book.catalog, tried, known, &goes));
         Allowed {
             begun: begun.unwrap_or_default(),
             ..self
@@ -77,7 +89,8 @@ impl<'a> Allowed<'a> {
         };
         match item.kind {
             Kind::Finished => {
-                tried.items.contains(&id) || (table.is_new(id) && self.alike(tried, id))
+                let known = tried.items.contains(&id) || self.own(id);
+                known || (table.is_new(id) && self.alike(tried, id))
             }
             Kind::Boots => !tried.unworn.contains(&id) || self.begun.contains(&id),
             Kind::BootsUpgrade => {
@@ -109,50 +122,18 @@ impl<'a> Allowed<'a> {
         }
     }
 
-    fn finished(&self, id: u32) -> bool {
-        let item = self.book.catalog.get(id);
-        item.is_some_and(|item| item.kind == Kind::Finished)
-    }
-
-    /// Whether whoever builds `id` does not leave any of `others` out.
-    fn goes(&self, id: u32, others: &[u32]) -> bool {
-        let known = self.known;
-        known.is_none_or(|(_, tried)| tried.apart.goes(id, others))
-    }
-
-    /// Whether everything in `order`, bought from the start of a match on, was tried where it is
-    /// and with the rest.
-    pub fn order(&self, order: &[u32]) -> bool {
-        let places = self.places(order);
-        let items = order.iter().copied().filter(|&id| self.finished(id));
-        let mut items = items.enumerate();
-        order
-            .iter()
-            .all(|&id| self.item(id) && self.goes(id, order))
-            && items.all(|(at, id)| places.takes(at, id, |_| true))
-    }
-
-    /// Whether `id` could be in `order`, everything a build is made of, in the place of `item`.
-    pub fn instead(&self, order: &[u32], item: u32, id: u32) -> bool {
-        let before = order.iter().take_while(|&&other| other != item);
-        let place = before.filter(|&&other| self.finished(other)).count();
-        let rest = order.iter().copied().filter(|&other| other != item);
-        let rest: Vec<u32> = rest.collect();
-        let placed = || self.places(&[id]).takes(place, id, |_| true);
-        self.item(id) && self.goes(id, &rest) && (!self.finished(id) || placed())
-    }
-
-    /// Leaves in a question, and in what of it is worth weighing, only what may be recommended.
-    pub fn narrow(&self, request: &mut Request, kept: &mut Vec<u32>) {
-        kept.retain(|&id| self.item(id));
+    /// Leaves in a question only what may be recommended, `kept` being what is worth weighing.
+    pub fn narrow(&self, request: &mut Request, kept: &[u32]) {
+        let kept = kept.iter().copied().filter(|&id| self.item(id));
+        let kept: Vec<u32> = kept.collect();
         // An answer from before the table changed would be held on to as it is.
         if let Some(previous) = &mut request.previous {
             previous.order.retain(|&id| self.item(id));
         }
-        request.places = self.places(kept);
-        let known = self.known.map(|(_, tried)| tried.apart.clone());
-        request.apart = known.unwrap_or_default();
-        request.candidates = Some(kept.clone());
+        request.places = self.places(&kept);
+        request.apart = self.apart();
+        request.going = self.made.clone();
+        request.candidates = Some(kept);
     }
 
     /// Whether the champion already goes for every stat of an item. One without any says nothing
@@ -185,5 +166,15 @@ impl<'a> Allowed<'a> {
     pub fn spell(&self, id: u32) -> bool {
         let known = self.known;
         known.is_none_or(|(_, tried)| tried.spells.contains(&id))
+    }
+}
+
+impl Question<'_> {
+    /// Leaves only what is `allowed`, of all that is worth weighing: whoever tries several pages
+    /// asks for the build of each.
+    pub fn allow(&mut self, known: &Match, allowed: Allowed) {
+        self.request.previous.clone_from(&known.previous);
+        let allowed = allowed.holding(known);
+        allowed.narrow(&mut self.request, &self.cut.kept);
     }
 }

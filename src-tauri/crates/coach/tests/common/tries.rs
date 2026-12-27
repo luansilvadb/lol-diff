@@ -79,7 +79,9 @@ pub fn played(
         ..all.clone()
     };
     let lanes = LANES.iter().map(|(_, lane)| format!("{who}|{lane}"));
-    let pairs = lanes.clone().map(|lane| (lane, together(tried, often)));
+    let pairs = lanes
+        .clone()
+        .map(|lane| (lane, together(tried, &boots, often)));
     let counted = lanes.map(|lane| (lane, matches(tried, often)));
     let mut counted: Counted = counted.collect();
     counted.insert("Somebody|TOP".to_string(), matches(&others, &|_| OFTEN));
@@ -91,14 +93,17 @@ pub fn played(
 
 /// Every two items met in as many matches as chance alone brings them together in, but for those
 /// of `tried.apart`, which never did.
-fn together(tried: &Tried, often: &dyn Fn(u32) -> u32) -> BTreeMap<u32, u32> {
-    let pairs = tried.items.iter().flat_map(|&a| {
-        let others = tried.items.iter().filter(move |&&b| a < b);
-        others.map(move |&b| (a, b))
+fn together(tried: &Tried, boots: &[u32], often: &dyn Fn(u32) -> u32) -> BTreeMap<String, u32> {
+    let all = [&tried.items[..], &but(boots, &tried.unworn)].concat();
+    let pairs = all.iter().flat_map(|&a| {
+        let others = all.iter().filter(move |&&b| a != b);
+        others.map(move |&b| (a.min(b), a.max(b)))
     });
     let met = pairs.filter(|pair| !tried.apart.0.contains(pair));
-    let met = met.map(|(a, b)| (a * 10_000 + b, often(a) * often(b) / MATCHES));
-    met.collect()
+    let met = met.map(|(a, b)| (format!("i{a}+i{b}"), often(a) * often(b) / MATCHES));
+    let each = all.iter().map(|&id| (format!("i{id}"), often(id)));
+    let matches = [("n".to_string(), MATCHES)];
+    met.chain(each).chain(matches).collect()
 }
 
 /// Pairs of two items each, whichever way round they come.

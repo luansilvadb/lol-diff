@@ -8,7 +8,11 @@ use common::dummy::{caster, near, packet, turret, versus};
 
 /// Damage `foe` does to someone who guards itself at once and never again.
 fn taken(foe: &Fighter, hits: f64, less: f64, seconds: f64) -> f64 {
-    let guard = PacketEffect::Guard { hits, seconds };
+    let guard = PacketEffect::Guard {
+        hits,
+        seconds,
+        at_most: 1.0,
+    };
     let mut mine = caster(1000.0, vec![packet(guard, less, Aim::Caster)]);
     mine.stats.health = 1.0e6;
     versus(&mine, foe).theirs[0].damage_dealt
@@ -23,6 +27,19 @@ fn a_guard_spares_the_next_hits_and_no_more() {
     near(whole - taken(&foe, 3.0, 30.0, 60.0), 90.0, 1.0);
     // No hit does less than nothing.
     near(whole - taken(&foe, 3.0, 500.0, 60.0), 300.0, 1.0);
+    // Nor one with a limit less than what the limit leaves.
+    let half = PacketEffect::Guard {
+        hits: 3.0,
+        seconds: 60.0,
+        at_most: 0.5,
+    };
+    let mut mine = caster(1000.0, vec![packet(half, 500.0, Aim::Caster)]);
+    mine.stats.health = 1.0e6;
+    near(
+        whole - versus(&mine, &foe).theirs[0].damage_dealt,
+        150.0,
+        1.0,
+    );
     // Only one lands in time.
     let late = whole - taken(&foe, 3.0, 30.0, 1.0);
     assert!((15.0..=45.0).contains(&late), "{late:.0}");

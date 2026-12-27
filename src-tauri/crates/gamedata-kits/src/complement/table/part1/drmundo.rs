@@ -10,8 +10,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("P", "refund")),
     Piece::Shrugs { cooldown: ("P", "PassiveCooldown") },
     Piece::Fix(Fix::Bounded { at: "Q", value: "CurrentHealthDamage", least: Some("MinimumDamage"), most: None }),
-    // It only returns the health the cast costs.
-    Piece::Fix(Fix::Drop("Q", "HealthRestoreOnHitChampionMonster")),
     Piece::GivesBack {
         slot: W,
         seconds: Of("W", "Duration"),

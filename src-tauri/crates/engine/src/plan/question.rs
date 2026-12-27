@@ -42,6 +42,9 @@ pub struct ItemSeat {
     pub spells: Option<Vec<u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ranks: Option<[u8; 4]>,
+    /// Kills and assists, told only while they bring free boots sooner.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub takedowns: Option<u32>,
 }
 
 /// The recommendation before this one and the state of the match it was weighed against.
@@ -136,6 +139,7 @@ impl ItemSeat {
             shards: self.shards.clone(),
             spells: self.spells.clone(),
             ranks: self.ranks,
+            score: self.takedowns.map(|takedowns| [takedowns, 0, 0]),
             ..Seat::default()
         }
     }

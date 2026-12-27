@@ -19,6 +19,9 @@ pub struct Request {
     pub places: Places,
     /// Which of them do not go in the same build.
     pub apart: Apart,
+    /// What else the build has to go with, what matters most first: ids of `apart` that are no
+    /// item, as whoever asks names what was chosen besides items.
+    pub going: Vec<u32>,
     /// `Advice::previous` of the last answer, handed back as it came.
     pub previous: Option<Previous>,
     /// Minute of my last purchase.

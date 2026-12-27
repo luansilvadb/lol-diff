@@ -10,7 +10,7 @@ use crate::tested::{Keys, FINISHED};
 type Order = Vec<usize>;
 
 /// Ranks a start can leave any ability with: only one with more is being finished.
-const STARTED: u8 = 2;
+pub(super) const STARTED: u8 = 2;
 
 /// The places of the keys a number of the table stands for.
 fn places(keys: u32) -> Order {
@@ -80,7 +80,7 @@ impl Course {
     }
 
     /// The step at which `order` finishes each basic ability, 0 for one that is.
-    fn finished(&self, order: &[usize]) -> [usize; R] {
+    pub(super) fn finished(&self, order: &[usize]) -> [usize; R] {
         let mut ranks = self.from;
         let done = |ranks: &Ranks, key: usize| rank(ranks, key) >= FINISHED;
         let mut out = std::array::from_fn(|key| if done(&ranks, key) { 0 } else { usize::MAX });

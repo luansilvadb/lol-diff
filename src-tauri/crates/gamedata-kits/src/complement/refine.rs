@@ -2,7 +2,7 @@
 //! and how long an ability goes on while the champion keeps fighting.
 
 use gamedata::gear::{Refund, Refunded};
-use gamedata::kit::{Boost, BoostStat, Formula, Hit, Mechanic, Scope, Stat, StatRef, When};
+use gamedata::kit::{Boost, BoostStat, Formula, Hit, Mechanic, Scope, Spared, Stat, StatRef, When};
 
 use super::find::Sheet;
 use super::fixes::{ability, hits};
@@ -79,7 +79,15 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
                 found.formula = algebra::mul(std::mem::take(&mut found.formula), share.clone());
             }
         }
-        Fix::Pays(at, with) => ability(sheet, at)?.resource = with,
+        Fix::LetGo(at) => ability(sheet, at)?.charge = None,
+        Fix::Below(at, name, share) => {
+            let share = sheet.number(share)?;
+            hits(sheet, at, name)?.into_iter().for_each(|h| (h.when, h.below) = (When::IfCondition, Some(share)));
+        }
+        Fix::Spares { at, share, after, seconds } => {
+            let spared = Spared { share: sheet.formula(at, share)?, after, seconds: sheet.number(seconds)? };
+            ability(sheet, at)?.health_cost.as_mut().ok_or("it costs no health")?.spared = Some(spared);
+        }
         Fix::FillsUp { at, whole, per_second } => {
             let whole = sheet.number(Num::Of(at, whole))?;
             let gained = algebra::by_rank(&sheet.formula(at, per_second)?).ok_or("no plain gain")?;

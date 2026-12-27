@@ -29,3 +29,11 @@ pub(crate) fn tagged(roster: &Roster, board: &Board, dt: f64, j: usize, tag: Tag
         .fold(by_itself, f64::max);
     covered(left, dt)
 }
+
+/// Share of the step in which someone of `side` carries `tag`, whoever it is.
+pub(crate) fn anyone(roster: &Roster, board: &Board, dt: f64, side: usize, tag: Tag) -> f64 {
+    let left = roster.tags.iter().filter(|(_, put)| *put == tag);
+    let left = left.map(|&(id, _)| board.mods.anyone(id));
+    let theirs = left.filter(|&(_, who)| roster.side(who) == side);
+    covered(theirs.map(|(left, _)| left).fold(0.0, f64::max), dt)
+}

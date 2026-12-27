@@ -2,7 +2,7 @@
 //! fights of this very match say.
 
 use advisor::needed;
-use coach::{skills_behind, try_advise_skills, Effort};
+use coach::{skills_behind, try_advise_skills, Effort, Match};
 
 use super::book::Book;
 use super::question::ItemQuestion;
@@ -92,6 +92,12 @@ impl Skills {
         let followed = question.me.ranks.is_some() && self.followed(ranks);
         let kept = tied && followed && first(&chosen) != first(&self.order);
         Some(Skills { order: if kept { self.order.clone() } else { chosen }, weighed: true })
+    }
+
+    /// The match with this order gone by, for what is bought to go with it.
+    pub(super) fn on(&self, mut known: Match) -> Match {
+        known.me.skills = Some(self.order.clone()).filter(|order| !order.is_empty());
+        known
     }
 
     pub(super) fn shown(&self) -> SkillOrder {

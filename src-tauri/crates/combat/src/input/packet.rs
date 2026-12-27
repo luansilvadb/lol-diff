@@ -78,10 +78,12 @@ pub enum PacketEffect {
         seconds: f64,
     },
     /// Each of the next `hits` attacks or abilities that hit whom it is given to does `amount`
-    /// less, at most all of it, for `seconds`. Damage over time neither meets it nor spends it.
+    /// less, `at_most` that share of it, for `seconds`. Damage over time neither meets it nor
+    /// spends it.
     Guard {
         hits: f64,
         seconds: f64,
+        at_most: f64,
     },
 }
 

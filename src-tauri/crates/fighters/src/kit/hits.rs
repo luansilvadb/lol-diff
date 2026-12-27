@@ -37,6 +37,8 @@ pub(crate) fn counting<'a>(ctx: &Ctx, from: &str, hits: &'a [Hit], rank: u8) -> 
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::BestCase, size(ctx, hit, rank)));
                 out.push((hit, guess::AT_BEST));
             }
+            // `low` gives it to those below the line.
+            When::IfCondition if hit.below.is_some() => {}
             When::IfCondition | When::WithAlly => {
                 ctx.note(|| LeftOut::new(from, &hit.source, Why::Conditional, size(ctx, hit, rank)));
             }

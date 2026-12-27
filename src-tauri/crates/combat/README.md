@@ -237,7 +237,7 @@ Limits: 5 fighters a side; 12 abilities (`MAX_CASTS`, item actives and summoner 
 | `Amplify` | `Effect::Amplify{share, when}`, `Rule::Empower{share, of}`, `BoostStat::Damage` |
 | `Expose` | `Boost{DamageReduction}` aimed at `Aim::Enemy`: everyone hits it harder |
 | `Weaken` | `Boost{Damage}` aimed at `Aim::Enemy` |
-| `Mitigate` | share: `Effect::Reduce`, `BoostStat::DamageReduction`; flat off attacks: `Rule::Block`; "the next N hits": `PacketEffect::Guard{hits, seconds}`, each does `amount` less. It is not a shield: many small hits go through it, and what nobody hits in time is lost |
+| `Mitigate` | share: `Effect::Reduce`, `BoostStat::DamageReduction`; flat off attacks: `Rule::Block`; "the next N hits": `PacketEffect::Guard{hits, seconds, at_most}`, each does `amount` less, up to the share `at_most` of it. It is not a shield: many small hits go through it, and what nobody hits in time is lost |
 | `Shred` | `PacketEffect::Reduction` (share), `Strip` (points); per hit: `Effect::Shred` (`group`: the item, so that two owners fill the same stacks) |
 | `Execute` | `Effect::Execute` |
 | `Grievous` | `PacketEffect::Wound`, `Effect::AntiHeal` (always 40%) |
@@ -365,7 +365,8 @@ A key that stores uses: `cooldown` is what one takes to come back, `charges` how
 `lands_after` is for damage too, and whoever leaves it at 0 gives the ability its damage too early:
 the blow of a shark that comes up 2 s after the throw, a plague that bursts after 4 s, a bolt from the
 sky, daggers that have to be picked up, the end of a leap's stun. Write the seconds from the end of
-`cast_time` to the hit. Do not add a projectile's flight (`projectile_speed` does that) nor the time
+`cast_time` to the hit. What is held while its caster walks and aims says so in `held`, a part of `cast_time`
+that nobody can walk out of the way in. Do not add a projectile's flight (`projectile_speed` does that) nor the time
 of a channel. What sticks to people (a plague, a mark) is not walked out of: write it
 `Shape::Single`, with an `Aim::Splash` packet for the others, since a late `Shape::Area` can be left.
 When one ability has a part that lands at once and a part that waits, write two: the
@@ -388,7 +389,7 @@ refreshes it. Three ways to use one:
 | The sheet says | Write |
 |---|---|
 | can only be used on someone who has it | `Ability.needs: Some(tag)`. It is kept until an enemy in reach carries the tag, lands only on those who do, and comes out faster than other keys, since the moment passes |
-| does more to someone who has it | the extra alone, as `Effect::Triggered{on: Event::Counted(Counted::ability(n)), when: vec![Condition::Tagged{tag}], does}`; all damage: `Effect::Amplify{share, when: Condition::Tagged{tag}}` |
+| does more to someone who has it | the extra alone, as `Effect::Triggered{on: Event::Counted(Counted::ability(n)), when: vec![Condition::Tagged{tag}], does}`, and the key goes for whoever carries the tag when somebody in reach does (`sim/seek.rs`); all damage: `Effect::Amplify{share, when: Condition::Tagged{tag}}` |
 | goes off on the n-th hit **of the team** on someone who has it | `Effect::Triggered{on: Event::Nth{counted, by: Hitters::Team, every, within, rest}, when: vec![Condition::Tagged{tag}], does}` |
 
 By example (write what the sheet of the version says, not these figures):

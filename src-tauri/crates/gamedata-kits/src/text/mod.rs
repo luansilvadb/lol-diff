@@ -82,6 +82,7 @@ fn alone_totals(hits: &mut [Hit]) {
 
 pub use internal::{own as internal_cooldown, About, Wait};
 pub use passive::trigger;
+pub use qualifiers::{amount, Amount};
 
 // What every damage hit shares: on-hit effects, critical strikes and magic-only shields.
 fn mark(tooltip: &Tooltip, spell: Spell, hits: &mut [Hit]) {

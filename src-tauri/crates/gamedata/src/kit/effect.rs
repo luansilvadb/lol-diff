@@ -59,6 +59,9 @@ pub struct Hit {
     /// A shield that only takes magic damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub magic_only: bool,
+    /// The share of the target's health below which it takes the place of the ordinary hit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub below: Option<f64>,
     /// How long a shield stands, when the game tells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seconds: Option<Formula>,

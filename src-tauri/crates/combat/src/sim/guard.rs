@@ -7,25 +7,35 @@ use super::step::Step;
 use super::tally::Tally;
 use super::term::{Stood, Term};
 
-/// The hits given, and the sum over them of what each does less.
+/// The hits given, and the sums over them of what each does less and of the share of it that is at
+/// most.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Hits {
     given: Given,
     less: f64,
+    most: f64,
 }
 
 impl Hits {
-    pub fn add(&mut self, from: usize, (hits, less): (f64, f64), seconds: f64, times: f64) {
+    pub fn add(
+        &mut self,
+        from: usize,
+        (hits, less, at_most): (f64, f64, f64),
+        seconds: f64,
+        times: f64,
+    ) {
         self.given.add(from, hits, seconds, times);
         self.less += hits * less;
+        self.most += hits * at_most;
     }
 }
 
-/// The hits it is still good for, by who gave them, and the same sum.
+/// The hits it is still good for, by who gave them, and the same sums.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Guard {
     hits: Pool,
     less: f64,
+    most: f64,
     term: Term,
 }
 
@@ -35,6 +45,7 @@ impl Guard {
         let stood = self.term.pass(self.hits.total(), &new.given, dt);
         self.hits.put(&new.given.by.by);
         self.less += new.less;
+        self.most += new.most;
         stood
     }
 
@@ -42,6 +53,7 @@ impl Guard {
     fn keep(&mut self, part: f64) {
         self.hits.keep(part);
         self.less *= part;
+        self.most *= part;
     }
 }
 
@@ -60,7 +72,7 @@ pub(crate) fn spare<L: Ledger>(step: &mut Step<L>, tally: &mut Tally) {
         if held <= 0.0 {
             continue;
         }
-        let less = guard.less / held;
+        let (less, most) = (guard.less / held, guard.most / held);
         let foes = roster.foes(j);
         let local = roster.local(j);
         let landed = foes.map(|i| step.landed[i].attacks[local] + step.landed[i].abilities[local]);
@@ -68,8 +80,7 @@ pub(crate) fn spare<L: Ledger>(step: &mut Step<L>, tally: &mut Tally) {
         let incoming: f64 = inbox.damage.iter().sum();
         let met = held.min(hits * stood.share);
         if met > 0.0 && incoming > 0.0 {
-            // No hit does less than nothing.
-            let spared = met * less.min(incoming / hits);
+            let spared = met * less.min(most * incoming / hits);
             let kept = 1.0 - spared / incoming;
             inbox.damage.iter_mut().for_each(|damage| *damage *= kept);
             let attacks = &mut inbox.attack_damage;

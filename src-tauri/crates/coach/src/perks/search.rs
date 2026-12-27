@@ -18,6 +18,15 @@ pub(crate) struct Found {
 }
 
 impl Found {
+    /// The same, to go on with these pages alone.
+    pub fn of(&self, pages: &[Loadout]) -> Found {
+        Found {
+            pages: pages.iter().map(|page| (page.clone(), 0.0)).collect(),
+            solo: self.solo.clone(),
+            known: self.known.clone(),
+        }
+    }
+
     /// A page to start again from.
     pub fn only(page: Loadout) -> Found {
         Found {
@@ -69,8 +78,27 @@ fn found(trial: &Trial, pages: Vec<Loadout>, solo: Solo) -> Found {
     }
 }
 
-/// From nothing but the spells and shards that are usual, or any.
-pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &Depth) -> Found {
+/// Leaves the `count` best pages, each of another keystone. Where nobody who brings any of those
+/// builds what they were weighed with, the last of them gives way to the best page of somebody who
+/// does.
+fn leading(all: &mut Vec<Loadout>, count: usize, suits: impl Fn(&Loadout) -> bool) {
+    let rest = all.split_off(count.min(all.len()));
+    if !all.iter().any(&suits) {
+        if let Some(other) = rest.into_iter().find(suits) {
+            all.truncate(count.saturating_sub(1));
+            all.push(other);
+        }
+    }
+}
+
+/// From nothing but the spells and shards that are usual, or any. `order` is what I am held to buy.
+pub(crate) fn search(
+    trial: &mut Trial,
+    trees: &Trees,
+    usual: &Loadout,
+    order: &[u32],
+    depth: &Depth,
+) -> Found {
     let allowed = Allowed::to_me(trial.judge);
     let pairs = pairs(trial.judge.me.lane, &allowed);
     let shards = shards(&allowed);
@@ -103,7 +131,12 @@ pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &
     }
     trial.learn(&pages);
     let mut first = by_keystone(trial, pages);
-    first.truncate(depth.keystones);
+    let me = &trial.judge.me;
+    let to = Allowed::to(trial.judge.book, &me.champion, me.lane);
+    leading(&mut first, depth.keystones, |page| {
+        let to = to.clone().choosing(page.keystone(), None);
+        to.suits(order)
+    });
     let none = Known::new();
     let improved: Vec<Loadout> = first
         .into_iter()
@@ -125,7 +158,7 @@ pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &
 
 /// From pages already chosen for a slightly different match.
 pub(crate) fn again(trial: &mut Trial, trees: &Trees, before: &Found, depth: &Depth) -> Found {
-    let pages = before.pages.iter().take(depth.told);
+    let pages = before.pages.iter();
     let improved: Vec<Loadout> = pages
         .map(|(page, _)| {
             improve(

@@ -25,9 +25,18 @@ fn lists(table: &Tested) -> impl Iterator<Item = (&String, &Tried)> {
 #[test]
 fn it_is_small_and_says_how_it_was_counted() {
     let table = kept();
+    // What goes with the keystone and with the ability finished first is less than the pairs of
+    // items are: 262 lanes, with a few lists each.
+    let choices = serde_json::to_string(&table.choices);
+    let choices = choices.expect("a table is JSON").len();
+    assert!(
+        choices < 20_000,
+        "{choices} bytes of what goes with choices"
+    );
     // The orders of the abilities and the starts have limits of their own, in `tested_keys_count.rs`
     // and `tested_outset_count.rs`.
     let mut alone = Tested {
+        choices: ByLane::default(),
         skills: ByLane::default(),
         outset: ByLane::default(),
         ..table.clone()
@@ -78,14 +87,26 @@ fn whatever_a_build_begins_with_there_is_a_whole_one_that_goes_with_it() {
         assert_eq!(lanes[ALL].apart, Apart::default(), "{champion}");
         for (lane, tried) in lanes {
             pairs += tried.apart.0.len();
-            let of = |&(a, b): &(u32, u32)| {
-                a < b && tried.items.contains(&a) && tried.items.contains(&b)
+            // What may be recommended there: boots, what is new, and what only goes with a choice.
+            let own = table
+                .choices
+                .get(champion)
+                .and_then(|lanes| lanes.get(lane));
+            let own: Vec<u32> = own
+                .iter()
+                .flat_map(|one| one.own.values().flatten().copied())
+                .collect();
+            let known = |id: u32| {
+                let bought = tried.items.contains(&id) || own.contains(&id) || table.is_new(id);
+                bought && !tried.unworn.contains(&id)
             };
+            let of = |&(a, b): &(u32, u32)| a < b && known(a) && known(b);
             assert!(tried.apart.0.iter().all(of), "{champion} {lane}");
             for &first in &tried.first {
                 let mut build = vec![first];
-                for &id in &tried.items {
-                    if id != first && tried.apart.goes(id, &build) {
+                // Whoever begins with an item of a rare style has the others of that style too.
+                for &id in own.iter().chain(&tried.items) {
+                    if !build.contains(&id) && tried.apart.goes(id, &build) {
                         build.push(id);
                     }
                 }

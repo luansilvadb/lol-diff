@@ -4,12 +4,13 @@ use super::amount::Amount;
 use super::payload::{Granted, Hit};
 use crate::input::Shared;
 
-/// The next `hits` on whom it is put on do `less` each.
+/// The next `hits` on whom it is put on do `less` each, up to a share of the hit.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Guard {
     pub hits: f64,
     pub seconds: f64,
     pub less: Amount,
+    pub at_most: f64,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -39,11 +40,16 @@ pub(crate) struct Parcel {
 
 impl Parcel {
     pub fn is_empty(&self) -> bool {
-        let gives = self.heal.is_none() && self.shields.is_empty() && self.mods.is_empty();
-        let touches = self.costs.is_empty() && self.states.is_empty() && self.cleanse.is_none();
+        self.costs.is_empty() && !self.gives()
+    }
+
+    /// Whether it does anything besides taking its price.
+    pub fn gives(&self) -> bool {
+        let nothing = self.heal.is_none() && self.shields.is_empty() && self.mods.is_empty();
+        let touches = self.states.is_empty() && self.cleanse.is_none();
         let rest = self.wound <= 0.0 && self.mana.is_none() && self.refunds.is_empty();
         let guards = !self.guards.is_empty() || self.clear_deferred;
-        gives && touches && rest && self.retreat.is_none() && !guards
+        !(nothing && touches && rest && self.retreat.is_none() && !guards)
     }
 
     /// Whether all it does is lift controls.

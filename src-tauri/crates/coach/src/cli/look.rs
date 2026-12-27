@@ -163,6 +163,8 @@ pub fn run(file: &str, output: &str) -> Result<(), String> {
         let skills =
             advise_skills_with(sheets, &table, &before(&known), effort).ok_or_else(missing)?;
         let ranks = begun.elapsed().as_secs_f64();
+        let mut known = known;
+        known.me.skills = Some(skills.order.clone());
         let answer = advise_with(sheets, &table, &known, effort).ok_or_else(missing)?;
         let all = begun.elapsed().as_secs_f64();
         let list =

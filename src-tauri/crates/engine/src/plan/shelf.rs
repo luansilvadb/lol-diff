@@ -1,11 +1,19 @@
 //! Items as the game lists them, as the planner knows them and as a build shows them.
 
 use super::book::Book;
+use super::question::ItemSeat;
 use crate::{is_finished_boots, Db, Field, HiddenBoots, ItemIds};
 
 const BASIC_BOOTS: u32 = 1001;
 // The pair a rune gives: plain boots to every recipe.
 const RUNE_BOOTS: u32 = 2422;
+
+/// Whether the game sells the player no boots yet: a rune brings the first pair, later on.
+pub(super) fn waits_for_boots(db: &Db, book: &Book, me: &ItemSeat, minute: f64) -> bool {
+    let shod = me.items.iter().flatten().any(|item| item.id == BASIC_BOOTS || is_boots(db, item.id));
+    let runes = me.runes.as_deref().unwrap_or_default();
+    !shod && coach::waits_for_boots(&book.sheets, runes, me.takedowns.unwrap_or(0), minute)
+}
 
 fn category(db: &Db, id: u32) -> &str {
     db.item(id).map_or("", |item| item.category.as_str())

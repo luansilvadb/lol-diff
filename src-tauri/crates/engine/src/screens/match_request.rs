@@ -37,6 +37,9 @@ pub struct MatchMe {
     // Dead is on the way to the shop.
     #[serde(default)]
     pub dead: bool,
+    // Kills and assists: each brings the boots of a rune sooner.
+    #[serde(default)]
+    pub takedowns: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

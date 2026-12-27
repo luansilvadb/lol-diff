@@ -8,7 +8,8 @@ use super::modifier::Mod;
 use super::offense::Offense;
 use super::unit::{Built, Lingering, Unit};
 use super::{
-    aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, sanitize_words, threat,
+    aura, compile_cast, compile_effects, compile_rules, compile_waits, geometry, sanitize,
+    sanitize_words, threat,
 };
 use crate::input::{Condition, Effect, Fighter, Stats};
 use crate::outcome::Source;
@@ -117,6 +118,7 @@ fn unit(
             _ => {}
         }
     }
+    compile_waits::seek(&mut casts, keyed);
     // Needing that much less health is the same as that ability hitting harder.
     for effect in &fighter.effects {
         if let Effect::Execute {

@@ -5,6 +5,7 @@ mod common;
 
 mod answers;
 mod card;
+mod free_boots;
 mod held;
 mod memory;
 mod perks;

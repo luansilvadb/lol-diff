@@ -55,7 +55,7 @@ pub use advisor::{Config, Lane};
 pub use answer::{Answer, Matchup, Reasons};
 pub use effort::{Effort, Stop};
 pub use judge::Refusal;
-pub use known::{main_lane, Item, Match, Seat};
+pub use known::{main_lane, waits_for_boots, Item, Match, Seat};
 pub use perks::{
     advise_perks_with, perks_behind, settle_perks, try_advise_perks, Page, PerkAdvice,
 };

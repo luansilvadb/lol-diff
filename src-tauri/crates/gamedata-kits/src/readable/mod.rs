@@ -20,9 +20,22 @@ fn headline(of: &Ability) -> String {
     if !of.cost.is_empty() {
         add("cost", format!("{} {:?}", ranks(&of.cost), of.resource));
     }
+    if let Some(price) = &of.health_cost {
+        let per_second = if price.per_second { " a second" } else { "" };
+        add("health paid", format!("{}{per_second}", formula(&price.amount)));
+        if let Some(spared) = &price.spared {
+            add(
+                "less",
+                format!("{} for {} s after {:?}", formula(&spared.share), number(spared.seconds), spared.after),
+            );
+        }
+    }
     add("cast", number(of.cast_time));
     if let Some(quicker) = &of.quicker_cast {
         add("quicker", formula(quicker));
+    }
+    if let Some(charge) = of.charge {
+        add("held up to", number(charge.seconds));
     }
     if let Some(after) = of.lands_after {
         add("lands after", number(after));

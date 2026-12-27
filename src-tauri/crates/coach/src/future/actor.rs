@@ -7,9 +7,9 @@ use advisor::{Held, Lane, Opening, Player, Slots, Timeline};
 
 use super::imagined::imagined;
 use super::shopping::remaining;
+use super::skills::Skills;
 use crate::book::Book;
-use crate::known::{dated, earned, spent, Placed};
-use crate::skills::Ranks;
+use crate::known::{dated, earned, FreeBoots, Placed};
 use crate::typical::Build;
 
 /// Nothing is asked about later minutes than this many from now.
@@ -18,31 +18,6 @@ const AHEAD: f64 = 34.0;
 const NEXT_VISIT: f64 = 1.0;
 /// Part of a gold lead that is also a lead in experience.
 const LEAD_IN_LEVELS: f64 = 0.5;
-
-/// The ranks of someone's abilities.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Skills {
-    /// These now, where anybody saw them, and by this order from there on.
-    Going { seen: Option<Ranks>, order: String },
-    /// These at any level, to be weighed.
-    Fixed(Ranks),
-}
-
-impl Skills {
-    /// Those of someone who goes by `build`.
-    pub fn usual(build: Option<&Build>) -> Skills {
-        Skills::Going {
-            seen: None,
-            order: build.map(|build| build.skills.clone()).unwrap_or_default(),
-        }
-    }
-}
-
-impl Default for Skills {
-    fn default() -> Self {
-        Skills::usual(None)
-    }
-}
 
 /// Everything but items that a player brought to the match.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -83,10 +58,11 @@ impl Actor {
         build: Build,
         minute: f64,
     ) -> Actor {
-        let (seat, lane) = (&placed.seat, placed.lane);
+        let (catalog, seat, lane) = (&book.catalog, &placed.seat, placed.lane);
         let ranged = book.ranged(champion);
         let inventory = seat.items.as_ref();
-        let worth = inventory.map(|items| spent(&book.catalog, items.iter().map(|i| i.id)));
+        let boots = FreeBoots::of_seat(book.sheets, seat, &build.runes);
+        let worth = inventory.map(|all| boots.paid(catalog, minute, all.iter().map(|i| i.id)));
         let earned = earned(lane, minute, seat.earned, worth, seat.score);
         let slots = Slots {
             boots_apart: lane == Lane::Bottom,
@@ -96,23 +72,25 @@ impl Actor {
             lane,
             ranged,
             slots,
+            free_boots: boots.due,
             ..Player::default()
         };
         let owned = match inventory {
-            Some(items) => dated(&book.catalog, lane, minute, earned, items),
-            None => imagined(&book.catalog, &start, &build, minute),
+            Some(items) => dated(catalog, lane, minute, earned, items),
+            None => imagined(catalog, &start, &build, minute),
         };
-        let worth = spent(&book.catalog, owned.iter().map(|o| o.id));
+        let worth = boots.paid(catalog, minute, owned.iter().map(|o| o.id));
         let player = Player {
             minute,
             gold: (earned - worth).max(0.0),
             earned,
+            free_boots: boots.awaited(catalog, minute, &owned),
             owned,
             ..start
         };
-        let order = remaining(&book.catalog, &player, &build.order);
+        let order = remaining(catalog, &player, &build.order);
         let opening = Opening::At(minute + NEXT_VISIT);
-        let timeline = Timeline::run(&book.catalog, &player, &order, opening, minute + AHEAD);
+        let timeline = Timeline::run(catalog, &player, &order, opening, minute + AHEAD);
         let known =
             |given: &Option<Vec<u32>>, usual: &Vec<u32>| given.as_ref().unwrap_or(usual).clone();
         Actor {
@@ -122,10 +100,7 @@ impl Actor {
                 runes: known(&seat.runes, &build.runes),
                 shards: known(&seat.shards, &build.shards),
                 spells: known(&seat.spells, &build.spells),
-                skills: Skills::Going {
-                    seen: seat.ranks,
-                    order: build.skills.clone(),
-                },
+                skills: Skills::of(seat, &build),
                 counters: seat.counters.clone(),
             },
             level: seat

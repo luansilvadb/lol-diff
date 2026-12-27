@@ -22,12 +22,17 @@ pub(crate) struct Shopper<'a> {
     pub sold: Vec<u32>,
     /// Buying from a list: nothing on it is sold to make room for the rest of it.
     pub listed: bool,
+    /// When a pair of boots comes for nothing. Until it does none can be bought.
+    pub free_boots: Option<f64>,
 }
 
 impl Shopper<'_> {
     /// Buys `id`, a target of `order` or a part of one, if gold and room allow. Room is made by
     /// selling.
     pub fn buy(&mut self, order: &[u32], id: u32, at: f64) -> bool {
+        if self.is_barred(id) {
+            return false;
+        }
         let node = self.catalog.recipe(id, &self.bag.ids());
         // Most tries fail for want of gold, so that is settled before anything is copied.
         if node.missing(self.catalog) > self.gold + MOST_REFUND {
@@ -86,14 +91,13 @@ impl Shopper<'_> {
     /// Spends as much as it can on the order: whole targets first, else their biggest part.
     pub fn visit(&mut self, order: &[u32], at: f64) {
         for _ in 0..MOST_BUYS {
-            let Some(&target) = order.get(self.next) else {
+            let Some(target) = self.target(order) else {
                 break;
             };
             if self.bag.has(target) {
                 self.next += 1;
             } else if self.buy(order, target, at) {
                 self.completed.push((target, at));
-                self.next += 1;
             } else if !self.buy_part(order, target, at) {
                 break;
             }

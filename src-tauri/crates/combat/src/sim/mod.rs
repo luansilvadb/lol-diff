@@ -57,6 +57,7 @@ mod release;
 pub(crate) mod rhythm;
 pub(crate) mod roster;
 pub(crate) mod run;
+mod seek;
 mod settle;
 mod shared;
 mod shred;

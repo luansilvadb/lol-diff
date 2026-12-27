@@ -2,6 +2,7 @@
 
 use super::memory::{MatchMemory, Side};
 use super::question::{ItemQuestion, ItemSeat, SeenItem};
+use super::shelf::waits_for_boots;
 use crate::screens::{ChampionRequest, DraftFocusRequest, MatchMe, MatchRequest};
 use crate::{Db, JsMap};
 
@@ -89,6 +90,7 @@ fn my_seat(me: &MatchMe, role: Option<&str>, items: Vec<SeenItem>) -> ItemSeat {
         shards: whole.then(|| page[RUNES..].to_vec()),
         spells: pair(&me.spells),
         ranks: ranks(me.abilities.as_ref()),
+        takedowns: None,
     }
 }
 
@@ -115,11 +117,16 @@ pub fn match_question(db: &Db, request: &MatchRequest, memory: &MatchMemory) -> 
         spells: pair(&enemy.spells),
         ..ItemSeat::default()
     });
+    let mut seat = my_seat(me, role.as_deref(), memory.items(Side::Me, &me.champion_id));
+    // Told only while it matters: with every other kill the same question would be another one.
+    if db.book().is_some_and(|book| waits_for_boots(db, book, &seat, *minute)) {
+        seat.takedowns = me.takedowns.map(|takedowns| takedowns.max(0.0) as u32);
+    }
     ItemQuestion {
         minute: *minute,
         allies: allies.collect(),
         enemies: enemies.collect(),
-        me: my_seat(me, role.as_deref(), memory.items(Side::Me, &me.champion_id)),
+        me: seat,
         gold: Some(request.build_gold),
         towers_down: request.towers_down.map(|towers| towers.max(0.0) as u32),
         in_base: me.dead || last_purchase.is_some_and(|at| (0.0..IN_BASE_MINUTES).contains(&(minute - at))),

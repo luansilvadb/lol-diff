@@ -75,10 +75,15 @@ impl Giving<'_> {
             PacketEffect::Tag { tag, seconds } => {
                 self.modifier(parcel, ModStat::Tag(tag), amount, seconds, 1.0);
             }
-            PacketEffect::Guard { hits, seconds } => parcel.guards.push(Guard {
+            PacketEffect::Guard {
+                hits,
+                seconds,
+                at_most,
+            } => parcel.guards.push(Guard {
                 hits: number(hits, 0.0, 100.0) * times,
                 seconds: number(seconds, 0.05, 60.0),
                 less: amount,
+                at_most: number(at_most, 0.0, 1.0),
             }),
         }
     }

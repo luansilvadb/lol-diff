@@ -4,7 +4,7 @@
 use super::book::Book;
 use super::perks::{usual_perks, Perks};
 use super::question::{ItemQuestion, LastPlan};
-use super::shelf::{is_boots, is_finished};
+use super::shelf::{is_boots, is_finished, waits_for_boots};
 use super::skills::{usual_skills, Skills};
 use super::why::Whys;
 use crate::Db;
@@ -57,8 +57,15 @@ pub(super) fn pending(db: &Db, question: &ItemQuestion, order: &[u32]) -> Vec<u3
     let done = done(db, question);
     let shod = done.iter().any(|&id| is_boots(db, id));
     let left = order.iter().copied().filter(|&id| !done.contains(&id) && !(shod && is_boots(db, id)));
+    let mut left: Vec<u32> = left.collect();
+    let waits = db.book().is_some_and(|book| waits_for_boots(db, book, &question.me, question.minute));
+    // Boots that are not sold yet are not what to go for next.
+    if let Some(at) = left.iter().position(|&id| !is_boots(db, id)).filter(|_| waits) {
+        left[..=at].rotate_right(1);
+    }
     let places = PLACES + usize::from(question.me.role.as_deref() == Some("BOTTOM"));
-    left.take(places.saturating_sub(done.len())).collect()
+    left.truncate(places.saturating_sub(done.len()));
+    left
 }
 
 /// What the champion usually brings and buys: there at once, for any question.

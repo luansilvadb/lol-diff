@@ -20,6 +20,7 @@ pub const PIECES: &[Piece] = &[
         seconds: None,
         share: Some("TapCooldownRefund*100"),
     }),
+    Piece::Fix(Fix::Below("Q", "ExecuteDamageCalcModified", Of("Q", "CritHealthThreshold"))),
     Piece::Fix(Fix::When("Q", "EmpoweredDamageCalc", IfCondition)),
     Piece::Fix(Fix::When("W", "EmpoweredDamageMultCalcModified", IfCondition)),
     Piece::OnHitShare {

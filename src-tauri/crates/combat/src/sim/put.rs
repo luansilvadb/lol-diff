@@ -47,9 +47,12 @@ pub(crate) fn put<L: Ledger>(
     }
     for guard in &parcel.guards {
         let (hits, less) = (guard.hits * times * spent, worth(&guard.less));
-        inbox
-            .guard
-            .add(local, (hits, less), guard.seconds, times * spent);
+        inbox.guard.add(
+            local,
+            (hits, less, guard.at_most),
+            guard.seconds,
+            times * spent,
+        );
     }
     if let Some(mana) = &parcel.mana {
         inbox.mana += worth(mana) * times;

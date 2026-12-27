@@ -14,6 +14,20 @@ impl Catalog {
         forms.find(|&id| self.kind(id) == Some(Kind::Finished))
     }
 
+    /// The pair of boots this is, or was made from where no shop sells it.
+    pub fn worn_as(&self, id: u32) -> Option<u32> {
+        let is_pair = |id: &u32| self.kind(*id) == Some(Kind::Boots);
+        let from = self.get(id).map_or(&[][..], |item| &item.from);
+        std::iter::once(id)
+            .chain(from.iter().copied())
+            .find(is_pair)
+    }
+
+    /// What this counts as among the things a build is made of, boots included.
+    pub fn built_as(&self, id: u32) -> Option<u32> {
+        self.bought_as(id).or_else(|| self.worn_as(id))
+    }
+
     /// No group over its limit and no unique passive twice. Meant for finished items: components
     /// are used up on the way and are not judged here. A transformed item still counts as the
     /// item it came from.

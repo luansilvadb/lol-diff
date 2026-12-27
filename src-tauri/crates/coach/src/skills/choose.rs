@@ -79,11 +79,13 @@ fn best_of_all(course: &Course, states: &[BTreeSet<Ranks>], answers: &Answers) -
 }
 
 /// `every`: whether all legal orders are looked at, or only the plain ones. Where it is known what
-/// real players have tried, that is all there is to choose from, and it is always plain.
+/// real players have tried, that is all there is to choose from, and it is always plain. `items` are
+/// what the first ability has to go with, besides the keystone.
 pub(crate) fn choose(
     judge: &MatchJudge,
     course: &Course,
     situation: &Situation,
+    items: &[u32],
     (every, threads): (bool, usize),
 ) -> Weighed {
     let spans = levels(judge, situation);
@@ -92,8 +94,11 @@ pub(crate) fn choose(
     for keys in &plain {
         wanted.extend(walk(course, keys));
     }
-    let keys = Allowed::to_me(judge).keys();
-    let tried = keys.and_then(|keys| course.tried(keys, &plain));
+    let allowed = Allowed::to_me(judge);
+    let tried = allowed
+        .keys()
+        .and_then(|keys| course.tried(keys, &plain))
+        .map(|tried| course.going(tried.into_iter().collect(), &allowed, items));
     let states = if every && tried.is_none() {
         course.states()
     } else {

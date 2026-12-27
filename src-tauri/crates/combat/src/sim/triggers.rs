@@ -9,6 +9,7 @@ use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
 use super::release::deliver;
+use super::seek;
 use super::spread::spread;
 use super::step::Step;
 use super::trigger_events::happened;
@@ -35,7 +36,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         if uses <= 0.0 {
             continue;
         }
-        let on = on_enemies(step, i, c, landed, uses);
+        let on = on_enemies(step, i, c, (landed, seek::found(trigger, events)), uses);
         if !trigger.uncapped {
             let waiting = &mut step.board.memory[i].casts[trigger.clock];
             waiting.refill.spend(uses);
@@ -109,7 +110,7 @@ fn on_enemies<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     c: usize,
-    landed: Option<[f64; MAX_SIDE]>,
+    (landed, bearing): (Option<[f64; MAX_SIDE]>, Option<[f64; MAX_SIDE]>),
     uses: f64,
 ) -> [f64; MAX_SIDE] {
     let aim = &step.aim[i];
@@ -131,18 +132,19 @@ fn on_enemies<L: Ledger>(
     match &cast.trigger {
         // The hits that led to it were already held to its conditions.
         Some(trigger) if !matches!(trigger.event, Event::Nth { .. }) => {
-            on_target(step, i, trigger, &mut on);
+            on_target(step, i, (trigger, bearing), &mut on);
         }
         _ => {}
     }
     on
 }
 
-/// Leaves of what lands on each enemy what the conditions about that enemy let through.
+/// Leaves of what lands on each enemy what the conditions about that enemy let through; `bearing` is
+/// known when whom it landed on was chosen for the tag it asks for.
 pub(crate) fn on_target<L: Ledger>(
     step: &Step<L>,
     i: usize,
-    trigger: &Trigger,
+    (trigger, bearing): (&Trigger, Option<[f64; MAX_SIDE]>),
     on: &mut [f64; MAX_SIDE],
 ) {
     let aim = &step.aim[i];
@@ -152,7 +154,10 @@ pub(crate) fn on_target<L: Ledger>(
             continue;
         }
         for when in when.clone() {
-            *hit *= holds(*when, &seen_by(step, i, aim.first + k, k));
+            *hit *= match (when, bearing) {
+                (Condition::Tagged { .. }, Some(bearing)) => bearing[k],
+                _ => holds(*when, &seen_by(step, i, aim.first + k, k)),
+            };
         }
     }
 }

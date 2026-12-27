@@ -6,17 +6,19 @@ mod ability;
 mod control;
 mod effect;
 mod formula;
+mod health_cost;
 mod mechanic;
 mod whom;
 
 pub use crate::gear::{Refund, Refunded, Shred};
 pub use ability::{
-    Ability, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot, Target,
-    Unresolved,
+    Ability, Charge, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot,
+    Target, Unresolved,
 };
 pub use control::{Control, ControlKind, Dash, State, StateKind};
 pub use effect::{Boost, BoostStat, Hit, HitKind, Timing, When};
 pub use formula::{Factor, Formula, Scope, Stat, StatRef, Term};
+pub use health_cost::{HealthCost, Spared};
 pub use mechanic::{Mechanic, Trigger};
 pub use whom::{Help, Leap, LeapTo, Whom};
 

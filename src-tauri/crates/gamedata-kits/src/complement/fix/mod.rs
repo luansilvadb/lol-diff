@@ -17,9 +17,7 @@ use keys::keys;
 use landing::landing;
 use waits::waits;
 
-use gamedata::kit::{
-    BoostStat, ControlKind, HitKind, Refunded, Resource, Slot, Stat, StateKind, Target, Trigger, When,
-};
+use gamedata::kit::{BoostStat, ControlKind, HitKind, Refunded, Slot, Stat, StateKind, Target, Trigger, When};
 
 use super::values::{At, Gain, Name, Num, Take};
 

@@ -29,13 +29,17 @@ pub struct Seat {
     pub items: Option<Vec<Item>>,
     /// Gold earned in the whole match.
     pub earned: Option<f64>,
-    /// Kills, deaths and assists. Only read where neither gold nor items are known.
+    /// Kills, deaths and assists. They tell when free boots come, and how much gold there is where
+    /// neither it nor the items are known.
     pub score: Option<[u32; 3]>,
     /// The keystone and the other runes, the stat shards and the two summoner spells.
     pub runes: Option<Vec<u32>>,
     pub shards: Option<Vec<u32>>,
     pub spells: Option<Vec<u32>>,
     pub ranks: Option<[u8; 4]>,
+    /// The order chosen for the abilities, a letter a level from the first on. The build goes with
+    /// the one it finishes first, unless the points spent already say another.
+    pub skills: Option<String>,
     /// What the champion has piled up over the match, by the name its sheet gives it.
     pub counters: BTreeMap<String, f64>,
 }

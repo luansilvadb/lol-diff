@@ -3,7 +3,7 @@
 use gamedata::kit::{Ability, Boost, HitKind, Slot, Target, Unresolved};
 
 use super::aim::{self, Aim};
-use super::{fades, leap, numbers, stops};
+use super::{fades, health_cost, leap, numbers, stops};
 use crate::formula::{self, algebra, Context};
 use crate::game::{Records, Spell};
 use crate::strings::Strings;
@@ -113,8 +113,10 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         cooldown,
         cost: if passive { Vec::new() } else { cost },
         resource: if passive { Default::default() } else { resource },
+        health_cost: if passive { None } else { health_cost::health_cost(&ctx, cost_text) },
         cast_time: if passive { 0.0 } else { numbers::cast_time(spell) },
         quicker_cast: None,
+        charge: numbers::charge(spell, &plain),
         range,
         missile_speed,
         target,

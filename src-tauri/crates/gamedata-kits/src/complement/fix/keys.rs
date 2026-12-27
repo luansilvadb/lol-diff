@@ -64,8 +64,15 @@ macro_rules! keys {
             Shoots(u16),
             /// How many points the key takes, where the files list fewer.
             Points(At, u8),
-            /// What the ability is paid with, where the records say another.
-            Pays(At, Resource),
+            /// Held for longer it does something no fight wants.
+            LetGo(At),
+            /// That share of the health it costs is not paid for so long after another key lands.
+            Spares {
+                at: At,
+                share: Name,
+                after: Slot,
+                seconds: Num,
+            },
             /// The champion's attacks reach that far from those levels on: (level, whole range).
             ReachByLevel(At, &'static [(Name, Name)]),
             /// The key as it is in a form of the champion, a copy to correct under the name "Form/Q".

@@ -2,7 +2,7 @@
 //! therefore run nothing of the client.
 
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
 use gamedata_client::{Keeper, Situation, Status};
 
@@ -49,15 +49,24 @@ pub struct Changes {
 }
 
 #[derive(Default)]
-pub struct GameData(Mutex<Published>);
+pub struct GameData {
+    now: Mutex<Published>,
+    changed: Condvar,
+}
 
 impl GameData {
     fn lock(&self) -> MutexGuard<'_, Published> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.now.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn shown(&self) -> Option<Shown> {
         self.lock().shown.clone()
+    }
+
+    /// Waits until what is on screen is no longer `seen`: None is no base at all.
+    pub fn after(&self, seen: &Option<Shown>) -> Option<Shown> {
+        let now = self.changed.wait_while(self.lock(), |now| now.shown == *seen);
+        now.unwrap_or_else(PoisonError::into_inner).shown.clone()
     }
 
     pub fn situation(&self) -> Situation {
@@ -68,6 +77,7 @@ impl GameData {
         let mut current = self.lock();
         let changes = Changes { base: current.shown != next.shown, situation: current.situation != next.situation };
         *current = next;
+        self.changed.notify_all();
         changes
     }
 }

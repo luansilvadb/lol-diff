@@ -17,6 +17,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddControl("W", Charm, Num::Of("W", "CharmDuration"))),
     Piece::Fix(Fix::LastsBy("W", Charm, "CharmDuration")),
     Piece::Fix(Fix::Explained("W", "damage")),
+    // The tooltip writes the line in words.
+    Piece::Fix(Fix::Below("R", "CritDamage", Hundredths(30))),
     // Only out of the shade.
     Piece::Fix(Fix::DropDash("E")),
     // It goes no farther than the first it meets.

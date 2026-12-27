@@ -4,7 +4,8 @@ use fighters::Sheets;
 
 use super::generate::Progress;
 use super::measured::Entry;
-use super::plan::{bare, differ, plan, unknown, NOISE};
+use super::perks::loadout;
+use super::plan::{bare, differ, plan, styled, NOISE};
 use super::ties::ties;
 use super::{lane_name, Build, Typical};
 use crate::book::Book;
@@ -12,6 +13,7 @@ use crate::facts::deadly_by;
 use crate::judge::How;
 use crate::parallel;
 use crate::problem::Problem;
+use crate::skills::finished_first;
 
 pub(super) struct Rounds<'a> {
     pub sheets: &'a Sheets,
@@ -67,7 +69,8 @@ impl Rounds<'_> {
         let how = &self.how;
         let found = parallel::map(self.threads, entries, |entry| {
             let build = book.typical.build(&entry.champion, entry.lane)?;
-            let asked = unknown(&book, entry, how)?;
+            let first = finished_first(&build.skills);
+            let asked = styled(&book, entry, how, &loadout(build), first)?;
             Some(ties(&asked, build, NOISE))
         });
         let found = self.how.stop.unless(found)?;

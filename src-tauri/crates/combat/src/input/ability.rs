@@ -12,6 +12,8 @@ pub struct Ability {
     pub charge_wait: f64,
     pub mana_cost: f64,
     pub cast_time: f64,
+    /// How much of `cast_time` it is only held for, walking and aiming: nobody sees it coming yet.
+    pub held: f64,
     pub range: f64,
     /// Units per second; 0 for something that lands at once.
     pub projectile_speed: f64,

@@ -25,10 +25,24 @@ struct Stages {
     recipes: Vec<Node>,
 }
 
+/// Puts the free pair in `bag` if it has come by `minute` and no boots are there.
+fn shoe(ctx: &Context, bag: &mut Bag, minute: f64) {
+    let come = ctx.player.awaits_boots(ctx.catalog);
+    let Some(at) = come.filter(|&at| at <= minute) else {
+        return;
+    };
+    let shod = bag.slots.iter().any(|slot| ctx.catalog.is_boots(slot.id));
+    if let Some(id) = ctx.catalog.basic_boots().filter(|_| !shod) {
+        bag.give(id, at);
+    }
+}
+
 fn stages(ctx: &Context, order: &[u32]) -> Stages {
     let catalog = ctx.catalog;
     let ranged = ctx.player.ranged;
     let mut bag = Bag::from_owned(catalog, &ctx.player.owned);
+    let awaited = ctx.player.awaits_boots(catalog);
+    shoe(ctx, &mut bag, ctx.player.minute);
     let mut out = Stages {
         bags: vec![bag.clone()],
         cost: Vec::new(),
@@ -38,6 +52,11 @@ fn stages(ctx: &Context, order: &[u32]) -> Stages {
     let mut total = 0.0;
     let mut before = ctx.player.minute;
     for &id in order {
+        // Boots wait for the free pair they are made from.
+        let sold = awaited.filter(|_| catalog.is_boots(id));
+        if let Some(at) = sold {
+            shoe(ctx, &mut bag, at);
+        }
         let mut node = catalog.recipe(id, &bag.ids());
         if !bag.fits(catalog, ctx.player.slots, &node.consumed(), id) {
             if let Some((_, refund)) = bag.sell(catalog, &node.consumed()) {
@@ -50,7 +69,7 @@ fn stages(ctx: &Context, order: &[u32]) -> Stages {
             .visits
             .iter()
             .zip(&ctx.money)
-            .find(|(_, &money)| money >= total)
+            .find(|(&at, &money)| money >= total && sold.is_none_or(|sold| at >= sold))
             .map_or(f64::INFINITY, |(&at, _)| at);
         // A part that grows is bought first, so its stacks start with the previous target.
         let name = |id: u32| Some(catalog.get(id)?.growth(ranged)?.name.as_str());
@@ -60,6 +79,7 @@ fn stages(ctx: &Context, order: &[u32]) -> Stages {
                 .is_some_and(|item| item.from.iter().any(|&part| name(part) == name(id)));
         let since = if grows_early { before } else { done };
         bag.take(catalog, ranged, id, &node.consumed(), since);
+        shoe(ctx, &mut bag, done);
         out.bags.push(bag.clone());
         out.cost.push(total);
         out.ready.push(done);

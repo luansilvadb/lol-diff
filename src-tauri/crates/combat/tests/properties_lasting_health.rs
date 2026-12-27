@@ -49,7 +49,11 @@ fn shields_and_guards() {
         });
     }
     acts_as_long("guard", who, taken, |mine, seconds| {
-        let guard = PacketEffect::Guard { hits: 2.0, seconds };
+        let guard = PacketEffect::Guard {
+            hits: 2.0,
+            seconds,
+            at_most: 1.0,
+        };
         by_key(mine, guard, 60.0, Aim::Caster);
     });
 }

@@ -68,6 +68,7 @@ impl Hostile {
             Guard {
                 hits: self.number(3.0),
                 seconds,
+                at_most: self.number(0.5),
             },
         ];
         let aims = [
@@ -117,6 +118,7 @@ impl Hostile {
             packets: self.packets(),
             controls: self.controls(),
             slows: self.slows(),
+            held: self.number(1.0),
             dash: self.number(300.0),
             dash_needs_enemy: self.yes(),
             on_hit: self.number(0.5),

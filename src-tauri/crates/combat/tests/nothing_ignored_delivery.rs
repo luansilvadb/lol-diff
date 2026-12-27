@@ -108,7 +108,7 @@ fn settings() -> Vec<(String, Setting)> {
         Crit => set(PacketEffect::Crit { true_bonus: 0.3 }, 1.0, Aim::Enemy, team()),
         Retreat => set(PacketEffect::Retreat, 500.0, me, kite()),
         Tag => set(PacketEffect::Tag { tag: Tag::Poisoned, seconds: 6.0 }, 0.0, Aim::Enemy, exploiting),
-        Guard => set(PacketEffect::Guard { hits: 3.0, seconds: 6.0 }, 60.0, me, team()),
+        Guard => set(PacketEffect::Guard { hits: 3.0, seconds: 6.0, at_most: 1.0 }, 60.0, me, team()),
         ClearDeferred => set(PacketEffect::ClearDeferred, 0.0, me, deferring),
     )
 }

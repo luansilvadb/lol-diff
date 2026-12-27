@@ -23,11 +23,14 @@ pub(crate) struct Shape {
     pub needs_boots: bool,
     /// Items a path may still complete before its first boots; None with the basic pair held.
     pub early: Option<usize>,
+    /// A free pair of boots is on its way, and none can be bought until it comes.
+    pub(super) awaits: bool,
     pub places: Places,
     /// The first of the places that is still open.
     pub taken: usize,
     pub(super) apart: Apart,
-    /// The finished items held that the rest of the build has to go with, as they were bought.
+    /// What the rest of the build has to go with: the finished items held, as they were bought,
+    /// and what else was chosen.
     pub(super) with: Vec<u32>,
 }
 
@@ -72,11 +75,12 @@ impl Shape {
         } else {
             of(Kind::Boots)
         };
+        let awaits = player.awaits_boots(catalog).is_some();
         let basic = catalog
             .iter()
             .find(|item| item.kind == Kind::BasicBoots && !ids.contains(&item.id))
             .map(|item| item.id)
-            .filter(|_| !boots.is_empty());
+            .filter(|_| !boots.is_empty() && !awaits);
         let holds_basic = ids
             .iter()
             .any(|&id| catalog.kind(id) == Some(Kind::BasicBoots));
@@ -84,9 +88,12 @@ impl Shape {
             .iter()
             .filter_map(|&id| catalog.bought_as(id))
             .collect();
+        let worn = owned.iter().filter_map(|&id| catalog.worn_as(id));
+        let going: Vec<u32> = worn.chain(request.going.iter().copied()).collect();
         let shape = Shape {
             lead: Vec::new(),
-            early: early(holds_basic, taken),
+            early: early(holds_basic, awaits, taken),
+            awaits,
             needs_boots: !boots.is_empty(),
             places: request.places.clone(),
             taken: held.len(),
@@ -98,7 +105,7 @@ impl Shape {
             boots,
             basic,
         };
-        shape.after(held)
+        shape.after(held, &going)
     }
 
     /// The same for paths that all begin with these.
@@ -146,6 +153,7 @@ impl Shape {
             }
         }
         self.begins(order)
+            && self.waits(catalog, order)
             && basic <= 1
             && boots <= usize::from(self.needs_boots)
             && self.items_in(catalog, order) <= self.item_slots

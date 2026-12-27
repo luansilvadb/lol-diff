@@ -59,6 +59,10 @@ fn add(ctx: &Ctx, product: Product, out: &mut combat::Formula) {
     if coef == 0.0 {
         return;
     }
+    // The simulator would read the energy that stands where mana does.
+    if !ctx.who.uses_mana && stats.iter().any(|of| of.stat == Stat::Mana && !of.target) {
+        return;
+    }
     let read = |of: &StatRef| (stat(of.stat), scope(of.scope), of.target);
     match stats.as_slice() {
         [] => out.flat += coef,

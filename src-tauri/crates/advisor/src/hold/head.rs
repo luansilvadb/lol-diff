@@ -58,7 +58,7 @@ pub(super) fn headed(
             order.push(id);
         }
     }
-    let order = shape.agreed(&order, head.len());
+    let order = shape.agreed(ctx.catalog, &order, head.len());
     let value = ctx.exact(eval, std::slice::from_ref(&order));
     Found {
         value: value.first().copied().unwrap_or(0.0),

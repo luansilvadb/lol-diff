@@ -5,6 +5,7 @@ mod blows;
 mod boost;
 mod cast;
 mod changed;
+mod charge;
 mod control;
 mod cooldown;
 mod earned;
@@ -14,10 +15,12 @@ mod hits;
 mod kept;
 mod keys;
 mod leap;
+mod low;
 mod mechanics;
 mod milestone;
 mod passive;
 mod permanent;
+mod price;
 mod rank;
 mod refunds;
 mod shared;
@@ -79,6 +82,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
             out.extend(refunds::rules(ctx, &key));
             out.extend(for_good::effects(ctx, &key));
             out.extend(shared::more(ctx, &key, &way));
+            out.extend(low::more(ctx, &key, &way));
             out.extend(earned::holds_back(ctx, kit, &key));
             out
         }));

@@ -9,6 +9,7 @@ pub(crate) struct Who {
     pub minute: f64,
     pub ranged: bool,
     pub uses_mana: bool,
+    pub uses_energy: bool,
     pub alone: bool,
     /// Which way adaptive force goes when nothing decides it.
     pub adaptive_physical: bool,

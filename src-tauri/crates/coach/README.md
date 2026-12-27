@@ -126,12 +126,28 @@ on paper, by effects the simulator takes to be perfect, and nothing anybody play
   5 with only that in the bag and nothing recommended before, 46 of the 92 champions who begin with
   something made of one were told to begin with an item nobody begins with; now none is. The basic boots
   are a part of every pair, and do not count.
-- **Pairs**: items that were each tried may still be of two builds that nobody mixes, and Kennen went
-  from magic to Blade of the Ruined King. Two finished items do not go together when whoever builds one
-  leaves the other out: chance alone would have them meet in (matches with one) x (matches with the
-  other) / (matches of the champion in the lane), and they met in less than 25 in 100 of that. Where it
-  comes to fewer than 10 matches nothing is proven, and the pair is free. Only lanes with 1,500 matches
-  or more have pairs. `advisor::Apart` is the rule, for the same three as the places.
+- **Pairs** (`pairs.rs`): things that were each tried may still be of two ways to play that nobody mixes.
+  Twisted Fate went from Kraken Slayer and Lethal Tempo to Banshee's Veil and Void Staff, and 13 people in
+  10,678 did. Two choices do not go together when whoever makes one leaves the other out: chance alone
+  would have them meet in (matches with one) x (matches with the other) / (matches of the champion in the
+  lane), they met in less than 25 in 100 of that, and chance would leave so few less than once in a hundred
+  times (the tail of a Poisson). So 47 matches expected and 11 seen are proof, and so are 5 and none; 4 and
+  none are not. One rule for finished items, boots, the keystone and the basic ability finished first, each
+  with the others. Only lanes with 1,500 matches or more have pairs. `advisor::Apart` is the rule for the
+  build, for the same three as the places.
+- In the bottom lane nothing is said of boots: its quest keeps them out of the inventory a match ends with,
+  which is what is counted.
+- **What was done decides the rest** (`going.rs`): the keystone brought, the items finished and the points
+  spent. The build goes with them, the ability finished first with the keystone and the items, and what does
+  not fit is let go from the least to the most certain: the ability, then the keystone. `Request::going`
+  carries both to `advisor`. No place is left with nothing to choose from: there the rule of before counts.
+- Before a match the keystone is chosen first (`perks/routes.rs`). The two best pages are each worth what they
+  bring with a build that goes with them, and a second build is only worked out where the first does not go
+  with both. The page that comes out ahead with its own purchases is the one told.
+- A way to play so rare that the lane's count does not know its items has them listed apart (`Choices::own`):
+  what whoever made that choice finished in at least 30 matches and 1 in 100 of them, only for whoever makes
+  it. Without them Twisted Fate with Lethal Tempo had two items to choose from. It is him in the middle, with
+  12 items for two choices, and nobody else.
 - What somebody has finished counts in the pairs, by the item it was bought as: the build goes on from
   it. When nothing goes with it any more, it is not asked about. The item that `advisor` holds on to
   is never refused, and what comes after goes with it. A part in the bag lets in one that does not go with
@@ -156,16 +172,20 @@ on paper, by effects the simulator takes to be perfect, and nothing anybody play
   before and no other is further than the next of the two, past the two ranks a start may leave in any.
   Where none do, every order the game accepts is weighed, as for a champion without data.
 
-`coach tested <file> <pairs> <skills> <outset> <output>` makes the table from how many matches had each thing, under
+`coach tested <file> <together> <skills> <outset> <output>` makes the table from how many matches had each thing, under
 `champion|LANE`: `[matches, {item: matches}, {rune: matches}, {spell: matches}, {first item: matches},
-{second item: matches}]`, and from those in which the same player finished both items of a pair, under the
-same names: `{lower id x 10000 + the other: matches}`. One left out of there counts as none. `<skills>` has,
+{second item: matches}]`, and from those in which the same player had two things at once, under the same
+names: `{"n": matches, "i3006": with that item at the end, "k8008": with that keystone, "s1": finishing Q
+first, "i3006+k8008": with both}`. Two left out of there never met. It counts the inventory a match ends with,
+exact and by one measure for items, keystones and abilities alike; the count of items finished along the way,
+which the pairs were made of before, drops what was seen less than five times, and of 29,374 pairs of items
+the two only disagree for want of those few or at the very edge. `<skills>` has,
 under them too, `[matches in which a basic ability was finished, {first: matches}, {first two: matches},
 {first three levels: matches}]`, where 1 to 4 are Q, W, E and R and 132 is Q, E, W, and `<outset>`
 `[matches, {item bought by 1:30: matches}, {"5008-5008-5001": matches}]`. The table kept
 here is of 2,226,030 players in 222,603 ranked matches of 2026; it begins with the figures above. It takes
-198 KB, 28 of them for the 3,451 pairs that do not go together, of 37,481, 19 for the abilities and 32 for the
-starts. The robot copies it into the
+225 KB, 38 of them for the 4,922 pairs of items and boots that do not go together, 16 for the 1,482 of a
+keystone or an ability, 19 for the abilities and 32 for the starts. The robot copies it into the
 database as it is, and works the usual builds out again when it changes. `typical` makes the usual builds by it and
 carries it along (`Typical::tested`), and that is where every answer reads it: the app applies the
 very rule its table was made by. `allowed.rs` is the rule, and the only one who asks about it.
@@ -195,10 +215,16 @@ above it costs 1.4% in the median and 2.6% on average (quarters at 0.0% and 4.6%
 of usual builds on both sides, and most with Zyra (21.1%), Smolder (17.0%), Corki (16.0%), Neeko
 (15.6%) and Shaco (11.9%). In 35 of them the order is ahead.
 
-The pairs came last. Without them the answer mixed items that nobody builds together in 78 of the 191
+The pairs came after. Without them the answer mixed items that nobody builds together in 78 of the 191
 champions and lanes of the table, 125 pairs in all; now it does in none. It costs 0.3% on average and 0.0% in the median, with the same table of usual
 builds on both sides, and most with Master Yi (8.0%), Nilah (7.0%), Azir (4.8%), Diana (4.4%) and Swain as
 a support (4.0%). In 96 of them nothing changes.
+
+Those pairs were of items alone, and only where chance alone brought ten matches or more. With boots, keystones,
+abilities and rare ways to play among them, 34 of the 189 champions and lanes that were counted had a pair in
+their usual build that nobody makes, and Twisted Fate nine; now none has. Over every third of them, with the same
+usual builds on both sides, the purchases cost 0.0% on average and in the median, and most with Yone (3.6%) and
+Quinn (3.2%). A page takes about a tenth longer to choose, and purchases in a match no longer than before.
 
 The abilities came after all of that. Left alone, the usual builds of 41 of the 191 champions and lanes
 finished first what fewer than 1 in 100 people do, and 67 began with three levels as rare: Jinx finished
@@ -360,7 +386,7 @@ worth 0.0016 s a minute each, and a point of move speed as much as 12 gold.
 | Rune | Counted as |
 |---|---|
 | Triumph, Treasure Hunter | their gold, by the takedowns an ordinary player of the lane has by then |
-| Magical Footwear | the price of the boots, from the minute they come |
+| Magical Footwear | the price of the boots, from the minute they come; until then the planner buys none (`known/footwear.rs`) |
 | Cash Back | its share of the price of the finished items held |
 | Biscuit Delivery, Absorb Life | the health they give back in the lane, at the price of a potion's |
 | Relentless Hunter, and any speed out of fights | points of speed |
@@ -702,7 +728,7 @@ and minutes already does what it is for.
     cargo run --release -p coach -- often <matches told kill by kill.json>
     cargo run --release -p coach -- tune <matches.json or folder of fights>
     cargo run --release -p coach -- strength <matches, one a line> crates/coach/data/strength.json
-    cargo run --release -p coach -- tested <matches that had each thing.json> <each pair.json> <each order of abilities.json> <each start.json> crates/coach/data/tested.json
+    cargo run --release -p coach -- tested <matches that had each thing.json> <each two things.json> <each order of abilities.json> <each start.json> crates/coach/data/tested.json
     cargo run --release -p coach -- draft top --vs top=Darius,mid=Ahri --with mid=Zed --ban Yasuo
     cargo run --release -p coach -- drafts <matches, one a line>
 

@@ -94,7 +94,7 @@ fn bone_plating_takes_off_three_hits_and_shields_nothing() {
     let (plating, _) = sets_off(&garen);
     // 30 to 60 over 18 levels, off each of the next three hits for 1.5 s.
     let packet = plating.packets.first().expect("it does something");
-    assert_eq!(packet.effect, PacketEffect::Guard { hits: 3.0, seconds: 1.5 });
+    assert_eq!(packet.effect, PacketEffect::Guard { hits: 3.0, seconds: 1.5, at_most: 1.0 });
     close(on(&garen, &packet.amount), 30.0 + 30.0 * 10.0 / 17.0);
 }
 

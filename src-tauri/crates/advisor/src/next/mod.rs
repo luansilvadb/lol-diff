@@ -36,9 +36,15 @@ fn options(ctx: &Context, order: &[u32], trip: &Trip) -> Vec<u32> {
     let catalog = ctx.catalog;
     let ids = trip.bag.ids();
     let shod = ids.iter().any(|&id| catalog.is_boots(id));
+    // Boots that are not sold yet are passed over, as the path does.
+    let barred = !shod && ctx.player.awaits_boots(catalog).is_some();
+    let closed = |id: u32| match catalog.kind(id) {
+        Some(Kind::BasicBoots) => shod || barred,
+        _ => barred && catalog.is_boots(id),
+    };
     let mut pending = order
         .iter()
-        .filter(|&&id| !(trip.bag.has(id) || shod && catalog.kind(id) == Some(Kind::BasicBoots)));
+        .filter(|&&id| !(trip.bag.has(id) || closed(id)));
     let Some(&target) = pending.next() else {
         return Vec::new();
     };

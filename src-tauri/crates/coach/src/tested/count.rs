@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use super::choices::Choices;
 use super::lanes::ByLane;
-use super::pairs::{apart, Pairs};
+use super::mixed::{mixed, Shelf};
+use super::pairs::{Met, Together};
 use super::table::{Enough, Tested, Tried, ALL};
 
 /// Matches that had each thing, by id.
@@ -49,9 +51,13 @@ fn tried(of: &Of, (finished, boots): (&[u32], &[u32]), enough: &Enough) -> Tried
     }
 }
 
-/// `finished` and `boots` are the ids of the items the table is about. A lane that `pairs` says
-/// nothing of had none counted, and refuses none.
-pub fn count(counted: &Counted, pairs: &Pairs, finished: &[u32], boots: &[u32]) -> Tested {
+/// The lane whose quest keeps the boots in a place of their own, out of the inventory a match ends
+/// with, and so out of `Together`.
+const UNSEEN_BOOTS: &str = "BOTTOM";
+
+/// `finished` and `boots` are the ids of the items the table is about. A lane that `together` says
+/// nothing of had no pairs counted, and refuses none.
+pub fn count(counted: &Counted, together: &Together, finished: &[u32], boots: &[u32]) -> Tested {
     let enough = Enough::default();
     let everywhere = |id: &u32| -> u32 {
         let times = counted.values().filter_map(|of| of.1.get(id));
@@ -59,8 +65,10 @@ pub fn count(counted: &Counted, pairs: &Pairs, finished: &[u32], boots: &[u32]) 
     };
     let is_new = |id: &&u32| everywhere(id) < enough.known;
     let boots: Vec<u32> = boots.iter().filter(|id| !is_new(id)).copied().collect();
+    let new: Vec<u32> = finished.iter().filter(is_new).copied().collect();
     let about = (finished, boots.as_slice());
     let mut champions: ByLane<Tried> = ByLane::new();
+    let mut choices: ByLane<Choices> = ByLane::new();
     let mut whole: BTreeMap<&str, Of> = BTreeMap::new();
     for (key, of) in counted {
         let Some((champion, lane)) = key.split_once('|') else {
@@ -69,8 +77,20 @@ pub fn count(counted: &Counted, pairs: &Pairs, finished: &[u32], boots: &[u32]) 
         add(whole.entry(champion).or_default(), of);
         if of.0 >= enough.lane {
             let mut tried = tried(of, about, &enough);
-            if let Some(both) = pairs.get(key) {
-                tried.apart = apart((of.0, &of.1), both, &tried.items, &enough);
+            if let Some(met) = together.get(key) {
+                let seen = if lane == UNSEEN_BOOTS {
+                    &[][..]
+                } else {
+                    &boots
+                };
+                let shelf = Shelf {
+                    finished,
+                    new: &new,
+                    boots: seen,
+                };
+                let found = mixed(&Met(met), &mut tried, shelf, &enough);
+                let lanes = choices.entry(champion.to_string()).or_default();
+                lanes.insert(lane.to_string(), found);
             }
             let lanes = champions.entry(champion.to_string()).or_default();
             lanes.insert(lane.to_string(), tried);
@@ -80,12 +100,12 @@ pub fn count(counted: &Counted, pairs: &Pairs, finished: &[u32], boots: &[u32]) 
         let lanes = champions.entry(champion.to_string()).or_default();
         lanes.insert(ALL.to_string(), tried(of, about, &enough));
     }
-    let new = finished.iter().filter(is_new);
     Tested {
         players: counted.values().map(|of| of.0).sum(),
         enough,
-        new: new.copied().collect(),
+        new,
         champions,
+        choices,
         ..Tested::default()
     }
 }

@@ -94,3 +94,12 @@ fn what_was_brought_against_others_is_there_at_once_and_goes_into_the_match() {
     assert_eq!((quick.perks.runes, whole.perks.runes), (vec![7], vec![7]));
     assert_eq!(asked.try_iter().collect::<Vec<_>>(), ["items Garen 3", "why Garen 3"]);
 }
+
+#[test]
+fn a_match_opened_in_the_middle_goes_straight_to_what_to_buy() {
+    let db = db();
+    let (desk, asked, _go) = desk(false);
+    let whole = desk.playing(&over(&db, 1), &playing(17.0), Progress::Whole);
+    assert!(whole.reasoned);
+    assert_eq!(asked.try_iter().collect::<Vec<_>>(), ["items Garen 17", "why Garen 17"], "and never to the runes");
+}

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use fighters::Sheets;
 
 use super::ask::{levels, walk, Answers};
+use super::first::finished_first;
 use super::orders::Course;
 use super::rules::{Rules, KEYS};
 use crate::advise::field;
@@ -12,10 +13,12 @@ use crate::book::Book;
 use crate::effort::Effort;
 use crate::known::Match;
 use crate::signals::situation;
+use crate::tested::Allowed;
 use crate::typical::Typical;
 
 /// How many seconds of fighting a minute one order is behind another in this match, both from the
-/// first point on. `None` when no sheet describes my champion.
+/// first point on. One that nobody who brings my keystone goes by is behind by as much as there is.
+/// `None` when no sheet describes my champion.
 pub fn skills_behind(
     sheets: &Sheets,
     typical: &Typical,
@@ -25,6 +28,10 @@ pub fn skills_behind(
 ) -> Option<f64> {
     let book = Book::new(sheets, typical);
     let judge = field(&book, known, effort.how(), effort.lineups)?;
+    let allowed = Allowed::to_me(&judge);
+    if finished_first(order).is_some_and(|first| !allowed.finishes(first, &[])) {
+        return Some(f64::INFINITY);
+    }
     let minute = judge.me.player.minute;
     let rules = Rules::of(book.champion(&judge.me.champion)?);
     let course = Course::new(rules, [0; 4], judge.me.level_at(minute));

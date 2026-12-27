@@ -1,6 +1,7 @@
 //! What champions usually buy, and who usually plays each lane. Made by the engine itself
 //! (`generate`), kept in `typical.json`, and never written by hand.
 
+mod better;
 mod cast;
 mod changes;
 mod generate;

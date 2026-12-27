@@ -93,7 +93,8 @@ pub(super) fn grant(ctx: &Ctx, given: &Grant, how: &How, lent: f64, out: &mut Ab
     let physical = given.stat == GearStat::AdaptiveForce && ctx.known().physical;
     match (given.stat, words::grant(given.stat, physical)) {
         (GearStat::HealthPerSecond, _) => rate(out, PacketEffect::Heal),
-        (GearStat::ManaPerSecond, _) => rate(out, PacketEffect::Mana),
+        (GearStat::ManaPerSecond, _) if ctx.who.uses_mana => rate(out, PacketEffect::Mana),
+        (GearStat::ManaPerSecond, _) => {}
         // What the abilities will cost on top is paid when it is pressed.
         (GearStat::ManaCostPercent, _) => {
             let cost = number(ctx, &given.amount, 1) * ctx.who.casts.mana_per_second * seconds;

@@ -85,7 +85,11 @@ keystone?: number,
 /**
  * The six runes, the keystone first.
  */
-runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [number, number, number, number], };
+runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [number, number, number, number], 
+/**
+ * Kills and assists, told only while they bring free boots sooner.
+ */
+takedowns?: number, };
 
 /**
  * The recommendation before this one and the state of the match it was weighed against.
@@ -160,7 +164,7 @@ export type ChampionRequest = { championId: string, enemyId: string | null, enem
 
 export type ChampionAnswer = { matchups: Matchups, kit: Kit | null, kitError: string | null, items: Worked, };
 
-export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, keystone: number | null, runes: number[], spells: Array<number | null>, dead: boolean, };
+export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, keystone: number | null, runes: number[], spells: Array<number | null>, dead: boolean, takedowns: number | null, };
 
 export type MatchAlly = { championId: string | null, name: string, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
 

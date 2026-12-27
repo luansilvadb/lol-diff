@@ -96,7 +96,8 @@ impl<'a> Prepared<'a> {
         from("haste", abilities.len(), effects.len());
         fit_abilities(all, origins.as_deref_mut());
         fit_triggered(&mut effects, origins);
-        Fighter { stats: known.stats, level, current_health: None, current_mana: None, abilities, effects }
+        let stats = self.body.with_energy(known.stats);
+        Fighter { stats, level, current_health: None, current_mana: None, abilities, effects }
     }
 
     /// Haste of its own for each group of keys: what the champion has is only for its abilities.

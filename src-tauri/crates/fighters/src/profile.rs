@@ -17,6 +17,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         minute: person.minute.max(0.0),
         ranged: kit.attack.ranged,
         uses_mana: body.uses_mana,
+        uses_energy: body.energy.is_some(),
         alone: person.alone,
         adaptive_physical: body.adaptive_physical,
         ranks: [1; 5],
@@ -56,6 +57,10 @@ pub(crate) fn casts(who: &Who, kit: &Kit) -> Casts {
     let ultimate = keys.iter().position(|key| key.slot == gamedata::kit::Slot::R);
     who.casts.ultimate_cooldown = ultimate.and_then(|n| made.get(n)).map_or(0.0, |ability| ability.cooldown);
     measure(&made, &later, &mut who.casts);
+    if !who.uses_mana {
+        // What asks for these means mana, not the energy or whatever else the keys are paid with.
+        (who.casts.mana_cost, who.casts.mana_per_second) = (0.0, 0.0);
+    }
     who.casts
 }
 

@@ -1,16 +1,16 @@
 use gamedata::kit::ControlKind::{Root, Silence};
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::When::{Always, AtBest};
-use gamedata::kit::{Resource, Whom};
+use gamedata::kit::Whom;
 
 use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Width};
 
 pub const PIECES: &[Piece] = &[
-    // The costs of the records are mana; the health she also gives is a share of hers.
-    Piece::Fix(Fix::Pays("W", Resource::Mana)),
+    // Under Rejuvenation, which a star that hits a champion leaves on her.
+    Piece::Fix(Fix::Spares { at: "W", share: "PercentHealthCostRefund", after: Q, seconds: Of("Q", "HoTDuration") }),
     Piece::Fix(Fix::Lasts("E", Silence, Of("E", "RootDelay"))),
     // It hits twice, and holds, only whoever is still in the field when it ends.
     Piece::Fix(Fix::Single("E", "TotalDamage")),

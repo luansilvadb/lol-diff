@@ -78,3 +78,7 @@ pub(crate) const STORED_AT_LEVEL_1: f64 = 50.0;
 pub(crate) const STORED_PER_LEVEL: f64 = 8.0;
 /// Share of the attacks of a fight made once a load of a few attacks is full.
 pub(crate) const STAYS_FULL: f64 = 0.75;
+
+/// Of each hit, the most that points taken off it are worth: the champions whose texts name a limit
+/// (Amumu, Fizz, Leona) have the same one.
+pub(crate) const MOST_OF_A_HIT: f64 = 0.5;

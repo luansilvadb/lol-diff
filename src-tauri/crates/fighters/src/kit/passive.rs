@@ -136,7 +136,7 @@ pub(super) fn always(ctx: &Ctx, stat: BoostStat, amount: f64) -> Option<Effect> 
         BoostStat::PhysicalReduction => against(Against::Physical),
         BoostStat::Damage => Some(Effect::Amplify { share: amount, when: combat::Condition::Always }),
         BoostStat::FlatReduction | BoostStat::FlatPhysicalReduction => {
-            Some(Effect::Rule(Rule::Block { flat: combat::Formula::flat(amount), at_most: 0.5 }))
+            Some(Effect::Rule(Rule::Block { flat: combat::Formula::flat(amount), at_most: guess::MOST_OF_A_HIT }))
         }
         _ if words::lasting(stat).is_some() => None,
         _ => {

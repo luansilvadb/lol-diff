@@ -1,3 +1,4 @@
+use combat::Stats;
 use gamedata::kit::Attack;
 use gamedata::{Champion, DamageType};
 
@@ -18,6 +19,8 @@ pub(crate) struct Body {
     /// Bonus attack speed gained with the levels, a fraction.
     pub level_attack_speed: f64,
     pub uses_mana: bool,
+    /// The reserve and what comes back to it in 5 seconds of whoever pays with energy instead.
+    pub energy: Option<(f64, f64)>,
     /// Which way adaptive force goes when nothing decides it.
     pub adaptive_physical: bool,
 }
@@ -51,7 +54,17 @@ impl Body {
             attack_speed_ratio: attack.attack_speed_ratio,
             level_attack_speed: grown(attack.attack_speed_per_level, level),
             uses_mana,
+            energy: (champion.resource == "ENERGY").then(|| (stat("mp"), stat("mpregen"))),
             adaptive_physical: champion.damage_type == DamageType::Ad,
+        }
+    }
+
+    /// Energy only joins the stats of the finished fighter, in the reserve abilities are paid from:
+    /// until then, whatever an item or a formula says of mana means nothing to who has none.
+    pub fn with_energy(&self, stats: Stats) -> Stats {
+        match self.energy {
+            Some((energy, back)) => Stats { mana: energy, base_mana: energy, mana_per_5: back, ..stats },
+            None => stats,
         }
     }
 }

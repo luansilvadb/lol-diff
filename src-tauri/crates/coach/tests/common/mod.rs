@@ -10,6 +10,7 @@ pub mod drawn;
 pub mod keys;
 pub mod matches;
 pub mod measured;
+pub mod mixes;
 pub mod rules;
 pub mod strengths;
 pub mod tries;

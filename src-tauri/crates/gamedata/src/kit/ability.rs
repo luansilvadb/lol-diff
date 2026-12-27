@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Formula, Help, Hit, Leap, State, Trigger, Whom};
+use super::{Boost, Control, Formula, HealthCost, Help, Hit, Leap, State, Trigger, Whom};
 use crate::gear::{Refund, Shred};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -28,10 +28,15 @@ pub struct Ability {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cost: Vec<f64>,
     pub resource: Resource,
+    /// Health the champion gives for it, in place of `cost` or beside it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub health_cost: Option<HealthCost>,
     pub cast_time: f64,
     /// The same where attack speed makes it shorter; `cast_time` is then the longest it takes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quicker_cast: Option<Formula>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge: Option<Charge>,
     /// None when the ability has no reach of its own or covers the whole map.
     pub range: Option<f64>,
     pub missile_speed: Option<f64>,
@@ -153,4 +158,14 @@ pub struct CooldownRefund {
 pub struct Unresolved {
     pub what: String,
     pub why: String,
+}
+
+/// What the player holds and lets go: on top of the cast time, while the hits that are `AtBest` take
+/// the place of the ordinary ones little by little.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Charge {
+    /// Until it is at its most.
+    pub seconds: f64,
+    /// The champion walks and aims meanwhile.
+    pub walks: bool,
 }

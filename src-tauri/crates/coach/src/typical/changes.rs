@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::measured::Entry;
-use super::plan::differ;
+use super::plan::{differ, too_soon};
 use super::{lane_name, Build, Typical};
 use crate::book::Book;
 use crate::perks::{pairs, shards};
-use crate::skills::{place, Course, Rules};
+use crate::skills::{finished_first, place, Course, Rules};
 use crate::tested::Allowed;
 
 /// A build that is not what it was.
@@ -31,7 +31,12 @@ fn tried(book: &Book, entry: &Entry, build: &Build) -> bool {
         return true;
     }
     let spells = pairs(entry.lane, &allowed);
-    allowed.order(&build.order)
+    let first = finished_first(&build.skills);
+    let allowed = allowed.choosing(build.runes.first().copied(), None);
+    let together = first.is_none_or(|first| allowed.finishes(first, &build.order));
+    let allowed = allowed.choosing(build.runes.first().copied(), first);
+    together
+        && allowed.order(&build.order)
         && build.start.iter().all(|&id| allowed.item(id))
         && (build.shards.is_empty() || shards(&allowed).contains(&build.shards))
         && build.ties.iter().all(|tied| allowed.order(&tied.order))
@@ -49,16 +54,19 @@ fn ranked(book: &Book, entry: &Entry, order: &str) -> bool {
     };
     let course = Course::new(Rules::of(champion), [0; 4], 1);
     let order: Vec<usize> = order.chars().filter_map(place).collect();
-    course.tried(keys, &[order]).is_some()
+    // Asked of one order alone, what was tried of the first levels lets it through for want of another.
+    let tried = course.tried(keys, &course.plain());
+    tried.is_none_or(|tried| tried.contains(&order))
 }
 
-/// Whether everything in it is still in the game and can still be held together.
+/// Whether everything in it is still in the game, can still be held together and is sold by then.
 fn good(book: &Book, build: &Build) -> bool {
     let items = build.start.iter().chain(&build.order);
     let known = |id: &u32| book.catalog.get(*id).is_some();
     let rune = |id: &u32| book.sheets.runes().any(|rune| rune.id == *id);
     let whole = !build.order.is_empty() && items.clone().all(known);
-    whole && book.catalog.legal(&build.order) && build.runes.iter().all(rune)
+    let runes = build.runes.iter().all(rune) && !too_soon(book, build);
+    whole && book.catalog.legal(&build.order) && runes
 }
 
 /// The builds `before` has for `entries` that the sheets of `book` still allow.

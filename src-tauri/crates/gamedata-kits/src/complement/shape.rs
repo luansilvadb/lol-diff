@@ -29,6 +29,7 @@ fn new(kind: HitKind, formula: Formula, timing: Timing, source: &str) -> Hit {
         on_hit: false,
         crit: false,
         magic_only: false,
+        below: None,
         seconds: None,
         replaces_attack: false,
         on_attack: false,

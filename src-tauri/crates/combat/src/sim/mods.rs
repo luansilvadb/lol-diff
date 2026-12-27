@@ -25,6 +25,9 @@ pub(crate) struct Mods {
     /// What came during the step, and what the picture of it was lent.
     came: Vec<Loan>,
     lent: Vec<Loan>,
+    /// Of each tag, for how long there will still be someone with it, and who got it last. The time
+    /// on each of them adds up to as much only while it is not on two at once.
+    anyone: Vec<(f64, usize)>,
 }
 
 impl Mods {
@@ -35,6 +38,7 @@ impl Mods {
             active: Vec::with_capacity(32),
             came: Vec::with_capacity(32),
             lent: Vec::with_capacity(32),
+            anyone: vec![(0.0, 0); many],
         }
     }
 
@@ -42,6 +46,11 @@ impl Mods {
     #[inline]
     pub fn on(&self, who: usize) -> &[(f64, f64)] {
         &self.held[who * self.many..][..self.many]
+    }
+
+    /// Seconds for which someone will carry tag `id`, and one of their team.
+    pub fn anyone(&self, id: usize) -> (f64, usize) {
+        self.anyone[id]
     }
 
     /// Whose each of those in force is, which one, its seconds left and its size.
@@ -58,6 +67,10 @@ impl Mods {
         let had = *held;
         if had.0 == 0.0 {
             self.active.push((who, id));
+        }
+        if matches!(of.stat, ModStat::Tag(_)) {
+            let left = self.anyone[id].0;
+            self.anyone[id] = (refreshed(left, of.seconds, times, dt), who);
         }
         let (mut more, mut room) = (0.0, 0.0);
         if of.whole {
@@ -96,6 +109,9 @@ impl Mods {
         for &(who, id) in &self.active {
             let left = &mut self.held[who * self.many + id].0;
             *left = (*left - dt).at_least(left.at_most(0.0));
+        }
+        for (left, _) in &mut self.anyone {
+            *left = (*left - dt).at_least(0.0);
         }
         for loan in self.lent.drain(..) {
             let held = &mut self.held[loan.at];

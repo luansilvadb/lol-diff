@@ -9,7 +9,7 @@ use crate::book::Book;
 use crate::effort::Effort;
 use crate::future::Actor;
 use crate::judge::{How, MatchJudge};
-use crate::known::{fill, spent, Item, Match};
+use crate::known::{fill, FreeBoots, Item, Match};
 use crate::lineup::Party;
 use crate::problem::Problem;
 use crate::signals::{candidates, situation, starter, Cut};
@@ -38,7 +38,9 @@ fn my_seat(book: &Book, known: &Match) -> Match {
         me.items = Some(Vec::new());
     }
     if let (None, Some(gold), Some(items)) = (me.earned, known.gold, &me.items) {
-        me.earned = Some(gold + spent(&book.catalog, items.iter().map(|item| item.id)));
+        let boots = FreeBoots::of_seat(book.sheets, me, &[]);
+        let ids = items.iter().map(|item| item.id);
+        me.earned = Some(gold + boots.paid(&book.catalog, known.minute, ids));
     }
     known
 }
@@ -133,11 +135,10 @@ pub(crate) fn question<'a>(
     let mut asked = opening(book, known, how.clone(), lineups)?;
     let usual = usual(book, known, &asked.judge.me, how, lineups);
     asked.judge = asked.judge.against_usual(usual);
-    let request = &mut asked.request;
     let judge = asked.judge.as_usual();
+    let request = &asked.request;
     asked.cut = candidates(judge, request.player.minute, &request.situation);
-    let allowed = Allowed::to_me(judge).holding(known);
-    allowed.narrow(request, &mut asked.cut.kept);
+    asked.allow(known, Allowed::to_me(&asked.judge));
     Some(asked)
 }
 

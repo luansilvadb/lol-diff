@@ -46,10 +46,11 @@ fn adjust(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<u32> {
     let pair =
         |&id: &u32| ctx.catalog.is_boots(id) && ctx.catalog.kind(id) != Some(Kind::BasicBoots);
     let shod = owned.iter().any(pair);
+    let done = |id: &u32| owned.contains(id) || shod && ctx.catalog.is_boots(*id);
+    let left = order.iter().copied().filter(|id| !done(id)).collect();
     let mut out = Vec::new();
-    for &id in order {
-        let done = owned.contains(&id) || shod && ctx.catalog.is_boots(id);
-        if !done && shape.fits(ctx.catalog, &out, id) {
+    for id in shape.put_off(ctx.catalog, left) {
+        if shape.fits(ctx.catalog, &out, id) {
             out.push(id);
         }
     }
@@ -87,7 +88,7 @@ pub(crate) fn decide(
     // The next item stays while nothing may change it, whatever was finished in the meantime.
     let now = if just_bought { Open::Nothing } else { open };
     let lead = lead(ctx, &fitting, now, reached);
-    let adjusted = shape.agreed(&fitting, lead.len());
+    let adjusted = shape.agreed(ctx.catalog, &fitting, lead.len());
     let preferred = (!adjusted.is_empty()).then_some(adjusted.as_slice());
     let worth = |eval: &mut Evaluator| {
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));

@@ -1,22 +1,27 @@
 //! An ability of the sheet as one the simulator casts.
 
 use combat::{Aim, Delivery, Packet, PacketEffect, Shape};
-use gamedata::kit::{Ability, Kit, Mechanic, Resource, Slot, Target, Timing, When};
+use gamedata::kit::{Ability, Kit, Mechanic, Slot, Target, Timing, When};
 
 use super::keys::Key;
-use super::{aura, boost, changed, control, cooldown, extends, hits, kept, leap, refunds, shared, slot, whom};
+use super::{
+    aura, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, refunds, shared, slot, whom,
+};
 use crate::around;
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
 
 pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
+    let held = charge::held(ctx, key.sheet, key.rank);
+    let key = &Key { sheet: held.as_ref().unwrap_or(key.sheet), ..*key };
     let (sheet, rank) = (key.sheet, key.rank);
     let from = format!("{:?}", key.slot);
     let way = way(ctx, kit, key);
     let mut out = combat::Ability {
-        mana_cost: mana(sheet, rank),
+        mana_cost: price::reserve(sheet, rank),
         cast_time: seconds(ctx, key),
+        held: charge::unseen(held.as_ref()),
         range: reach(sheet),
         projectile_speed: sheet.missile_speed.unwrap_or(0.0),
         aimed: sheet.aimed,
@@ -68,6 +73,7 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
         whom::one_use(ctx, &from, &mut out);
     }
     around::pressed(&mut out, sheet.target == Target::Line);
+    out.packets.extend(price::health(ctx, kit, sheet, &way));
     out
 }
 
@@ -109,15 +115,6 @@ pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
     let waiting = sheet.empowered.and_then(|empowered| empowered.seconds);
     let seconds = given.into_iter().chain(waiting).reduce(f64::max);
     hits::Way { rank, seconds, given, attacks, stacks }
-}
-
-fn mana(sheet: &Ability, rank: u8) -> f64 {
-    let cost = sheet.cost.get(usize::from(rank) - 1).or(sheet.cost.last()).copied().unwrap_or(0.0);
-    if sheet.resource == Resource::Mana {
-        cost.max(0.0)
-    } else {
-        0.0
-    }
 }
 
 /// Seconds the champion stands still for it.

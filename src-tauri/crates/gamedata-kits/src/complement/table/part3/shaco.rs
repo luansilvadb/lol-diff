@@ -15,6 +15,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("P", "BasicAttackDamage", Always)),
     Piece::Fix(Fix::Scale("P", "BasicAttackDamage", Hundredths(33))),
     Piece::Fix(Fix::Drop("P", "ShivDamageExecute")),
+    Piece::Fix(Fix::Below("E", "TotalExecuteDamage", Of("E", "ExecuteHealthThreshold"))),
     Piece::Fix(Fix::Give(Take("P", "ShivDamage"), "E")),
     Piece::Fix(Fix::NoCast(&["Q"])),
     // He appears behind the target, where the attack is always a critical strike, one with only that

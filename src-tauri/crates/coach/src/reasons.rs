@@ -32,6 +32,7 @@ fn cost(judge: &MatchJudge, minute: f64) -> [f64; 3] {
 fn first(book: &Book, asked: &Question) -> Vec<(u32, [f64; 3])> {
     const AHEAD: f64 = 10.0;
     let (judge, now) = (&asked.judge, asked.request.player.minute);
+    let allowed = asked.request.candidates.as_deref().unwrap_or_default();
     let minute = now + AHEAD;
     let weights = scene_weights(judge.me.lane, now, &asked.request.situation, minute);
     let owned = judge.me.held_at(book, now).items().to_vec();
@@ -43,7 +44,7 @@ fn first(book: &Book, asked: &Question) -> Vec<(u32, [f64; 3])> {
     let whole = |kind| matches!(kind, Kind::Finished | Kind::Boots);
     let finished = book.catalog.iter().filter(|item| whole(item.kind));
     let mut all: Vec<(f64, u32, [f64; 3])> = finished
-        .filter(|item| asked.cut.kept.contains(&item.id))
+        .filter(|item| allowed.contains(&item.id))
         .map(|item| {
             let with = margins([owned.as_slice(), &[holding(judge, item.id)]].concat());
             let gains = paired(with, base, |with, without| with - without);

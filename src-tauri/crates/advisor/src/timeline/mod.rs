@@ -1,6 +1,7 @@
 //! When each part and item of an order is ready, trip by trip.
 
 mod bag;
+mod given;
 mod held;
 mod player;
 mod read;
@@ -59,20 +60,21 @@ impl Timeline {
         until: f64,
         income: f64,
     ) -> Timeline {
-        let start = Bag::from_owned(catalog, &player.owned);
         let mut shopper = shop::Shopper {
             catalog,
             slots: player.slots,
             ranged: player.ranged,
-            bag: start.clone(),
+            bag: Bag::from_owned(catalog, &player.owned),
             gold: player.gold,
             next: 0,
             completed: Vec::new(),
             sold: Vec::new(),
             listed: matches!(opening, Opening::Now(_)),
+            free_boots: player.awaits_boots(catalog),
         };
         let now = player.minute;
-        let mut states = vec![(now, start)];
+        shopper.receive(now, now);
+        let mut states = vec![(now, shopper.bag.clone())];
         let (first, mut gold_left) = match opening {
             Opening::At(minute) => (minute.max(now), player.gold),
             Opening::Now(basket) => {
@@ -89,6 +91,7 @@ impl Timeline {
         let sold_at_opening = shopper.sold.len();
         let mut earned = player.earned;
         for at in visit_times(first, until) {
+            shopper.wait(&mut states, at);
             let usual = projected_gold(player.lane, now, player.earned, at);
             let total = player.earned + income * (usual - player.earned);
             shopper.gold += total - earned;
@@ -98,6 +101,7 @@ impl Timeline {
                 states.push((at, shopper.bag.clone()));
             }
         }
+        shopper.wait(&mut states, until);
         if matches!(opening, Opening::At(_)) {
             gold_left = shopper.gold;
         }

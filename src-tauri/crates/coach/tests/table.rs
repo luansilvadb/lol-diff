@@ -2,7 +2,9 @@
 
 mod common;
 
+use coach::tested::{first_ability, keystone};
 use coach::{Build, Lane, Page, Typical};
+use common::mixes::finished_first;
 use common::rules::{check_order, check_page};
 use common::tries::{finished, large};
 use common::{world, World, LANES};
@@ -45,7 +47,18 @@ fn check_tried(world: &World, table: &Typical, who: &str, lane: Lane, build: &Bu
         return true;
     };
     let finished = finished(world);
-    let right = |id: &u32| !finished.contains(id) || tried.items.contains(id) || rule.is_new(*id);
+    // What only whoever makes the same choices tried, in a style too rare for the lane to count.
+    let made = [
+        build.runes.first().map(|&id| keystone(id)),
+        finished_first(&build.skills).map(first_ability),
+    ];
+    let own = rule.choices(who, lane).map(|choices| &choices.own);
+    let own = |id: &u32| {
+        let mut mine = made.iter().flatten().filter_map(|made| own?.get(made));
+        mine.any(|items| items.contains(id))
+    };
+    let known = |id: &u32| tried.items.contains(id) || own(id) || rule.is_new(*id);
+    let right = |id: &u32| !finished.contains(id) || known(id);
     assert!(build.order.iter().all(right), "{who}: {:?}", build.order);
     let orders = [&build.order].into_iter();
     for order in orders.chain(build.ties.iter().map(|tied| &tied.order)) {

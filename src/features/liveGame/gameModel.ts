@@ -30,6 +30,7 @@ export function matchInput({ gameTime, me, allies, enemies, objectives }: Playin
       championId: me.championId, name: me.name, position: me.position, items: me.items, level: me.level, gold: me.gold,
       abilities: me.abilities ?? null, hiddenBoots: me.hiddenBoots ?? null, keystone: me.runes?.selectedPerkIds[0] ?? null,
       runes: me.runes?.selectedPerkIds ?? [], spells: me.spells ?? [], dead: me.dead,
+      takedowns: me.scores.kills + me.scores.assists,
     },
     allies: allies.map(({ championId, name, position, items, level, keystone, spells }) => ({ championId, name, position, items, level, keystone, spells: spells ?? [] })),
     enemies: enemies.map(({ championId, position, items, level, keystone, spells }) => ({ championId, position, items, level, keystone, spells: spells ?? [] })),

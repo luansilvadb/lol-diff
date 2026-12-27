@@ -39,6 +39,10 @@ fn stat(ctx: &Ctx, from: &str, boost: &Boost, rank: u8) -> Option<(Fight, f64)> 
 
 /// `boost` for `seconds`, on the champion.
 pub(crate) fn own(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64) -> Option<Packet> {
+    if boost.stat == BoostStat::FlatReduction {
+        let effect = PacketEffect::Guard { hits: guess::ALL_HITS, seconds, at_most: guess::MOST_OF_A_HIT };
+        return Some(packet(effect, lower(ctx, &boost.amount, rank), Aim::Caster));
+    }
     let (stat, share) = stat(ctx, from, boost, rank)?;
     let amount = scaled(lower(ctx, &boost.amount, rank), share);
     Some(packet(PacketEffect::Boost { stat, seconds }, amount, Aim::Caster))

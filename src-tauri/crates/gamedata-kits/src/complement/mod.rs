@@ -32,7 +32,7 @@ mod unlocks;
 mod values;
 mod whose;
 
-use gamedata::kit::{Ability, Mechanic, Slot};
+use gamedata::kit::{Ability, Mechanic, Slot, When};
 
 use crate::game::Records;
 pub use aimed::of as attack;
@@ -81,6 +81,9 @@ pub fn apply(records: Records, abilities: &mut Vec<Ability>, notes: &mut Vec<Str
     for take in taken.hits {
         sheet.remove(take);
     }
+    // Held only for reach or for a control, a key does no more than what is already counted.
+    let grows = |ability: &Ability| ability.hits.iter().any(|hit| hit.when == When::AtBest);
+    sheet.abilities.iter_mut().filter(|ability| !grows(ability)).for_each(|ability| ability.charge = None);
     for piece in pieces {
         if let Piece::Counter { name, stacks: Some(game), .. } = piece {
             if let Err(why) = stacks::rename(sheet.abilities, &mut mechanics, game, name) {

@@ -1,6 +1,7 @@
-//! The recommendation engine over the database on screen: the base is read when a screen first
-//! asks and again when it changes, and every answer says which base it was worked out with.
+//! The recommendation engine over the database on screen: the base is read as soon as it is there,
+//! or when a screen asks before that, and every answer says which base it was worked out with.
 
+mod ahead;
 mod desk;
 mod failures;
 mod history;
@@ -61,7 +62,7 @@ impl EngineHost {
         EngineHost { desk: Desk::new(failures), ..EngineHost::default() }
     }
 
-    // Held while reading, so two screens asking at once read the base once.
+    // Held while reading, so whoever asks meanwhile gets the same base, read once.
     fn loaded(&self, shown: &Shown) -> Result<Arc<Loaded>> {
         let mut kept = self.base.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(loaded) = kept.as_ref().filter(|l| l.release == shown.release && l.revision == shown.revision) {

@@ -1,9 +1,12 @@
 //! Start-up: the data folder, managed state, the asset scope for database icons and both
 //! windows. Closing the main window ends the app, widget included.
 
+use std::sync::Arc;
+use std::thread;
+
 use tauri::{App, Manager, Window, WindowEvent};
 
-use crate::database;
+use crate::database::{self, GameData};
 use crate::engine::EngineHost;
 use crate::error::Result;
 use crate::lcu::connection::LcuConnection;
@@ -36,6 +39,9 @@ pub fn setup(app: &mut App) -> Result<()> {
     // Before the windows: it removes old releases and picks the base they will ask for.
     app.manage(database::start(handle.clone(), paths.root.clone(), paths.bundled.clone()));
     app.manage(EngineHost::new(&paths.root, handle.package_info().version.to_string()));
+    let reading = handle.clone();
+    // Apart, because the windows do not wait for it.
+    thread::spawn(move || reading.state::<EngineHost>().read_ahead(&reading.state::<Arc<GameData>>()));
     app.manage(paths);
     app.manage(LcuConnection::new()?);
     app.manage(LiveClient::new()?);

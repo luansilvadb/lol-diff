@@ -1,10 +1,10 @@
-//! What a cast gives to its own side, and what whoever presses it waits for.
+//! What a cast gives to its own side, and what whoever presses it waits or looks for.
 
 use super::amount::{Amount, Live};
 use super::cast::{Cast, Waits};
 use super::payload::Payload;
-use crate::input::{AllyPick, Channel};
-use crate::sim::constants::MAX_UNITS;
+use crate::input::{AllyPick, Channel, Condition, Event, Tag};
+use crate::sim::constants::{MAX_CASTS, MAX_UNITS};
 
 /// How many times one use delivers what it does at once.
 pub(crate) fn shots(cast: &Cast) -> f64 {
@@ -54,8 +54,33 @@ pub(crate) fn waits(cast: &Cast) -> Waits {
 pub(crate) fn only_for_others(cast: &Cast) -> bool {
     let theirs = |pick: AllyPick| pick != AllyPick::All && !pick.or_caster();
     let mut own = cast.payload.bundles().into_iter().flat_map(|b| &b.own);
-    let own = own.any(|parcel| !parcel.is_empty());
+    let own = own.any(|parcel| parcel.gives());
     let moves = cast.dash + cast.retreat > 0.0;
     let hits = cast.payload.harms() || cast.on_hit > 0.0 || cast.resets_attack;
     cast.pick.is_some_and(|allies| theirs(allies.pick)) && !own && !moves && !hits
+}
+
+/// A key that sets something off only on enemies with a tag looks for one of them.
+pub(crate) fn seek(casts: &mut [Cast], keyed: usize) {
+    let (keys, by_themselves) = casts.split_at_mut(keyed);
+    for trigger in by_themselves
+        .iter()
+        .filter_map(|cast| cast.trigger.as_ref())
+    {
+        let (Event::Counted(counted), Some(tag)) = (trigger.event, tag(&trigger.when)) else {
+            continue;
+        };
+        for (c, key) in keys.iter_mut().enumerate().take(MAX_CASTS) {
+            if counted.abilities & (1 << c) != 0 {
+                key.seeks = Some(tag);
+            }
+        }
+    }
+}
+
+fn tag(when: &[Condition]) -> Option<Tag> {
+    when.iter().find_map(|when| match when {
+        Condition::Tagged { tag } => Some(*tag),
+        _ => None,
+    })
 }
