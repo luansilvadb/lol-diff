@@ -123,14 +123,15 @@ fn guardian_waits_for_the_damage_it_says() {
         panic!("{found:?}")
     };
     close(*damage, 50.0 + 115.0 * 10.0 / 17.0);
-    // One shield however it goes off: 40 to 150 every 75 to 40 s, for her and whoever is within 350.
+    // One shield however it goes off: 40 to 150 every 75 to 40 s, for her and one ally of those near.
     assert!(last.waits_with.is_some() && last.waits_with == hurt.waits_with);
     for guard in [last, hurt] {
         close(guard.cooldown, 75.0 - 35.0 * 10.0 / 17.0);
-        assert_eq!((guard.range, guard.width), (0.0, 350.0));
-        let [shield] = &guard.packets[..] else { panic!("{:?}", guard.packets) };
-        assert_eq!(shield.aim, Aim::Ally(AllyPick::All));
-        close(on(&lux, &shield.amount), 40.0 + 110.0 * 10.0 / 17.0);
+        let [own, other] = &guard.packets[..] else { panic!("{:?}", guard.packets) };
+        assert_eq!((own.aim, other.aim), (Aim::Caster, Aim::Ally(AllyPick::StrongestInDanger)));
+        for shield in [own, other] {
+            close(on(&lux, &shield.amount), 40.0 + 110.0 * 10.0 / 17.0);
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 
 mod common;
 
-use advisor::{advise, Held};
+use advisor::{advise, Held, Owned};
 use common::*;
 use gamedata::gear::ItemSheet;
 
@@ -91,4 +91,22 @@ fn boots_leave_when_they_are_clearly_a_bad_buy() {
     let asked = request(10.0, 12_000.0, 1.6);
     let order = advise(&catalog, &judge, &asked, &config()).order;
     assert!(order.iter().all(|&id| id < 100), "{order:?}");
+}
+
+#[test]
+fn a_basic_pair_in_the_bag_is_a_part_of_the_pair_in_the_path() {
+    let judge = |armour: f64| sum(&[(1, 9.0), (2, 8.0), (ARMOURED, armour)]);
+    let catalog = shelf(2);
+    let first = advise(&catalog, &judge(12.0), &request(3.0, 0.0, 1.0), &config());
+    assert_eq!(place(&first.order), 0, "{:?}", first.order);
+    let mut asked = request(6.0, 0.0, 1.0);
+    asked.previous = Some(first.previous);
+    asked.player.owned.push(Owned {
+        id: BOOTS,
+        since: 5.0,
+    });
+    // An event, and fights that would have the pair last.
+    asked.situation.enemy_items = 1;
+    let then = advise(&catalog, &judge(0.1), &asked, &config());
+    assert_eq!(then.order[0], ARMOURED, "{:?}", then.order);
 }

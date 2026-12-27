@@ -9,10 +9,10 @@ use gamedata_publisher::report::Outcome;
 use common::*;
 
 const FORMER: [(&str, &str); 4] = [
-    ("v6/index.json", "{\"format\":6,\"release\":1}\n"),
-    ("v6/manifests/1.json", "{\"format\":6}\n"),
-    ("v6/files/0000.json", "[1]"),
-    ("robot/v6/state.json", "{\"pinned\":false,\"rolledBack\":[]}\n"),
+    ("v7/index.json", "{\"format\":7,\"release\":1}\n"),
+    ("v7/manifests/1.json", "{\"format\":7}\n"),
+    ("v7/files/0000.json", "[1]"),
+    ("robot/v7/state.json", "{\"pinned\":false,\"rolledBack\":[]}\n"),
 ];
 
 fn files(folder: &Path, site: &Path, found: &mut Vec<(String, String)>) {
@@ -28,7 +28,7 @@ fn files(folder: &Path, site: &Path, found: &mut Vec<(String, String)>) {
 
 fn former(site: &Path) -> Vec<(String, String)> {
     let mut found = Vec::new();
-    for folder in ["v6", "robot/v6"] {
+    for folder in ["v7", "robot/v7"] {
         files(&site.join(folder), site, &mut found);
     }
     found.sort();

@@ -15,6 +15,8 @@ const LONG_NAME = 23;
 interface Props {
   shown: PageCompare;
   page: RunePage | LiveRunePage;
+  // There is a suggestion for this match to hold it against.
+  judged: boolean;
   // The game gave no page to judge.
   unread: boolean;
   suggestedName: string;
@@ -26,7 +28,7 @@ function verdict(t: Translator['t'], unread: boolean, differences: number) {
   return t(differences === 1 ? 'live.runeDiffOne' : 'live.runeDiff', { n: differences });
 }
 
-export function MyKeystone({ shown: { keystone, trees, differences }, page, unread, suggestedName }: Props) {
+export function MyKeystone({ shown: { keystone, trees, differences }, page, judged, unread, suggestedName }: Props) {
   const t = useT();
   const data = useGameData();
   const name = data.rune(keystone.id)?.name ?? '';
@@ -39,7 +41,7 @@ export function MyKeystone({ shown: { keystone, trees, differences }, page, unre
         {keystone.suggestion === null ? null : <em>{t('live.suggestedShard', { name: suggestedName })}</em>}
         <TreeSuggestion trees={trees} />
       </div>
-      <span className="lv-verdict">{verdict(t, unread, differences)}</span>
+      {judged ? <span className="lv-verdict">{verdict(t, unread, differences)}</span> : null}
     </div>
   );
 }

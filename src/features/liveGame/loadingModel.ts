@@ -31,9 +31,9 @@ const pick = (p: RosterEntry) => ({ championId: p.championId, role: p.position }
 // The roster as the engine is asked about it. It names the lane opponent by their place among the
 // enemies of the request, and `opponentAt` gives the player there.
 export function loadingQuery({ me, first, second }: LoadingSides) {
-  // Without the player both sides count as enemies, so there is no own plan nor ally tips.
+  // Without the player both sides count as enemies.
   const enemies = me ? second : [...first, ...second];
-  const team = { me: me ? pick(me) : {}, allies: me ? first.filter((p) => p !== me).map(pick) : [], enemies: enemies.map(pick) };
+  const team = { me: me ? pick(me) : {}, enemies: enemies.map(pick) };
   return { request: { team }, opponentAt: (index: number | null) => (index === null ? null : enemies[index] ?? null) };
 }
 

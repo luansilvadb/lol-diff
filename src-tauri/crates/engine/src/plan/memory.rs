@@ -33,6 +33,8 @@ pub struct MatchMemory {
     last_purchase: Option<f64>,
     latest: Option<MatchRequest>,
     last: Option<Plan>,
+    // The answer to the latest question, when the engine failed at it.
+    failure: Option<Plan>,
 }
 
 fn roster(request: &MatchRequest) -> Vec<Seat> {
@@ -121,7 +123,25 @@ impl MatchMemory {
         self.latest.as_ref()
     }
 
+    /// What there is to say of the latest question, when the engine failed before it got to the items.
+    pub fn failure(&self) -> Option<&Plan> {
+        self.failure.as_ref()
+    }
+
+    /// What failed is tried again.
+    pub fn retry(&mut self) {
+        self.failure = None;
+        if let Some(last) = self.last.as_mut().filter(|last| last.failed) {
+            (last.failed, last.reasoned) = (false, false);
+        }
+    }
+
+    /// A failure takes the place of no recommendation: the next one goes on from that.
     pub fn remember(&mut self, db: &Db, mut plan: Plan) {
+        if plan.failed && plan.is_generic() {
+            self.failure = Some(plan);
+            return;
+        }
         if let Some(last) = &self.last {
             plan.follow(db, last);
         }

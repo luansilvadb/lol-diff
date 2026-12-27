@@ -11,12 +11,10 @@ use crate::book::Book;
 use crate::facts::deadly_by;
 use crate::judge::How;
 use crate::parallel;
-use crate::perks::Trees;
 use crate::problem::Problem;
 
 pub(super) struct Rounds<'a> {
     pub sheets: &'a Sheets,
-    pub trees: Trees,
     pub threads: usize,
     pub how: How,
     pub table: Typical,
@@ -27,10 +25,10 @@ impl Rounds<'_> {
     /// One more round for `who`. Gives back those whose build changed.
     pub fn go<'e>(&mut self, who: &[&'e Entry], first: bool) -> Result<Vec<&'e Entry>, Problem> {
         let book = Book::new(self.sheets, &self.table);
-        let (trees, how) = (&self.trees, &self.how);
+        let how = &self.how;
         let builds = parallel::map(self.threads, who, |entry| match first {
             true => bare(&book, entry, how),
-            false => plan(&book, trees, entry, how),
+            false => plan(&book, entry, how),
         });
         let builds = self.how.stop.unless(builds)?;
         let mut next = self.table.clone();
@@ -70,7 +68,7 @@ impl Rounds<'_> {
         let found = parallel::map(self.threads, entries, |entry| {
             let build = book.typical.build(&entry.champion, entry.lane)?;
             let asked = unknown(&book, entry, how)?;
-            Some(ties(&asked.judge, &asked.cut.kept, build, NOISE))
+            Some(ties(&asked, build, NOISE))
         });
         let found = self.how.stop.unless(found)?;
         let mut tied = self.table.clone();

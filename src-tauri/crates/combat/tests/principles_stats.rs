@@ -94,18 +94,23 @@ fn stasis_pays_with_an_ally_hitting_and_costs_little_with_a_cooldown_coming_back
             seconds: 2.5,
         })
     };
-    let user = melee(1500.0, 80.0, 1.0);
+    let user = melee(900.0, 80.0, 1.0);
     let alone = [user.clone()];
     let mut spell = alone.clone();
     spell[0].abilities = vec![bolt(DamageType::Magic, 300.0, 3.0, 400.0)];
     // The ally shoots from far back, so while I am gone the enemy has nobody at hand.
     let helped = [user, ranged(2500.0, 150.0, 1.2, 800.0)];
+    // Unless I last until they are on it already: then there is less to gain.
+    let mut later = helped.clone();
+    later[0].stats.health = 1500.0;
     let one = [melee(2500.0, 130.0, 1.0)];
     // One for each of us, or nobody would be in danger with someone at my side.
     let two = [one[0].clone(), one[0].clone()];
 
-    let pays = gain(Scene::TeamFight, &helped, &two, stasis);
-    assert!(pays > 0.5, "{pays:.2}");
+    for (team, least) in [(&helped, 0.5), (&later, 0.27)] {
+        let pays = gain(Scene::TeamFight, team, &two, stasis);
+        assert!(pays > least, "{pays:.3}");
+    }
     // The part of my deaths it takes off, by second of fighting that it lasts: with four people there
     // fewer of its seconds are spent fighting.
     let saved = |team: &[Fighter], foes: &[Fighter]| {
@@ -116,7 +121,7 @@ fn stasis_pays_with_an_ally_hitting_and_costs_little_with_a_cooldown_coming_back
     };
     let (by_itself, with_ally) = (saved(&alone, &one), saved(&helped, &two) * stretch(4.0));
     assert!(
-        with_ally > by_itself + 0.05,
+        with_ally > by_itself + 0.06,
         "ally {with_ally:.2}, alone {by_itself:.2}"
     );
     // Gone, one does nothing; but the ability comes back meanwhile, where missed attacks do not.
@@ -149,7 +154,7 @@ fn what_nobody_ends_up_missing_is_worth_next_to_nothing() {
         let health = margin(scene, &tank, &foe) - base;
         let damage = margin(scene, &hitter, &foe) - base;
         assert!(
-            damage > 0.0 && health > 0.0 && health.max(damage) < 0.2,
+            damage > 0.0 && health > 0.0 && health.max(damage) < 0.071,
             "{scene:?}: health {health:.2}, damage {damage:.2}"
         );
     }

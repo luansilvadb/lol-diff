@@ -20,7 +20,7 @@ fn further(plan: Plan) -> Plan {
 
 #[test]
 fn the_usual_page_is_there_at_once_with_its_trees_and_spells() {
-    let asked = parse(json!({ "championId": "Garen", "role": "TOP", "overrides": {} }));
+    let asked = parse(json!({ "championId": "Garen", "role": "TOP" }));
     let page = champion_page(db(), &asked, Some(&begun(&lane_question(db(), &asked)))).unwrap().setup;
     assert_eq!(page.items.progress, Progress::Quick);
     let build = page.kit.unwrap().build;

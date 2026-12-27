@@ -1,4 +1,4 @@
-//! What the measurements have in common: the table made by `coach typical`, a dozen drawn matches,
+//! What the measurements have in common: the table the app comes with, a dozen drawn matches,
 //! and how far one answer is from another.
 
 use std::time::Instant;
@@ -13,9 +13,9 @@ const MATCHES: usize = 12;
 pub fn table() -> Typical {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../target/typical/typical.json"
+        "/../../../resources/data/typical.json"
     );
-    let text = std::fs::read_to_string(path).expect("run `coach typical` first");
+    let text = std::fs::read_to_string(path).expect("run `npm run fetch-data` first");
     serde_json::from_str(&text).expect("a table")
 }
 

@@ -1,12 +1,15 @@
 //! Every champion for a lane in this draft, best first.
 
-use coach::draft::{Draft, Note};
+use std::collections::HashSet;
+
+use coach::draft::{Draft, Note, Strength};
+use coach::Lane;
 use gamedata::Champion;
 
 use super::personal::{personal, pool};
-use super::reasons::{points, reasons};
+use super::reasons::{reasons, tenth};
 use crate::js::descending;
-use crate::{CounterPick, Db, EngineError, JsMap, LearningEntry, Pool, Reason};
+use crate::{CounterPick, Db, EngineError, Evidence, JsMap, LearningEntry, Pool, Reason};
 
 /// A draft, and what is known of whoever picks.
 #[derive(Clone, Debug, Default)]
@@ -22,53 +25,58 @@ pub struct CounterQuery<'a> {
     pub history: &'a [Option<LearningEntry>],
 }
 
-/// The points of the usual pick of the lane, for a player nothing is known of.
-const USUAL: f64 = 50.0;
+/// Without a table everybody counts as the usual pick of the lane.
+struct Notes<'a> {
+    db: &'a Db,
+    table: &'a Strength,
+}
 
-fn scored(query: &CounterQuery, me: &Champion, note: Option<&Note>) -> Result<CounterPick, EngineError> {
+impl Notes<'_> {
+    fn of(&self, draft: &Draft, id: &str) -> Note {
+        self.table.note(draft, id, &|id| self.db.damage(id))
+    }
+}
+
+fn scored(notes: &Notes, query: &CounterQuery, me: &Champion) -> Result<CounterPick, EngineError> {
+    let note = notes.of(&query.draft, &me.id);
     let own = personal(query, me)?;
     let given: f64 = own.iter().filter_map(|reason| reason.delta).sum();
-    let score = USUAL + note.map_or(0.0, |note| points(note.seconds)) + given;
-    let mut all: Vec<Reason> = note.map(reasons).unwrap_or_default();
+    let mut all: Vec<Reason> = reasons(&note);
     all.extend(own);
     all.sort_by(|a, b| descending(a.delta.unwrap_or(0.0), b.delta.unwrap_or(0.0)));
-    Ok(CounterPick { id: me.id.clone(), score: score.round().clamp(0.0, 100.0), reasons: all })
+    let measured = note.own.map(|own| Evidence { matches: own.matches, margin: tenth(own.wins.margin) });
+    Ok(CounterPick { id: me.id.clone(), score: tenth(note.wins + given), measured, reasons: all })
 }
 
-// Without the table of pairs nobody knows better than who plays the lane.
-fn without_table<'a>(db: &'a Db, query: &CounterQuery) -> impl Iterator<Item = &'a Champion> {
-    let role = query.role.to_string();
-    db.champions().iter().filter(move |champion| champion.positions.contains(&role))
+// Whoever is met in the lane, whoever the game says plays it, new ones too, and the player's own.
+fn candidates<'a>(db: &'a Db, table: &'a Strength, query: &CounterQuery<'a>) -> impl Iterator<Item = &'a Champion> {
+    let lane = Lane::from_role(query.role).unwrap_or_default();
+    let met = table.lane(lane).champions.keys().map(String::as_str);
+    let role = query.role;
+    let plays = db.champions().iter().filter(move |champion| champion.positions.iter().any(|one| one == role));
+    let mut seen = HashSet::new();
+    let ids = met.chain(plays.map(|champion| champion.id.as_str())).chain(pool(query));
+    ids.filter(move |id| seen.insert(*id)).filter_map(|id| db.champion(id))
 }
 
-/// Everyone who may still be picked: who is played in the lane, and the player's own pool for it.
+/// Everyone who may still be picked for the lane.
 pub fn suggest_counters(db: &Db, query: &CounterQuery) -> Result<Vec<CounterPick>, EngineError> {
-    let mut all: Vec<(&Champion, Option<Note>)> = match db.draft() {
-        Some(table) => {
-            let mut notes = table.notes(&query.draft);
-            let played: Vec<String> = notes.iter().map(|note| note.champion.clone()).collect();
-            let own = pool(query).filter(|id| !played.iter().any(|one| one == id));
-            notes.extend(own.filter_map(|id| table.note(&query.draft, id)));
-            let known = notes.into_iter().filter_map(|note| Some((db.champion(&note.champion)?, Some(note))));
-            known.collect()
-        }
-        None => without_table(db, query).map(|champion| (champion, None)).collect(),
-    };
+    let none = Strength::default();
+    let table = db.strength().unwrap_or(&none);
+    let notes = Notes { db, table };
     let pickable = |key: u32| query.pickable.is_empty() || query.pickable.contains(&Some(f64::from(key)));
-    all.retain(|(champion, _)| query.draft.is_free(&champion.id) && pickable(champion.key));
-    let picks = all.iter().map(|(champion, note)| scored(query, champion, note.as_ref()));
+    let free = |champion: &&Champion| query.draft.is_free(&champion.id) && pickable(champion.key);
+    let picks = candidates(db, table, query).filter(free).map(|champion| scored(&notes, query, champion));
     let mut picks = picks.collect::<Result<Vec<_>, _>>()?;
-    // The same points: the better of the two in the fights stays before the other.
-    picks.sort_by(|a, b| descending(a.score, b.score));
+    let matches = |pick: &CounterPick| pick.measured.as_ref().map_or(0, |measured| measured.matches);
+    // As good as another, the one more is known of comes first.
+    picks.sort_by(|a, b| descending(a.score, b.score).then_with(|| matches(b).cmp(&matches(a))));
     Ok(picks)
 }
 
-/// One champion, whether or not it is among the suggestions. None for one nobody can simulate.
+/// One champion, whether or not it is among the suggestions. None for one the database lacks.
 pub fn pick_of(db: &Db, query: &CounterQuery, id: &str) -> Result<Option<CounterPick>, EngineError> {
-    let Some(champion) = db.champion(id) else { return Ok(None) };
-    let note = db.draft().and_then(|table| table.note(&query.draft, id));
-    if note.is_none() && db.draft().is_some() {
-        return Ok(None);
-    }
-    scored(query, champion, note.as_ref()).map(Some)
+    let none = Strength::default();
+    let notes = Notes { db, table: db.strength().unwrap_or(&none) };
+    db.champion(id).map(|champion| scored(&notes, query, champion)).transpose()
 }

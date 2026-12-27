@@ -64,6 +64,8 @@ impl Hostile {
             All,
             StrongestInDanger,
             NeediestOrCaster,
+            StrongestOrCaster,
+            StrongestInDangerOrCaster,
             Others,
         ])
     }

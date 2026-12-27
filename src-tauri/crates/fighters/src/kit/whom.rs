@@ -40,7 +40,8 @@ pub(super) fn of(kit: &Kit, slot: Option<Slot>, source: &str) -> Whom {
 }
 
 /// The one ally a use goes to. What heals goes to whoever misses the most health, the champion too
-/// where it can be; what protects, to whoever has the most to lose; the rest, to the strongest.
+/// where it can be; what protects, to whoever has the most to lose; the rest, to the strongest. With
+/// nobody left, those two go to the champion where they can.
 fn one(gifts: &[Gift]) -> AllyPick {
     let single = || gifts.iter().filter(|(whom, _)| matches!(whom, Whom::OtherAlly | Whom::AllyOrSelf | Whom::Both));
     let protects = |effect| {
@@ -51,17 +52,18 @@ fn one(gifts: &[Gift]) -> AllyPick {
                 | PacketEffect::Boost { stat: BoostStat::DamageReduction, .. }
         )
     };
-    if single().any(|(_, packet)| packet.effect == PacketEffect::Heal) {
-        let only_others = single().any(|(whom, _)| *whom != Whom::AllyOrSelf);
-        if only_others {
-            AllyPick::Neediest
-        } else {
-            AllyPick::NeediestOrCaster
-        }
+    let (other, or_self) = if single().any(|(_, packet)| packet.effect == PacketEffect::Heal) {
+        (AllyPick::Neediest, AllyPick::NeediestOrCaster)
     } else if single().any(|(_, packet)| protects(packet.effect)) {
-        AllyPick::StrongestInDanger
+        (AllyPick::StrongestInDanger, AllyPick::StrongestInDangerOrCaster)
     } else {
-        AllyPick::Strongest
+        (AllyPick::Strongest, AllyPick::StrongestOrCaster)
+    };
+    let only_others = single().any(|(whom, _)| *whom != Whom::AllyOrSelf);
+    if only_others {
+        other
+    } else {
+        or_self
     }
 }
 

@@ -66,9 +66,9 @@ fn every_champion_gets_a_page_the_game_accepts() {
         let all = settle_perks(&world.sheets, &world.typical, &known, &least(), 1);
         let all = all.unwrap_or_else(|| panic!("{}: no answer", champion.id));
         for advice in &all {
-            check_page(world, &champion.id, lane, &advice.page);
+            check_page(world, &champion.id, lane, &advice.page, true);
             if let Some((page, behind)) = &advice.second {
-                check_page(world, &champion.id, lane, page);
+                check_page(world, &champion.id, lane, page, true);
                 assert_ne!(page.runes[0], advice.page.runes[0], "{}", champion.id);
                 assert!(*behind >= -1e-9, "{}: {behind}", champion.id);
             }

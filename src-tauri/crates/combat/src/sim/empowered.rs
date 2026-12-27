@@ -13,8 +13,9 @@ use crate::model::payload::Bundle;
 
 /// Attacks an earlier cast left loaded, and those it keeps enhancing for a while.
 pub(crate) fn empowered<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
-    let roster = step.roster;
-    for (c, cast) in roster.units[i].casts.iter().enumerate() {
+    let unit = &step.roster.units[i];
+    for c in unit.lingering.attacks.each() {
+        let cast = &unit.casts[c];
         let payload = &cast.payload;
         if payload.next.has.anything {
             let waiting = &mut step.board.memory[i].casts[c].empowered;

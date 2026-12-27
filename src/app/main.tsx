@@ -10,6 +10,7 @@ import '../styles/choices.css';
 import '../styles/motion.css';
 import '../styles/components.css';
 import '../styles/rank-badge.css';
+import '../styles/tuning.css';
 import '../styles/popups.css';
 import '../styles/why.css';
 import '../styles/item-desc.css';

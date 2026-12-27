@@ -1,7 +1,6 @@
 /* The champion page's cards: runes, spells, skills and abilities, profile, matchups, the reasons
    for each item, stats and tips. */
 .cp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 16px; }
-.cp-two:has(> .cp-stack) { align-items: start; }
 .cp-stack { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
 
 .cp-runes { display: flex; flex-direction: column; gap: 12px; }
@@ -9,7 +8,9 @@
 .cp-keystone .rune-icon { width: 56px; height: 56px; background: transparent; box-shadow: none; }
 .cp-keystone strong { display: block; font-size: 15px; line-height: 22px; font-weight: 650; }
 .cp-keystone span { color: var(--text-soft); }
-.cp .cp-runes ul { display: flex; flex-direction: column; gap: 8px; }
+/* The runes share the height the abilities beside them take. */
+.cp-stack > .cp-runes { flex: 1; }
+.cp .cp-runes ul { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 8px; }
 .cp-runes li { display: flex; align-items: center; gap: 12px; }
 .cp-runes li .rune-icon { width: 30px; height: 30px; background: transparent; box-shadow: none; }
 
@@ -44,8 +45,12 @@
 .cp .cp-traits { display: flex; flex-wrap: wrap; gap: 8px; }
 .cp-traits li { padding: 4px 8px; border-radius: var(--r-control); background: var(--night-2); font-size: 13px; line-height: 18px; }
 
-.cp-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: start; }
+.cp-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .cp-versus h2 { margin-bottom: 12px; }
+/* The profile beside it can be taller: what is left over goes around the champions, not all under. */
+.cp-versus { grid-template-rows: 1fr auto; }
+.cp-versus > div { display: flex; flex-direction: column; }
+.cp-versus > div > :last-child { margin-block: auto; }
 .cp .cp-matchups { display: grid; grid-template-columns: repeat(4, minmax(0, 80px)); justify-content: space-between; gap: 8px; }
 .cp .cp-matchups button {
   display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
@@ -53,11 +58,20 @@
 }
 .cp-matchups .champ-icon { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-control); transition: transform 0.15s ease; }
 .cp-matchups button:hover .champ-icon { transform: scale(1.06); }
+.cp-matchups strong { color: var(--gold); }
+.cp-matchups strong.minus { color: var(--loss); }
 .cp-none { color: var(--text-soft); }
+/* The note sits in the middle of the card, as the ones in game do. */
+.cp-nobody { display: flex; flex-direction: column; }
+.cp-nobody > .cp-none { margin: auto; }
+.cp-versus > .cp-none { grid-column: 1 / -1; font-size: var(--secondary-size); line-height: var(--secondary-line); }
 
 .cp-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .cp-reasons h3 { margin-top: 0; }
 .cp .cp-reasons ul { display: flex; flex-direction: column; gap: 12px; }
+/* With nothing to buy instead, the core has the whole card. */
+.cp-reasons > :only-child { grid-column: 1 / -1; }
+.cp .cp-reasons > :only-child ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
 .cp-reason { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
 .cp-reason strong { font-weight: 650; }
 .cp-gold { color: var(--gold); }

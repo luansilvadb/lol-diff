@@ -1,4 +1,4 @@
-// The six counter-picks under the draft: against the lane opponent, or safe without one.
+// The six best picks under the draft, for the lane and against whoever is known of the enemies.
 import type { Role } from '../../../core/data/types.ts';
 import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -10,7 +10,7 @@ interface Props { recs: CounterPick[]; focus: string | null; role: Role; opponen
 
 export function RecStrip({ recs, focus, role, opponent, onPick }: Props) {
   const t = useT();
-  const title = t(opponent ? 'draft.recommendations' : 'draft.blindPicks');
+  const title = t('draft.recommendations');
   const lane = t(`role.${role}`);
   const shown = recs.slice(0, SHOWN_RECS);
   return (

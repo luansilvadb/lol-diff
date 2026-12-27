@@ -3,9 +3,10 @@
 
 use super::depth::Depth;
 use super::improve::{by_keystone, improve, sorted};
-use super::page::{any_shards, Loadout, Solo, Trees};
+use super::page::{Loadout, Solo, Trees};
 use super::trial::{Known, Trial};
-use super::{others, FLASH};
+use super::{pairs, shards};
+use crate::tested::Allowed;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Found {
@@ -70,16 +71,18 @@ fn found(trial: &Trial, pages: Vec<Loadout>, solo: Solo) -> Found {
 
 /// From nothing but the spells and shards that are usual, or any.
 pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &Depth) -> Found {
-    let second = others(trial.judge.me.lane).first().copied();
+    let allowed = Allowed::to_me(trial.judge);
+    let pairs = pairs(trial.judge.me.lane, &allowed);
+    let shards = shards(&allowed);
     let from = Loadout {
         runes: Vec::new(),
-        shards: match usual.shards.len() {
-            3 => usual.shards.clone(),
-            _ => any_shards(),
+        shards: match shards.contains(&usual.shards) {
+            true => usual.shards.clone(),
+            false => shards.into_iter().next().unwrap_or_default(),
         },
         spells: match usual.spells.len() {
-            2 => usual.spells.clone(),
-            _ => [FLASH].into_iter().chain(second).collect(),
+            2 if usual.spells.iter().all(|&id| allowed.spell(id)) => usual.spells.clone(),
+            _ => pairs.into_iter().next().unwrap_or_default(),
         },
     };
     let solo = alone(trial, trees, &from, depth.glance);
@@ -92,7 +95,7 @@ pub(crate) fn search(trial: &mut Trial, trees: &Trees, usual: &Loadout, depth: &
         })
         .collect();
     // The usual page is as good a place to begin as any.
-    if usual.runes.len() == 6 {
+    if usual.runes.len() == 6 && usual.runes.iter().all(|&id| allowed.rune(id)) {
         pages.push(Loadout {
             runes: usual.runes.clone(),
             ..from

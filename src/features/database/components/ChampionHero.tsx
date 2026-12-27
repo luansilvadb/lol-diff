@@ -32,8 +32,8 @@ export function ChampionHero({ champion: c, record, enemy, back, onBack, childre
             <p className="cp-epithet">{c.title}</p>
             <p className="cp-about">{kitLine(c, t)}</p>
             <p className="cp-about">
-              {t('champion.history', { record: recordLine(record.games, record.wins, t) })}
-              {enemy ? ` ${t('champion.historyVs', { enemy, record: recordLine(record.vsGames, record.vsWins, t) })}` : null}
+              <span>{t('champion.history', { record: recordLine(record.games, record.wins, t) })}</span>{' '}
+              {enemy ? <span>{t('champion.historyVs', { enemy, record: recordLine(record.vsGames, record.vsWins, t) })}</span> : null}
             </p>
           </div>
         </div>

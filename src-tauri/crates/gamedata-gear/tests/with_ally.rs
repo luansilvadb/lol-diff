@@ -12,9 +12,9 @@ fn for_several(pieces: &'static [Piece]) -> Vec<&'static Piece> {
 #[test]
 fn what_takes_an_ally_says_so() {
     // "Guard allies within 350 units of you", and only "while guarding" is there a shield.
-    let guards = for_several(&rune(8465).pieces);
+    let guards = &rune(8465).pieces;
     assert_eq!(guards.len(), 2);
-    assert!(guards.iter().all(|guard| guard.with_ally && (guard.on, guard.radius) == (On::Allies, Some(350.0))));
+    assert!(guards.iter().all(|guard| guard.with_ally && guard.radius == Some(350.0)));
     // "Slowing or Immobilizing an enemy champion near allies": the owner has its part, but not alone.
     let sled = piece(&item(3876).pieces, "Going Sledding");
     assert_eq!((sled.on, sled.radius, sled.with_ally), (On::OwnerAndAlly, Some(1500.0), true));
@@ -39,6 +39,14 @@ fn what_is_for_the_owner_too_takes_nobody() {
     // Nobody heals or shields an ally alone: what that sets off needs no word of its own.
     let sanctify = piece(&item(3504).pieces, "Sanctify");
     assert_eq!((sanctify.trigger, sanctify.with_ally), (Trigger::Support, false));
+}
+
+#[test]
+fn guardian_shields_its_owner_and_one_ally() {
+    // "If you or the ally take more than a small amount of damage [...], both of you gain a shield":
+    // everyone near is guarded, and the shield is for two.
+    let guards = &rune(8465).pieces;
+    assert!(!guards.is_empty() && guards.iter().all(|guard| guard.on == On::OwnerAndAlly), "{guards:?}");
 }
 
 #[test]

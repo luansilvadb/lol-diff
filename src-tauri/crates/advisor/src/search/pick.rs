@@ -69,7 +69,7 @@ pub(crate) fn pick<'v>(
     let second = chosen.and_then(|chosen| {
         with.iter()
             .copied()
-            .filter(|v| start(&v.0) != start(&chosen.0))
+            .filter(|v| start(&v.0) != start(&chosen.0) && shape.placed(catalog, &v.0))
             .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
     });
     (chosen.cloned(), second.cloned())

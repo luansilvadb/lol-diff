@@ -5,7 +5,7 @@ mod common;
 
 use std::sync::atomic::Ordering;
 
-use common::{folder, holds, manifest, names, sample, write, write_base, FakeSite, Files};
+use common::{changed, folder, holds, manifest, names, sample, write, write_base, FakeSite, Files};
 use gamedata::cdn::Manifest;
 use gamedata::SCHEMA;
 use gamedata_client::{Bases, Keeper, Origin};
@@ -39,12 +39,34 @@ fn former_bases_are_dropped_at_the_start_and_the_bundled_one_is_updated() {
     assert_eq!(shown(&keeper), Some((1, Origin::Bundled)));
     assert_eq!(keeper.situation().status.outdated, None);
 
-    let next: Files = vec![("meta.json", br#"{"schema":7}"#), ("champions.json", br#"[{"id":"Zed"}]"#)];
+    let next: Files = changed(&sample(), "champions.json", br#"[{"id":"Zed"}]"#);
     site.fail_from.store(0, Ordering::SeqCst);
     site.publish(2, "16.2.1", &next);
     keeper.look(&site);
     assert_eq!(shown(&keeper), Some((2, Origin::Installed)));
     assert!(holds(&dir.join("root/2"), &next));
+}
+
+/// What was published as format 7 and is on players' PCs: higher release, and without the files the
+/// new rules are in.
+#[test]
+fn a_new_local_base_wins_over_the_published_one_of_format_7() {
+    let dir = folder("formats-seven");
+    let files: Files = vec![("meta.json", br#"{"schema":7}"#), ("champions.json", b"[]"), ("draft.json", b"{}")];
+    let published = Manifest { format: 7, ..manifest(1, "16.24.1", &files) };
+    write_base(&dir.join("bundled"), 0, &sample());
+    for local_first in [false, true] {
+        write_base(&dir.join("root/1"), 1, &files);
+        write(&dir.join("root/1/manifest.json"), &serde_json::to_vec(&published).unwrap());
+        let bases = Bases::new(dir.join("root"), dir.join("bundled")).local_first(local_first);
+        assert_eq!(bases.active().map(|base| (base.release(), base.origin)), Some((0, Origin::Bundled)));
+        // Nor is it downloaded, were it still served to this app.
+        let site = FakeSite::with(1, "16.24.1", &files);
+        site.publish_manifest(&published);
+        let mut keeper = Keeper::open(bases);
+        keeper.look(&site);
+        assert_eq!(shown(&keeper), Some((0, Origin::Bundled)));
+    }
 }
 
 #[test]

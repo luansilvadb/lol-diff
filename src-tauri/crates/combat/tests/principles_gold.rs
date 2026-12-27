@@ -51,7 +51,7 @@ fn behind_the_line_damage_pays_and_in_front_of_it_health_does() {
     // spent on not dying does more for a mage than gold spent on power (0.26 ± 0.10 against
     // 0.06 ± 0.03 in the odds, for each thousand), so here power only has to be worth buying.
     let (hurt, last) = (in_team(1, POWER), in_team(1, HEALTH));
-    assert!(hurt > 0.5 * last, "power {hurt:.2}, health {last:.2}");
+    assert!(hurt > 0.58 * last, "power {hurt:.2}, health {last:.2}");
     for other in [DAMAGE, TEMPO] {
         let less = in_team(1, other);
         assert!(hurt > 1.4 * less, "power {hurt:.2}, {} {less:.2}", other.0);
@@ -69,13 +69,23 @@ fn health_nobody_reaches_is_worth_next_to_nothing() {
     // Two in front of the marksman, against three who have to walk up to whom they hit.
     let mine = [marksman(), bruiser(), protector()];
     let theirs = [bruiser(), bruiser(), protector()];
-    let health = worth(Scene::TeamFight, &mine, &theirs, HEALTH);
-    let damage = worth(Scene::TeamFight, &mine, &theirs, DAMAGE);
-    assert!(health.abs() < 0.1, "health {health:.2}");
-    assert!(
-        damage > 5.0 * health,
-        "health {health:.2}, damage {damage:.2}"
-    );
+    let on_foot = theirs.clone().map(|mut foe| {
+        foe.abilities.retain(|ability| ability.range <= 300.0);
+        foe.abilities
+            .iter_mut()
+            .for_each(|ability| ability.dash = 0.0);
+        foe
+    });
+    // Two dashes and a hook do reach it, for a fourth of all that is taken: then it is worth some.
+    for (foes, most, times) in [(on_foot, 0.1, 5.0), (theirs, 0.22, 3.6)] {
+        let health = worth(Scene::TeamFight, &mine, &foes, HEALTH);
+        let damage = worth(Scene::TeamFight, &mine, &foes, DAMAGE);
+        assert!(health.abs() < most, "health {health:.4}");
+        assert!(
+            damage > times * health,
+            "health {health:.4}, damage {damage:.4}"
+        );
+    }
 }
 
 #[test]

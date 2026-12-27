@@ -55,21 +55,21 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
       </EmptyScreen>
     );
   }
-  const { game: snapshot, data } = shown;
+  const { game: snapshot, role, opp, data, found } = shown;
   // The scoreboard keeps the running clock while the charts redraw less often.
   const latest = playing ? game : snapshot;
   const panel = () => {
-    if (tab === 'build') return <BuildTab game={snapshot} data={data} />;
-    if (tab === 'enemies') return <EnemiesTab game={snapshot} data={data} focus={ui.focus} onFocus={(focus) => setUi({ ...ui, focus })} />;
-    if (tab === 'teams') return <TeamsTab game={snapshot} opponent={data.opp?.name ?? null} sort={ui.sort} onSort={(sort) => setUi({ ...ui, sort })} />;
+    if (tab === 'build') return <BuildTab game={snapshot} opp={opp} data={data} found={found} />;
+    if (tab === 'enemies') return <EnemiesTab game={snapshot} opp={opp} focus={ui.focus} onFocus={(focus) => setUi({ ...ui, focus })} />;
+    if (tab === 'teams') return <TeamsTab game={snapshot} opponent={opp?.name ?? null} sort={ui.sort} onSort={(sort) => setUi({ ...ui, sort })} />;
     if (tab === 'charts') return <ChartsTab game={snapshot} />;
-    if (tab === 'runes') return <RunesTab game={snapshot} data={data} />;
-    return <SummaryTab game={snapshot} data={data} onOpponent={() => setUi({ ...ui, tab: 'enemies', focus: data.opp?.name ?? null })} />;
+    if (tab === 'runes') return <RunesTab game={snapshot} opp={opp} data={data} found={found} />;
+    return <SummaryTab game={snapshot} opp={opp} data={data} found={found} onOpponent={() => setUi({ ...ui, tab: 'enemies', focus: opp?.name ?? null })} />;
   };
   return (
     <div className="live-screen">
       <StageBar right={latest.demo ? <DemoStrip onStop={() => live.stopDemo()} /> : null} />
-      <MatchHeader game={latest} data={data} />
+      <MatchHeader game={latest} role={role} />
       <LiveTabs tab={tab} onTab={(next) => setUi({ ...ui, tab: next })} />
       {/* The player sheet opened from a player here needs the clock for CS per minute. */}
       <MatchMinutes.Provider value={latest.gameTime / 60}>

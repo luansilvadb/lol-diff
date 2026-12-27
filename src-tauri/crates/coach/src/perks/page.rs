@@ -5,9 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use fighters::Sheets;
 
 use super::outside::blind;
+use crate::tested::Allowed;
 
-/// The game's three rows of stat shards, which the sheets do not tell.
-const SHARD_ROWS: [[u32; 3]; 3] = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]];
 /// Pairs of the second tree tried in the place of one.
 const PAIRS: usize = 10;
 
@@ -22,6 +21,18 @@ pub(crate) struct Loadout {
     pub runes: Vec<u32>,
     pub shards: Vec<u32>,
     pub spells: Vec<u32>,
+}
+
+/// The places in a page that a change can be made in: the three runes beside the keystone, and
+/// from there on those that change whole.
+pub(super) const PAIR: usize = 4;
+pub(super) const SHARDS: usize = 5;
+pub(super) const SPELLS: usize = 6;
+
+/// What goes with the runes, each to be taken whole.
+pub(super) struct Beside {
+    pub shards: Vec<Vec<u32>>,
+    pub spells: Vec<Vec<u32>>,
 }
 
 impl Loadout {
@@ -41,10 +52,33 @@ pub(super) fn put<'p>(page: &mut [u32], at: usize, pieces: impl IntoIterator<Ite
 pub(crate) struct Trees(BTreeMap<u32, [Vec<u32>; 4]>);
 
 impl Trees {
-    pub fn new(sheets: &Sheets) -> Trees {
+    /// Those `allowed` lets through, or all of them where that leaves no whole page: a table from
+    /// before the runes changed has nothing to say of the ones there are now.
+    pub fn new(sheets: &Sheets, allowed: &Allowed) -> Trees {
+        let all = || Trees::of(sheets, |_| true);
+        if allowed.anything() {
+            return all();
+        }
+        let mut tried = Trees::of(sheets, |id| allowed.rune(id));
+        for [keystones, others @ ..] in tried.0.values_mut() {
+            if others.iter().any(Vec::is_empty) {
+                keystones.clear();
+            }
+        }
+        let whole = |(&tree, [keystones, ..]): (&u32, &[Vec<u32>; 4])| {
+            !keystones.is_empty() && !tried.pairs(tree, &Solo::new()).is_empty()
+        };
+        if tried.0.iter().any(whole) {
+            tried
+        } else {
+            all()
+        }
+    }
+
+    fn of(sheets: &Sheets, keep: impl Fn(u32) -> bool) -> Trees {
         let mut all: BTreeMap<u32, [Vec<u32>; 4]> = BTreeMap::new();
         let mut hidden = BTreeSet::new();
-        for rune in sheets.runes() {
+        for rune in sheets.runes().filter(|rune| keep(rune.id)) {
             if let Some(row) = all
                 .entry(rune.tree)
                 .or_default()
@@ -120,8 +154,13 @@ impl Trees {
     }
 
     /// Everything one change away from `at`, by the place the change is made in. The keystone
-    /// stays, and so does its tree. With no `spells` to choose from only runes change.
-    pub fn near(&self, at: &Loadout, solo: &Solo, spells: Option<&[u32]>) -> Vec<(usize, Loadout)> {
+    /// stays, and so does its tree. With nothing `beside` them only runes change.
+    pub(super) fn near(
+        &self,
+        at: &Loadout,
+        solo: &Solo,
+        beside: Option<&Beside>,
+    ) -> Vec<(usize, Loadout)> {
         let mut out = Vec::new();
         let Some((tree, rows)) = at
             .keystone()
@@ -143,24 +182,14 @@ impl Trees {
             }
         }
         for pair in self.pairs(tree, solo).into_iter().take(PAIRS) {
-            push(4, &|page| put(&mut page.runes, 4, &pair));
+            push(PAIR, &|page| put(&mut page.runes, PAIR, &pair));
         }
-        let Some(spells) = spells else {
-            return out;
-        };
-        for (place, row) in SHARD_ROWS.iter().enumerate() {
-            for &id in row {
-                push(5 + place, &|page| put(&mut page.shards, place, &[id]));
-            }
+        for three in beside.iter().flat_map(|beside| &beside.shards) {
+            push(SHARDS, &|page| page.shards.clone_from(three));
         }
-        for &id in spells {
-            push(8, &|page| put(&mut page.spells, 1, &[id]));
+        for pair in beside.iter().flat_map(|beside| &beside.spells) {
+            push(SPELLS, &|page| page.spells.clone_from(pair));
         }
         out
     }
-}
-
-/// The first shard of each row, to begin with.
-pub(super) fn any_shards() -> Vec<u32> {
-    SHARD_ROWS.iter().map(|row| row[0]).collect()
 }

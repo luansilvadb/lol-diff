@@ -7,7 +7,8 @@ use super::smooth::Bounds;
 /// One hit split over the enemies in `range` by attention, plus, for an area, hits on the others
 /// standing by, `crowd` of each it could get.
 pub(crate) fn spread(aim: &Aim, range: f64, area: f64, crowd: f64) -> [f64; MAX_SIDE] {
-    let mut hits = aim.spread(range);
+    let reach = aim.reaches(range);
+    let mut hits = aim.among(range, &reach);
     let total: f64 = hits.iter().sum();
     // One part of less than this is no longer a number.
     if total < f64::MIN_POSITIVE {
@@ -20,7 +21,7 @@ pub(crate) fn spread(aim: &Aim, range: f64, area: f64, crowd: f64) -> [f64; MAX_
         let mut available = 0.0;
         for (k, other) in others.iter_mut().enumerate().take(aim.count) {
             // What is in reach and not already taking the hit itself.
-            let there = aim.reach(k, range) * (4.0 * aim.share[k]).at_most(1.0) * aim.caught[k];
+            let there = reach[k] * aim.present(k) * aim.caught[k];
             *other = (there - hits[k]).at_least(0.0);
             available += *other;
         }

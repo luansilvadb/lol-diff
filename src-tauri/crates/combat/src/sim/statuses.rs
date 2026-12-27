@@ -4,34 +4,22 @@ use super::constants::MAX_SIDE;
 use super::inbox::Grant;
 use super::ledger::Ledger;
 use super::smooth::refreshed;
+use super::state::{SLOW, WOUND};
 use super::step::Step;
 use crate::input::StateKind;
 
 pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
     let dt = step.dt;
-    let less = |left: &mut f64| *left = (*left - dt).max(0.0);
     let state = &mut step.board.state[j];
     // What is owed is given back only once it is there to act.
-    let there = (dt - state.kinds[StateKind::Stasis as usize]).max(0.0);
+    let there = (dt - state.kinds.left[StateKind::Stasis as usize]).max(0.0);
     state.owed = (state.owed - there).max(0.0);
-    less(&mut state.stun);
-    less(&mut state.airborne);
-    less(&mut state.ground);
-    less(&mut state.root);
-    less(&mut state.silence);
-    less(&mut state.disarm);
-    less(&mut state.slow_left);
-    less(&mut state.wounded_left);
-    less(&mut state.veil_left);
-    if state.veil_left <= 0.0 {
-        state.veil = 0.0;
-    }
-    state.kinds.iter_mut().for_each(less);
-    if state.kinds[StateKind::Stasis as usize] <= 0.0 {
+    state.holds.pass(dt);
+    state.kinds.pass(dt);
+    state.shred.pass(0.0);
+    state.unveil(&step.inbox[j].veil);
+    if state.kinds.left[StateKind::Stasis as usize] <= 0.0 {
         (state.stayed, state.shelter) = (0.0, 0.0);
-    }
-    for (left, _) in &mut step.board.memory[j].mods {
-        less(left);
     }
 }
 
@@ -39,27 +27,28 @@ pub(crate) fn pass<L: Ledger>(step: &mut Step<L>, j: usize) {
 pub(crate) fn receive<L: Ledger>(step: &mut Step<L>, j: usize, shred_caps: &[f64; MAX_SIDE]) {
     let inbox = &step.inbox[j];
     let state = &mut step.board.state[j];
-    state.stun += inbox.stun;
-    state.airborne += inbox.airborne;
-    state.ground += inbox.ground;
-    state.root += inbox.root;
-    state.silence += inbox.silence;
-    state.disarm += inbox.disarm;
-    if inbox.slow_seconds > 0.0 {
-        state.slow_share = (state.slow_share * state.slow_left + inbox.slow_weight)
-            / (state.slow_left + inbox.slow_seconds);
-        state.slow_left =
-            (state.slow_left + inbox.slow_seconds).min(state.slow_left.max(inbox.slow_longest));
+    let held = state.slowed().max(0.0);
+    if inbox.holds[SLOW] > 0.0 {
+        state.slow_share =
+            (state.slow_share * held + inbox.slow_weight) / (held + inbox.holds[SLOW]);
     }
-    state.wounded_left =
-        (state.wounded_left + inbox.wound_seconds).min(state.wounded_left.max(inbox.wound_longest));
-    for ((stacks, hits), cap) in state.shred.iter_mut().zip(inbox.shred).zip(shred_caps) {
-        *stacks = (*stacks + hits).min(*cap);
+    let mut held = inbox.holds;
+    // A new slow or wound refreshes the longest instead of piling up.
+    for (n, longest) in [(SLOW, inbox.slow_longest), (WOUND, inbox.wound_longest)] {
+        held[n] = held[n].min((longest - state.holds.left[n]).max(0.0));
     }
+    state.holds.put_all(&held);
+    let mut shred = inbox.shred;
+    for (a, hits) in shred.iter_mut().enumerate() {
+        *hits = hits.min(shred_caps[a] - state.shred.left[a]);
+    }
+    state.shred.put_all(&shred);
 }
 
 /// Modifiers and states granted during the step, once everyone has acted.
 pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
+    let dt = step.dt;
+    step.board.mods.pass(dt);
     for n in 0..step.grants.len() {
         match step.grants[n] {
             Grant::Mod {
@@ -69,17 +58,8 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                 times,
             } => {
                 let id = usize::from(id);
-                let modifier = &step.roster.mods[id];
-                let held = &mut step.board.memory[to].mods[id];
-                if modifier.whole {
-                    let part = size * times.min(1.0);
-                    let reached = held.1 + part;
-                    held.0 = modifier.seconds;
-                    held.1 = reached.clamp(size.min(0.0), size.max(0.0));
-                } else {
-                    held.0 = refreshed(held.0, modifier.seconds, times);
-                    held.1 = size;
-                }
+                let mods = &mut step.board.mods;
+                mods.put((to, id), &step.roster.mods[id], (size, times), dt);
             }
             Grant::State {
                 to,
@@ -88,23 +68,15 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                 times,
             } => {
                 let state = &mut step.board.state[to];
-                // Casts come in fractions, so the time of each must add up.
-                if kind == StateKind::SpellShield {
-                    state.veil = (state.veil + times).min(1.0);
-                    state.veil_left = refreshed(state.veil_left, seconds, times);
-                } else {
-                    if kind == StateKind::Stasis {
-                        (state.stayed, state.shelter) = (0.0, 0.0);
-                    }
-                    let left = &mut state.kinds[kind as usize];
-                    *left = refreshed(*left, seconds, times);
+                match kind {
+                    StateKind::SpellShield => state.veil(times),
+                    StateKind::Stasis => (state.stayed, state.shelter) = (0.0, 0.0),
+                    _ => {}
                 }
-            }
-            Grant::Blocked { to, times } => {
-                let state = &mut step.board.state[to];
-                let cast = state.veil.min(times);
-                state.veil -= cast;
-                state.spell_shield = (state.spell_shield - (times - cast)).max(0.0);
+                // Casts come in fractions, so the time of each must add up.
+                let left = state.kinds.left[kind as usize];
+                let more = refreshed(left, seconds, times, dt) - left;
+                state.kinds.put(kind as usize, more);
             }
             Grant::Cleanse {
                 to,
@@ -113,20 +85,13 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
             } => {
                 let state = &mut step.board.state[to];
                 let left = 1.0 - times.min(1.0);
-                let in_the_air = state.airborne;
-                let lifted = [
-                    &mut state.stun,
-                    &mut state.root,
-                    &mut state.silence,
-                    &mut state.disarm,
-                    &mut state.ground,
-                    &mut state.slow_left,
-                ];
-                lifted.into_iter().for_each(|seconds| *seconds *= left);
+                let [stun, in_the_air, others @ .., _wound] = &mut state.holds.left;
+                others.iter_mut().for_each(|seconds| *seconds *= left);
+                *stun *= left;
                 if airborne {
-                    state.airborne *= left;
+                    *in_the_air *= left;
                 } else {
-                    state.stun += in_the_air * (1.0 - left);
+                    *stun += *in_the_air * (1.0 - left);
                 }
             }
             Grant::Refund {
@@ -136,9 +101,8 @@ pub(crate) fn granted<L: Ledger>(step: &mut Step<L>) {
                 amount,
                 times,
             } => {
-                let casts = &step.roster.units[to].casts;
-                let keyed = casts.iter().take_while(|cast| cast.trigger.is_none());
-                for (c, cast) in keyed.enumerate() {
+                let unit = &step.roster.units[to];
+                for (c, cast) in unit.casts.iter().enumerate().take(unit.keyed) {
                     if abilities & (1 << c) == 0 {
                         continue;
                     }

@@ -24,6 +24,8 @@ pub(crate) struct Gift {
     /// Sums of amount times seconds.
     pub shield_weight: f64,
     pub ward_weight: f64,
+    /// How many uses they come from.
+    pub times: f64,
 }
 
 /// Something that waits to know what else of its group the fighter got, and the uses it is worth.
@@ -55,10 +57,14 @@ pub(crate) struct Recent {
 pub(crate) fn give<L: Ledger>(step: &mut Step<L>, gift: &Gift, part: f64) {
     let inbox = &mut step.inbox[gift.to];
     inbox.heal[gift.local] += gift.heal * part;
-    inbox.shield[gift.local] += gift.shield * part;
-    inbox.shield_weight += gift.shield_weight * part;
-    inbox.ward[gift.local] += gift.ward * part;
-    inbox.ward_weight += gift.ward_weight * part;
+    for (given, amount, weight) in [
+        (&mut inbox.shield, gift.shield, gift.shield_weight),
+        (&mut inbox.ward, gift.ward, gift.ward_weight),
+    ] {
+        if amount > 0.0 {
+            given.add(gift.local, amount * part, weight / amount, gift.times);
+        }
+    }
     if L::ACTIVE {
         let all = (gift.heal + gift.shield + gift.ward) * part;
         step.ledger.add(gift.from, gift.by, Deed::Aid, all);

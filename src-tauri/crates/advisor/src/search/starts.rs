@@ -38,9 +38,9 @@ pub(super) fn fronts(ctx: &Context, shape: &Shape, pool: &Pool, order: &[u32]) -
         led
     };
     let others = pool.items.iter().filter(|&&id| Some(id) != first);
-    let all = others.map(led_by);
-    all.filter(|order| shape.valid(ctx.catalog, order))
-        .collect()
+    let all = others.map(led_by).filter(|led| shape.begins(led));
+    let all = all.map(|led| shape.arranged(ctx.catalog, led));
+    all.filter(|led| led.len() == order.len()).collect()
 }
 
 /// The best path of each of the best first items, and the best one with its boots in time if none

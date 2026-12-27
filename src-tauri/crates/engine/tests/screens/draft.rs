@@ -1,4 +1,4 @@
-//! The lane opponent, the counter query and the team query of a draft.
+//! The lane opponent and the counter query of a draft, and the answer about one champion of it.
 
 use coach::draft::Taken;
 use coach::Lane;
@@ -78,26 +78,15 @@ fn only_live_is_the_list_kept_to_what_the_account_may_pick() {
 }
 
 #[test]
-fn team_notes_are_written_for_the_champion_given_beside_the_other_allies_in_the_player_lane() {
-    let query = draft(true, zed(), None).team(Some("Orianna"));
-    let me = query.me.value().unwrap();
-    assert_eq!((me.champion_id.value(), me.role.value()), (Some(&"Orianna".to_string()), Some(&"MIDDLE".to_string())));
-    let allies = query.allies.value().unwrap();
-    let ally = allies[0].as_ref().unwrap();
-    assert_eq!((allies.len(), ally.champion_id.value()), (1, Some(&"Lux".to_string())));
-}
-
-#[test]
-fn the_focus_answer_has_the_guide_of_the_recommended_keystone_and_the_lane_opponent() {
+fn the_focus_answer_has_its_pick_and_a_build_against_the_lane_opponent() {
     let db = db();
     let ask = |enemies: Vec<Value>| {
-        let request = DraftFocusRequest { draft: draft(true, enemies, None), focus: Some("Ahri".into()), mine: Some("Ahri".into()), pages: None };
+        let request = DraftFocusRequest { draft: draft(true, enemies, None), focus: Some("Ahri".into()) };
         draft_focus(&db, &request, &[], None).unwrap()
     };
     let answer = ask(zed());
-    let kit = answer.setup.kit.expect("a kit");
-    assert_eq!(kit.guide.enemies.len(), 1);
+    let build = answer.setup.kit.expect("a kit").build;
+    assert_eq!((build.enemy_id.as_deref(), build.role.as_deref()), (Some("Zed"), Some("MIDDLE")));
     assert!(answer.pick.is_some_and(|pick| pick.id == "Ahri"));
-    assert!(answer.briefs.get("Zed").is_some() && answer.briefs.get("Ahri").is_some());
-    assert!(ask(Vec::new()).setup.kit.expect("a kit").guide.enemies.is_empty());
+    assert_eq!(ask(Vec::new()).setup.kit.expect("a kit").build.enemy_id, None);
 }

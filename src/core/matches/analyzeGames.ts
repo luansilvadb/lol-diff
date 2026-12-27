@@ -1,7 +1,7 @@
 // Player analysis from compact games: results per game type, role and champion, per-minute
 // averages, a win-rate trend, the current streak and play-style traits.
 import { groupBy, playerOf, round, rowOf, summary, type GameRow, type Group, type Summary } from './gameRows.ts';
-import { playStyle, type StyleTrait } from './playStyle.ts';
+import { playStyle, type StyleFigure } from './playStyle.ts';
 import { REMAKE_SECONDS, type CompactGame } from './types.ts';
 
 export interface TrendPoint { id: number; created: number; win: boolean; kda: number | null; csm: number | null; winrate: number | null }
@@ -13,7 +13,7 @@ export interface Analysis extends Summary {
   byChampion: Group[];
   trend: TrendPoint[];
   streak: { win: boolean; n: number } | null;
-  traits: StyleTrait[];
+  style: StyleFigure[];
 }
 
 // games: compact games, newest first; puuid: whose games they are.
@@ -42,6 +42,6 @@ export function analyzeGames(games: CompactGame[] | null, puuid: string | null):
     byChampion: groupBy(rows, (r) => r.champ),
     trend,
     streak,
-    traits: playStyle(rows),
+    style: playStyle(rows),
   };
 }

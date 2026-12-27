@@ -3,9 +3,10 @@ use std::time::Instant;
 
 use coach::{generate, Progress, Typical, ROUNDS};
 
-use super::load::{data, threads, write, Data};
+use super::load::{data, tested, threads, write, Data};
 
-pub fn make(data: &Data, rounds: usize) -> Typical {
+pub fn make(data: &Data, rounds: usize) -> Result<Typical, String> {
+    let tested = tested()?;
     // A fight allocates, and threads wait for each other at the allocator: on a machine with 24 of
     // them, 12 run as many fights a second as any other number, and leave the rest for others.
     let half = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
@@ -20,7 +21,9 @@ pub fn make(data: &Data, rounds: usize) -> Typical {
             begun.elapsed().as_secs_f64()
         );
     };
-    generate(&data.sheets, &data.gear, threads, rounds, &mut report)
+    let (sheets, gear) = (&data.sheets, &data.gear);
+    let table = generate(sheets, gear, Some(&tested), threads, rounds, &mut report);
+    Ok(table)
 }
 
 pub fn run(output: &str, rounds: Option<&String>) -> Result<(), String> {
@@ -30,5 +33,5 @@ pub fn run(output: &str, rounds: Option<&String>) -> Result<(), String> {
             .map_err(|_| format!("{text}: not a number of rounds"))?,
         None => ROUNDS,
     };
-    write(Path::new(output), &make(&data()?, rounds))
+    write(Path::new(output), &make(&data()?, rounds)?)
 }

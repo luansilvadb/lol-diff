@@ -9,6 +9,7 @@ use crate::book::Book;
 use crate::judge::How;
 use crate::known::{Match, Seat};
 use crate::perks::Trees;
+use crate::tested::Allowed;
 
 /// Line-ups each build is weighed against: two hundred builds, several times over, and none of
 /// them has to be exact.
@@ -50,20 +51,20 @@ pub(super) fn bare(book: &Book, entry: &Entry, how: &How) -> Build {
     };
     Build {
         start: asked.start.into_iter().collect(),
-        order: Trial::new(&asked.judge).order(&asked.cut.kept),
+        order: Trial::new(&asked).order(),
         ..Build::default()
     }
 }
 
 /// One champion's build, given what everyone bought in the round before.
-pub(super) fn plan(book: &Book, trees: &Trees, entry: &Entry, how: &How) -> Build {
+pub(super) fn plan(book: &Book, entry: &Entry, how: &How) -> Build {
     let Some(asked) = unknown(book, entry, how) else {
         return Build::default();
     };
-    let trial = Trial::new(&asked.judge);
+    let trial = Trial::new(&asked);
     let mut build = Build {
         start: asked.start.into_iter().collect(),
-        order: trial.order(&asked.cut.kept),
+        order: trial.order(),
         ..Build::default()
     };
     // What was bought against nobody's items is nothing to hold on to.
@@ -74,8 +75,9 @@ pub(super) fn plan(book: &Book, trees: &Trees, entry: &Entry, how: &How) -> Buil
             build.order.clone_from(&before.order);
         }
     }
+    let allowed = Allowed::to(book, &entry.champion, entry.lane);
     let wanted = Bring {
-        trees,
+        trees: &Trees::new(book.sheets, &allowed),
         before,
         // With other items any other page may be the one.
         anew: before.is_none_or(|before| start(before) != start(&build)),

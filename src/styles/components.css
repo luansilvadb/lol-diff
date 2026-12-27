@@ -1,7 +1,5 @@
 /* Pieces shared by several screens: surfaces, icons and badges. */
 .panel { padding: 16px; border: 0; border-radius: var(--r-panel); background: var(--sup-bg); box-shadow: var(--sup-shadow); color: var(--text); }
-.panel-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.card-kicker { font-weight: 650; }
 .empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px; text-align: center; }
 .empty-state h2 { font-size: 20px; line-height: 26px; }
 .empty-state > p { max-width: 62ch; }

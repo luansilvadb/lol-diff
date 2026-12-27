@@ -1,19 +1,23 @@
-// The keystone and rune trees of the strip; the whole block opens the details window.
+// The keystone and rune trees of the strip, or how the search for them goes; the whole block opens
+// the details window.
 import type { RecommendedRunes } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { Ghost, Tuning, type Found } from '../../builds/index.ts';
 import { RuneIcon, useGameData } from '../../database/index.ts';
 
-export function KitRunes({ runes, onDetails }: { runes: RecommendedRunes | null | undefined; onDetails: () => void }) {
+interface Props { runes: RecommendedRunes | null | undefined; found: Found; onDetails: () => void }
+
+export function KitRunes({ runes, found, onDetails }: Props) {
   const t = useT();
   const data = useGameData();
-  const keystone = runes?.selectedPerkIds[0];
   const trees = runes ? [data.rune(runes.primaryStyleId)?.name, data.rune(runes.subStyleId)?.name].filter(Boolean).join(', ') : '';
+  const keystone = runes ? <RuneIcon id={runes.selectedPerkIds[0]} size="lg" /> : <Ghost shape="rune-icon lg" />;
   return (
     <div className="draft-kit-runes">
-      <RuneIcon id={keystone} size="lg" />
+      {found.failed ? null : keystone}
       <div>
-        <strong>{data.rune(keystone)?.name ?? t('loadout.runes')}</strong>
-        <span>{trees}</span>
+        <strong>{data.rune(runes?.selectedPerkIds[0])?.name ?? t('loadout.runes')}</strong>
+        {found.again || !runes ? <Tuning found={found} /> : <span>{trees}</span>}
         <button type="button" className="draft-details-open" onClick={onDetails}>{t('draft.details')}</button>
       </div>
     </div>

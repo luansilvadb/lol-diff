@@ -100,15 +100,15 @@ fn lifeline(name: &str) -> f64 {
 #[test]
 fn a_shield_that_stands_whole_takes_as_much_as_one_that_fades_for_twice_as_long() {
     // Three seconds whole; the other one is said to decay over its four and a half.
-    close(lifeline("Immortal Shieldbow"), 6.0);
-    close(lifeline("Sterak's Gage"), 4.5);
+    close(lifeline("Immortal Shieldbow"), 3.0);
+    close(lifeline("Sterak's Gage"), 0.5 * 4.5);
     let janna = fighter(&Person { alone: false, ..at_11("Janna") }, &[]);
     let mut packets = janna.abilities.iter().flat_map(|key| &key.packets);
     let shield = packets.find_map(|packet| match packet.effect {
         PacketEffect::Shield { seconds, .. } => Some(seconds),
         _ => None,
     });
-    close(shield.expect("she shields"), 2.0 * 4.0);
+    close(shield.expect("she shields"), 4.0);
 }
 
 #[test]

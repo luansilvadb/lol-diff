@@ -1,6 +1,6 @@
-//! The files of a database that only the simulation reads: the two of sheets and the tables worked
-//! out from them. They are not sent to the windows, and the app's TypeScript types say nothing of
-//! them.
+//! The files of a database that only the engine reads: the two of sheets, the table worked out from
+//! them and the two counted from real matches. They are not sent to the windows, and the app's
+//! TypeScript types say nothing of them.
 
 use std::collections::BTreeMap;
 
@@ -12,8 +12,15 @@ pub const KITS_FILE: &str = "kits.json";
 pub const GEAR_FILE: &str = "gear.json";
 /// What each champion usually buys and brings (`coach::Typical`), worked out from the sheets.
 pub const TYPICAL_FILE: &str = "typical.json";
-/// What every pair of champions comes to in a draft (`coach::draft::DraftTable`), by those builds.
-pub const DRAFT_FILE: &str = "draft.json";
+/// How strong each champion is in each lane in real matches (`coach::draft::Strength`), as it is
+/// kept with the code.
+pub const STRENGTH_FILE: &str = "strength.json";
+/// What real players have tried with each champion (`coach::tested::Tested`), as it is kept with
+/// the code. `TYPICAL_FILE` is made by it and carries it along: that is where the app reads it.
+pub const TESTED_FILE: &str = "tested.json";
+/// What was counted from real matches. A base without one of these is incomplete: the app would
+/// recommend without the rules they bring, and nothing on screen would tell.
+pub const COUNTED_FILES: [&str; 2] = [STRENGTH_FILE, TESTED_FILE];
 
 /// kits.json: each champion's sheet under `kit_key` of its id.
 pub type Kits = BTreeMap<String, Kit>;

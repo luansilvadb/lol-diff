@@ -43,6 +43,21 @@ windows-version = "0.1"
 [workspace]
 members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat", "crates/fighters", "crates/gamedata-gear", "crates/advisor", "crates/coach"]
 
+# `npm start` and the tests run the engine too, and without this one answer takes them as long as
+# fourteen of the installed app. Only where an answer spends its time: the rest stays quick to compile.
+[profile.dev.package.combat]
+opt-level = 3
+[profile.dev.package.coach]
+opt-level = 3
+[profile.dev.package.advisor]
+opt-level = 3
+[profile.dev.package.fighters]
+opt-level = 3
+[profile.dev.package.gamedata]
+opt-level = 3
+[profile.dev.package.engine]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true

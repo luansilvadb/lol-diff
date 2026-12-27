@@ -26,7 +26,7 @@ fn speed_pays_most_against_skill_shots_and_whoever_has_to_reach() {
             let dodging = worth(scene, &me, std::slice::from_ref(&aimed));
             let standing = worth(scene, &me, std::slice::from_ref(&sure));
             assert!(
-                dodging > 0.12 && dodging > 1.5 * standing,
+                dodging > 0.18 && dodging > 1.5 * standing,
                 "{scene:?}: skill shots {dodging:.2}, targeted {standing:.2}"
             );
         }
@@ -36,7 +36,7 @@ fn speed_pays_most_against_skill_shots_and_whoever_has_to_reach() {
             let walker = worth(scene, mine, std::slice::from_ref(&walking));
             let reacher = worth(scene, mine, mine);
             assert!(
-                walker > 2.0 * reacher.max(0.0) && walker > 0.11,
+                walker > 2.0 * reacher.max(0.0) && walker > 0.23,
                 "{scene:?}: from a melee {walker:.2}, from a shooter {reacher:.2}"
             );
         }

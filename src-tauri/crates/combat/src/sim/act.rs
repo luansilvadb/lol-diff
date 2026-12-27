@@ -10,13 +10,13 @@ use super::{
 
 /// `events` is only lent, to be written over.
 pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
-    events.clear(step.roster.units[i].casts.len());
+    events.clear();
     events.alone = std::mem::take(&mut step.board.memory[i].struck);
     periodic::ticking(step, i);
     late::run(step, i, events);
     casting::cast(step, i, events);
     let replaced = periodic::channels(step, i, events);
-    let replaced = replaced.max(extras::replaced(step, i));
+    let replaced = replaced.max(extras::replaced(step, i, events));
     attacking::attack(step, i, events, replaced);
     extras::run(step, i, events);
     procs::run(step, i, events);
@@ -27,7 +27,7 @@ pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
     stacks::grow(step, i, events);
     triggers::run(step, i, events);
     step.swings[i] = events.swings;
-    step.keys[i] = events.used.iter().sum();
+    step.keys[i] = events.cast_count;
     if step.roster.guarded || step.roster.shares_hits {
         step.landed[i] = Landed::of(events);
     }

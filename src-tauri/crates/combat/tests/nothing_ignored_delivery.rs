@@ -136,6 +136,11 @@ fn the_common_effects_matter_on_every_aim() {
         ("every ally", Aim::Ally(AllyPick::All)),
         ("ally in danger", Aim::Ally(AllyPick::StrongestInDanger)),
         ("neediest of all", Aim::Ally(AllyPick::NeediestOrCaster)),
+        ("strongest or me", Aim::Ally(AllyPick::StrongestOrCaster)),
+        (
+            "in danger or me",
+            Aim::Ally(AllyPick::StrongestInDangerOrCaster),
+        ),
         ("the others", Aim::Ally(AllyPick::Others)),
         ("around", Aim::Around { radius: 800.0 }),
         ("splash", Aim::Splash { targets: 2.0 }),

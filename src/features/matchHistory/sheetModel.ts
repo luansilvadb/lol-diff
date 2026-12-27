@@ -12,7 +12,7 @@ export interface SheetStats {
   onChampion: ChampionLine | null;
   champions: ChampionLine[];
   roles: Analysis['byRole'];
-  traits: Analysis['traits'];
+  style: Analysis['style'];
   last: MatchRowData[];
 }
 
@@ -31,7 +31,7 @@ export function sheetStats(games: CompactGame[], puuid: string, championId: stri
     onChampion: lines.find((c) => c.id === championId) ?? null,
     champions: lines.slice(0, CHAMPIONS),
     roles: analysis.byRole,
-    traits: analysis.traits,
+    style: analysis.style,
     last: [...rows].sort((a, b) => b.g.created - a.g.created).slice(0, LAST),
   };
 }

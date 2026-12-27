@@ -13,7 +13,7 @@ fn seats(list: &[ItemSeat]) -> Vec<(&str, Option<&str>)> {
 #[test]
 fn a_champion_page_asks_about_its_lane_and_whoever_else_is_known() {
     let ask = |enemy: Value, role: Value| {
-        let request = json!({ "championId": "Garen", "enemyId": enemy, "enemyIds": ["Darius", "Zed", ""], "role": role, "overrides": {} });
+        let request = json!({ "championId": "Garen", "enemyId": enemy, "enemyIds": ["Darius", "Zed", ""], "role": role });
         lane_question(db(), &parse(request))
     };
     let asked = ask(json!("Darius"), json!("TOP"));
@@ -32,9 +32,9 @@ fn draft(live: bool, marked: Value, focus: Value) -> Option<ItemQuestion> {
     let mut me = seat("Garen", "TOP");
     me["isMe"] = json!(true);
     let request = json!({
-        "draft": { "live": live, "allies": [me, seat("XinZhao", "JUNGLE"), hovering, { "championId": null, "role": "MIDDLE" }],
-            "enemies": [seat("Teemo", "TOP"), seat("Darius", "JUNGLE")], "bans": [], "myRole": "TOP", "marked": marked,
-            "pool": {}, "overrides": {}, "mastery": {}, "pickableIds": [] },
+        "draft": { "live": live, "allies": [me, seat("XinZhao", "JUNGLE"), hovering.clone(), { "championId": null, "role": "MIDDLE" }],
+            "enemies": [seat("Teemo", "TOP"), seat("Darius", "JUNGLE"), hovering], "bans": [], "myRole": "TOP", "marked": marked,
+            "pool": {}, "mastery": {}, "pickableIds": [] },
         "focus": focus,
     });
     draft_question(db(), &parse(request))

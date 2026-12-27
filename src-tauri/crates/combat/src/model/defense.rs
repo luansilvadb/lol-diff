@@ -28,7 +28,6 @@ pub(crate) struct Defense {
     pub block: Option<(Amount, f64)>,
     /// Share of damage taken that is dealt later, and over how long.
     pub defer: Option<(f64, f64)>,
-    /// Share of the allies' damage this fighter takes for them.
     /// Share of the damage it takes for others, and for whom.
     pub redirect: Option<(f64, AllyPick)>,
     /// Most shield that healing past full health keeps.

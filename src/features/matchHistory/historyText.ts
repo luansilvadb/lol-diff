@@ -41,8 +41,3 @@ export function headlineRank(ranks: { solo: Rank | null; flex: Rank | null } | n
   const previous = ranks?.solo?.previous ?? ranks?.flex?.previous;
   return { text: previous ? t('history.unrankedBefore', { rank: tierName(previous, t) }) : t('rank.unranked'), detail: null };
 }
-
-// A play-style trait's figures as the texts take them: numbers written for the locale.
-export function traitParams(value: number | string | null, locale: string): Params {
-  return { v: typeof value === 'number' ? value.toLocaleString(locale) : value, champ: value };
-}

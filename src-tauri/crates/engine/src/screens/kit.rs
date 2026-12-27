@@ -1,19 +1,16 @@
-//! A build for a screen, with the rune guide that goes with it.
+//! A build for a screen.
 
 use serde::Serialize;
 
-use super::client_pages::ReadPages;
 use super::progress::{Progress, Worked};
-use crate::runes::{GuideEnemy, RuneGuide, RuneGuideQuery};
 use crate::builds::Setup;
 use crate::plan::{put, Plan};
-use crate::{rune_guide, Build, BuildRequest, Db, EngineError, Field};
+use crate::{Build, BuildRequest, Db, EngineError};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Kit {
     pub build: Build,
-    pub guide: RuneGuide,
 }
 
 /// A kit, or why there is none: the rest of the screen still has its answer.
@@ -30,37 +27,18 @@ pub struct KitAnswer {
 impl KitAnswer {
     /// Nothing was asked for, so nothing is on the way either.
     pub fn nothing() -> Self {
-        KitAnswer { items: Worked { progress: Progress::Whole, question: None }, ..KitAnswer::default() }
+        KitAnswer { items: Worked { progress: Progress::Whole, ..Worked::default() }, ..KitAnswer::default() }
     }
 }
 
-/// The id of the build's keystone, if it has runes.
-pub fn keystone_of(build: &Build) -> Option<f64> {
-    let runes = build.runes.as_ref()?;
-    runes.selected_perk_ids.first().map(|&id| f64::from(id))
-}
-
-pub fn guide_for(db: &Db, keystones: Vec<Option<f64>>, enemies: Vec<Option<GuideEnemy>>) -> Result<RuneGuide, EngineError> {
-    rune_guide(db, &RuneGuideQuery { keystones: Field::Value(keystones), enemies: Field::Value(enemies) })
-}
-
-/// The build asked for, against one lane opponent: the guide covers its keystone and theirs as a
-/// champion usually has it. `plan`: what to bring and buy, as far as it is worked out.
-pub fn lane_kit(db: &Db, request: &BuildRequest, _: &ReadPages, plan: Option<&Plan>) -> KitAnswer {
+/// `plan`: what to bring and buy, as far as it is worked out.
+pub fn lane_kit(db: &Db, request: &BuildRequest, plan: Option<&Plan>) -> KitAnswer {
     let answer = || -> Result<KitAnswer, EngineError> {
-        let mut build = Setup::of(db, request)?.build(request);
+        let mut build = Setup::of(db, request)?.build();
         if let Some(plan) = plan {
             put(db, &mut build, plan, None)?;
         }
-        let keystones = keystone_of(&build).map(Some).into_iter().collect();
-        let opponent = request.enemy_id.value().filter(|id| !id.is_empty());
-        let enemies = opponent.map(|id| {
-            let champion_id = Field::Value(id.clone());
-            Some(GuideEnemy { champion_id, role: request.role.clone(), keystone: Field::Absent })
-        });
-        let guide = guide_for(db, keystones, enemies.into_iter().collect())?;
-        let items = Worked { progress: Progress::of(plan), question: plan.map(Plan::asked) };
-        Ok(KitAnswer { kit: Some(Kit { build, guide }), kit_error: None, items })
+        Ok(KitAnswer { kit: Some(Kit { build }), kit_error: None, items: Worked::of(plan) })
     };
     answer().unwrap_or_else(|error| KitAnswer { kit_error: Some(error), ..KitAnswer::nothing() })
 }

@@ -3,6 +3,9 @@
 use coach::Lane;
 use fighters::Sheets;
 
+/// In the order of the tables.
+pub const LANES: [&str; 5] = ["top", "jungle", "middle", "bottom", "support"];
+
 pub struct Names {
     texts: serde_json::Value,
     /// Every item with its English name, by id.

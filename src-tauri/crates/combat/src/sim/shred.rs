@@ -54,7 +54,7 @@ pub(crate) fn shredded(roster: &Roster, state: &[State; MAX_UNITS], j: usize) ->
             if counted(roster, m, shred.group) {
                 continue;
             }
-            let (shred, stacks, _) = standing(roster, &state[j].shred, (j, m), shred);
+            let (shred, stacks, _) = standing(roster, &state[j].shred.left, (j, m), shred);
             left.0 *= 1.0 - (shred.armor * stacks).min(1.0);
             left.1 *= 1.0 - (shred.magic * stacks).min(1.0);
         }
@@ -78,7 +78,7 @@ pub(crate) fn explain<L: Ledger>(
         return all;
     }
     for &shred in &roster.units[i].offense.shreds {
-        let (shred, stacks, own) = standing(roster, &step.board.state[j].shred, (j, i), shred);
+        let (shred, stacks, own) = standing(roster, &step.board.state[j].shred.left, (j, i), shred);
         let cut = [shred.armor, shred.magic, 0.0][kind];
         if cut <= 0.0 {
             continue;

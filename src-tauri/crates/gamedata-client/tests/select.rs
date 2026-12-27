@@ -37,6 +37,40 @@ fn at_the_same_release_the_bundled_one_wins_unless_the_other_replaces_it() {
 }
 
 #[test]
+fn a_local_base_wins_only_where_it_is_asked_to_and_only_as_the_bundled_one() {
+    let dir = folder("select-local");
+    let first = |yes: bool| {
+        let base = Bases::new(dir.join("root"), dir.join("bundled")).local_first(yes).active().unwrap();
+        (base.release(), base.origin)
+    };
+    write_base(&dir.join("bundled"), 0, &sample());
+    write_base(&dir.join("root/3"), 3, &sample());
+    assert_eq!(first(false), (3, Origin::Installed));
+    assert_eq!(first(true), (0, Origin::Bundled));
+    // A copy of an earlier local base, left when that one was mended.
+    write_base(&dir.join("root/0"), 0, &sample());
+    write(&dir.join("root/0/replaces-bundled"), b"");
+    assert_eq!(first(true), (0, Origin::Bundled));
+    // A published one in the package is like any other.
+    write_base(&dir.join("bundled"), 2, &sample());
+    assert_eq!(first(true), (3, Origin::Installed));
+}
+
+#[test]
+fn a_base_without_what_was_counted_from_matches_is_incomplete() {
+    let dir = folder("select-incomplete");
+    write_base(&dir.join("bundled"), 1, &sample());
+    for lacking in ["strength.json", "tested.json"] {
+        let mut files = sample();
+        files.retain(|(path, _)| *path != lacking);
+        write_base(&dir.join("root/2"), 2, &files);
+        assert_eq!(chosen(&dir), Some((1, Origin::Bundled)), "{lacking}");
+    }
+    write_base(&dir.join("root/2"), 2, &sample());
+    assert_eq!(chosen(&dir), Some((2, Origin::Installed)));
+}
+
+#[test]
 fn folders_that_cannot_be_trusted_are_ignored() {
     let dir = folder("select-ignored");
     // An installer of an old version brings no manifest.

@@ -11,7 +11,8 @@ use crate::sim::constants::HORIZON;
 pub(crate) struct Giving<'a> {
     pub mods: &'a mut Vec<Mod>,
     pub times: f64,
-    /// Seconds that go by for each one spent fighting: what is given runs out by the clock.
+    /// Seconds that go by for each one spent fighting: what is given runs out by the clock, but for
+    /// what takes damage off, which is for someone being hit there and then.
     pub stretch: f64,
 }
 
@@ -31,7 +32,7 @@ impl Giving<'_> {
                 seconds,
                 magic_only,
             } => {
-                let seconds = number(seconds, 0.25, 60.0) / stretch;
+                let seconds = number(seconds, 0.25, 60.0);
                 parcel
                     .shields
                     .push((amount.scaled(times), seconds, magic_only));
@@ -76,7 +77,7 @@ impl Giving<'_> {
             }
             PacketEffect::Guard { hits, seconds } => parcel.guards.push(Guard {
                 hits: number(hits, 0.0, 100.0) * times,
-                seconds: lasting(seconds),
+                seconds: number(seconds, 0.05, 60.0),
                 less: amount,
             }),
         }

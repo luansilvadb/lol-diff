@@ -92,8 +92,10 @@ pub(crate) fn neighbours(
     let items = order.iter().enumerate();
     let items = items.filter(|(_, &id)| !catalog.is_boots(id));
     for (at, _) in items.take(REPLACED_PLACES) {
-        for &id in pool.items.iter().take(REPLACEMENTS) {
-            offers.offer(replaced(order, at, id));
+        let tried = pool.items.iter().map(|&id| replaced(order, at, id));
+        let tried = tried.filter(|order| shape.placed(catalog, order));
+        for order in tried.take(REPLACEMENTS) {
+            offers.offer(order);
         }
     }
     offers.out

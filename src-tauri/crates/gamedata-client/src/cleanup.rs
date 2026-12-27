@@ -11,7 +11,12 @@ impl Bases {
     /// base. For a moment when nothing shows an older one: the start of the app. It goes on past a
     /// folder that cannot be removed and reports the first such failure.
     pub fn clean(&self) -> Result<()> {
-        let active = self.active().filter(|base| base.origin == Origin::Installed);
+        let active = self.active();
+        // The installed app shares the root, and a local base makes none of its releases old.
+        if active.as_ref().is_some_and(|base| self.keeps(base)) {
+            return Ok(());
+        }
+        let active = active.filter(|base| base.origin == Origin::Installed);
         let keep = active.map(|base| release_folder(base.release()));
         let entries = match fs::read_dir(&self.root) {
             Ok(entries) => entries,

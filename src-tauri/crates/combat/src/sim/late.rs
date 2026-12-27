@@ -20,26 +20,34 @@ pub(crate) struct Late {
     out: f64,
 }
 
+/// Keeps what takes longer than what is left of the step, and lands the rest at once: a long step
+/// would hold back even what takes no time to speak of.
 pub(crate) fn wait<L: Ledger>(
     step: &mut Step<L>,
     (i, slot): (usize, usize),
-    after: f64,
     uses: f64,
     on: [f64; MAX_SIDE],
+    events: Option<&mut Events>,
 ) {
-    let out = step.view[i].out;
+    let after = step.roster.units[i].casts[slot].lands_after;
+    let (over, out) = (step.dt, step.view[i].out);
+    let landed = (1.0 - after / over).max(0.0);
+    if landed > 0.0 {
+        let sooner = on.map(|hit| hit * landed);
+        land(step, (i, slot), uses * landed, sooner, events);
+    }
     step.board.memory[i].late.push(Late {
         slot,
-        from: step.time - 0.5 * step.dt + after,
-        over: step.dt,
-        landed: 0.0,
+        from: step.time - 0.5 * over + after,
+        over,
+        landed,
         uses,
         on,
         out,
     });
 }
 
-/// Lands what is due by the end of this step.
+/// Lands what was on its way and is due by the end of this step.
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
     if step.board.memory[i].late.is_empty() {
         return;

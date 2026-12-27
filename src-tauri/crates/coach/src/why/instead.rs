@@ -5,6 +5,7 @@ use advisor::{worth_of, Held, HeldItem, Kind, SECONDS_PER_SPEED};
 use super::look::Look;
 use crate::judge::{Fight, MatchJudge};
 use crate::parallel;
+use crate::tested::Allowed;
 use crate::typical::holding;
 
 /// Others weighed in every fight, after a look at all of them in the one that counts most.
@@ -26,7 +27,8 @@ struct Asked<'l, 'b> {
     fights: Vec<(f64, &'l Fight)>,
 }
 
-/// What could be bought instead: boots for boots, and nothing that cannot be held with the others.
+/// What could be bought instead: boots for boots, nothing that cannot be held with the others, and
+/// only what could have been recommended there.
 fn others(judge: &MatchJudge, order: &[u32], look: &Look) -> Vec<u32> {
     let catalog = &judge.book.catalog;
     let Some(kind) = catalog.get(look.item).map(|item| item.kind) else {
@@ -45,9 +47,16 @@ fn others(judge: &MatchJudge, order: &[u32], look: &Look) -> Vec<u32> {
         let with = [kept.as_slice(), &[id]].concat();
         !order.contains(&id) && !look.without.has(id) && catalog.legal(&with)
     };
+    let allowed = Allowed::to_me(judge);
+    let owned = judge.me.player.owned.iter();
+    let before: Vec<u32> = owned.filter_map(|one| catalog.bought_as(one.id)).collect();
+    let whole_build = [before.as_slice(), order].concat();
+    let tried = |id: u32| allowed.instead(&whole_build, look.item, id);
     let same = catalog.iter().filter(|other| other.kind == kind);
     let mine = same.filter(|other| !other.ranged_only || judge.me.player.ranged);
-    mine.map(|other| other.id).filter(|&id| fits(id)).collect()
+    mine.map(|other| other.id)
+        .filter(|&id| fits(id) && tried(id))
+        .collect()
 }
 
 /// What holding `held` brings in `fights`.

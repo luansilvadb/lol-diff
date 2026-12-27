@@ -41,12 +41,12 @@ pub fn guardian(r: &Reader, out: &mut Out) -> Read<()> {
     let shield = r.hit(HitKind::Shield, "ShieldCalc")?;
     let guard: Effect = crate::make::shield(shield, DamageFilter::All, Some(r.v("ShieldDuration")?));
     let cooldown = r.calc("CooldownCalc")?;
-    // Whoever stands this near is guarded, and gets the shield with the owner.
+    // Everyone this near is guarded, and the shield is for "both of you": the owner and the one hurt.
     let near = r.v("SnuggleRange")?;
     // A lethal blow sets it off however small it is.
-    let last = out.piece(r.name, Trigger::Lethal, On::Allies, vec![guard.clone()]);
+    let last = out.piece(r.name, Trigger::Lethal, On::OwnerAndAlly, vec![guard.clone()]);
     last.cooldown(cooldown.clone()).radius(near).with_ally();
-    let piece = out.piece(r.name, Trigger::DamageTaken, On::Allies, vec![guard]);
+    let piece = out.piece(r.name, Trigger::DamageTaken, On::OwnerAndAlly, vec![guard]);
     piece.cooldown(cooldown).radius(near).with_ally();
     let enough = Condition::DamageWithin {
         first: r.v("ThresholdMin")?,

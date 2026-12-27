@@ -124,6 +124,13 @@ impl Trail {
         ends.sum()
     }
 
+    /// Takes `uses` off the last that were spent.
+    pub fn undo(&mut self, uses: f64) {
+        if let Some((_, spent)) = self.points[..self.count].last_mut() {
+            *spent -= uses;
+        }
+    }
+
     /// Leaves only this part of what was spent past `had`.
     pub fn keep(&mut self, part: f64, had: f64) {
         for (_, spent) in &mut self.points[self.read..self.count] {

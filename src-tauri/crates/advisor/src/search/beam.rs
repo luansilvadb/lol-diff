@@ -120,10 +120,10 @@ fn narrow(catalog: &Catalog, shape: &Shape, nodes: &mut Vec<Node>, keep: usize) 
 
 pub(crate) fn beam(ctx: &Context, eval: &mut Evaluator, shape: &Shape, pool: &Pool) -> Vec<Node> {
     let mut frontier = vec![Node {
-        order: Vec::new(),
+        order: shape.lead.clone(),
         value: 0.0,
     }];
-    for level in 0..shape.length().min(DEPTH) {
+    for level in shape.lead.len()..shape.length().min(DEPTH) {
         let orders = longer(ctx.catalog, shape, pool, &frontier);
         if orders.is_empty() || eval.stopped() {
             break;

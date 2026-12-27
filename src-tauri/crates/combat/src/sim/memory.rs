@@ -14,8 +14,9 @@ pub(crate) struct CastMemory {
     pub refill: Refill,
     /// The wait from one stored use to the next, where there is one. Kept apart, because few need it.
     pub turn: Option<Box<Refill>>,
-    /// Uses a second it comes out at, while there are any.
+    /// Uses a second it comes out at, while there are any, and how many came out in this step.
     pub pace: f64,
+    pub used: f64,
     /// What is still to be delivered over time on each enemy, and on the caster's side.
     pub foes: [Burning; MAX_SIDE],
     pub own: Burning,
@@ -94,8 +95,6 @@ pub(crate) struct Memory {
     pub stasis: Vec<f64>,
     pub undying: f64,
     pub revives: Vec<f64>,
-    /// Seconds left and size of each of the fight's modifiers on this fighter.
-    pub mods: Vec<(f64, f64)>,
     /// Hits by what went off once the last step had been counted.
     pub struck: [f64; MAX_SIDE],
     /// Uses on their way to land.
@@ -150,7 +149,6 @@ impl Memory {
             stasis: all(rhythm, defense.stasis.iter().map(|s| s.recharge)),
             undying: rhythm.ready(defense.undying.1, 1.0),
             revives: all(rhythm, defense.revives.iter().map(|r| r.recharge)),
-            mods: vec![(0.0, 0.0); roster.mods.len()],
             struck: [0.0; MAX_SIDE],
             late: Vec::new(),
             recent: Vec::new(),

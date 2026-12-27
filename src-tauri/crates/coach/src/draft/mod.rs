@@ -1,28 +1,17 @@
-//! What each pick of a draft is worth, all ten champions counted.
+//! What each pick of a draft is worth, by what came of the matches already played.
 //!
-//! Nobody has the time to fight every line-up of a draft while the clock of champion select runs.
-//! What a pick gets out of a fight is close to what it brings by itself plus what each of the
-//! others changes for it, so every pair is fought once for each patch (`measure`), and any draft
-//! is read off that table (`note`).
+//! A champion wins as often as it does in its lane, whoever plays it with or against whom, and
+//! only two more things change that by enough to be told from chance: who it meets there, in the
+//! lanes where that counts, and a team that deals one type of damage. All three are measured
+//! (`measure`) and kept in one table (`Strength`), and any draft is read off it (`note`).
 
-mod answers;
-mod apart;
-mod bench;
-mod clock;
-mod company;
-mod measure;
+mod damage;
+pub mod measure;
 mod note;
-mod proof;
-mod reader;
 mod seats;
-mod shape;
-mod stand;
-mod table;
+mod strength;
 
-pub use measure::measure;
-pub use note::{Note, Part};
-pub use proof::{guesses, prove, Guess, Played, Proof};
+pub use damage::Damage;
+pub use note::{Note, Part, Source};
 pub use seats::{Draft, Taken};
-pub use table::{DraftTable, Pick, Scenes};
-
-pub(crate) use apart::Apart;
+pub use strength::{Counted, Measured, OfLane, Own, Pair, Pairs, Strength, KEPT};

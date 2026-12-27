@@ -2,6 +2,7 @@
 
 use super::board::Board;
 use super::chance::{Quarters, Toll};
+use super::clock::Clock;
 use super::constants::MAX_UNITS;
 use super::roster::Roster;
 use super::smooth::Bounds;
@@ -18,8 +19,9 @@ pub(crate) struct Standing {
     pub pool: f64,
     /// What that means over the many fights this one is the average of.
     pub toll: Toll,
-    /// Seconds by which something that keeps it from dying puts that death off, and in how many of
-    /// the fights it does.
+    /// Seconds for which it still cannot die, those by which something not used yet puts its death
+    /// off, and in how many of the fights that is there.
+    pub safe: f64,
     pub delay: f64,
     pub delayed: f64,
     /// How sharp its curve of deaths is: `chance::sharpness`.
@@ -58,10 +60,22 @@ impl Standing {
                         + between(self.toll.near - from.near, later.toll.near - to.near),
                 }
             },
+            safe: later.safe,
             delay: later.delay,
             delayed: later.delayed,
             sharp: later.sharp,
         }
+    }
+
+    /// Of the fights that got to its death in the step that begins like this, a chance of `now`, the
+    /// share that are still there when it comes, put off.
+    pub fn put_off(&self, clock: &Clock, now: f64) -> f64 {
+        if now <= 0.0 || self.safe.at_least(self.delay) <= 0.0 {
+            return 1.0;
+        }
+        let safe = clock.since(self.safe).at_most(now);
+        let later = clock.later(self.delay).at_most(safe);
+        (safe + self.delayed * (later - safe)) / now
     }
 }
 
@@ -116,13 +130,14 @@ pub(crate) fn standing(
                 (unit.defense.undying.0, memory.undying)
             }
         } else {
-            (0.0, 1.0 - state.unspared)
+            (0.0, 0.0)
         };
         all[i] = Standing {
             share: share * state.up,
             pool,
             toll: FALLEN.mix(toll, state.up),
-            delay: state.kinds[StateKind::Undying as usize].at_least(delay),
+            safe: state.kinds.left[StateKind::Undying as usize],
+            delay,
             delayed,
             sharp,
         };

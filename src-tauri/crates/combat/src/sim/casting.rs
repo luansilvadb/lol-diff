@@ -9,21 +9,23 @@ use super::release::release;
 use super::smooth::{covered, Bounds};
 use super::step::Step;
 use super::{stored, waits};
+use crate::input::ControlKind;
 use crate::model::cast::Waits;
 use crate::rules::pace::MAX_HASTE;
 
 pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) {
     let roster = step.roster;
-    let casts = &roster.units[i].casts;
-    if casts.is_empty() {
+    let (casts, keyed) = (&roster.units[i].casts, roster.units[i].keyed);
+    if keyed == 0 {
         return;
     }
     let (view, dt) = (&step.view[i], step.dt);
     let state = &step.board.state[i];
-    let able = view.free * (1.0 - covered(state.silence, dt));
-    let grounded = covered(state.ground, dt);
+    let able = view.free * (1.0 - covered(state.held(ControlKind::Silence), dt));
+    let grounded = covered(state.held(ControlKind::Ground), dt);
     let haste = roster.units[i].stats.ability_haste.clamp(0.0, MAX_HASTE);
-    let quicker = (100.0 + haste + view.bonus.ability_haste.at_least(0.0)) / (100.0 + haste);
+    let raised = (haste + view.bonus.ability_haste.at_least(0.0)).at_most(MAX_HASTE);
+    let quicker = (100.0 + raised) / (100.0 + haste);
 
     let stats = &roster.units[i].stats;
     let state = &mut step.board.state[i];
@@ -34,10 +36,6 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
 
     let mut wants = [0.0; MAX_CASTS];
     let (mut seconds, mut mana) = (0.0, 0.0);
-    let keyed = casts
-        .iter()
-        .take_while(|cast| cast.trigger.is_none())
-        .count();
     let attack_speed = stats.bonus_attack_speed + view.bonus.attack_speed;
     for (c, (want, cast)) in wants.iter_mut().zip(casts).enumerate().take(keyed) {
         let memory = &mut step.board.memory[i].casts[c];
@@ -46,6 +44,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         });
         let pace = cast.recharge * quicker * tempo;
         memory.refill.pass(roster.regained(pace, cast.stored) * dt);
+        memory.used = 0.0;
         if let Some(turn) = &mut memory.turn {
             turn.pass(roster.regained(1.0 / cast.wait, 1.0) * dt);
         }
@@ -82,6 +81,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         // In the fights in which it is not worth the time, it is as if it were not there.
         let gone = uses / cast.worth;
         memory.refill.spend(gone);
+        memory.used = gone;
         if let Some(turn) = &mut memory.turn {
             turn.spend(gone);
         }

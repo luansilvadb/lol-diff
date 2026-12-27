@@ -8,7 +8,6 @@ use engine::Db;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::value::RawValue;
-use serde_json::Value;
 
 use crate::calls::{self, Answer};
 
@@ -17,9 +16,6 @@ struct Case<'a> {
     #[serde(rename = "fn")]
     name: String,
     db: String,
-    // The arguments carry fields the engine ignores.
-    #[serde(default)]
-    loose: bool,
     #[serde(borrow)]
     args: &'a RawValue,
     #[serde(borrow)]
@@ -90,9 +86,8 @@ fn around(left: &str, right: &str) -> (String, String) {
 
 // What is wrong with this crate's answer to a case, if anything.
 fn difference(db: &Db, case: &Case) -> Option<String> {
-    let args = case.args.get();
     let expected = case.ok.map_or("null", RawValue::get);
-    match calls::answer(db, &case.name, args, expected) {
+    match calls::answer(db, &case.name, case.args.get()) {
         Answer::Unreadable(error) => Some(format!("the arguments do not parse: {error}")),
         Answer::Refused(error) => match &case.err {
             // The engine's own message is the same; the others are JavaScript's TypeErrors.
@@ -102,19 +97,14 @@ fn difference(db: &Db, case: &Case) -> Option<String> {
             Some(_) => None,
             None => Some(format!("Rust refused ({error}), TypeScript answered {}", around(expected, "").0)),
         },
-        Answer::Known(true) => None,
-        Answer::Known(false) => Some("the table differs".to_string()),
-        Answer::Given { json, request } => {
+        Answer::Given(json) => {
             if let Some(message) = &case.err {
                 return Some(format!("TypeScript threw {message:?}, Rust answered {}", around(&json, "").0));
             }
-            if json != expected {
+            (json != expected).then(|| {
                 let (ts, rust) = around(expected, &json);
-                return Some(format!("\n  TS   …{ts}\n  Rust …{rust}"));
-            }
-            let value = |text: &str| serde_json::from_str::<Value>(text).ok();
-            let lossy = request.filter(|request| !case.loose && value(request) != value(args));
-            lossy.map(|request| format!("the request does not round-trip:\n  {args}\n  {request}"))
+                format!("\n  TS   …{ts}\n  Rust …{rust}")
+            })
         }
     }
 }

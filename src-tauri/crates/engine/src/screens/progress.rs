@@ -52,8 +52,18 @@ impl Progress {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Worked {
     pub progress: Progress,
+    /// The engine could not work it out: what is recommended here is no more than the table of usual
+    /// builds, and not to be shown as an answer. The next question tries again.
+    pub failed: bool,
     /// The question the items answer, whole: with the same database it can be asked again.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
     pub question: Option<ItemQuestion>,
+}
+
+impl Worked {
+    /// Without a plan there was nothing to work it out from.
+    pub fn of(plan: Option<&Plan>) -> Worked {
+        Worked { progress: Progress::of(plan), failed: plan.is_none_or(Plan::is_generic), question: plan.map(Plan::asked) }
+    }
 }

@@ -50,8 +50,5 @@ test('the analysis summarises results, roles, trend and play style', () => {
   assert.strictEqual(a.byChampion[0].key, 'Ahri');
   assert.strictEqual(a.trend.length, 13);
   assert.ok(a.streak.n >= 1);
-  const keys = a.traits.map((t) => t.key);
-  assert.ok(keys.includes('style.aggressive'));
-  assert.ok(keys.includes('style.manyDeaths'));
-  assert.ok(keys.includes('style.oneTrick'));
+  assert.deepStrictEqual(a.style.map((x) => x.key), ['farm', 'fights', 'deaths', 'kills', 'damage', 'vision', 'champions']);
 });

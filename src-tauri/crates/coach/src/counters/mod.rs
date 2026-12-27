@@ -1,47 +1,29 @@
-//! Who a champion does well or badly against, in the lane and in the rest of the match.
+//! Who a champion does well or badly against in its lane, where matches already played prove it.
 
 use advisor::Lane;
 
-use crate::draft::{Apart, DraftTable};
+use crate::draft::{Pair, Strength};
 
-/// Seconds of fighting a minute the champion gets out of facing this one, over what the usual pick
-/// of the lane would: what is hard for everybody says nothing about the champion.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Versus {
     pub champion: String,
-    pub in_lane: f64,
-    pub in_the_rest: f64,
+    /// The gold left over against this one, after what both usually have.
+    pub met: Pair,
 }
 
-impl Versus {
-    pub fn seconds(&self) -> f64 {
-        self.in_lane + self.in_the_rest
-    }
-}
-
-/// Everybody it may face in the lane, the best to face first. Empty for a champion the table does
-/// not know.
-pub fn counters(table: &DraftTable, champion: &str, lane: Lane) -> Vec<Versus> {
-    let Some(me) = table.nearest(champion, lane) else {
+/// Those it does better or worse against than the two of them usually do, by more than chance
+/// gives: the best to face first. Empty where who faces whom was not found to change anything.
+pub fn counters(table: &Strength, champion: &str, lane: Lane) -> Vec<Versus> {
+    let Some(pairs) = &table.lane(lane).pairs else {
         return Vec::new();
     };
-    let faced = Apart::new(table, lane)
-        .everyone(false, me, lane)
-        .into_iter();
-    let faced = faced.filter_map(|(at, _, [in_lane, met, team])| {
-        let champion = table.picks.get(at).filter(|_| at != me)?.champion.clone();
-        let in_the_rest = met + team;
-        Some(Versus {
-            champion,
-            in_lane,
-            in_the_rest,
-        })
+    let others = table.lane(lane).champions.keys();
+    let faced = others.filter_map(|other| {
+        let met = pairs.between(champion, other)?;
+        let champion = other.clone();
+        met.gold.is_proven().then_some(Versus { champion, met })
     });
     let mut all: Vec<Versus> = faced.collect();
-    all.sort_by(|a, b| {
-        b.seconds()
-            .total_cmp(&a.seconds())
-            .then_with(|| a.champion.cmp(&b.champion))
-    });
+    all.sort_by(|a, b| b.met.gold.worth.total_cmp(&a.met.gold.worth));
     all
 }

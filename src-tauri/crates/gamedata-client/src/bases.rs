@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::layout::{release_folder, release_of};
+use crate::seal::LOCAL_RELEASE;
 use crate::{is_readable, Base, Origin};
 
 /// The bases installed under `root` (`<root>/<release>/`) and the one that came with the
@@ -14,11 +15,23 @@ use crate::{is_readable, Base, Origin};
 pub struct Bases {
     pub(crate) root: PathBuf,
     pub(crate) bundled: PathBuf,
+    local_first: bool,
 }
 
 impl Bases {
     pub fn new(root: impl Into<PathBuf>, bundled: impl Into<PathBuf>) -> Self {
-        Self { root: root.into(), bundled: bundled.into() }
+        Self { root: root.into(), bundled: bundled.into(), local_first: false }
+    }
+
+    /// With `yes`, a base built on this PC (`seal`) that came as the bundled one is shown whatever
+    /// was downloaded: any published release is newer, and whoever builds a base wants to see it.
+    pub fn local_first(self, yes: bool) -> Self {
+        Self { local_first: yes, ..self }
+    }
+
+    /// Whether `base` stays on screen whatever is published.
+    pub(crate) fn keeps(&self, base: &Base) -> bool {
+        self.local_first && base.origin == Origin::Bundled && base.release() == LOCAL_RELEASE
     }
 
     /// The installed base of `release`, when its folder is complete and holds that release.
@@ -27,8 +40,8 @@ impl Bases {
         Base::read(&folder, Origin::Installed).filter(|base| base.release() == release)
     }
 
-    /// The newest base: the highest release. At the same release the bundled one, unless the
-    /// installed one was downloaded to replace it.
+    /// The newest base: the highest release, or the local one with `local_first`. At the same
+    /// release the bundled one, unless the installed one was downloaded to replace it.
     pub fn active(&self) -> Option<Base> {
         self.ranked().into_iter().next()
     }
@@ -48,7 +61,7 @@ impl Bases {
             .filter_map(|release| self.installed(release));
         let bundled = Base::read(&self.bundled, Origin::Bundled);
         let mut bases: Vec<Base> = bundled.into_iter().chain(installed).collect();
-        bases.sort_by_key(|base| Reverse((base.release(), preference(base))));
+        bases.sort_by_key(|base| Reverse((self.keeps(base), base.release(), preference(base))));
         bases
     }
 }

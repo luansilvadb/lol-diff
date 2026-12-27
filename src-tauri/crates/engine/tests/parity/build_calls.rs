@@ -1,14 +1,12 @@
 //! The functions of the public API.
 
-use engine::team::Pick;
 use engine::{
-    ally_tips, champion_brief, champion_record, counter_nudge, infer_roles,
-    is_finished_boots, next_purchase, next_skill, plan_item,
-    team_notes, Boots, Db, HiddenBoots, JsMap, LearningEntry, SkillOrder,
+    champion_record, counter_nudge, infer_roles, is_finished_boots, next_purchase, next_skill, plan_item, Boots, Db, HiddenBoots,
+    JsMap, LearningEntry, SkillOrder,
 };
 use serde::Deserialize;
 
-use crate::calls::{give, read, request, result, Answer};
+use crate::calls::{give, read, result, Answer};
 
 type History = Option<Vec<Option<LearningEntry>>>;
 type Ids = Option<Vec<Option<f64>>>;
@@ -27,9 +25,6 @@ struct Args {
     skills: Option<SkillOrder>,
     level: Option<f64>,
     abilities: Option<JsMap<Option<f64>>>,
-    me: Option<Pick>,
-    #[serde(default)]
-    allies: Vec<Pick>,
     #[serde(default)]
     picks: Vec<engine::roles::RolePick>,
     history: History,
@@ -37,26 +32,14 @@ struct Args {
     enemy_id: Option<String>,
 }
 
-fn learning(name: &str, args: &Args) -> Result<Answer, Answer> {
+pub fn call(db: &Db, name: &str, json: &str) -> Result<Answer, Answer> {
+    let args: Args = read(json)?;
+    let number = args.id.as_f64();
+    let owned: &[Option<f64>] = args.owned.as_deref().unwrap_or_default();
     let history = args.history.as_deref();
     let champion = args.champion_id.as_deref().unwrap_or_default();
     let enemy = args.enemy_id.as_deref();
     match name {
-        "championRecord" => result(champion_record(history, champion, enemy)),
-        _ => result(counter_nudge(history, champion, enemy)),
-    }
-}
-
-pub fn call(db: &Db, name: &str, json: &str) -> Result<Answer, Answer> {
-    if name == "teamNotes" {
-        return request(json, |query| team_notes(db, query));
-    }
-    let args: Args = read(json)?;
-    let id = args.id.as_str().unwrap_or_default();
-    let number = args.id.as_f64();
-    let owned: &[Option<f64>] = args.owned.as_deref().unwrap_or_default();
-    match name {
-        "championBrief" => give(&champion_brief(db.champion(id))),
         "nextPurchase" => {
             let (boots, hidden) = (args.boots.as_ref(), args.hidden.as_ref());
             result(next_purchase(db, &args.full, boots, owned, args.gold, hidden))
@@ -68,8 +51,9 @@ pub fn call(db: &Db, name: &str, json: &str) -> Result<Answer, Answer> {
             let level = args.level.unwrap_or(f64::NAN);
             give(&skills.and_then(|skills| next_skill(skills, level, args.abilities.as_ref())))
         }
-        "allyTips" => give(&ally_tips(db, &args.me.clone().unwrap_or_default(), &args.allies)),
         "inferRoles" => give(&infer_roles(db, &args.picks)),
-        _ => learning(name, &args),
+        "championRecord" => result(champion_record(history, champion, enemy)),
+        "counterNudge" => result(counter_nudge(history, champion, enemy)),
+        _ => Err(Answer::Unreadable(format!("no function {name}"))),
     }
 }

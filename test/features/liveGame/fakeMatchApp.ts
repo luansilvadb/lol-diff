@@ -41,7 +41,7 @@ export async function matchApp(game: { read: () => Promise<unknown> }, mode: Gam
   const data = fixture<GameData>({ db, finishedBoots, release: 7, revision: 1, version: 1, champ: (id: string) => db.byId[id] });
   const database = fixture<DatabaseService>({ data, store: new Store({ data }) });
   const settings = fixture<SettingsService>({
-    value: { language: 'en', pool: {}, counterOverrides: {}, overlay: { enabled: true, opacity: 1, scale: 1, toggleKey: 'F8', bounds: null } },
+    value: { language: 'en', pool: {}, overlay: { enabled: true, opacity: 1, scale: 1, toggleKey: 'F8', bounds: null } },
   });
   const asked: MatchRequest[] = [];
   const history = new MatchHistoryService(storage, client, database);

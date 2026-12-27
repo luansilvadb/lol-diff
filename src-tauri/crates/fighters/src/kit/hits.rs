@@ -8,7 +8,6 @@ use crate::context::Ctx;
 use crate::formula::{lower, number, scaled, sum};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
-use crate::shield;
 use crate::words;
 
 /// How the hits of one ability reach their target when they do not say it themselves.
@@ -125,7 +124,7 @@ pub(crate) fn packet(ctx: &Ctx, hit: &Hit, way: &Way, share: f64) -> Packet {
     // Its own time, or else that of what the key leaves.
     let stands = hit.seconds.as_ref().map(|given| number(ctx, given, rank::of_hit(ctx.who, hit, way.rank)));
     let effect = match (effect, stands.or(way.seconds)) {
-        (PacketEffect::Shield { magic_only, .. }, Some(seconds)) => shield::whole(seconds, magic_only),
+        (PacketEffect::Shield { magic_only, .. }, Some(seconds)) => PacketEffect::Shield { seconds, magic_only },
         (effect, _) => effect,
     };
     Packet { effect, amount: scaled(amount, times * share), delivery, aim, crit: crits(hit) }
@@ -142,7 +141,7 @@ pub(crate) fn lands(hit: &Hit, ally: bool) -> (PacketEffect, Aim) {
     match words::damage(hit.kind) {
         Some(kind) => (PacketEffect::Damage(kind), Aim::Enemy),
         None if hit.kind == HitKind::Heal => (PacketEffect::Heal, friend),
-        None => (shield::whole(guess::SHIELD_SECONDS, hit.magic_only), friend),
+        None => (PacketEffect::Shield { seconds: guess::SHIELD_SECONDS, magic_only: hit.magic_only }, friend),
     }
 }
 

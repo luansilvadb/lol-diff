@@ -17,7 +17,7 @@ use crate::stats::{How as Way, Rule};
 use crate::words;
 
 pub(super) fn piece<'a>(ctx: &Ctx, piece: &'a Piece, out: &mut Group<'a>) {
-    let live = keep::live(&piece.conditions);
+    let live = keep::live(piece);
     let for_some = piece.conditions.contains(&Condition::ImmobilizingAbility);
     let units = keep::units(piece);
     for does in &piece.effects {
@@ -59,7 +59,7 @@ fn moves(formula: &gamedata::kit::Formula) -> bool {
 }
 
 fn effect(ctx: &Ctx, piece: &Piece, does: &Does) -> Vec<Effect> {
-    let live = keep::live(&piece.conditions);
+    let live = keep::live(piece);
     let one = |effect| vec![effect];
     match does {
         Does::Amplify(more) if more.seconds.is_none() => one(amplify::lasting(ctx, more, &live)),

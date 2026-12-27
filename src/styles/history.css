@@ -79,8 +79,7 @@
 .hs-champ .hs-cell { flex: 1; }
 .hs-rate { font-size: 20px; }
 .hs-style { min-height: 0; overflow-y: auto; }
-.hs-style p { color: var(--text-bright); text-wrap: pretty; }
-.hs-style p + p { margin-top: 8px; }
+.hs-style ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--text-bright); }
 
 /* Short windows: the champions give up some air so the play style fits without scrolling. */
 @media (max-height: 760px) {

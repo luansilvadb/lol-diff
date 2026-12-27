@@ -17,9 +17,18 @@ test('folding ignores case and accents', () => {
   assert.equal(fold('  Órgão '), 'orgao');
 });
 
-test('without a search the lane filters, best score first', () => {
-  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: 'MIDDLE', scores: { Zed: 80, Ahri: 60 } })), ['Zed', 'Ahri']);
+test('without a search the lane filters, best score first and whoever has none last', () => {
+  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: 'MIDDLE', scores: { Zed: 1.4, Ahri: -2 } })), ['Zed', 'Ahri']);
+  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: null, scores: { Zed: -2.5 } })), ['Zed', 'Ahri', 'Kaisa']);
   assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: null, scores: null })), ['Ahri', 'Kaisa', 'Zed']);
+});
+
+test('the lane of the slot also lists whoever was measured there, and no other lane does', () => {
+  const scores = { Zed: 1.4, Kaisa: 2 };
+
+  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: 'MIDDLE', lane: 'MIDDLE', scores })), ['Kaisa', 'Zed', 'Ahri']);
+  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: 'SUPPORT', lane: 'MIDDLE', scores })), []);
+  assert.deepStrictEqual(ids(pickerList(all(), { text: '', role: 'MIDDLE', lane: 'MIDDLE', scores: null })), ['Ahri', 'Zed']);
 });
 
 test('a search looks in every lane, names starting with it first', () => {

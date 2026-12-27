@@ -16,9 +16,22 @@ test('the kit line says the roles, classes, damage and reach', () => {
   assert.strictEqual(kitLine(ahri, new Translator('en').t), 'Mid. Mage and assassin, ranged magic damage.');
 });
 
+test('a role with the name of the class is said once', () => {
+  const thresh = { positions: ['SUPPORT'], tags: ['Support', 'Tank'], damageType: 'AP', attackType: 'RANGED' };
+  const jinx = { positions: ['BOTTOM'], tags: ['Marksman'], damageType: 'AD', attackType: 'RANGED' };
+
+  assert.deepStrictEqual([kitLine(thresh, t), kitLine(jinx, t)], ['Suporte e tanque, dano mágico à distância.', 'Atirador, dano físico à distância.']);
+  assert.strictEqual(kitLine({ ...jinx, positions: ['BOTTOM', 'MIDDLE'] }, t), 'Atirador e Meio. Atirador, dano físico à distância.');
+});
+
 test('ability numbers show what there is, leaving out a range across the map', () => {
   assert.strictEqual(abilityMeta({ cooldown: '9/8/7/6/5', cost: '30', range: '700' }, t, 'pt-BR'), 'recarga de 9 a 5 s, custo 30, alcance 700');
   assert.strictEqual(abilityMeta({ cooldown: '0.8', cost: '0', range: '25000' }, t, 'pt-BR'), 'recarga de 0,8 s');
+});
+
+test('the small number of an ability that only touches its caster is no range', () => {
+  assert.deepStrictEqual([{ cost: '25', range: '1' }, { cost: '25', range: '20/20' }, { range: '125' }].map((a) => abilityMeta(a, t, 'pt-BR')),
+    ['custo 25', 'custo 25', 'alcance 125']);
 });
 
 test('a record says games and win rate', () => {

@@ -18,7 +18,7 @@ use crate::words;
 pub(super) fn effect(ctx: &Ctx, piece: &Piece, does: &Does, wait: f64) -> Option<Vec<Effect>> {
     let one = |effect| Some(vec![effect]);
     let hidden = piece.conditions.iter().any(|when| matches!(when, When::Unseen(_)));
-    let free = piece.cooldown.is_none() && !hidden && keep::live(&piece.conditions).is_empty();
+    let free = piece.cooldown.is_none() && !hidden && keep::live(piece).is_empty();
     match (piece.trigger, does) {
         (_, does) if stacking::stacking(does).is_some() => Some(Vec::new()),
         (_, Does::Chain { .. }) => Some(Vec::new()),
@@ -132,7 +132,7 @@ fn dealt(ctx: &Ctx, piece: &Piece, does: &Does, hit: &Hit, free: bool, wait: f64
                 _ => return None,
             };
             // A burn cannot wait for a moment of the fight: it counts for the rest of it.
-            let late = keep::live(&piece.conditions).iter().any(|when| matches!(when, Condition::AfterSeconds(_)));
+            let late = keep::live(piece).iter().any(|when| matches!(when, Condition::AfterSeconds(_)));
             let share = if late { guess::AFTER_WARMUP } else { 1.0 };
             Some(vec![Effect::Burn { applied, seconds, hits: vec![strike(share / every.max(0.1))] }])
         }

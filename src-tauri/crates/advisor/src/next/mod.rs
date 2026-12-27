@@ -1,14 +1,16 @@
 //! What to buy on this trip: what helps most until the next one, along the recommended path.
 
+mod list;
 mod trips;
 
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::Kind;
 use crate::search::Context;
-use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
+use list::{is_all, is_for, joined};
+pub(crate) use list::{left_to_buy, reached};
 use trips::{trips, Trip};
 
 /// The trip to the shop. A part that a bigger buy uses up is not listed apart.
@@ -24,91 +26,79 @@ pub struct Shop {
     pub save: bool,
 }
 
-/// Targets whose parts may be bought now.
-const REACH: usize = 3;
 /// A buy may cost the path this much at most: rounding, not a setback.
 const PATH_TOLERANCE: f64 = worth_of(12.0);
-/// Pieces of a later target that give less than this now are not bought ahead.
-const WORTHLESS: f64 = worth_of(6.0);
 const MOST_BUYS: usize = 6;
 
-/// Targets and parts within reach that the gold covers, each with whether it belongs to the
-/// target being built.
-fn options(ctx: &Context, order: &[u32], trip: &Trip) -> Vec<(u32, bool)> {
+/// The first target not in the bag yet and its parts, as far as the gold covers them. Nothing of the
+/// targets after it: with a little more gold it would give way to a part of this one.
+fn options(ctx: &Context, order: &[u32], trip: &Trip) -> Vec<u32> {
     let catalog = ctx.catalog;
     let ids = trip.bag.ids();
     let shod = ids.iter().any(|&id| catalog.is_boots(id));
-    let pending = order
+    let mut pending = order
         .iter()
         .filter(|&&id| !(trip.bag.has(id) || shod && catalog.kind(id) == Some(Kind::BasicBoots)));
-    let mut out: Vec<(u32, bool)> = Vec::new();
-    for (place, &target) in pending.take(REACH).enumerate() {
-        let node = catalog.recipe(target, &ids);
-        let mut nodes = vec![&node];
-        node.parts(&mut nodes);
-        for node in nodes {
-            let affordable = node.missing(catalog) <= trip.left + 1e-9;
-            if affordable && !out.iter().any(|&(id, _)| id == node.id) {
-                out.push((node.id, place == 0));
-            }
+    let Some(&target) = pending.next() else {
+        return Vec::new();
+    };
+    let node = catalog.recipe(target, &ids);
+    let mut nodes = vec![&node];
+    node.parts(&mut nodes);
+    let mut out: Vec<u32> = Vec::new();
+    for node in nodes {
+        if node.missing(catalog) <= trip.left + 1e-9 && !out.contains(&node.id) {
+            out.push(node.id);
         }
     }
     out
 }
 
-/// Buys one thing at a time, always the one that helps the next fights most.
-pub(crate) fn shop(ctx: &Context, eval: &mut Evaluator, order: &[u32]) -> Shop {
-    let mut basket: Vec<u32> = Vec::new();
-    let Some(mut state) = trips(ctx, eval, order, &[basket.clone()]).pop() else {
+/// Buys one thing at a time, always the one that helps the next fights most. `begun`: what was to
+/// be bought with less gold, which stays: more of it only adds to the list, or joins what is there.
+pub(crate) fn shop(ctx: &Context, eval: &mut Evaluator, order: &[u32], begun: &[u32]) -> Shop {
+    let mut list: Vec<u32> = Vec::new();
+    let Some(mut state) = trips(ctx, eval, order, &[list.clone()]).pop() else {
         return Shop::default();
     };
+    for &id in begun {
+        if is_for(ctx.catalog, order, id) {
+            let more = joined(ctx.catalog, &list, &state.bag, id);
+            let trip = trips(ctx, eval, order, std::slice::from_ref(&more)).pop();
+            if let Some(trip) = trip.filter(|trip| is_all(&more, &trip.bag)) {
+                (list, state) = (more, trip);
+            }
+        }
+    }
     for _ in 0..MOST_BUYS {
         if eval.stopped() {
             break;
         }
         let options = options(ctx, order, &state);
-        let baskets: Vec<Vec<u32>> = options
-            .iter()
-            .map(|&(id, _)| basket.iter().copied().chain([id]).collect())
-            .collect();
-        let tried = trips(ctx, eval, order, &baskets);
+        let more = |&id: &u32| joined(ctx.catalog, &list, &state.bag, id);
+        let lists: Vec<Vec<u32>> = options.iter().map(more).collect();
+        let tried = trips(ctx, eval, order, &lists);
         let best = options
             .into_iter()
-            .zip(tried)
-            .filter(|((_, current), trip)| {
-                trip.bag != state.bag
-                    && trip.path >= state.path - PATH_TOLERANCE
-                    && (*current || trip.near - state.near > WORTHLESS)
+            .zip(lists.into_iter().zip(tried))
+            .filter(|(_, (list, trip))| {
+                is_all(list, &trip.bag) && trip.path >= state.path - PATH_TOLERANCE
             })
             // Most help now; then the one that puts more gold to work.
-            .max_by(|(a, x), (b, y)| {
+            .max_by(|(a, (_, x)), (b, (_, y))| {
                 x.near
                     .total_cmp(&y.near)
                     .then(y.left.total_cmp(&x.left))
-                    .then(b.0.cmp(&a.0))
+                    .then(b.cmp(a))
             });
-        let Some(((id, _), trip)) = best else {
+        let Some((_, best)) = best else {
             break;
         };
-        basket.push(id);
-        state = trip;
+        (list, state) = best;
     }
-    let mut before = Bag::from_owned(ctx.catalog, &ctx.player.owned).ids();
-    let after = state.bag.ids();
-    let mut bought: Vec<u32> = after
-        .into_iter()
-        .filter(|id| match before.iter().position(|b| b == id) {
-            Some(at) => {
-                before.swap_remove(at);
-                false
-            }
-            None => true,
-        })
-        .collect();
-    bought.sort_by_key(|id| basket.iter().position(|b| b == id));
     Shop {
-        save: bought.is_empty(),
-        buy: bought,
+        save: list.is_empty(),
+        buy: list,
         sell: state.sold,
         cost: ctx.player.gold - state.left,
         left: state.left,

@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use common::*;
 
 fn memory(robot: &Robot, name: &str) -> PathBuf {
-    robot.folder.join("site/robot/v7").join(name)
+    robot.folder.join("site/robot/v8").join(name)
 }
 
 fn read(robot: &Robot, name: &str) -> String {
@@ -119,4 +119,17 @@ fn a_held_build_that_does_not_read_or_is_gone_is_built_again() {
     }
     robot.approve().unwrap();
     assert!(robot.stored(2, "items.json").contains(r#""total":3000"#));
+}
+
+#[test]
+fn what_an_earlier_robot_remembered_of_a_table_there_no_longer_is_changes_nothing() {
+    let mut robot = Robot::new("memory-pairs");
+    robot.check();
+    let mut state: Value = serde_json::from_str(&read(&robot, "state.json")).unwrap();
+    state["draft"] = state["table"].clone();
+    std::fs::write(memory(&robot, "state.json"), state.to_string()).unwrap();
+    robot.edit(|world| world.price(1001, 310));
+    let report = robot.try_check().unwrap();
+    assert!(!warned(&report, "state.json") && report.outcome == Outcome::Published, "{:?}", report.warnings);
+    assert!(!read(&robot, "state.json").contains("\"draft\""));
 }

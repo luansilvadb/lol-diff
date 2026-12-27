@@ -15,8 +15,8 @@ pub enum Aim {
     },
 }
 
-/// Which ally a heal, shield or boost goes to. The caster counts only when nobody else is left,
-/// except where it says so.
+/// Which ally a heal, shield or boost goes to. With no other ally left what is for one is lost,
+/// except where it says that the caster may have it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd)]
 pub enum AllyPick {
     /// The one that deals the most damage.
@@ -30,6 +30,20 @@ pub enum AllyPick {
     StrongestInDanger,
     /// `Neediest`, the caster counting like anyone else.
     NeediestOrCaster,
+    /// `Strongest`, or the caster when nobody else is left.
+    StrongestOrCaster,
+    /// `StrongestInDanger`, or the caster when nobody else is left.
+    StrongestInDangerOrCaster,
     /// Every member of the team in its reach but the caster.
     Others,
+}
+
+impl AllyPick {
+    /// Whether the caster has what no other ally is left to have.
+    pub(crate) fn or_caster(self) -> bool {
+        matches!(
+            self,
+            Self::NeediestOrCaster | Self::StrongestOrCaster | Self::StrongestInDangerOrCaster
+        )
+    }
 }

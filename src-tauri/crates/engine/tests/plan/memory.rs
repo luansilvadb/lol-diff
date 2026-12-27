@@ -71,6 +71,24 @@ fn the_last_recommendation_goes_back_with_the_next_question_of_the_same_match_on
 }
 
 #[test]
+fn a_failure_takes_the_place_of_no_recommendation_and_is_tried_again() {
+    let db = db();
+    let mut memory = MatchMemory::default();
+    let asked = follow(&mut memory, &playing(10.0, 500.0, &[]));
+    let good = Plan { order: vec![1], buy: Some(Vec::new()), equipped: true, settled: true, ..usual(db, db.book().unwrap(), &asked) };
+    memory.remember(db, good.clone());
+    memory.remember(db, Plan { settled: false, ..good.clone() }.failed());
+    assert!(memory.failure().is_some_and(|plan| plan.is_generic()));
+    memory.retry();
+    assert!(memory.failure().is_none() && memory.last() == Some(&good));
+    // Only the reasons are missing: the items are told all the same.
+    memory.remember(db, good.clone().failed());
+    assert!(memory.failure().is_none() && memory.last().is_some_and(|plan| plan.reasoned));
+    memory.retry();
+    assert_eq!(memory.last(), Some(&good));
+}
+
+#[test]
 fn a_request_older_than_the_last_brings_no_news() {
     let sword = id(db(), "Long Sword");
     let mut memory = MatchMemory::default();

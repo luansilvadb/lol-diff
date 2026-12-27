@@ -1,12 +1,11 @@
 //! The draft as the champion select screen shows it, and what it asks the engine: the lane
-//! opponent, the counter query and the team query.
+//! opponent and the counter query.
 
 use coach::draft::{Draft, Taken};
 use coach::Lane;
 use serde::{Deserialize, Serialize};
 
-use crate::team::{Pick, TeamQuery};
-use crate::{CounterQuery, Db, Field, JsMap, LearningEntry, Names, Pool};
+use crate::{CounterQuery, Db, JsMap, LearningEntry, Pool};
 
 const TEAM: usize = 5;
 
@@ -61,10 +60,6 @@ fn ids<'a>(seats: impl Iterator<Item = &'a DraftSeat> + 'a) -> impl Iterator<Ite
 }
 
 impl DraftRequest {
-    pub fn enemy_ids(&self) -> Names {
-        ids(self.enemies.iter()).map(Some).collect()
-    }
-
     /// Who the player faces in lane, as far as the draft tells.
     pub fn opponent(&self, db: &Db) -> Option<String> {
         let mine = |seat: &&DraftSeat| seat.role.as_deref() == Some(self.my_role.as_str());
@@ -117,21 +112,6 @@ impl DraftRequest {
             pool: Some(&self.pool),
             mastery: Some(&self.mastery),
             history,
-        }
-    }
-
-    /// The team notes written for `mine`: the player's champion, or the one in focus.
-    pub fn team(&self, mine: Option<&str>) -> TeamQuery {
-        let pick = |seat: &DraftSeat| {
-            let champion = id_of(seat).map(str::to_string);
-            let role = seat.role.clone().filter(|role| !role.is_empty());
-            Some(Pick { champion_id: Field::from(champion), role: Field::from(role) })
-        };
-        let me = Pick { champion_id: Field::from(mine.map(str::to_string)), role: Field::Value(self.my_role.clone()) };
-        TeamQuery {
-            me: Field::Value(me),
-            allies: Field::Value(self.allies.iter().filter(|seat| !seat.is_me).map(pick).collect()),
-            enemies: Field::Value(self.enemies.iter().map(pick).collect()),
         }
     }
 }

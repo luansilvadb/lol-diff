@@ -2,11 +2,13 @@
 //! fight is over anyway.
 
 use super::act::act;
-use super::aim::{aims, Aim};
+use super::aim::Aim;
+use super::aims::aims;
 use super::board::{Board, Opening};
 use super::clock::Clock;
 use super::coef::{coefs, Coef};
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::dash::dashes;
 use super::escape::Leaving;
 use super::events::Events;
 use super::focus::pulls;
@@ -14,7 +16,7 @@ use super::grid::steps;
 use super::inbox::Inbox;
 use super::ledger::Ledger;
 use super::measure::{Measure, Seen};
-use super::motion::{advance, dashes};
+use super::motion::Walk;
 use super::roster::Roster;
 use super::settle::{leech, settle};
 use super::shared::hand_out;
@@ -24,7 +26,7 @@ use super::standing::standing;
 use super::step::Step;
 use super::tally::Tally;
 use super::view::{look, View};
-use super::{contact, guard, sides, statuses};
+use super::{contact, guard, sides, statuses, waits};
 
 /// Share of the fights below which what still happens in them is left out.
 const NEGLIGIBLE: f64 = 1.0e-4;
@@ -36,7 +38,7 @@ pub(crate) fn run<L: Ledger>(
     ledger: &mut L,
 ) -> Measure {
     let mut board = Board::new(roster, opening);
-    let (mut grants, mut waiting) = (Vec::new(), Vec::new());
+    let (mut grants, mut waiting) = (Vec::with_capacity(32), Vec::new());
     // Who is within reach, as of the latest step: nobody yet.
     let mut aim = [Aim::default(); MAX_UNITS];
     // Written over in each step: clearing them all would cost a duel more than its fighting does.
@@ -49,8 +51,7 @@ pub(crate) fn run<L: Ledger>(
     let mut clock = Clock::new(opening.half);
     let mut leaving = Leaving::default();
     let pulls = pulls(roster);
-    // Second half of the previous step, still to be walked.
-    let mut walked = 0.0;
+    let mut walk = Walk::default();
     for (from, dt) in steps(scale) {
         let before = end;
         let lives = lives(&board);
@@ -60,21 +61,27 @@ pub(crate) fn run<L: Ledger>(
         }
         let ready = opening.delay.map(|delay| ramp(from + dt - delay, 0.0, dt));
         let time = from + 0.5 * dt;
-        look(roster, &board, time, dt, ready, &mut view);
+        board.lend(roster, dt);
+        look(roster, &board, from, dt, ready, &mut view);
         hold_bonus_health(roster, &mut board, &view);
-        // Everyone walks to where they stand in the middle of this step, so reach is judged there.
-        advance(roster, &mut board, &view, &aim, walked + 0.5 * dt);
-        walked = 0.5 * dt;
+        walk.advance(roster, &mut board, &view, &aim, dt);
         aims(roster, &board, &view, &pulls, &mut aim);
         coefs(roster, &board, &view, &aim, dt, &mut coef);
         inbox[..roster.units.len()].fill(Inbox::default());
         let under_fire = under_fire(roster, &view, &aim);
+        let mut cover = [0.0; MAX_UNITS];
+        for (i, cover) in cover.iter_mut().enumerate().take(roster.units.len()) {
+            *cover = waits::cover(roster, &board, i, dt);
+        }
+        let helped = |side| roster.team(side).map(|i| view[i].helped).sum();
         let mut step = Step {
             roster,
             board: &mut board,
             view: &view,
             aim: &aim,
             coef: &coef,
+            cover,
+            helped: [0, 1].map(helped),
             inbox: &mut inbox,
             grants: &mut grants,
             waiting: &mut waiting,
@@ -87,6 +94,7 @@ pub(crate) fn run<L: Ledger>(
             landed: Default::default(),
             dash: [[0.0; MAX_SIDE]; MAX_UNITS],
             undying: std::array::from_fn(|i| view[i].undying),
+            shrugged: [0.0; MAX_UNITS],
             under_fire,
             ledger: &mut *ledger,
             dt,
@@ -102,6 +110,10 @@ pub(crate) fn run<L: Ledger>(
         let excess = [0, 1].map(|side| settle(&mut step, side, &mut tally));
         statuses::granted(&mut step);
         let (control, lengths) = (step.control, step.dash);
+        let took = totals(
+            roster,
+            &std::array::from_fn(|i| before[i] + step.shrugged[i]),
+        );
         if roster.shares_hits {
             step.board.landed = step.landed;
         }
@@ -114,10 +126,10 @@ pub(crate) fn run<L: Ledger>(
         let left = sides::lives(&board);
         let revived: [bool; MAX_UNITS] = std::array::from_fn(|i| left[i] < lives[i]);
         let now = standing(roster, &board, &end);
-        let (share, parts) = cut_at_death(roster, &before, &mut end, (&excess, &revived));
+        let (share, parts) = cut_at_death(roster, &before, &mut end, (&took, &excess, &revived));
         let lost = [0, 1].map(|side| measure.down(roster, side));
         let touching = touch * dt * share;
-        let still = leaving.pass(roster, &board, (&view, &aim), lost, touching);
+        let still = leaving.pass(roster, &board, (&view, &aim), lost, (dt, touching));
         let seen = Seen {
             tally: &tally,
             control: &control,
@@ -148,7 +160,8 @@ pub(crate) fn run<L: Ledger>(
 /// no longer fits when it goes.
 fn hold_bonus_health(roster: &Roster, board: &mut Board, view: &[View; MAX_UNITS]) {
     for (i, state) in board.state.iter_mut().enumerate().take(roster.units.len()) {
-        let now = view[i].bonus.health;
+        // Whatever it takes away, there is a point of it left to stand on.
+        let now = view[i].bonus.health.max(1.0 - roster.units[i].stats.health);
         if now == state.extra || state.health <= 0.0 {
             continue;
         }

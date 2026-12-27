@@ -11,14 +11,10 @@ pub(super) fn counter_problem(db: &Db, role: &str, enemy: Option<&str>) -> Resul
     if picks.iter().any(|pick| db.champion(&pick.id).is_none()) {
         return Ok(Some("counter list names an unknown champion".into()));
     }
-    if picks.iter().any(|pick| !(0.0..=100.0).contains(&pick.score)) {
-        return Ok(Some("counter list with a score out of bounds".into()));
+    if picks.iter().any(|pick| !pick.score.is_finite()) {
+        return Ok(Some("counter list with a score that is no number".into()));
     }
-    // Without the pairs, which `validate` tells, the list is whoever plays the lane.
-    let free = |id: &str| enemy != Some(id);
-    let candidates = match db.draft() {
-        Some(table) => table.picks.iter().any(|pick| pick.lane == role && free(&pick.champion)),
-        None => db.champions().iter().any(|one| one.positions.iter().any(|lane| lane == role) && free(&one.id)),
-    };
+    let plays = |lanes: &[String]| lanes.iter().any(|lane| lane == role);
+    let candidates = db.champions().iter().any(|one| plays(&one.positions) && enemy != Some(&*one.id));
     Ok((candidates && picks.is_empty()).then(|| "empty counter list".into()))
 }

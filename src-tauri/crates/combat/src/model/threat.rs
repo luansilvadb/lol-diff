@@ -5,7 +5,7 @@ use super::amount::Live;
 use super::cast::Cast;
 use super::offense::Offense;
 use super::payload::Hit;
-use crate::input::{Event, Stats};
+use crate::input::{BoostStat, Event, Stats};
 use crate::rules::pace;
 use crate::sim::rhythm::Rhythm;
 
@@ -24,9 +24,14 @@ pub(crate) fn by_type(
     let mut bonus_speed = 0.0;
     let mut stacks = 0.0;
     for stack in &offense.stacks {
-        bonus_ad += stack.each.attack_damage * stack.max;
-        bonus_ap += stack.each.ability_power * stack.max;
-        bonus_speed += stack.each.attack_speed * stack.max;
+        for &(stat, each) in &stack.each {
+            match stat {
+                BoostStat::AttackDamage => bonus_ad += each * stack.max,
+                BoostStat::AbilityPower => bonus_ap += each * stack.max,
+                BoostStat::AttackSpeed => bonus_speed += each * stack.max,
+                _ => {}
+            }
+        }
         stacks += stack.max;
     }
     let live = Live {

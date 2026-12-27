@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
-import { fmtFixed, fmtGold, kdaRatio, leadTone } from '../../../src/shared/lib/format.ts';
+import { fmtFixed, fmtGold, fmtSigned, kdaRatio, leadTone } from '../../../src/shared/lib/format.ts';
 
 test('a gold amount in the thousands is shortened and a negative one keeps its sign', () => {
   assert.strictEqual(fmtGold(2340, 'en-GB'), '2.3k');
@@ -17,6 +17,11 @@ test('in Portuguese the decimals take a comma and keep their count', () => {
   assert.strictEqual(fmtGold(2000, 'pt-BR'), '2k');
   assert.strictEqual(kdaRatio(3, 2, 2, 'pt-BR'), '2,50');
   assert.strictEqual(kdaRatio(3, 2, 2, 'en-GB'), '2.50');
+});
+
+test('a lead or a loss has its sign, and what rounds to nothing has none', () => {
+  assert.deepStrictEqual([2.4, 0.4, -0.4, -1.2, -2.5].map((v) => fmtSigned(v, 'pt-BR')), ['+2', '0', '0', '−1', '−3']);
+  assert.deepStrictEqual([fmtSigned(1.25, 'pt-BR', 1), fmtSigned(-0.7, 'en-GB', 1), fmtSigned(1250, 'pt-BR')], ['+1,3', '−0.7', '+1.250']);
 });
 
 test('the thousands take the separator of the language', () => {

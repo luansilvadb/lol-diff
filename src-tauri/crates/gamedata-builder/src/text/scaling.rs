@@ -1,6 +1,7 @@
 //! What a champion's abilities scale with, read from the fork's ability data: the damage ratios
 //! (AP, AD) and how much the kit leans on basic attacks, on-hit effects and critical strikes.
-//! The engine picks the item style of a champion from it (crates/engine/src/builds/item_style.rs).
+//! No recommendation reads it any more. It stays because the published format has it, and the
+//! publisher holds a build whose champions lost it.
 
 use gamedata::ChampionScaling;
 use lazy_regex::regex;

@@ -66,6 +66,7 @@ pub(crate) fn refine(
         })
         .collect();
     orders.extend(bare);
+    orders.retain(|order| shape.begins(order));
     orders.sort();
     orders.dedup();
     let found = ctx.exact(eval, &orders);

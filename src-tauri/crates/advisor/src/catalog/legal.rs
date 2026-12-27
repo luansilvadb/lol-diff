@@ -1,11 +1,19 @@
 //! Which items can be held together.
 
-use super::Catalog;
+use super::{Catalog, Kind};
 
 /// Items turn into another two times at most; the bound only guards against a circle in bad data.
 const MOST_TURNS: u8 = 5;
 
 impl Catalog {
+    /// The finished item this is, or was before it turned into something else. What a support
+    /// begins with turns too, and never was one.
+    pub fn bought_as(&self, id: u32) -> Option<u32> {
+        let forms = std::iter::successors(Some(id), |&id| self.get(id)?.source);
+        let mut forms = forms.take(usize::from(MOST_TURNS));
+        forms.find(|&id| self.kind(id) == Some(Kind::Finished))
+    }
+
     /// No group over its limit and no unique passive twice. Meant for finished items: components
     /// are used up on the way and are not judged here. A transformed item still counts as the
     /// item it came from.

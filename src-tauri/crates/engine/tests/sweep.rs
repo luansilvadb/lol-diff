@@ -27,7 +27,7 @@ fn time_the_engine() {
     let dir = std::env::var("ENGINE_SWEEP_CANDIDATE").expect("ENGINE_SWEEP_CANDIDATE is not set");
     let db = Db::read(|file| fs::read_to_string(format!("{dir}/{file}")).ok());
     assert!(!db.champions().is_empty(), "{dir} holds no database");
-    assert!(db.draft().is_some(), "the candidate has no pairs of champions");
+    assert!(db.strength().is_some(), "the candidate does not say how strong anybody is");
 
     let known = |enemy: &Option<&str>| enemy.is_none_or(|id| db.champion(id).is_some());
     for role in ROLES {

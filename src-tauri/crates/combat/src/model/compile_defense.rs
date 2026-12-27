@@ -50,7 +50,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
                 below: share(*below),
                 shield: ctx.amount(shield),
                 heal: ctx.amount(heal),
-                seconds: ctx.felt(number(*seconds, 0.25, 60.0)),
+                seconds: number(*seconds, 0.25, 60.0),
                 magic_only: *magic_only,
                 recharge: recharge(*cooldown),
             });

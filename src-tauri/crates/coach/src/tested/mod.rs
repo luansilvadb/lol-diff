@@ -1,0 +1,33 @@
+//! What real players have tried with each champion in each lane, which is all the engine chooses
+//! from. What nobody ever bought with a champion may still win a few fights on paper, by effects the
+//! simulator takes to be perfect, and nobody has a reason to trust that.
+//!
+//! How often something was tried says nothing more than that it was: the fights choose. Where it was
+//! counts for the first two items of a build: some are bought by many, and by nobody first. So does
+//! what it was tried with: two items that are each bought by many, and never by the same person, are
+//! no build (`pairs`). The order of the abilities goes by the same rule (`keys`), and so do the
+//! starting item and the stat shards (`outset`).
+//!
+//! The table is counted from matches (`count`) and goes inside the one of usual builds (`Typical::tested`), made by the same rule, so that the two never part. Without it, and
+//! for a champion nobody had played by then, anything goes.
+
+mod allowed;
+mod begun;
+mod count;
+mod keys;
+mod lanes;
+mod outset;
+mod pairs;
+mod table;
+
+pub(crate) use allowed::Allowed;
+pub use count::{count, Counted};
+pub(crate) use keys::FINISHED;
+pub use keys::{ranked, Keys, Ranked};
+pub use lanes::ByLane;
+pub use outset::{begun, Begun, Outset};
+pub use pairs::Pairs;
+pub use table::{Enough, Tested, Tried, ALL};
+
+/// The table kept with the code, as it goes into the database (`gamedata::TESTED_FILE`).
+pub const KEPT: &str = include_str!("../../data/tested.json");

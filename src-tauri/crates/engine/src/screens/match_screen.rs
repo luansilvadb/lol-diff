@@ -4,17 +4,15 @@ use serde::Serialize;
 
 use super::advice::{advice, Advice};
 use super::buy_list::{buy_steps, BuyStep};
-use super::kit::{guide_for, keystone_of};
 use super::match_build::match_build;
-use super::match_request::{MatchEnemy, MatchMe, MatchRequest};
+use super::match_request::{MatchMe, MatchRequest};
 use super::options::{option_for, ItemOption};
-use super::progress::{Progress, Worked};
+use super::progress::Worked;
 use crate::attributes::ItemNumbers;
 use crate::js::or_zero;
 use crate::live::NextSkill;
-use crate::runes::{GuideEnemy, RuneGuide};
 use crate::plan::Plan;
-use crate::{next_skill, Build, Db, EngineError, Field};
+use crate::{next_skill, Build, Db, EngineError};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,7 +33,6 @@ pub struct MatchAnswer {
     pub advice: Advice,
     pub steps: Vec<BuyStep>,
     pub situational: Vec<ItemOption>,
-    pub guide: RuneGuide,
     pub items: Worked,
 }
 
@@ -47,18 +44,6 @@ fn starting(db: &Db, me: &MatchMe) -> bool {
 fn starters_cost(db: &Db, build: &Build) -> f64 {
     let cost = |id: u32| db.item(id).map_or(0.0, |item| or_zero(item.gold("total")));
     build.starters.iter().fold(0.0, |sum, starter| sum + cost(starter.id) * f64::from(starter.count))
-}
-
-// How to use both keystones: the suggested one and the one the player took; and the enemies'.
-fn guide(db: &Db, request: &MatchRequest, build: &Build) -> Result<RuneGuide, EngineError> {
-    let keystones = [keystone_of(build), request.me.keystone];
-    let enemy = |enemy: &MatchEnemy| {
-        let champion_id = Field::from(enemy.champion_id.clone());
-        let role = Field::from(enemy.position.clone());
-        Some(GuideEnemy { champion_id, role, keystone: Field::from(enemy.keystone) })
-    };
-    let taken = keystones.into_iter().flatten().filter(|&id| id != 0.0).map(Some);
-    guide_for(db, taken.collect(), request.enemies.iter().map(enemy).collect())
 }
 
 pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchAnswer, EngineError> {
@@ -74,8 +59,7 @@ pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<Matc
         advice: advice(db, me, &model, starting)?,
         steps: buy_steps(db, me, &model)?,
         situational,
-        guide: guide(db, request, &model.build)?,
-        items: Worked { progress: Progress::of(Some(plan)), question: Some(plan.asked()) },
+        items: Worked::of(Some(plan)),
         role: model.role,
         opponent: model.opponent,
         owned: model.owned,

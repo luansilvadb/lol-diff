@@ -1,16 +1,17 @@
 //! The same for what says when an effect goes off, when it counts and what a stack of it gives.
 
 use super::aura;
+use super::offense::Gains;
 use super::sanitize::{number, positive, share};
 use crate::input::{Bonus, Condition, Event};
 
 /// Farther than anyone stands, longer than any fight.
 const FAR: f64 = 1.0e5;
 
-pub(crate) fn bonus(raw: &Bonus) -> Bonus {
-    let mut out = Bonus::default();
-    aura::add(&mut out, raw, 1.0);
-    out
+pub(crate) fn bonus(raw: &Bonus) -> Gains {
+    let parts = aura::parts(raw).into_iter();
+    let sane = parts.map(|(stat, value)| (stat, number(value, -1.0e6, 1.0e6)));
+    sane.filter(|(_, value)| *value != 0.0).collect()
 }
 
 pub(crate) fn condition(raw: Condition) -> Condition {
@@ -24,6 +25,7 @@ pub(crate) fn condition(raw: Condition) -> Condition {
         FartherThan(units) => FartherThan(far(units)),
         CloserThan(units) => CloserThan(far(units)),
         AfterSeconds(seconds) => AfterSeconds(far(seconds)),
+        AllyWithin(units) => AllyWithin(far(units)),
         Ramp {
             by,
             from,

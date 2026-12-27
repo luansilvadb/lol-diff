@@ -2,7 +2,7 @@
 //! `source` is the position in `Fighter::effects`, for the explanation of a fight.
 
 use super::payload::Hit;
-use crate::input::{Bonus, Condition, ControlKind, Counted};
+use crate::input::{BoostStat, Condition, ControlKind, Counted};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offense {
@@ -20,6 +20,8 @@ pub(crate) struct Offense {
     pub resets: Vec<(u8, u8)>,
     pub magazine: Option<Magazine>,
     pub shreds: Vec<Shred>,
+    /// The most stacks it keeps on someone.
+    pub most_shred: f64,
     /// Share of the on-hit effects that each attack applies once more.
     pub again: f64,
     pub execute: f64,
@@ -42,12 +44,9 @@ pub(crate) struct Shred {
 }
 
 impl Offense {
-    /// The most stacks it keeps on someone.
-    pub fn most_shred(&self) -> f64 {
-        self.shreds
-            .iter()
-            .map(|shred| shred.max)
-            .fold(0.0, f64::max)
+    pub fn shred(&mut self, new: Shred) {
+        self.most_shred = self.most_shred.max(new.max);
+        self.shreds.push(new);
     }
 }
 
@@ -101,7 +100,7 @@ pub(crate) struct Stored {
     pub while_held: Vec<Hit>,
     pub first: Vec<Hit>,
     pub each: Vec<Hit>,
-    pub at_max: Bonus,
+    pub at_max: Gains,
     /// Goes off on its own at the most stacks: there is no key to spend them and they do something.
     pub bursts: bool,
 }
@@ -167,7 +166,11 @@ pub(crate) struct Magazine {
     pub last: Vec<Hit>,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+/// The stats that something raises, and by how much. Not a whole `Bonus`: most raise one or two of
+/// the twenty-three there are, and every step goes through them.
+pub(crate) type Gains = Vec<(BoostStat, f64)>;
+
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Stack {
     pub per_attack: f64,
     pub per_hit: f64,
@@ -176,8 +179,8 @@ pub(crate) struct Stack {
     pub max: f64,
     /// 0 for those that never go.
     pub seconds: f64,
-    pub each: Bonus,
-    pub at_max: Bonus,
+    pub each: Gains,
+    pub at_max: Gains,
 }
 
 /// Controls and slows, sanitized.

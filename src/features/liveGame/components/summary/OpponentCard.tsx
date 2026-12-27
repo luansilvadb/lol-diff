@@ -1,19 +1,17 @@
-// The lane opponent: dead or alive, level, item gold and CS against the player's, and how to
-// play against their keystone. Its head opens them in the Enemies tab.
+// The lane opponent: dead or alive, level, item gold and CS against the player's. Its head opens
+// them in the Enemies tab.
 import * as m from 'motion/react-m';
-import type { PlayingGame } from '../../../../core/live/types.ts';
+import type { LivePlayer, PlayingGame } from '../../../../core/live/types.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { POP } from '../../../../shared/ui/motion/transitions.ts';
 import { ChampIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
-import { gist, rankName, sentences } from '../../loadingText.ts';
-import type { LiveData } from '../../types.ts';
+import { rankName } from '../../loadingText.ts';
 
-export function OpponentCard({ game, data: model, onOpen }: { game: PlayingGame; data: LiveData; onOpen: () => void }) {
+export function OpponentCard({ game, opp, onOpen }: { game: PlayingGame; opp: LivePlayer | null; onOpen: () => void }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
-  const opp = model.opp;
   if (!opp) {
     return (
       <section className="sup lv-card lv-opp unknown">
@@ -26,8 +24,6 @@ export function OpponentCard({ game, data: model, onOpen }: { game: PlayingGame;
   const me = game.me;
   const name = data.champName(opp.championId);
   const rank = rankName(opp.rank, t);
-  const watch = model.guide.enemies.find((e) => e.championId === opp.championId);
-  const keystone = data.rune(watch?.keystone);
   const rows: [string, number, number][] = [
     [t('live.levelWord'), me.level, opp.level], [t('live.itemGold'), me.itemGold, opp.itemGold], [t('live.cs'), me.scores.creepScore, opp.scores.creepScore],
   ];
@@ -48,9 +44,6 @@ export function OpponentCard({ game, data: model, onOpen }: { game: PlayingGame;
           ))}
         </tbody>
       </table>
-      {watch?.watch ? (
-        <p title={`${keystone?.name ?? ''}${watch.predicted ? ` (${t('rune.typical')})` : ''}\n${sentences(t(watch.watch))}`}>{gist(t(watch.watch))}</p>
-      ) : null}
     </section>
   );
 }

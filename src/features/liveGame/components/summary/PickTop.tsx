@@ -9,7 +9,7 @@ import { fmtNum } from '../../format.ts';
 
 interface Props {
   art: ReactNode;
-  kicker: string;
+  kicker: ReactNode;
   title: string;
   // null when there is nothing left to save for.
   cost: number | null;

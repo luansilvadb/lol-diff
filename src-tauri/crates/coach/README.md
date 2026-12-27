@@ -23,9 +23,9 @@ panics, whatever comes in, and what cannot be answered is a `Problem`:
 | `why_all(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Why>, Problem>`: what each of `items` is in `order` for, all at once |
 | `gains(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Gain>, Problem>`: what `why_all` says each of `items` gives, without the reasons |
 | `generate_from(&Sheets, &Gear, &Making, report)` | `Result<Made, Problem>`: the table of a patch |
-| `draft::measure(&Sheets, &Typical, threads)` | `DraftTable`: what every pair of champions comes to |
-| `DraftTable::notes(&Draft)`, `note(&Draft, champion)` | `Vec<Note>`, best first, or one of them: seconds a minute over the usual pick |
-| `counters::counters(&DraftTable, champion, lane)` | `Vec<Versus>`: everyone of the lane, from the best to face to the worst |
+| `draft::Strength`, read by `serde` | what real matches say of every champion in every lane; `draft::KEPT` is the one kept here |
+| `Strength::notes(&Draft, damage)`, `note(&Draft, champion, damage)` | `Vec<Note>`, best first, or one of them: wins in 100 over the usual pick, and each part of them |
+| `counters::counters(&Strength, champion, lane)` | `Vec<Versus>`: those it does better or worse against by more than the margin, the best to face first |
 
 Only my champion is needed in a `Match`. The same match gets the same answer. `advise_with`,
 `advise_perks_with`, `advise_skills_with`, `why` and `generate` are the same with an `Option`, or
@@ -38,7 +38,7 @@ nothing, in the place of the problem.
   `Shop`), `Page`, `PerkAdvice`, `SkillAdvice`, `Why`, `Change` and `Refusal` are read and written
   by `serde`. What is missing in the text is what is not known, so a file of an older version is
   still read. A lane is written as `gamedata` names it: `"BOTTOM"`.
-- **A new table from the one before**: `Making { threads, rounds, before, stop }`. With `before`,
+- **A new table from the one before**: `Making { threads, rounds, before, tested, stop }`. With `before`,
   each build stays until another is clearly better, and those with something that left the game
   are made anew. `Made` has the `table`, the `changes` (champion, lane, build before and after) and
   the `refused` fights: who was in them and why the simulator would not run them. Any refusal is a
@@ -95,6 +95,118 @@ counts as changed too.
 
 The table also carries how deadly its own fights are (`deadly`, next section).
 
+## What may be recommended (`tested`, `data/tested.json`)
+
+The fights choose, but only among what real players have tried with that champion in that lane. Left
+alone they gave Evelynn Locket and Redemption, Jinx Trinity Force and Kennen Guardian: a little ahead
+on paper, by effects the simulator takes to be perfect, and nothing anybody plays.
+
+- **Tried** is in at least 30 matches of the champion in the lane, and in at least 1 in 100 of them. A
+  lane with fewer than 1,500 matches goes by all those of the champion.
+- It is asked of finished items, boots, keystones and the other runes, of spells and of the order of the
+  abilities, and of what a match begins with (below). Flash is no exception: with Hecarim in the jungle it was in 95 of 12,898 matches, and
+  with Yuumi in 39 of 9,314, so they get two other spells.
+- **Places**: the first finished item of a match has to have been tried as the first, and the second as
+  the second, by those same counts. From the third on, any that was tried goes. Whoever has finished
+  one is choosing the second, and whoever has finished two is free; what a support's quest gives is
+  none of them. A place that nothing tried there can take is free too. `advisor::Places` is the rule,
+  for the search, for the second best start and for the table of usual builds alike.
+- **Boots**: the table names the pairs that were not tried. Those that no shop sells go by the pair they
+  come from, and the basic one is everybody's.
+- Past that line, how often something is played says nothing: twice as many matches of the same
+  things give the same table, and so the same answer.
+- A **new item**, in fewer than 3,000 matches of all champions together or in no list at all, is only
+  for a champion that has each of its stats on at least 4 of the finished items tried with it.
+- A champion that is not in the table chooses freely, and so does everybody without a table.
+- What somebody already holds is never asked about: the rule is for what is told from there on. Nor is
+  the place of the item that `advisor` holds on to: once begun, it stays until it is done.
+- A **part in the bag** (`begun.rs`) lets in an item that was not tried at that place, or a pair of boots
+  that was not tried, only where nothing that was tried there is made of it: no item for that place and
+  no pair. A Long Sword goes into 41 finished items and says nothing of which one is next. Asked at minute
+  5 with only that in the bag and nothing recommended before, 46 of the 92 champions who begin with
+  something made of one were told to begin with an item nobody begins with; now none is. The basic boots
+  are a part of every pair, and do not count.
+- **Pairs**: items that were each tried may still be of two builds that nobody mixes, and Kennen went
+  from magic to Blade of the Ruined King. Two finished items do not go together when whoever builds one
+  leaves the other out: chance alone would have them meet in (matches with one) x (matches with the
+  other) / (matches of the champion in the lane), and they met in less than 25 in 100 of that. Where it
+  comes to fewer than 10 matches nothing is proven, and the pair is free. Only lanes with 1,500 matches
+  or more have pairs. `advisor::Apart` is the rule, for the same three as the places.
+- What somebody has finished counts in the pairs, by the item it was bought as: the build goes on from
+  it. When nothing goes with it any more, it is not asked about. The item that `advisor` holds on to
+  is never refused, and what comes after goes with it. A part in the bag lets in one that does not go with
+  what is held only where it is of nothing tried there that does.
+- The second best item that `why` names beside another (`why/instead.rs`) keeps to all of this too: it was
+  tried, in that place, and goes with the rest of the build. Where there is none, none is named.
+- **Abilities** (`keys.rs`, and `skills/tried.rs` is the rule): the basic ability finished first has to have
+  been tried as the first, the two finished first and second in that order, and the first three levels as
+  they are. Each list is held against the matches that got as far. From there on the order is plain: the
+  ultimate when it is due, a point in each basic ability by the fourth level, and all the others in the
+  one being finished. In 264 of 266 champions and lanes most people have those points by then; whoever is seen
+  to put the first three points in a single ability (Aphelios, Udyr in the top lane) is let off that. An
+  ability is finished with five ranks, as in the count, though a few have a sixth, and an ultimate that is
+  a key like any other (Udyr) goes where the fights say.
+- **The start** (`outset.rs`): the starting item has to have been tried as a purchase of the first 90 seconds,
+  and so does the jungle's. Potions and wards are left out of the count, and a plain part, which many buy, is
+  nothing the engine recommends. No count has the World Atlas, which a support is given: nothing is said of
+  a kind of item that nothing tried there is of, so supports are left as they are, and whoever is never seen
+  in the jungle still gets an item for it. The three **stat shards** go by all three together, in the order of the
+  rows (`perks/shards.rs`): row by row, three that nobody takes at once would get through.
+- Points already spent are not discussed. Two abilities still go with them when nothing else was finished
+  before and no other is further than the next of the two, past the two ranks a start may leave in any.
+  Where none do, every order the game accepts is weighed, as for a champion without data.
+
+`coach tested <file> <pairs> <skills> <outset> <output>` makes the table from how many matches had each thing, under
+`champion|LANE`: `[matches, {item: matches}, {rune: matches}, {spell: matches}, {first item: matches},
+{second item: matches}]`, and from those in which the same player finished both items of a pair, under the
+same names: `{lower id x 10000 + the other: matches}`. One left out of there counts as none. `<skills>` has,
+under them too, `[matches in which a basic ability was finished, {first: matches}, {first two: matches},
+{first three levels: matches}]`, where 1 to 4 are Q, W, E and R and 132 is Q, E, W, and `<outset>`
+`[matches, {item bought by 1:30: matches}, {"5008-5008-5001": matches}]`. The table kept
+here is of 2,226,030 players in 222,603 ranked matches of 2026; it begins with the figures above. It takes
+198 KB, 28 of them for the 3,451 pairs that do not go together, of 37,481, 19 for the abilities and 32 for the
+starts. The robot copies it into the
+database as it is, and works the usual builds out again when it changes. `typical` makes the usual builds by it and
+carries it along (`Typical::tested`), and that is where every answer reads it: the app applies the
+very rule its table was made by. `allowed.rs` is the rule, and the only one who asks about it.
+
+What it costs, over the 173 champions in their main lane, with the same runes on both sides: half of
+the first three items of a free choice (255 of 519) had not been tried. The order that keeps to the
+rule is worth as much as the free one in the median (0.0%, quarters at -3.2% and 4.2%), and loses most
+with Evelynn (24.7%), Twisted Fate (23.6%), Veigar (20.0%), Pyke (18.9%), Rumble (16.7%), Singed
+(16.3%), Ryze (15.6%), Irelia (12.2%), Viego (12.0%) and Malphite (11.3%). In 86 of them it is ahead,
+by up to 42%: with every item there is to choose from, the search of `advisor` leaves better orders
+behind.
+
+The start came last. Left to the fights, 19 of 154 champions and lanes (supports aside) began with an item that
+nobody begins with there, as Syndra with Doran's Blade, and 125 of 189 had three shards nobody takes together,
+mostly health by level in the second row. Now none does. By the engine's own account, over the usual page, the
+shards that were tried bring 2.6% less in the mean, 1.5% in the median and 13.0% at most (Rengar). The starting item
+brings the same in 93 of 112 and 2.8% less in the mean; Sylas is far ahead of the others with 47.8%, and Veigar
+follows with 26.7%. The items of the jungle all come to the same: no fight tells them apart.
+
+Health by level is no slip of the sheets: it is 10 at level 1 and 10 more with each, against 9 ability power or
+5.4 attack damage. In the lane the damage is ahead, and from the first team fights on the health is.
+
+Places and boots came later. Asked only whether an item had been tried at all, 87 of the 173 began with
+one that nobody begins with, 68 had such a second item and 33 such boots: Banshee's Veil first on Ahri,
+Serpent's Fang first on Miss Fortune, Berserker's Greaves on Rammus. Now none does. On top of the
+above it costs 1.4% in the median and 2.6% on average (quarters at 0.0% and 4.6%), with the same table
+of usual builds on both sides, and most with Zyra (21.1%), Smolder (17.0%), Corki (16.0%), Neeko
+(15.6%) and Shaco (11.9%). In 35 of them the order is ahead.
+
+The pairs came last. Without them the answer mixed items that nobody builds together in 78 of the 191
+champions and lanes of the table, 125 pairs in all; now it does in none. It costs 0.3% on average and 0.0% in the median, with the same table of usual
+builds on both sides, and most with Master Yi (8.0%), Nilah (7.0%), Azir (4.8%), Diana (4.4%) and Swain as
+a support (4.0%). In 96 of them nothing changes.
+
+The abilities came after all of that. Left alone, the usual builds of 41 of the 191 champions and lanes
+finished first what fewer than 1 in 100 people do, and 67 began with three levels as rare: Jinx finished
+E, and had no point in Q before level 8. Now none does. Of what the best order brings over the worst it
+costs 0.4% in the median and 3.9% on average, with the same table of usual builds on both sides, and most
+with Jinx (36.0%), Tristana (30.8%), Azir (28.9%), Yunara (28.6%), Kled (24.2%), Braum (23.8%), Cassiopeia
+(21.2%), Lee Sin (20.6%), Diana in the jungle (19.7%) and Ezreal in the middle (18.7%).
+
 ## How often each fight happens
 
 `advisor::scene_weights` says how many lane trades, encounters and team fights someone of this lane
@@ -132,45 +244,74 @@ keep people alive in lane three times as well as those really taken.
 Lane trades, encounters and team fights a minute, in an ordinary match. An enemy far ahead in gold
 makes encounters more frequent: small-fight kills grow by e for every 43% of the usual gold.
 
-## Drafts and counters (`draft`, `counters`, `draft.json`)
+## Drafts and counters (`draft`, `counters`, `data/strength.json`)
 
-`coach pairs <output>` makes the table: every pick of the `typical` table fights every other one
-once as an enemy and once as an ally, among usual people, at minutes 3, 6, 10, 16 and 26. Each of
-the 191 picks has its own strength and what each other one changes in it, by scene, in hundredths
-of a second a minute. It takes 460 s of processor (72 to 98 s with six threads) and 696 KB (234 KB
-sent), and the robot publishes it beside `typical.json`, made again only when the sheets, the
-simulator or that table change. A draft is then read, not fought: 2 to 6 ms for a whole lane.
+Nothing here is simulated. The notes were once read off fights between every two champions, and told
+who won 222,603 ranked matches of 2026 in 50.1% of them: chance. The strength they gave a champion was
+unrelated to the real one in four of the five lanes, and next to the real one they added nothing. So
+the real one is what is used: what came of matches already played.
 
-The note of a pick is counted from the usual pick of its lane, so 0 is nothing gained or lost:
+`coach strength <matches> <output>` counts it, in 37 s. A match is a line of the file: `v` (its patch),
+`sides` (the five champions of each, from top to support), `won` (0 or 1), `at14` (gold and level
+of each one at 14 minutes, or `null`) and `k`, which only deals the matches out and is never
+written. The table is 136 KB and lives here, in `data/strength.json`. The robot copies it into the
+database and never makes it: a new one is made by hand, when there are new matches. It has:
 
-- **Its own strength**, which bends towards 3 s a minute at most (`STRONGEST`). The simulator is far
-  surer of who does well against whom than of who is strong: without the limit one champion led 98%
-  of the drafts of its lane, with it 22%.
-- **What each champion already picked changes**, of both teams, in the three scenes with the weights
-  of `scene_weights`. Who has yet to pick is the average of what is played there, which is 0.
-- **What the answers may cost**: for each enemy yet to pick, the mean of the worst fifth of what is
-  played there. It counts whole for the first to pick and nothing for the last.
+- **Each champion in each lane**: the wins in 100 and the gold at 14 minutes over the usual pick of
+  the lane, which is the mean of its champions, each by how much it is played. The ten of a match
+  are told apart by least squares, so a champion is not worth less for the company it keeps. Nobody
+  is in it with fewer than 200 matches in a lane, and the screens say so.
+- **Each two who meet in a lane**: the gold left over after what both usually have, and what it
+  brings in wins. Each lane keeps it only where it helps to tell matches it was not counted from:
+  gold and wins in the top, middle and bottom, gold alone in support, nothing in the jungle.
+- **A team that deals one type of damage**: 4.7 ± 0.8 fewer wins in 100 if physical, 9.9 ± 4.7 if
+  magic. The support does not count: what it deals changes nothing. The type is in the sheets.
 
-`certainty` is the part of what the others can change that is already known. `coach draft <lane>
---vs mid=Zed --with top=Malphite --ban Yasuo` prints a draft.
+Every number has its margin, and is pulled towards the usual by matches that say nothing: 1200 of
+them for wins, 20 for gold. A match weighs half as much every 6 patches. These come from making the
+table as it would have been at many a patch and seeing which foretells the next three best.
 
-**How good it is.** `coach drafts <file>` reads matches with their ten champions and who won. On the
-6,567 matches kept aside (public ones of 2025), looked at once:
+**The note of a pick** is the sum of its parts, in wins in 100: what its gold in the lane brings,
+what it wins beyond that, who it meets, and the damage of the team with it in. 0 is the usual pick.
+The first two are told apart because they often disagree. A champion that leads its lane does not
+win more matches for it: the two are hardly related in the top, jungle and middle, and go against
+each other in the bottom and support.
 
-| Right, % | These notes | The lists written by hand they replace |
+**How good it is.** Half of the matches, drawn one by one, are hidden while everything above is
+chosen and counted from the others, and looked at once. On those 111,250:
+
+| Right, % | The table | Without who faces whom |
 |---|---|---|
-| Who wins | 50.5 ± 1.2 | 50.6 ± 1.2 |
-| Ahead in gold at 14: top | 51.2 ± 1.2 | 52.4 ± 1.1 |
-| jungle | 48.3 ± 1.2 | 48.6 ± 1.1 |
-| middle | 51.9 ± 1.2 | 51.3 ± 1.1 |
-| bottom | 51.4 ± 1.2 | 52.7 ± 1.0 |
-| support | 51.6 ± 1.2 | 54.3 ± 1.1 |
+| Who wins | 53.2 ± 0.3 | 52.9 ± 0.3 |
+| Who wins, knowing the side of the map (51.9 alone) | 53.5 ± 0.3 | |
+| Ahead in gold at 14: top | 59.8 ± 0.3 | 58.8 ± 0.3 |
+| jungle | 58.3 ± 0.3 | 58.3 ± 0.3 |
+| middle | 58.4 ± 0.3 | 58.1 ± 0.3 |
+| bottom | 57.7 ± 0.3 | 57.5 ± 0.3 |
+| support | 60.1 ± 0.3 | 60.0 ± 0.3 |
 
-Neither can tell who wins from the draft. Nor can these matches: the win rates of the champions,
-learned from the matches themselves, get 49.7 to 50.0% of the others right. In gold the old lists
-were better for support, and perhaps for bottom. Taking the strength of each champion out, other
-weights for the scenes, whole fights in the place of pairs, and the builds really bought in those
-matches were tried on the other half, and none of them changed the result by more than its doubt.
+The lanes that keep who faces whom were told by the same hidden matches, which flatters the first
+column a little. The second owes them nothing.
+
+What it says is what happens. For each player, the note of their pick given the other nine, against
+how their match ended:
+
+| Said | −5.6 | −2.9 | −1.9 | −0.9 | 0.0 | +0.9 | +1.9 | +2.9 | +4.2 |
+|---|---|---|---|---|---|---|---|---|---|
+| Happened | −4.5 ± 0.5 | −2.3 ± 0.6 | −2.4 ± 0.4 | −0.7 ± 0.2 | 0.0 ± 0.2 | +1.1 ± 0.2 | +2.5 ± 0.3 | +2.9 ± 0.9 | +4.6 ± 1.2 |
+
+Each win it said brought 0.98 ± 0.09. Those it calls counters were said to bring 311 gold and
+brought 340 ± 25. It is furthest from the truth on teams with one type of damage: the physical ones
+lost 4.0 ± 1.0 where it said 5.6, and the magic ones, of which there were 206, lost 15.3 ± 6.5 where
+it said 7.9. The table kept counts every match, hidden ones too, in the same way.
+
+Heavy crowd control, combos, global reach, siege, a front line, mobility and healing were counted
+too, and change nothing beyond the margin. What the table does not know: the matches are of high
+ranks and nearly all from North America, and a champion remade in the last patch is still told
+mostly by the ones before it.
+
+`coach draft <lane> --vs mid=Zed --with top=Malphite --ban Yasuo` prints a draft, and `coach drafts
+<matches>` tries the table on matches it was not made from.
 
 ## The judge (`judge`)
 
@@ -250,6 +391,9 @@ Each set of ranks is valued in the stretch of the match spent at that level, and
 one level to the next is found over all of them; where they are too many (four basic abilities) only
 a start and then one key after the other. A plain order wins over one that jumps about for less
 than 50 gold is worth. The other nine rank up by the order of the table.
+
+All of that is for whoever is not in `tested`. For the others the choice is among the plain orders that
+were tried (`tried.rs`). `gain` is still told over the worst plain order there is, tried or not.
 
 ## One item (`why`)
 
@@ -484,6 +628,10 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `tune/evolve.rs` | standard errors for a knob picked among dozens of values; steps to its exact place | 3; 1/8 to 1/100 of the range |
 | `tune/ties.rs` | distance at which a knob is defined; standard errors for it | a quarter; 2.8 |
 | `advise.rs` | minute before which not knowing my items means having none | 1.5 |
+| `draft/measure/table.rs` | matches before anything is said of a champion in a lane, and of two who meet | 200; 30 |
+| `draft/measure/choose.rs` | patches that judge a table, after the last one it was made from | 3 |
+| `draft/measure/wins.rs` | matches that say nothing each type of damage starts with | 100 |
+| `draft/measure/field.rs` | gold past which a lane is simply lost; groups the matches are shared out in | 4000; 5 |
 
 ## Measured (6 threads of 24, on a machine others were using)
 
@@ -553,15 +701,22 @@ and minutes already does what it is for.
     cargo run --release -p coach -- matches <folder of public matches> [<another> ...]
     cargo run --release -p coach -- often <matches told kill by kill.json>
     cargo run --release -p coach -- tune <matches.json or folder of fights>
+    cargo run --release -p coach -- strength <matches, one a line> crates/coach/data/strength.json
+    cargo run --release -p coach -- tested <matches that had each thing.json> <each pair.json> <each order of abilities.json> <each start.json> crates/coach/data/tested.json
+    cargo run --release -p coach -- draft top --vs top=Darius,mid=Ahri --with mid=Zed --ban Yasuo
+    cargo run --release -p coach -- drafts <matches, one a line>
 
 `--vs mid=Syndra+2500` puts her 2500 gold ahead; `--steady` runs every fight with
 `simulate_steady`, and `--threads 4` leaves the rest of the machine to others. `worth` takes a file
 of cases or a list (`"Kalista bot, Ekko mid"`), tells what 1000 gold of each stat gives a champion in each
 scene, and keeps it in `target/auditoria/valor.json`: a strange build is first a strange line
-there. The table is read from `target/typical/typical.json`, or from where
-`LOLDIFF_TYPICAL` says, and is made on the spot when it is not there. The sheets come from
+there. The table is the one the app comes with, `resources/data/typical.json`, or the one
+`LOLDIFF_TYPICAL` names, which is made on the spot when it is not there. The sheets come from
 `target/kits/kits.json` and `target/gear/gear.json`, or from the same two folders where
-`LOLDIFF_SHEETS` says; without them the tests skip and say so.
+`LOLDIFF_SHEETS` says; without them the tests skip and say so. `draft` and `drafts` read
+`data/strength.json`, or the table `LOLDIFF_STRENGTH` names. `typical` keeps to `data/tested.json`, or to
+the table `LOLDIFF_TESTED` names. `strength` draws the hidden half by
+`--seed`: with the same matches and seed it makes the same table.
 
 `cargo test --release -p coach --test legal` checks the page and the order of abilities of every
 champion against the game's rules; without `--release` it looks at one champion in six.

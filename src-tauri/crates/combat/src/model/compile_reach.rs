@@ -1,9 +1,9 @@
 //! Whom an ability gets to: the room to walk out of a shot, and the area of an aid for everyone.
 
-use super::cast::{Shot, Zone};
+use super::cast::{Allies, Shot, Zone};
 use super::payload::Payload;
 use super::sanitize::{number, positive};
-use crate::input::{Ability, AllyPick, ControlKind, Shape};
+use crate::input::{Ability, AllyPick, Condition, ControlKind, Shape};
 use crate::sim::constants::WINDOW;
 
 /// Width assumed of a skill shot whose own is not known, and the body it has to touch.
@@ -33,6 +33,20 @@ pub(crate) fn zone(ability: &Ability, pick: AllyPick) -> Option<Zone> {
         range,
         delay: positive(ability.lands_after),
     })
+}
+
+/// What takes an ally near its holder only goes off with one there, and helps one of those.
+pub(crate) fn beside_holder(allies: &mut Allies, when: &[Condition]) {
+    for when in when {
+        if let Condition::AllyWithin(radius) = *when {
+            allies.sure = true;
+            allies.zone.get_or_insert(Zone {
+                radius,
+                range: None,
+                delay: 0.0,
+            });
+        }
+    }
 }
 
 /// `cast` is how long its caster can be seen at it before it does anything. Whoever is at it for

@@ -1,19 +1,13 @@
 // The champions the player uses most, how they play and in which roles.
-import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
+import { useT } from '../../../shared/i18n/useT.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
-import { count, traitParams, whole } from '../historyText.ts';
+import { count, whole } from '../historyText.ts';
 import type { SheetStats } from '../sheetModel.ts';
+import { StyleFigures } from './StyleFigures.tsx';
 
-export function SheetProfile({ stats, self }: { stats: SheetStats; self: boolean }) {
+export function SheetProfile({ stats }: { stats: SheetStats }) {
   const t = useT();
-  const { locale } = useTranslator();
   const data = useGameData();
-  // The account's own traits speak to it; another player's only state the figure.
-  const trait = ({ key, value }: SheetStats['traits'][number]) => {
-    const params = traitParams(value, locale);
-    if (self) return `${t(key)}: ${t(`${key}Hint`, params)}`;
-    return key === 'style.oneTrick' ? t(`player.${key}`, params) : `${t(key)}: ${t(`player.${key}`, params)}`;
-  };
   const roles = stats.roles.map((r) => t('player.roleItem', {
     role: t(`role.${r.key}`), games: count(r.games, 'history.gamesOne', 'history.gamesMany', t), pct: whole(r.winrate),
   })).join('; ');
@@ -34,9 +28,8 @@ export function SheetProfile({ stats, self }: { stats: SheetStats; self: boolean
       </section>
       <section aria-label={t('history.style')}>
         <h3>{t('history.style')}</h3>
-        <ul className="ficha-traits">
-          {stats.traits.map((x) => <li key={x.key}>{trait(x)}</li>)}
-          {stats.traits.length ? null : <li>{t('history.styleNeedsGames')}</li>}
+        <ul className="ficha-traits num">
+          <StyleFigures style={stats.style} />
         </ul>
         <p className="ficha-soft">{roles ? t('player.roleLine', { list: roles }) : t('player.noRole')}</p>
       </section>

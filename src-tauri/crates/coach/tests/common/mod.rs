@@ -6,10 +6,13 @@
 pub mod ask;
 pub mod bags;
 pub mod compare;
+pub mod drawn;
+pub mod keys;
 pub mod matches;
 pub mod measured;
-pub mod pairs;
 pub mod rules;
+pub mod strengths;
+pub mod tries;
 
 use std::path::Path;
 use std::sync::OnceLock;

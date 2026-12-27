@@ -24,8 +24,12 @@ would look at other paths, and turn a tie over for no reason. What comes out is 
 polished, with my real gold, which decides when each thing is bought. It only changes the first item
 when that one loses more than a tie with it (`search/settle.rs`).
 
+`Request::places` says which finished items may be the first ones, and `Request::apart` which of them do not
+go in the same build. Every path keeps to both, starting from what is held; what it is held on to, and what
+`Places::begun` names, are not asked about.
+
 1. **Prune**: every item alone, at one moment, and next to the best of them at another. The best 14 and
-   3 pairs of boots go on.
+   3 pairs of boots go on. A path that few of them go with is filled up from all the others.
 2. **Beam**: orders of up to three items, 32 and then 4 at a time. The best order of each of the four best
    first items is always kept, or one good first item would push the others out.
 3. **Refine**: the best orders by different first items, every item tried in front of the best one, and
@@ -35,6 +39,14 @@ when that one loses more than a tie with it (`search/settle.rs`).
 
 It aims at 2,200 questions (`Config::budget`). `coach/README.md` tells what that loses against a much
 larger search, how long it takes, and how often the first item changes with a little more gold.
+
+## What to buy now (`next`)
+
+The list goes with the gold. While the next item is the same and nothing was bought, more gold only adds
+to it or joins what is there into something made of it: no part is ever traded for another. The list comes
+back in `Previous::buy` and is bought again from the start, so it is kept in an order in which nothing on
+it is used up by the rest of it (`next/list.rs`). What it already goes to stays at the head of the path,
+whatever a search finds after that (`hold/head.rs`).
 
 ## What no fight shows (`value/scale.rs`)
 

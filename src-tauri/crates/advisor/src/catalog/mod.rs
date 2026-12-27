@@ -59,7 +59,7 @@ impl Catalog {
     }
 
     /// Items that stay in the inventory to the end of the match.
-    pub(crate) fn is_complete(&self, id: u32) -> bool {
+    pub fn is_complete(&self, id: u32) -> bool {
         matches!(
             self.kind(id),
             Some(

@@ -20,7 +20,7 @@ test('the player\'s team comes first and the engine is asked about the other one
 
   const { request, opponentAt } = loadingQuery(sides);
   assert.deepStrictEqual(request.team, {
-    me: asked('me', 'MIDDLE'), allies: [asked('c', 'JUNGLE')], enemies: [asked('a', 'MIDDLE'), asked('b', 'TOP')],
+    me: asked('me', 'MIDDLE'), enemies: [asked('a', 'MIDDLE'), asked('b', 'TOP')],
   });
   // The engine names the lane opponent by their place in that list.
   assert.deepStrictEqual([0, 1, 2, null].map((i) => opponentAt(i)?.puuid ?? null), ['a', 'b', null, null]);
@@ -32,7 +32,7 @@ test('without a known account the sides are blue and red', () => {
   assert.deepStrictEqual(sides.first.map((p) => p.puuid), ['a', 'b']);
   // Nobody is the player, so the engine has no position to find an opponent by.
   const { request } = loadingQuery(sides);
-  assert.deepStrictEqual([request.team.me, request.team.allies, request.team.enemies.length], [{}, [], 4]);
+  assert.deepStrictEqual([request.team.me, request.team.enemies.length], [{}, 4]);
 });
 
 test('columns follow the roles and mark the player\'s', () => {

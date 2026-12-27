@@ -4,8 +4,8 @@ mod common;
 
 use std::sync::OnceLock;
 
-use combat::{simulate, Outcome, Scene};
-use common::{read_gear, read_kits};
+use combat::{simulate, Condition, Outcome, Scene};
+use common::{read_gear, read_kits, triggered};
 use fighters::{prepare, Person, Sheets, Why};
 use gamedata::gear::{On, Piece};
 
@@ -78,6 +78,22 @@ fn what_takes_an_ally_is_nothing_to_one_who_has_none() {
         assert!(!matters(champion, held, true), "{champion} alone with {held:?}");
         assert!(matters(champion, held, false), "{champion} beside an ally with {held:?}");
     }
+}
+
+#[test]
+fn what_takes_an_ally_takes_one_near() {
+    let near = |champion: &str, held: Held| {
+        let (who, items) = person(champion, false, Some(held));
+        let made = prepare(&both()[0], &who).expect("the champion has a sheet").with(&items);
+        let when: Vec<Condition> = triggered(&made).flat_map(|(_, when, _)| when.clone()).collect();
+        when.into_iter().filter(|when| matches!(when, Condition::AllyWithin(_))).collect::<Vec<_>>()
+    };
+    // "Guard allies within 350 units of you", for either of the blows that set it off.
+    assert_eq!(near("Lux", Rune(8465)), [Condition::AllyWithin(350.0); 2]);
+    // "Near allies" is within the 1500 its speed reaches.
+    assert_eq!(near("Leona", Item(3876)), [Condition::AllyWithin(1500.0)]);
+    // Font of Life asks for nobody, and Lux may shield whomever she reaches.
+    assert_eq!(near("Leona", Rune(8463)), []);
 }
 
 #[test]

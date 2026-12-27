@@ -1,11 +1,12 @@
 //! Builds every unit of a fight. Attributes come first, since formulas may read the others'.
 
 use super::cast::{Cast, Trigger, Waits};
+use super::compile_reach::beside_holder;
 use super::defense::Defense;
 use super::lower::Against;
 use super::modifier::Mod;
 use super::offense::Offense;
-use super::unit::{Built, Unit};
+use super::unit::{Built, Lingering, Unit};
 use super::{
     aura, compile_cast, compile_effects, compile_rules, geometry, sanitize, sanitize_words, threat,
 };
@@ -76,6 +77,7 @@ fn unit(
     let mut offense = Offense::default();
     let mut defense = Defense::default();
     let mut waiting: Vec<(u32, usize)> = Vec::new();
+    let keyed = casts.len();
     for (source, effect) in fighter.effects.iter().enumerate() {
         let source = source.min(usize::from(u8::MAX)) as u8;
         compile_effects::lower(effect, source, ctx, &mut offense, &mut defense);
@@ -91,6 +93,11 @@ fn unit(
                 let mut cast = compile_cast::lower(does, by, ctx, mods, stance, 0.0);
                 // What goes off by itself has conditions for what a key waits for.
                 let needs = cast.needs.take().map(|tag| Condition::Tagged { tag });
+                let when = when.iter().map(|when| sanitize_words::condition(*when));
+                let when: Vec<Condition> = when.chain(needs).collect();
+                if let Some(allies) = &mut cast.pick {
+                    beside_holder(allies, &when);
+                }
                 let uncapped = sanitize::positive(does.cooldown) <= 0.0;
                 let mut clock = casts.len();
                 if let Some(group) = does.waits_with.filter(|_| !uncapped) {
@@ -101,11 +108,7 @@ fn unit(
                 }
                 cast.trigger = Some(Trigger {
                     event: sanitize_words::event(*on),
-                    when: when
-                        .iter()
-                        .map(|when| sanitize_words::condition(*when))
-                        .chain(needs)
-                        .collect(),
+                    when,
                     uncapped,
                     clock,
                 });
@@ -154,6 +157,8 @@ fn unit(
         damage_share,
         stats,
         casts,
+        keyed,
+        lingering: Lingering::default(),
         offense,
         defense,
     }

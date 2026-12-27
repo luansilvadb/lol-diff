@@ -8,6 +8,7 @@ use gamedata::kit::{Hit, When};
 
 use super::size;
 use crate::context::Ctx;
+use crate::guess;
 use crate::left_out::{LeftOut, Why};
 
 /// Whether the piece can count at all for this owner, at this minute.
@@ -84,7 +85,7 @@ pub(super) fn units(piece: &Piece) -> Option<f64> {
 }
 
 /// What has to be so at that moment of the fight.
-pub(super) fn live(conditions: &[Condition]) -> Vec<Live> {
+pub(super) fn live(piece: &Piece) -> Vec<Live> {
     let one = |condition: &Condition| {
         Some(match condition {
             Condition::TargetBelow(share) => Live::TargetBelow(*share),
@@ -99,7 +100,8 @@ pub(super) fn live(conditions: &[Condition]) -> Vec<Live> {
             _ => return None,
         })
     };
-    conditions.iter().filter_map(one).collect()
+    let near = piece.with_ally.then(|| Live::AllyWithin(piece.radius.unwrap_or(guess::FAR)));
+    piece.conditions.iter().filter_map(one).chain(near).collect()
 }
 
 /// Says what a piece gives only away from fights: a shield is brought into one, the rest is not.

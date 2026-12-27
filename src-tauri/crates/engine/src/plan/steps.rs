@@ -7,7 +7,6 @@ use super::answer::{usual, whole, Plan};
 use super::book::Book;
 use super::question::ItemQuestion;
 use super::shelf::{is_finished, is_start};
-use super::skills::Skills;
 use super::why::Whys;
 use crate::Db;
 
@@ -32,6 +31,8 @@ impl Plan {
         match self {
             plan if plan.settled => plan.explained(db, book, effort),
             plan if plan.equipped => plan.bought(db, book, effort),
+            // There is a whole recommendation on screen: its runes do not change without its items.
+            plan if plan.is_reopened() => plan.brought(book, effort)?.bought(db, book, effort),
             plan => plan.brought(book, effort),
         }
     }
@@ -43,17 +44,17 @@ impl Plan {
         Plan { perks, skills, ..self }
     }
 
-    /// This recommendation for good, because the next step failed.
+    /// This recommendation as it is, because the next step failed. Items of another question are not
+    /// told as those of this one.
     pub fn failed(self) -> Plan {
-        Plan { equipped: true, settled: true, reasoned: true, failed: true, ..self }
+        let buy = self.buy.filter(|_| self.settled);
+        Plan { buy, equipped: true, settled: true, reasoned: true, failed: true, ..self }
     }
 
     // For a champion without a sheet, what is usual is all there is to say.
     fn brought(self, book: &Book, effort: &Effort) -> Option<Plan> {
         let perks = self.perks.chosen(book, &self.question, effort)?;
-        // Those of an earlier question are followed by nobody yet.
-        let earlier = Skills { weighed: false, ..self.skills.clone() };
-        let skills = earlier.chosen(book, &perks.on(&self.question), effort)?;
+        let skills = self.skills.chosen(book, &perks.on(&self.question), effort)?;
         Some(Plan { perks, skills, equipped: true, ..self })
     }
 
@@ -78,13 +79,13 @@ impl Plan {
         if opening.is_some() {
             buy.remove(0);
         }
-        let ties = self.others.into_iter().chain([self.whole]);
         Some(Plan {
             whole: whole(db, question, &order),
             order,
             start: opening.or(self.start),
             buy: Some(buy),
-            others: answer.runner_up.map(|(order, _)| order).into_iter().chain(ties).collect(),
+            // Not those of the table: nobody weighed them for this match.
+            others: answer.runner_up.map(|(order, _)| order).into_iter().collect(),
             previous: Some(answer.previous.into()),
             equipped: true,
             settled: true,

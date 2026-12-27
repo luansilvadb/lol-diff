@@ -10,9 +10,6 @@ use crate::outcome::Source;
 /// Health a fighter that cannot die is left with, as a share.
 const HELD: f64 = 0.01;
 
-/// Full healths of overkill past which a floor covering almost none of the step stops mattering.
-const OUT_OF_REACH: f64 = 4.0;
-
 /// Out of everyone's reach from its line on, in the fights in which it was ready.
 pub(crate) fn stasis<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
     let lines = &step.roster.units[j].defense.stasis;
@@ -24,18 +21,21 @@ pub(crate) fn stasis<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
         }
         let ready = std::mem::take(unused);
         let kind = StateKind::Stasis as usize;
-        state.kinds[kind] = state.kinds[kind].max(fall.remaining(line.seconds, at));
-        let gone = fall.since(at);
-        state.owed += (gone - fall.unacted).clamp(0.0, line.seconds);
-        fall.out.late = fall.out.late.max(ready * gone / fall.dt);
-        state.stayed = 1.0 - ready;
+        let after = fall.remaining(line.seconds, at);
+        state.kinds.at_least(kind, after);
+        let gone = fall.away(line.seconds, at);
+        state.owed += (gone.seconds - fall.unacted).max(0.0);
+        state.missed += ready * gone.second_half;
+        fall.out.late = fall.out.late.max(ready * gone.seconds / fall.dt);
+        state.stayed = if after > 0.0 { 1.0 - ready } else { 0.0 };
         // Nothing past the line lands on someone already untouchable. Where it was not ready the
         // blow goes through, and what is past death goes to the others.
-        let spared = ready * (at - fall.reached);
+        let spared = ready * (at - fall.reached) * gone.part;
         if L::ACTIVE {
             let by = Source::Effect(usize::from(line.source));
             step.ledger.add(j, by, Deed::Mitigated, spared);
         }
+        // Back before the step is over or not, what it was spared is not for it.
         fall.out.away = fall.out.away.max(ready);
         let falls = fall.reached <= 0.0;
         if falls && !fall.again {
@@ -45,10 +45,11 @@ pub(crate) fn stasis<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
         let stays = (1.0 - ready) * fall.reached.max(0.0);
         if falls {
             state.stayed = 0.0;
-        } else if ready < 1.0 {
+        } else if ready < 1.0 && after > 0.0 {
             state.shelter = ready * at;
         }
-        fall.reached = ready * at + stays;
+        let again = at - (at - fall.reached) * (1.0 - gone.part);
+        fall.reached = ready * again + stays;
     }
 }
 
@@ -57,8 +58,8 @@ pub(crate) fn undying<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) 
     let (state, unused) = (&mut step.board.state[j], &mut step.board.memory[j].undying);
     let mut floor = HELD * fall.max;
     let kind = StateKind::Undying as usize;
-    // By the part of the step it covers: a sliver of time left protects a sliver.
-    let held = &mut step.undying[j];
+    // Until which part of the step it cannot.
+    let until = &mut step.undying[j];
     if *unused > 0.0 && fall.reached <= floor {
         let ready = std::mem::take(unused);
         // With that second life, being there in some of the fights is that much of it in all.
@@ -71,17 +72,19 @@ pub(crate) fn undying<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) 
         fall.out.passed += falls * (-fall.reached).max(0.0);
         fall.out.away = fall.out.away.max(falls);
         state.up *= 1.0 - falls;
-        state.unspared = falls;
         floor *= 1.0 - falls;
         // Damage spilled from others may still bring it back here within the step.
-        *held = (seconds / under.max(1.0e-9)).min(1.0);
-        state.kinds[kind] = state.kinds[kind].max(fall.remaining(seconds, floor));
+        *until = 1.0 - (under - seconds).max(0.0) / fall.dt;
+        state.kinds.at_least(kind, fall.remaining(seconds, floor));
     }
-    // A lower floor the less of the step is covered, not a blend: it must hold however many
-    // times the lines are looked at.
-    if *held > 0.0 && fall.before > 0.0 {
-        let least = floor.min(fall.before) - (1.0 - *held) * OUT_OF_REACH * fall.max;
-        fall.reached = fall.reached.max(least);
+    let there = fall.since(floor.min(fall.before)) / fall.dt;
+    if *until > 1.0 - there && fall.before > 0.0 {
+        // What lands on it from the floor on until then takes time and no health. Never less than
+        // it was: what came after it fell has moved on to others by now.
+        let past = floor.min(fall.before) - fall.reached + fall.shrugged;
+        let more = (past * (*until - 1.0 + there) / there - fall.shrugged).max(0.0);
+        fall.reached += more;
+        fall.shrugged += more;
     }
 }
 
@@ -89,8 +92,8 @@ pub(crate) fn undying<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) 
 pub(crate) fn revive<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
     let lives = &step.roster.units[j].defense.revives;
     let state = &mut step.board.state[j];
-    let (mut dead, mut back) = (1.0, 0.0);
-    let after = fall.since(0.0);
+    let (mut dead, mut back, mut spared) = (1.0, 0.0, 0.0);
+    let overkill = -fall.reached;
     for (unused, life) in step.board.memory[j].revives.iter_mut().zip(lives) {
         // Where the lives before it were not ready, this one is asked for.
         let used = dead * *unused;
@@ -100,14 +103,20 @@ pub(crate) fn revive<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
         *unused -= used;
         dead -= used;
         back += used * life.share * fall.max;
-        let stasis = &mut state.kinds[StateKind::Stasis as usize];
-        *stasis = stasis.max((life.delay - after).max(0.0));
-        state.owed += (after - fall.unacted).clamp(0.0, life.delay);
+        let kind = StateKind::Stasis as usize;
+        state.kinds.at_least(kind, fall.remaining(life.delay, 0.0));
+        let gone = fall.away(life.delay, 0.0);
+        state.owed += (gone.seconds - fall.unacted).max(0.0);
+        state.missed = state.missed.max(gone.second_half);
+        spared += used * gone.part;
+        fall.out.down += used * gone.seconds / fall.dt;
     }
     (state.stayed, state.shelter) = (0.0, 0.0);
     state.up *= 1.0 - dead;
     state.pool += back / (fall.max * (1.0 - dead)).max(1.0e-9);
     fall.out.away = 1.0;
-    fall.out.passed -= fall.reached;
-    fall.reached = back;
+    // What is still coming once it is up again lands on it.
+    let spared = (spared + dead) * overkill;
+    fall.out.passed += spared;
+    fall.reached = back - (overkill - spared);
 }

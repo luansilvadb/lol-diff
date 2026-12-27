@@ -22,14 +22,16 @@ impl Round {
 }
 
 impl Bases {
-    /// Reads the index and installs its release when it is newer than the active base.
+    /// Reads the index and installs its release when it is newer than the active base. Nothing is
+    /// installed over a local base that would stay on screen anyway.
     pub fn update(&self, fetch: &dyn Fetch) -> Round {
         let index = match read_index(fetch) {
             Ok(index) => index,
             Err(error) => return Round { index: None, installed: None, error: Some(error) },
         };
         let active = self.active();
-        let newer = index.release > active.as_ref().map_or(0, Base::release);
+        let kept = active.as_ref().is_some_and(|base| self.keeps(base));
+        let newer = !kept && index.release > active.as_ref().map_or(0, Base::release);
         let (installed, error) = match newer.then(|| self.install(fetch, index.release, active.as_ref())) {
             Some(Ok(base)) => (Some(base), None),
             Some(Err(error)) => (None, Some(error)),

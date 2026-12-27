@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Db, EnemyScore, HiddenBoots, ItemIds, JsMap};
+use crate::{Db, HiddenBoots, ItemIds, JsMap};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -72,9 +72,6 @@ pub struct MatchEnemy {
     pub items: ItemIds,
     #[serde(default)]
     pub level: Option<f64>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(type = "Scores | null"))]
-    pub scores: Option<EnemyScore>,
     #[serde(default)]
     pub keystone: Option<f64>,
     #[serde(default)]

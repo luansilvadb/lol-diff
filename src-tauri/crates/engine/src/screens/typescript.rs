@@ -6,13 +6,12 @@ use std::path::Path;
 
 use ts_rs::{Config, TS};
 
+use super::loading::{Pick, TeamQuery};
 use super::*;
-use crate::counters::Matchups;
+use crate::counters::{Matchup, Matchups};
 use crate::live::NextSkill;
 use crate::plan::{ItemQuestion, ItemSeat, LastPlan, SeenItem};
 use crate::roles::RolePick;
-use crate::runes::{EnemyKeystone, KeystoneTip, RuneGuide};
-use crate::team::{AllyTip, Brief, Composition, Compositions, Pick, TeamNotes, TeamQuery};
 use crate::*;
 
 const FILE: &str = "../../../src/core/recommendation/generatedTypes.ts";
@@ -23,7 +22,7 @@ const HEADER: &str = "\
 
 import type { Role } from '../data/types.ts';
 import type { LearningEntry } from '../history/types.ts';
-import type { HiddenBoots, Scores } from '../live/types.ts';
+import type { HiddenBoots } from '../live/types.ts';
 import type { TextKey } from '../shared/json.ts';
 ";
 
@@ -34,12 +33,11 @@ fn declarations() -> Vec<String> {
     }
     declare![
         // Answers of the engine.
-        BuildClass, ItemStyle, Reason, CounterPick, RecommendedRunes, SkillOrder, Spells, Starter, Boots,
-        BuildItem, Purchase, Part, NextPurchase, Build, Matchups, NextSkill, Brief, AllyTip, Composition, Compositions,
-        TeamNotes, KeystoneTip, EnemyKeystone, RuneGuide,
+        Reason, Evidence, CounterPick, RecommendedRunes, SkillOrder, Spells, Starter, Boots, BuildItem, Purchase, Part,
+        NextPurchase, Build, Matchup, Matchups, NextSkill,
         // What the screens ask and are answered.
         Answered<()>, SeenItem, ItemSeat, LastPlan, ItemQuestion, Progress, Asker, Worked,
-        Pick, TeamQuery, ClientPage, HistoryRequest, Kit, DraftSeat, DraftRequest, DraftBoard,
+        Pick, TeamQuery, HistoryRequest, Kit, DraftSeat, DraftRequest, DraftBoard,
         DraftFocusRequest, DraftFocus, ChampionRequest, ChampionAnswer, MatchMe, MatchAlly, MatchEnemy, MatchRequest,
         ItemOption, AdviceState, Advice, StepState, StepPart, BuyStep, MatchAnswer, LoadingRequest, LoadingAnswer,
         RolePick, RolesRequest, RolesAnswer, WhyRequest, FactorKind, WhyFactor, WhyPart, WhySecond, WhyCard

@@ -75,7 +75,7 @@ fn the_binary_downloads_the_current_release_into_a_folder() {
     let binary = env!("CARGO_BIN_EXE_gamedata-client");
     let run = Command::new(binary).args(["--url", &url, "--out"]).arg(dir.join("database")).output().unwrap();
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
-    assert!(String::from_utf8_lossy(&run.stdout).contains("release 4, patch 16.25.1, 5 files"));
+    assert!(String::from_utf8_lossy(&run.stdout).contains("release 4, patch 16.25.1, 7 files"));
     assert!(holds(&dir.join("database"), &sample()));
     let refused = Command::new(binary).args(["--url", "http://example.com/", "--out"]).arg(dir.join("x")).output().unwrap();
     assert!(!refused.status.success());

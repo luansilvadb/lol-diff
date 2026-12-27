@@ -88,8 +88,8 @@ impl Desk {
         (caught(|| work(&stop)), turn)
     }
 
-    // Works out the next step of `plan`; `keep` stores what came out of it. A step that failed
-    // would fail again: the recommendation stays as it was before it, for good.
+    // Works out the next step of `plan`; `keep` stores what came out of it. When a step fails the
+    // recommendation stays as it was before it, for everyone who waits: only a new question tries again.
     fn work(&self, state: MutexGuard<'_, State>, over: &Over, by: Option<Asker>, plan: Plan, keep: impl FnOnce(&mut Plans, Plan)) {
         let working = Working { of: by.map(|by| (by, plan.question.clone())), stop: Stop::default() };
         let before = plan.clone();
@@ -107,16 +107,19 @@ impl Desk {
     /// What to bring and buy as asked by a screen before a match. A newer question of the same
     /// screen ends the wait of the one before.
     pub fn before(&self, over: &Over, by: Asker, question: &ItemQuestion, wanted: Progress) -> Result<Plan> {
+        let question = &question.clone().ordered();
         let mut state = self.state(over);
+        state.plans.retry(question);
         let begun = |plans: &Plans| {
-            let known = plans.of(question).cloned();
-            known.unwrap_or_else(|| usual(over.db, over.book, question).after(plans.near(question)))
+            let known = plans.begun(by, question);
+            known.unwrap_or_else(|| usual(over.db, over.book, question).after(plans.brought(by, question)))
         };
         if wanted == Progress::Quick {
             return Ok(begun(&state.plans));
         }
         // Nobody waits for the one before any more.
-        let passed = state.busy.as_ref().filter(|now| now.of.as_ref().is_some_and(|(of, asked)| *of == by && asked != question));
+        let passed = |(of, asked): &(Asker, ItemQuestion)| *of == by && !asked.is_about(question);
+        let passed = state.busy.as_ref().filter(|now| now.of.as_ref().is_some_and(passed));
         if let Some(working) = passed {
             working.stop.pull();
         }
@@ -126,6 +129,7 @@ impl Desk {
         loop {
             let known = begun(&state.plans);
             if enough(&known, wanted) {
+                state.plans.keep(by, known.clone());
                 return Ok(known);
             }
             if state.newest[by as usize] != ticket {
@@ -135,7 +139,7 @@ impl Desk {
                 state = self.wait(state);
                 continue;
             }
-            self.work(state, over, Some(by), known, Plans::keep);
+            self.work(state, over, Some(by), known, |plans, plan| plans.keep(by, plan));
             state = self.state(over);
         }
     }
@@ -145,9 +149,12 @@ impl Desk {
     /// before it, if any: it is too late to choose others.
     pub fn playing(&self, over: &Over, request: &MatchRequest, wanted: Progress) -> Plan {
         let mut state = self.state(over);
-        state.plans.memory(request).follow(over.db, over.book, request);
+        state.plans.follow(over, request);
         loop {
             let memory = state.plans.memory(request);
+            if let Some(failed) = memory.failure() {
+                return failed.clone();
+            }
             let latest = memory.latest().unwrap_or(request);
             let question = match_question(over.db, latest, memory);
             let known = memory.last().filter(|plan| plan.answers(&question)).cloned();

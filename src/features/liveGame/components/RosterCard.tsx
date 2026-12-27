@@ -1,7 +1,6 @@
-// One player in a lane column: champion, name in the team's colour, rank and the champion in a
-// line. Hover previews the full brief; click or Enter opens it.
+// One player in a lane column: champion, name in the team's colour and rank. Hover previews what is
+// known of them; click or Enter opens it.
 import type { Role } from '../../../core/data/types.ts';
-import type { Brief, EnemyKeystone } from '../../../core/recommendation/generatedTypes.ts';
 import type { RosterEntry } from '../../../core/lcu/types.ts';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
@@ -10,7 +9,7 @@ import { TooltipController } from '../../../shared/ui/overlays/TooltipController
 import { useTooltip } from '../../../shared/ui/overlays/useTooltip.ts';
 import { ChampIcon, useGameData } from '../../database/index.ts';
 import { playerSubject } from '../loadingDetail.ts';
-import { rankName, shortBrief } from '../loadingText.ts';
+import { rankName } from '../loadingText.ts';
 import { LoadingDetail } from './LoadingDetail.tsx';
 import { PlayerBrief } from './PlayerBrief.tsx';
 
@@ -20,16 +19,14 @@ interface Props {
   me: boolean;
   // The role of the column the player sits in; a different own role is written out.
   column: Role | null;
-  brief: Brief | null;
-  watch: EnemyKeystone | null;
 }
 
-export function RosterCard({ player: p, side, me, column, brief, watch }: Props) {
+export function RosterCard({ player: p, side, me, column }: Props) {
   const t = useT();
   const data = useGameData();
   const modal = useService(ModalController);
   const tooltip = useService(TooltipController);
-  const preview = useTooltip(() => <PlayerBrief player={p} side={side} me={me} brief={brief} watch={watch} />);
+  const preview = useTooltip(() => <PlayerBrief player={p} side={side} me={me} />);
   const open = () => {
     tooltip.hide();
     modal.open({ title: t('loading.details'), body: <LoadingDetail subject={playerSubject(p)} /> });
@@ -45,7 +42,6 @@ export function RosterCard({ player: p, side, me, column, brief, watch }: Props)
         </button>
         {rank ? <span className="ld-small">{rank}</span> : null}
         {own ? <span className="ld-small">{own}</span> : null}
-        <span className="ld-brief">{shortBrief(brief, t)}</span>
       </div>
     </div>
   );

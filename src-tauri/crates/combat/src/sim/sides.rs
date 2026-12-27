@@ -8,19 +8,20 @@ use super::view::View;
 
 /// A team that fell did so part of the way through the step: everything stops at that moment.
 /// Returns that part, for the step and for the health of each side, and puts `end` as it stood.
+/// It took a side `took` to fall, and `excess` came after that.
 pub(crate) fn cut_at_death(
     roster: &Roster,
     before: &[f64; MAX_UNITS],
     end: &mut [f64; MAX_UNITS],
-    (excess, revived): (&[f64; 2], &[bool; MAX_UNITS]),
+    (took, excess, revived): (&[f64; 2], &[f64; 2], &[bool; MAX_UNITS]),
 ) -> (f64, [f64; 2]) {
-    let (alive, after) = (totals(roster, before), totals(roster, end));
+    let after = totals(roster, end);
     // The share of the step each team lasted.
     let lasted = [0, 1].map(|side| {
         if after[side] > 0.0 {
             1.0
         } else {
-            alive[side] / (alive[side] + excess[side])
+            took[side] / (took[side] + excess[side])
         }
     });
     let share = lasted[0].min(lasted[1]);

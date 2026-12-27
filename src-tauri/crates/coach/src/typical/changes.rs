@@ -8,6 +8,9 @@ use super::measured::Entry;
 use super::plan::differ;
 use super::{lane_name, Build, Typical};
 use crate::book::Book;
+use crate::perks::{pairs, shards};
+use crate::skills::{place, Course, Rules};
+use crate::tested::Allowed;
 
 /// A build that is not what it was.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -19,6 +22,34 @@ pub struct Change {
     /// `None` for one that was not in the table before, and for one that is not any more.
     pub before: Option<Build>,
     pub after: Option<Build>,
+}
+
+/// Whether real players have tried everything in it.
+fn tried(book: &Book, entry: &Entry, build: &Build) -> bool {
+    let allowed = Allowed::to(book, &entry.champion, entry.lane);
+    if allowed.anything() {
+        return true;
+    }
+    let spells = pairs(entry.lane, &allowed);
+    allowed.order(&build.order)
+        && build.start.iter().all(|&id| allowed.item(id))
+        && (build.shards.is_empty() || shards(&allowed).contains(&build.shards))
+        && build.ties.iter().all(|tied| allowed.order(&tied.order))
+        && build.runes.iter().all(|&id| allowed.rune(id))
+        && (build.spells.is_empty() || spells.contains(&build.spells))
+        && ranked(book, entry, &build.skills)
+}
+
+/// Whether real players have tried its order of the abilities.
+fn ranked(book: &Book, entry: &Entry, order: &str) -> bool {
+    let keys = Allowed::to(book, &entry.champion, entry.lane).keys();
+    let champion = book.champion(&entry.champion);
+    let (Some(keys), Some(champion), false) = (keys, champion, order.is_empty()) else {
+        return true;
+    };
+    let course = Course::new(Rules::of(champion), [0; 4], 1);
+    let order: Vec<usize> = order.chars().filter_map(place).collect();
+    course.tried(keys, &[order]).is_some()
 }
 
 /// Whether everything in it is still in the game and can still be held together.
@@ -39,7 +70,8 @@ pub(super) fn still_good(
     let mut kept: BTreeMap<String, BTreeMap<String, Build>> = BTreeMap::new();
     for entry in entries {
         let build = before.own(&entry.champion, entry.lane);
-        if let Some(build) = build.filter(|build| good(book, build)) {
+        let still = |build: &&Build| good(book, build) && tried(book, entry, build);
+        if let Some(build) = build.filter(still) {
             let lanes = kept.entry(entry.champion.clone()).or_default();
             lanes.insert(lane_name(entry.lane).to_string(), build.clone());
         }

@@ -13,6 +13,7 @@ use crate::known::{fill, spent, Item, Match};
 use crate::lineup::Party;
 use crate::problem::Problem;
 use crate::signals::{candidates, situation, starter, Cut};
+use crate::tested::Allowed;
 use crate::typical::Typical;
 
 /// The enemies are looked at as they will be this many minutes from now.
@@ -109,11 +110,11 @@ pub(crate) fn opening<'a>(
     let request = Request {
         player,
         situation,
-        candidates: None,
         previous: known.previous.clone(),
         last_purchase: known.last_purchase,
         // Before the first minion everyone is in base.
         in_base: known.in_base || minute <= OPENING,
+        ..Request::default()
     };
     Some(Question {
         judge,
@@ -135,7 +136,8 @@ pub(crate) fn question<'a>(
     let request = &mut asked.request;
     let judge = asked.judge.as_usual();
     asked.cut = candidates(judge, request.player.minute, &request.situation);
-    request.candidates = Some(asked.cut.kept.clone());
+    let allowed = Allowed::to_me(judge).holding(known);
+    allowed.narrow(request, &mut asked.cut.kept);
     Some(asked)
 }
 

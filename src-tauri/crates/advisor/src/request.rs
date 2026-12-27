@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::next::Shop;
+use crate::search::{Apart, Places};
 use crate::stage::Situation;
 use crate::timeline::Player;
 
@@ -14,6 +15,10 @@ pub struct Request {
     /// Items the path may use; None for every finished item and pair of boots in the catalog.
     /// Whoever knows the champion narrows this down.
     pub candidates: Option<Vec<u32>>,
+    /// Which of them may be the first finished items.
+    pub places: Places,
+    /// Which of them do not go in the same build.
+    pub apart: Apart,
     /// `Advice::previous` of the last answer, handed back as it came.
     pub previous: Option<Previous>,
     /// Minute of my last purchase.
@@ -27,10 +32,14 @@ pub struct Request {
 #[serde(default)]
 pub struct Previous {
     pub order: Vec<u32>,
+    /// What it said to buy with the gold there was.
+    pub buy: Vec<u32>,
     pub minute: f64,
     pub earned: f64,
     pub owned: Vec<u32>,
     pub situation: Situation,
+    /// Somebody in the match is another since: all of it is weighed again.
+    pub reopened: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 
 use common::{changed, entry, folder, holds, manifest, names, sample, tree, write_base, FakeSite, Files};
 use gamedata::cdn::{file_path, index_path, manifest_path, Manifest};
-use gamedata::TYPICAL_FILE;
+use gamedata::{COUNTED_FILES, TYPICAL_FILE};
 use gamedata_client::limits::PARALLEL;
 use gamedata_client::{Bases, Error, Origin};
 
@@ -71,9 +71,21 @@ fn a_release_that_is_not_newer_is_only_noted() {
 }
 
 #[test]
+fn nothing_is_installed_over_a_local_base_that_would_stay_on_screen() {
+    let dir = folder("install-local");
+    write_base(&dir.join("bundled"), 0, &sample());
+    let site = FakeSite::with(2, "16.25.1", &sample());
+    let bases = Bases::new(dir.join("root"), dir.join("bundled"));
+    let round = bases.clone().local_first(true).update(&site);
+    assert!(round.succeeded() && round.installed.is_none());
+    assert_eq!(site.asked(), [index_path()]);
+    assert_eq!(bases.update(&site).installed.unwrap().release(), 2);
+}
+
+#[test]
 fn files_are_fetched_a_few_at_a_time() {
     let dir = folder("install-parallel");
-    let paths: Vec<String> = (0..40).map(|n| format!("img/{n}.png")).collect();
+    let paths: Vec<String> = (0..40).map(|n| format!("img/{n}.png")).chain(COUNTED_FILES.map(String::from)).collect();
     let files: Files = paths.iter().map(|path| (&*path.clone().leak(), &*path.clone().into_bytes().leak())).collect();
     let site = FakeSite::with(1, "16.24.1", &files);
     site.slow_ms.store(10, Ordering::SeqCst);

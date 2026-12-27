@@ -3,12 +3,13 @@
 use super::aim::Aim;
 use super::board::Board;
 use super::constants::{CONDITION_BAND, MAX_SIDE, MAX_UNITS};
+use super::near::accompanied;
 use super::roster::Roster;
 use super::shred::shredded;
 use super::smooth::{ramp, Bounds};
 use super::tags::tagged;
 use super::view::View;
-use crate::input::{Condition, RampBy};
+use crate::input::{Condition, RampBy, Tag};
 use crate::model::aura::stacked;
 use crate::rules::mitigation::{effective, multiplier};
 
@@ -94,25 +95,24 @@ pub(crate) fn coefs(
 pub(crate) fn seen<'a>(
     roster: &'a Roster,
     board: &'a Board,
-    views: &[View; MAX_UNITS],
+    views: &'a [View; MAX_UNITS],
     (i, j): (usize, usize),
     distance: f64,
     dt: f64,
 ) -> Seen<'a> {
     let (mine, theirs) = (&roster.units[i], &roster.units[j]);
-    let (own, them) = (&board.state[i], &board.state[j]);
-    let held = them.stun + them.root + them.slow_left;
+    let own = &board.state[i];
     Seen {
         owner: 1.0 - views[i].missing,
         target: 1.0 - views[j].missing,
         distance,
         // By the clock, as whoever wrote the condition counts it, in the middle of the step.
         time: (own.engaged + 0.5 * dt * own.begun) * roster.stretch,
-        impaired: held.at_most(1.0),
         full: views[i].full,
         bonus_health: theirs.stats.health - theirs.stats.base_health,
         health_difference: theirs.stats.health - mine.stats.health,
         on: (roster, board, dt, j),
+        by: (views, i),
     }
 }
 
@@ -123,13 +123,27 @@ pub(crate) struct Seen<'a> {
     pub target: f64,
     pub distance: f64,
     pub time: f64,
-    /// How much the target is slowed or immobilized, and the holder's stacks are full.
-    pub impaired: f64,
+    /// How much the holder's stacks are full.
     pub full: f64,
     pub bonus_health: f64,
     pub health_difference: f64,
     /// Where to look for the tags on the target, which few conditions ask for.
     on: (&'a Roster, &'a Board, f64, usize),
+    /// And for who is with the holder.
+    by: (&'a [View; MAX_UNITS], usize),
+}
+
+impl Seen<'_> {
+    /// Share of the step in which the target carries `tag`.
+    fn tagged(&self, tag: Tag) -> f64 {
+        let (roster, board, dt, j) = self.on;
+        tagged(roster, board, dt, j, tag)
+    }
+
+    fn accompanied(&self, radius: f64) -> f64 {
+        let (roster, board, ..) = self.on;
+        accompanied(roster, board, self.by.0, self.by.1, radius)
+    }
 }
 
 /// How much of a condition holds, 0..=1.
@@ -146,12 +160,10 @@ pub(crate) fn holds(when: Condition, seen: &Seen) -> f64 {
         Condition::FartherThan(units) => ramp(seen.distance - units + 50.0, 0.0, 100.0),
         Condition::CloserThan(units) => ramp(units + 50.0 - seen.distance, 0.0, 100.0),
         Condition::AfterSeconds(seconds) => ramp(seen.time - seconds + 0.5, 0.0, 1.0),
-        Condition::TargetImpaired => seen.impaired,
         Condition::StacksFull => seen.full,
-        Condition::Tagged { tag } => {
-            let (roster, board, dt, j) = seen.on;
-            tagged(roster, board, dt, j, tag)
-        }
+        Condition::AllyWithin(units) => seen.accompanied(units),
+        Condition::TargetImpaired => seen.tagged(Tag::Impaired),
+        Condition::Tagged { tag } => seen.tagged(tag),
         Condition::Ramp {
             by,
             from,

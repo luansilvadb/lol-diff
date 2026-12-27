@@ -1,12 +1,17 @@
 //! Holding a recommendation: it changes only when something happened and the new path is clearly
-//! better, and gold already put into parts counts for finishing what was started.
+//! better. The next item is held harder than the rest: once a part of it is bought, to the end.
 
-use crate::changes::something_happened;
+mod head;
+
+use crate::catalog::Kind;
+use crate::changes::{opened, Open};
+use crate::next::{left_to_buy, reached};
 use crate::request::{Previous, Request};
 use crate::search::{idle, search, Context, Found, Shape};
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
+use head::{headed, is_same_next, lead};
 
 /// Right after a purchase the path stays put for this long, in minutes.
 const COOLDOWN: f64 = 20.0 / 60.0;
@@ -14,24 +19,37 @@ const COOLDOWN: f64 = 20.0 / 60.0;
 /// of what the path gains.
 const NEEDED_SECONDS: f64 = worth_of(150.0);
 const NEEDED_SHARE: f64 = 0.06;
+/// The gold goes to the next item now: changing one's mind about it takes more.
+const NEXT_SHARE: f64 = 0.08;
 /// With all the gold of a target already in parts, this much of the whole gain on top.
 const SUNK_SHARE: f64 = 0.5;
+
+/// How many seconds better something has to be to take the place of what was recommended, `gain`
+/// being what the new one brings in all.
+pub fn needed(gain: f64) -> f64 {
+    NEEDED_SECONDS.max(gain * NEEDED_SHARE)
+}
 
 pub(crate) struct Decision {
     pub found: Found,
     pub kept: bool,
-    /// A search ran, so the state of the match was weighed again.
-    pub searched: bool,
+    /// What was weighed again.
+    pub weighed: Open,
+    /// What was to be bought for the next item and still is, while that item is the same.
+    pub begun: Vec<u32>,
 }
 
 /// The previous order without what is done or no longer fits.
 fn adjust(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<u32> {
     let owned: Vec<u32> = ctx.player.owned.iter().map(|o| o.id).collect();
-    let shod = owned.iter().any(|&id| ctx.catalog.is_boots(id));
+    // The basic pair is a part of the one in the path, not a pair instead of it.
+    let pair =
+        |&id: &u32| ctx.catalog.is_boots(id) && ctx.catalog.kind(id) != Some(Kind::BasicBoots);
+    let shod = owned.iter().any(pair);
     let mut out = Vec::new();
     for &id in order {
         let done = owned.contains(&id) || shod && ctx.catalog.is_boots(id);
-        if !done && shape.allows(ctx.catalog, &out, id) {
+        if !done && shape.fits(ctx.catalog, &out, id) {
             out.push(id);
         }
     }
@@ -54,41 +72,60 @@ fn invested(ctx: &Context, order: &[u32]) -> f64 {
 pub(crate) fn decide(
     ctx: &Context,
     eval: &mut Evaluator,
-    shape: &Shape,
+    shape: Shape,
     previous: &Previous,
     request: &Request,
 ) -> Decision {
     let situation = &request.situation;
-    let adjusted = adjust(ctx, shape, &previous.order);
+    let fitting = adjust(ctx, &shape, &previous.order);
     let just_bought = request
         .last_purchase
         .is_some_and(|at| (0.0..COOLDOWN).contains(&(ctx.player.minute - at)));
-    let quiet = !something_happened(ctx.catalog, &ctx.player, situation, previous);
+    let open = opened(ctx.catalog, &ctx.player, situation, previous);
+    let begun = left_to_buy(ctx.catalog, &ctx.player.owned, previous);
+    let reached = reached(ctx.catalog, &fitting, &begun);
+    // The next item stays while nothing may change it, whatever was finished in the meantime.
+    let now = if just_bought { Open::Nothing } else { open };
+    let lead = lead(ctx, &fitting, now, reached);
+    let adjusted = shape.agreed(&fitting, lead.len());
     let preferred = (!adjusted.is_empty()).then_some(adjusted.as_slice());
     let worth = |eval: &mut Evaluator| {
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));
         found.first().copied().unwrap_or(0.0)
     };
-    let keep = |value: f64, idle: f64| Found {
+    let keep = |value: f64, idle: f64, runner_up| Found {
         order: adjusted.clone(),
         value,
         idle,
-        runner_up: None,
+        runner_up,
     };
-    if preferred.is_some() && (just_bought || quiet) {
+    if preferred.is_some() && (just_bought || open == Open::Nothing) {
         let value = worth(eval);
         let idle = idle(ctx, eval);
         return Decision {
-            found: keep(value, idle),
+            found: keep(value, idle, None),
             kept: true,
-            searched: false,
+            weighed: Open::Nothing,
+            begun,
         };
     }
-    let found = search(ctx, eval, shape, situation, preferred);
+    let shape = shape.led_by(lead);
+    let mut found = search(ctx, eval, &shape, situation, preferred);
+    let same = is_same_next(ctx.catalog, &found.order, &adjusted);
+    if same {
+        // Or the list of the same item would lose what it had of the others.
+        let head = adjusted.get(..reached).unwrap_or(&adjusted);
+        found = headed(ctx, eval, &shape, head, found);
+    }
     let changed = Decision {
         kept: false,
-        searched: true,
+        weighed: if preferred.is_some() {
+            open
+        } else {
+            Open::Everything
+        },
         found,
+        begun: if same { begun.clone() } else { Vec::new() },
     };
     if preferred.is_none() {
         return changed;
@@ -97,13 +134,18 @@ pub(crate) fn decide(
     let found = &changed.found;
     let gain = (found.value - found.idle).max(0.0);
     let sunk = (invested(ctx, &adjusted) - invested(ctx, &found.order)).max(0.0);
-    let needed = NEEDED_SECONDS.max(gain * NEEDED_SHARE) + sunk * SUNK_SHARE * gain;
+    let share = if same { 0.0 } else { NEXT_SHARE };
+    let needed = needed(gain).max(share * gain) + sunk * SUNK_SHARE * gain;
     if found.order != adjusted && found.value - old > needed {
         return changed;
     }
+    // What was found instead is still worth telling: it is about as good.
+    let other = (found.order != adjusted).then(|| (found.order.clone(), found.value));
+    let other = other.or_else(|| found.runner_up.clone());
     Decision {
-        found: keep(old, found.idle),
+        found: keep(old, found.idle, other),
         kept: true,
-        searched: true,
+        weighed: open,
+        begun,
     }
 }

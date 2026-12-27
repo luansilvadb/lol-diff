@@ -9,6 +9,7 @@ use super::ask::{levels, walk, Answers};
 use super::orders::Course;
 use super::rules::{Ranks, KEYS};
 use crate::judge::MatchJudge;
+use crate::tested::Allowed;
 
 /// A plain order, one key after the other, is what a person can keep in mind: one that goes back
 /// and forth is only told when it brings more than this, the price of a potion.
@@ -29,11 +30,12 @@ pub(crate) struct Weighed {
     pub best: Ordered,
     /// The best plain order that takes another key to its last rank first.
     pub other: Option<Ordered>,
-    /// What the worst plain order is worth.
+    /// What the worst plain order is worth, tried or not: how much there is to choose does not
+    /// depend on what people do.
     pub worst: f64,
     /// Questions asked.
     pub calls: usize,
-    /// Every plain order.
+    /// Every plain order that may be told.
     plain: Vec<Ordered>,
 }
 
@@ -76,7 +78,8 @@ fn best_of_all(course: &Course, states: &[BTreeSet<Ranks>], answers: &Answers) -
     later.remove(&course.from).unwrap_or_default()
 }
 
-/// `every`: whether all legal orders are looked at, or only the plain ones.
+/// `every`: whether all legal orders are looked at, or only the plain ones. Where it is known what
+/// real players have tried, that is all there is to choose from, and it is always plain.
 pub(crate) fn choose(
     judge: &MatchJudge,
     course: &Course,
@@ -89,7 +92,13 @@ pub(crate) fn choose(
     for keys in &plain {
         wanted.extend(walk(course, keys));
     }
-    let states = if every { course.states() } else { None };
+    let keys = Allowed::to_me(judge).keys();
+    let tried = keys.and_then(|keys| course.tried(keys, &plain));
+    let states = if every && tried.is_none() {
+        course.states()
+    } else {
+        None
+    };
     for (at, all) in states.iter().flatten().enumerate() {
         wanted.extend(all.iter().map(|&ranks| (course.level(at), ranks)));
     }
@@ -105,12 +114,15 @@ pub(crate) fn choose(
         .collect();
     // A stable sort: equal ones stay in the order of their keys.
     valued.sort_by(|a, b| b.value.total_cmp(&a.value));
+    let worst = valued.last().map_or(0.0, |last| last.value);
+    if let Some(tried) = tried {
+        valued.retain(|one| tried.contains(&one.keys));
+    }
     let mut best = valued.first().cloned().unwrap_or_default();
     let mixed = states.map(|states| best_of_all(course, &states, &answers));
     if let Some(mixed) = mixed.filter(|mixed| mixed.value > best.value + PLAIN) {
         best = mixed;
     }
-    let worst = valued.last().map_or(best.value, |last| last.value);
     let first_full = |keys: &[usize]| course.filled(keys).first().copied();
     let full = first_full(&best.keys);
     let other = valued

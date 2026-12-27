@@ -90,7 +90,7 @@ pub(crate) fn lower(
             magic_resist,
             max_stacks,
             group,
-        } => offense.shreds.push(Shred {
+        } => offense.shred(Shred {
             source,
             armor: share(*armor),
             magic: share(*magic_resist),

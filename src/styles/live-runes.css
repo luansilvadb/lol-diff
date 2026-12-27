@@ -26,14 +26,6 @@
 .lv-keystone div span { display: block; color: var(--text-bright); }
 .lv-keystone em, .lv-shards em { display: block; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); font-style: normal; }
 .lv-verdict { color: var(--text); font-weight: 650; text-align: right; }
-.lv-howto h4 { font-weight: 650; }
-.lv-howto p { font-size: 15px; line-height: 22px; }
-.lv-howto.suggested h4 { color: var(--text); }
-/* With another keystone suggested, the heading is the switch between the two texts. */
-.lv-howto-pick { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 -8px 2px; }
-.lv-howto-pick button { min-height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--active); cursor: pointer; }
-.lv-howto-pick button:hover { background: var(--night-2); }
-.lv-howto-pick button[aria-pressed="true"] { background: var(--night-3); color: var(--text); font-weight: 650; }
 .lv-my-runes ul.lv-runes { display: flex; flex-direction: column; gap: 2px; }
 .lv-runes li { display: flex; align-items: center; gap: 12px; min-height: 42px; margin: 0 -8px; padding: 2px 8px; border-radius: var(--r-control); }
 .lv-runes li.differs { background: var(--night-2); }
@@ -41,11 +33,12 @@
 .lv-runes li.differs .rune-icon:last-child { width: 32px; height: 32px; }
 .lv-rune-text { flex: 1; min-width: 0; }
 .lv-runes strong { display: block; font-weight: 650; line-height: 18px; }
-/* Two lines at most; the whole description is in the hint. */
+/* Three lines at most, two beside a suggestion; the whole description is in the hint. */
 .lv-runes .lv-rune-text > span {
-  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
   color: var(--text-bright); font-size: 13px; line-height: 18px;
 }
+.lv-runes li.differs .lv-rune-text > span { -webkit-line-clamp: 2; line-clamp: 2; }
 .lv-suggested { flex: none; color: var(--text); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; }
 .lv-suggested strong { color: var(--text); }
 /* One row: a suggestion under a shard wraps in its column instead of taking a second row. */

@@ -24,11 +24,11 @@ pub use js_number::number_to_string;
 pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};
-pub use sheets::{kit_key, Kits, DRAFT_FILE, GEAR_FILE, KITS_FILE, TYPICAL_FILE};
+pub use sheets::{kit_key, Kits, COUNTED_FILES, GEAR_FILE, KITS_FILE, STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE};
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
 /// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.
-pub const SCHEMA: u32 = 7;
+pub const SCHEMA: u32 = 8;
 
 /// A JSON object whose keys keep their order: the files are compared byte for byte.
 pub type OrderedMap<V> = indexmap::IndexMap<String, V>;

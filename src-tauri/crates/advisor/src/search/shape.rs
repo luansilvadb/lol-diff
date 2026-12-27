@@ -1,13 +1,18 @@
 //! What a path may look like: how many items, which boots, and what may go together.
 
+use super::apart::Apart;
+use super::places::Places;
 use super::timing::early;
 use crate::catalog::{Catalog, Kind};
+use crate::request::Request;
 use crate::timeline::Player;
 
 /// A path never plans more items than this, whatever the inventory could hold.
 const MOST_ITEMS: usize = 6;
 
 pub(crate) struct Shape {
+    /// How every path begins.
+    pub lead: Vec<u32>,
     /// Finished things already held.
     owned: Vec<u32>,
     pub items: Vec<u32>,
@@ -18,10 +23,16 @@ pub(crate) struct Shape {
     pub needs_boots: bool,
     /// Items a path may still complete before its first boots; None with the basic pair held.
     pub early: Option<usize>,
+    pub places: Places,
+    /// The first of the places that is still open.
+    pub taken: usize,
+    pub(super) apart: Apart,
+    /// The finished items held that the rest of the build has to go with, as they were bought.
+    pub(super) with: Vec<u32>,
 }
 
 impl Shape {
-    pub fn new(catalog: &Catalog, player: &Player, candidates: Option<&[u32]>) -> Shape {
+    pub fn new(catalog: &Catalog, player: &Player, request: &Request) -> Shape {
         let ids: Vec<u32> = player.owned.iter().map(|o| o.id).collect();
         let owned: Vec<u32> = ids
             .iter()
@@ -37,8 +48,8 @@ impl Shape {
             .saturating_sub(taken + apart)
             .min(MOST_ITEMS);
 
-        let mut pool: Vec<u32> = match candidates {
-            Some(list) => list.to_vec(),
+        let mut pool: Vec<u32> = match &request.candidates {
+            Some(list) => list.clone(),
             None => catalog.iter().map(|item| item.id).collect(),
         };
         pool.sort_unstable();
@@ -69,15 +80,35 @@ impl Shape {
         let holds_basic = ids
             .iter()
             .any(|&id| catalog.kind(id) == Some(Kind::BasicBoots));
-        Shape {
+        let held: Vec<u32> = owned
+            .iter()
+            .filter_map(|&id| catalog.bought_as(id))
+            .collect();
+        let shape = Shape {
+            lead: Vec::new(),
             early: early(holds_basic, taken),
             needs_boots: !boots.is_empty(),
+            places: request.places.clone(),
+            taken: held.len(),
+            apart: request.apart.clone(),
+            with: Vec::new(),
             item_slots,
             owned,
             items,
             boots,
             basic,
-        }
+        };
+        shape.after(held)
+    }
+
+    /// The same for paths that all begin with these.
+    pub fn led_by(self, lead: Vec<u32>) -> Shape {
+        Shape { lead, ..self }
+    }
+
+    /// Whether `order` begins as it has to, as far as it goes.
+    pub fn begins(&self, order: &[u32]) -> bool {
+        order.iter().zip(&self.lead).all(|(id, first)| id == first)
     }
 
     /// The most targets a path has.
@@ -96,7 +127,7 @@ impl Shape {
     }
 
     /// Whether the targets of `order` can all end up in the inventory, in this order.
-    pub fn valid(&self, catalog: &Catalog, order: &[u32]) -> bool {
+    fn holds(&self, catalog: &Catalog, order: &[u32]) -> bool {
         let mut held = self.owned.clone();
         let (mut basic, mut boots) = (0, 0);
         for (position, &id) in order.iter().enumerate() {
@@ -114,15 +145,25 @@ impl Shape {
                 _ => held.push(id),
             }
         }
-        basic <= 1
+        self.begins(order)
+            && basic <= 1
             && boots <= usize::from(self.needs_boots)
             && self.items_in(catalog, order) <= self.item_slots
             && catalog.legal(&held)
     }
 
+    /// Whether `order` may be recommended.
+    pub fn valid(&self, catalog: &Catalog, order: &[u32]) -> bool {
+        self.holds(catalog, order) && self.placed(catalog, order)
+    }
+
+    /// Whether `id` may come next in a path.
     pub fn allows(&self, catalog: &Catalog, order: &[u32], id: u32) -> bool {
-        let mut longer = order.to_vec();
-        longer.push(id);
-        self.valid(catalog, &longer)
+        self.valid(catalog, &[order, &[id]].concat())
+    }
+
+    /// Whether `id` can be held with all of `order`, wherever it may be recommended.
+    pub fn fits(&self, catalog: &Catalog, order: &[u32], id: u32) -> bool {
+        self.holds(catalog, &[order, &[id]].concat())
     }
 }

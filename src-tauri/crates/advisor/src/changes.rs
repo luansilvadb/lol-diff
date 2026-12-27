@@ -1,46 +1,79 @@
-//! Whether anything happened since the last answer that could change it.
+//! What happened since the last answer, and how much of it that may change.
 
 use crate::catalog::Kind;
-use crate::economy::income::projected_gold;
+use crate::economy::income::gold_at;
+use crate::lane::Lane;
 use crate::request::Previous;
 use crate::stage::{pressure, Situation};
 use crate::timeline::Player;
 use crate::Catalog;
 
-/// Swing of the gold difference between the teams that counts.
+/// Swing of the gold difference between the teams that counts, and the share it has to be of what a
+/// team usually has by then: what wins every fight early on is one kill among many later.
 const LEAD_SWING: f64 = 1500.0;
+const LEAD_SHARE: f64 = 0.06;
+const LANES: [Lane; 5] = [
+    Lane::Top,
+    Lane::Jungle,
+    Lane::Middle,
+    Lane::Bottom,
+    Lane::Support,
+];
 /// Change in how many times as many encounters as usual there are that counts.
 const PRESSURE_SWING: f64 = 0.2;
-/// My gold this far off its own projection, both as a share and in gold, counts.
-const INCOME_SHARE: f64 = 0.12;
-const INCOME_GOLD: f64 = 600.0;
-/// After this many minutes the last answer is weighed again whatever happened.
+/// After this many minutes what comes later is weighed again whatever happened.
 const STALE: f64 = 5.0;
 
-pub(crate) fn something_happened(
+/// How much of the path may change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Open {
+    Nothing,
+    /// All but the next item.
+    Later,
+    Everything,
+}
+
+/// Whether this was bought off the path since the last answer: neither in it nor a part of it.
+pub(crate) fn is_stray(catalog: &Catalog, previous: &Previous, id: u32) -> bool {
+    use Kind::{BasicBoots, Boots, BootsUpgrade, Component, Finished};
+    let kind = catalog.kind(id);
+    let bought = matches!(
+        kind,
+        Some(Finished | Boots | BootsUpgrade | BasicBoots | Component)
+    );
+    let planned = |&target: &u32| target == id || catalog.uses(target, id);
+    bought && !previous.owned.contains(&id) && !previous.order.iter().any(planned)
+}
+
+/// Time and gold are in no event: they always go up, and would change the path all the time.
+pub(crate) fn opened(
     catalog: &Catalog,
     player: &Player,
     situation: &Situation,
     previous: &Previous,
-) -> bool {
+) -> Open {
     let then = &previous.situation;
-    // A finished item bought off the path.
-    let strayed = player.owned.iter().any(|o| {
-        matches!(
-            catalog.kind(o.id),
-            Some(Kind::Finished | Kind::Boots | Kind::BootsUpgrade)
-        ) && !previous.owned.contains(&o.id)
-            && !previous.order.contains(&o.id)
-    });
-    let expected = projected_gold(player.lane, previous.minute, previous.earned, player.minute);
-    let off_income = (player.earned - expected).abs() >= INCOME_GOLD.max(expected * INCOME_SHARE);
-    strayed
-        || off_income
-        || situation.towers_down != then.towers_down
+    let strayed = player
+        .owned
+        .iter()
+        .any(|o| is_stray(catalog, previous, o.id));
+    // Both as seen now: the same lead means less and less as everyone gets richer.
+    let hunted = pressure(&situation.leads, player.minute);
+    let before = pressure(&then.leads, player.minute);
+    let team: f64 = LANES.map(|lane| gold_at(lane, player.minute)).iter().sum();
+    let swing = LEAD_SWING.max(team * LEAD_SHARE);
+    if previous.reopened
+        || strayed
         || situation.enemy_items > then.enemy_items
-        || (situation.gold_lead - then.gold_lead).abs() >= LEAD_SWING
-        || (pressure(&situation.leads, player.minute) - pressure(&then.leads, previous.minute))
-            .abs()
-            >= PRESSURE_SWING
-        || !(previous.minute..previous.minute + STALE).contains(&player.minute)
+        || (situation.gold_lead - then.gold_lead).abs() >= swing
+        || (hunted - before).abs() >= PRESSURE_SWING
+    {
+        return Open::Everything;
+    }
+    let stale = !(previous.minute..previous.minute + STALE).contains(&player.minute);
+    if stale || situation.towers_down != then.towers_down {
+        Open::Later
+    } else {
+        Open::Nothing
+    }
 }

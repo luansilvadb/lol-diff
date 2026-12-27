@@ -41,6 +41,19 @@ fn with_the_bundled_base_in_use_every_release_under_the_root_goes() {
 }
 
 #[test]
+fn a_local_base_that_wins_leaves_the_releases_of_the_installed_app() {
+    let dir = folder("cleanup-local");
+    write_base(&dir.join("bundled"), 0, &sample());
+    write_base(&dir.join("root/3"), 3, &sample());
+    let bases = Bases::new(dir.join("root"), dir.join("bundled"));
+    bases.clone().local_first(true).clean().unwrap();
+    assert_eq!(names(&dir.join("root")), ["3"]);
+    write_base(&dir.join("root/4"), 4, &sample());
+    bases.clean().unwrap();
+    assert_eq!(names(&dir.join("root")), ["4"]);
+}
+
+#[test]
 fn a_root_that_does_not_exist_is_nothing_to_clean() {
     let dir = folder("cleanup-none");
     Bases::new(dir.join("root"), dir.join("none")).clean().unwrap();

@@ -1,6 +1,16 @@
 use super::constants::MAX_SIDE;
 use super::guard::Guard;
 use super::memory::Burning;
+use super::mend::Reserve;
+use super::pool::Shields;
+use super::timers::Timers;
+use super::veil::Veil;
+use crate::input::ControlKind;
+
+/// Where a slow and Grievous Wounds stand among what holds someone back.
+pub(crate) const SLOW: usize = 6;
+pub(crate) const WOUND: usize = 7;
+pub(crate) const HOLDS: usize = 8;
 
 /// What changes on a fighter from step to step (abilities and effects keep their own memory).
 #[derive(Clone, Copy, Debug, Default)]
@@ -8,32 +18,23 @@ pub(crate) struct State {
     pub health: f64,
     pub mana: f64,
     /// Shields that take any damage, and shields that only take magic damage.
-    pub shields: Pool,
-    pub wards: Pool,
+    pub shields: Shields,
+    pub wards: Shields,
     /// Healing received and not yet needed.
-    pub mending: Pool,
+    pub mending: Reserve,
     /// Shields up since before the fight, which do not fade: any damage, and magic only.
     pub barrier: f64,
     pub magic_barrier: f64,
-    pub stun: f64,
-    pub root: f64,
-    pub silence: f64,
-    pub disarm: f64,
-    pub slow_left: f64,
+    /// Seconds left of each `ControlKind`, by its position, then of the slow and of the wound. What
+    /// is in the air counts as stunned too.
+    pub holds: Timers<HOLDS>,
     pub slow_share: f64,
-    pub wounded_left: f64,
     /// Seconds left of each `StateKind`, by its position.
-    pub kinds: [f64; 8],
-    /// Enemy abilities the spell shield can still cancel.
-    pub spell_shield: f64,
-    /// The same from a shield that was cast and runs out.
-    pub veil: f64,
-    pub veil_left: f64,
+    pub kinds: Timers<8>,
+    /// Spell shields.
+    pub veil: Veil,
     /// Shred stacks each enemy put here.
-    pub shred: [f64; MAX_SIDE],
-    /// The part of `stun` that tenacity and most cleanses leave alone, and no dashes.
-    pub airborne: f64,
-    pub ground: f64,
+    pub shred: Timers<MAX_SIDE>,
     /// Bonus health held right now, on top of the sheet's.
     pub extra: f64,
     /// Damage still to be taken, put off by a defense.
@@ -42,6 +43,8 @@ pub(crate) struct State {
     pub guard: Guard,
     /// Health lost per second over the last step, net of healing.
     pub losing: f64,
+    /// What the healing of others spared it of losing during that step.
+    pub spared: f64,
     /// What was taken during the last step.
     pub felt: Felt,
     /// Seconds of attacking that casting still has to take, and swings owed to the next step.
@@ -52,8 +55,6 @@ pub(crate) struct State {
     /// In how many of the fights it still stands, once something that would have kept it up was not
     /// ready in the others. `health` is the mean over all of them.
     pub up: f64,
-    /// Of the deaths of the moment it could no longer die, the share that nothing put off.
-    pub unspared: f64,
     /// In how many of the fights the stasis it is in was not ready, and it is still there.
     pub stayed: f64,
     /// The part of `health` that is in stasis in the other fights, which what lands on the ones
@@ -62,6 +63,9 @@ pub(crate) struct State {
     /// Seconds it acted for after leaving the fight part of the way through a step, given back by
     /// staying idle once it returns.
     pub owed: f64,
+    /// Seconds it was out of reach in the second half of the step it left in, for which whoever was
+    /// busy with it has still to walk on.
+    pub missed: f64,
     /// How surely it has given or taken a blow, and the seconds since the first.
     pub begun: f64,
     pub engaged: f64,
@@ -71,6 +75,16 @@ pub(crate) struct State {
 }
 
 impl State {
+    /// Seconds it still has of a control.
+    #[inline]
+    pub fn held(&self, by: ControlKind) -> f64 {
+        self.holds.left[by as usize]
+    }
+
+    pub fn slowed(&self) -> f64 {
+        self.holds.left[SLOW]
+    }
+
     /// Over the fights in which it is there to be seen: its health in each of them, out of the
     /// whole bar of `max`.
     pub fn standing_share(&self, health: f64, max: f64) -> f64 {
@@ -84,63 +98,7 @@ pub(crate) struct Felt {
     pub damage: f64,
     pub magic: f64,
     pub attacks: f64,
-    /// How many shields it gained.
+    /// How many shields it gained, and enemy abilities that came at it.
     pub shielded: f64,
-}
-
-/// Shields by the ally that gave them, so the right one gets the credit, all ending together.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Pool {
-    pub by: [f64; MAX_SIDE],
-    pub left: f64,
-}
-
-impl Pool {
-    #[inline]
-    pub fn total(&self) -> f64 {
-        self.by.iter().sum()
-    }
-
-    /// Adds shields that last `seconds`, by giver.
-    pub fn add(&mut self, amounts: &[f64; MAX_SIDE], seconds: f64) {
-        let held = self.total();
-        let new: f64 = amounts.iter().sum();
-        if new <= 0.0 {
-            return;
-        }
-        self.left = (self.left * held + seconds * new) / (held + new);
-        for (shield, amount) in self.by.iter_mut().zip(amounts) {
-            *shield += amount;
-        }
-    }
-
-    /// Shields fade evenly and are gone when their time ends.
-    pub fn fade(&mut self, dt: f64) {
-        if self.left <= 0.0 {
-            return;
-        }
-        let kept = if self.left > dt {
-            1.0 - dt / self.left
-        } else {
-            0.0
-        };
-        self.by.iter_mut().for_each(|shield| *shield *= kept);
-        self.left = (self.left - dt).max(0.0);
-    }
-
-    /// Takes up to `damage` off the shields and returns how much it took, crediting each giver.
-    pub fn absorb(&mut self, damage: f64, credit: &mut [f64]) -> f64 {
-        let total = self.total();
-        let absorbed = damage.min(total);
-        if absorbed > 0.0 {
-            for (slot, shield) in self.by.iter_mut().enumerate() {
-                let part = absorbed * *shield / total;
-                if part > 0.0 {
-                    *shield = (*shield - part).max(0.0);
-                    credit[slot] += part;
-                }
-            }
-        }
-        absorbed
-    }
+    pub landing: f64,
 }

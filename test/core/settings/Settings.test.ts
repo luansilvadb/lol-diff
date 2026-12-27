@@ -57,7 +57,7 @@ test('account settings are kept per profile, shared settings stay shared', async
 test('a saved language the app does not have becomes the default, other settings stay', async () => {
   for (const language of ['pl', 'de', 'constructor', '', null, 5]) {
     const saved = {
-      ...DEFAULTS, language, leagueDir: 'D:\\Games\\League of Legends', pool: { TOP: ['Garen'] }, counterOverrides: { Zed: ['Lissandra'] },
+      ...DEFAULTS, language, leagueDir: 'D:\\Games\\League of Legends', pool: { TOP: ['Garen'] },
       alwaysOnTop: true, autoOpenDraft: false, autoOpenLive: false, flashOnD: false, profilesMigrated: true,
       overlay: { enabled: false, opacity: 0.8, scale: 1.2, bounds: { x: 10, y: 20 }, toggleKey: 'Alt+H' },
     };
@@ -68,6 +68,18 @@ test('a saved language the app does not have becomes the default, other settings
 
     assert.deepStrictEqual(s.get(), { ...saved, language: 'pt-BR' }, `saved language: ${language}`);
   }
+});
+
+test('a setting there no longer is does not keep the rest from loading', async () => {
+  const storage = nodeStorage(tempDir());
+  const counterOverrides = { Zed: ['Lissandra'] };
+  await storage.write('settings.json', JSON.stringify({ language: 'en', counterOverrides, profilesMigrated: true }));
+  await storage.write('profiles/a/settings.json', JSON.stringify({ pool: { TOP: ['Garen'] }, counterOverrides, flashOnD: false }));
+
+  const s = await new Settings(storage).load();
+  await s.useProfile('profiles/a');
+
+  assert.deepStrictEqual([s.get('language'), s.get('pool'), s.get('flashOnD')], ['en', { TOP: ['Garen'] }, false]);
 });
 
 test('a saved language of the app is kept', async () => {

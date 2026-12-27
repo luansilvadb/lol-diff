@@ -2,7 +2,7 @@
 
 mod common;
 
-use advisor::{advise, Advice, Catalog, Owned, Request};
+use advisor::{advise, Advice, Catalog, Owned, Previous, Request};
 use common::*;
 
 const HALF: u32 = 10;
@@ -17,8 +17,8 @@ fn shelf() -> Catalog {
     ])
 }
 
-/// The first answer, then a later question with half of the first item in the bag and a tower
-/// down, so that there is something to weigh.
+/// The first answer, then a later question with half of the first item in the bag and an item more
+/// on the enemies, so that there is something to weigh.
 fn later(first: f64, second: f64) -> (Advice, Request) {
     let judge = sum(&[(1, first), (2, second), (HALF, 1.0), (OTHER_HALF, 1.0)]);
     let advice = advise(&shelf(), &judge, &request(8.0, 0.0, 1.0), &config());
@@ -27,7 +27,7 @@ fn later(first: f64, second: f64) -> (Advice, Request) {
         id: HALF,
         since: 9.0,
     });
-    next.situation.towers_down = 1;
+    next.situation.enemy_items = 1;
     next.previous = Some(advice.previous.clone());
     (advice, next)
 }
@@ -45,16 +45,15 @@ fn small_noise_in_the_judge_changes_nothing() {
 }
 
 #[test]
-fn only_a_big_turn_leaves_a_half_bought_item() {
+fn not_even_a_big_turn_leaves_a_half_bought_item() {
     let (_, asked) = later(10.0, 9.6);
     let turned = sum(&[(1, 2.0), (2, 25.0), (HALF, 0.2), (OTHER_HALF, 1.0)]);
     let answer = advise(&shelf(), &turned, &asked, &config());
-    assert!(!answer.kept);
-    assert_eq!(answer.order[0], 2, "{:?}", answer.order);
+    assert_eq!(answer.order[0], 1, "{:?}", answer.order);
 }
 
 #[test]
-fn the_same_turn_without_gold_spent_changes_more_easily() {
+fn a_turn_without_gold_spent_changes_the_next_item() {
     let judge = sum(&[(1, 10.0), (2, 12.5)]);
     let asked = |half: bool| {
         let (_, mut next) = later(10.0, 9.6);
@@ -72,7 +71,7 @@ fn the_same_turn_without_gold_spent_changes_more_easily() {
 #[test]
 fn a_quiet_match_is_not_even_searched_again() {
     let (first, mut asked) = later(10.0, 9.6);
-    asked.situation.towers_down = 0;
+    asked.situation.enemy_items = 0;
     let turned = sum(&[(1, 2.0), (2, 25.0)]);
     let answer = advise(&shelf(), &turned, &asked, &config());
     assert!(answer.kept);
@@ -101,4 +100,18 @@ fn what_was_completed_leaves_the_kept_path() {
     let judge = sum(&[(1, 10.0), (2, 9.6)]);
     let answer = advise(&shelf(), &judge, &asked, &config());
     assert_eq!(answer.order, first.order[1..]);
+}
+
+#[test]
+fn somebody_else_in_the_match_opens_the_whole_path() {
+    let (first, _) = later(10.0, 9.6);
+    let mut asked = request(0.0, 0.0, 1.0);
+    asked.previous = Some(Previous {
+        reopened: true,
+        ..first.previous
+    });
+    let turned = sum(&[(1, 2.0), (2, 25.0)]);
+    let answer = advise(&shelf(), &turned, &asked, &config());
+    assert_eq!(answer.order[0], 2, "{:?}", answer.order);
+    assert!(!answer.previous.reopened, "and only once");
 }

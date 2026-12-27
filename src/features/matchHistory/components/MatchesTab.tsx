@@ -33,7 +33,7 @@ export function MatchesTab({ filters, onFilters, onOpen, onAllChampions, focusId
         <aside className="hs-aside">
           <ChampionsAside lines={championLines(accountRows(matches.games, puuid))} chosen={filters.champ}
             onChoose={(champ) => onFilters({ ...filters, champ })} onAll={onAllChampions} />
-          <StyleAside traits={matches.analysis?.traits ?? []} />
+          <StyleAside style={matches.analysis?.style ?? []} />
         </aside>
       </div>
     </>

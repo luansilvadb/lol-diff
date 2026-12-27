@@ -1,16 +1,19 @@
 //! Building the database into a folder: champions.json / items.json / runes.json /
 //! summoners.json hold language-independent data, kits.json and gear.json the combat sheets,
-//! typical.json what each champion usually buys, draft.json what every pair of them comes to, texts/<lang>.json the translated names and
+//! typical.json what each champion usually buys, strength.json how much it wins in real matches,
+//! tested.json what real players have tried with it, texts/<lang>.json the translated names and
 //! descriptions, img/ the icons, and meta.json, written last, says the rest is complete.
 //!
-//! Every source is read and analysed, and the tables worked out, before the first file is written, so a source that fails
-//! leaves the folder as it was.
+//! Every source is read and analysed, and the usual builds worked out, before the first file is
+//! written, so a source that fails leaves the folder as it was.
 
 use std::path::Path;
 use std::time::SystemTime;
 
+use coach::{draft, tested};
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, DRAFT_FILE, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, SCHEMA, STRENGTH_FILE,
+    TESTED_FILE, TYPICAL_FILE,
 };
 
 use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
@@ -21,17 +24,12 @@ use crate::source::{Source, Stamped};
 use crate::typical::Sources;
 use crate::{js, time, Error, Result};
 
-/// Makes draft.json for these files and that typical.json.
-pub type MakeDraft<'a> = dyn Fn(&Sources, &[u8]) -> Result<Vec<u8>> + 'a;
-
 pub struct Options<'a> {
     pub out: &'a Path,
     pub icons: bool,
     /// Gives typical.json for these files (`typical::make`): it takes minutes, and whoever has the
     /// table of the same files already gives that one.
     pub typical: &'a dyn Fn(&Sources) -> Result<Vec<u8>>,
-    /// `draft::make`, or whoever has the table of the same files already.
-    pub draft: &'a MakeDraft<'a>,
 }
 
 pub struct Report {
@@ -107,11 +105,14 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     progress("reading the combat sheets");
     let sheets = sheets(&inputs, &records, english_table(&inputs)?, &patch.number, &mut warnings)?;
     let champions_file = js::stringify(&champions)?;
-    let files = Sources { champions: champions_file.as_bytes(), kits: &sheets.kits, gear: &sheets.gear };
+    let files = Sources {
+        champions: champions_file.as_bytes(),
+        kits: &sheets.kits,
+        gear: &sheets.gear,
+        tested: tested::KEPT.as_bytes(),
+    };
     progress("working out what each champion usually buys");
     let typical = (options.typical)(&files)?;
-    progress("working out what every pair of champions comes to");
-    let draft = (options.draft)(&files, &typical)?;
     for (lang, text) in texts(&inputs, &items, &effects)? {
         write(&format!("texts/{lang}.json"), text)?;
     }
@@ -134,7 +135,10 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     write_file(&options.out.join(KITS_FILE), &sheets.kits)?;
     write_file(&options.out.join(GEAR_FILE), &sheets.gear)?;
     write_file(&options.out.join(TYPICAL_FILE), &typical)?;
-    write_file(&options.out.join(DRAFT_FILE), &draft)?;
+    // Counted from matches the builder never sees (`coach strength`, `coach tested`): they only go
+    // along.
+    write_file(&options.out.join(STRENGTH_FILE), draft::KEPT.as_bytes())?;
+    write_file(&options.out.join(TESTED_FILE), tested::KEPT.as_bytes())?;
     let meta = DbMeta {
         schema: Some(SCHEMA),
         version: patch.version,

@@ -12,22 +12,28 @@ export interface PickerQuery {
   text: string;
   // null: every lane.
   role: Role | null;
-  // By champion id; given when the slot is the player's own.
+  // By champion id, in the lane of the slot; given when the slot is the player's own.
   scores: Record<string, number> | null;
+  // The lane of the slot.
+  lane?: Role | null;
 }
 
 export const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
 
 // A search looks in every lane and puts the names starting with it first; without one the
 // lane filter applies, best score first when there are scores.
-export function pickerList<T extends Pickable>(champions: T[], { text, role, scores }: PickerQuery): T[] {
+export function pickerList<T extends Pickable>(champions: T[], { text, role, scores, lane }: PickerQuery): T[] {
   const wanted = fold(text);
   if (wanted) {
     const starts = (c: T) => Number(fold(c.name).startsWith(wanted));
     return champions.filter((c) => fold(c.name).includes(wanted) || fold(c.id).includes(wanted)).sort((a, b) => starts(b) - starts(a));
   }
-  const list = champions.filter((c) => !role || c.positions.includes(role));
-  return scores ? list.sort((a, b) => (scores[b.id] ?? -1) - (scores[a.id] ?? -1)) : list;
+  const noted = (c: T) => !!scores && c.id in scores;
+  // Whoever was measured in the lane belongs to it too, usual there or not: it is also suggested.
+  const list = champions.filter((c) => !role || c.positions.includes(role) || (role === lane && noted(c)));
+  if (!scores) return list;
+  // Notes go below zero, and whoever has none comes after all of them.
+  return [...list.filter(noted).sort((a, b) => scores[b.id] - scores[a.id]), ...list.filter((c) => !noted(c))];
 }
 
 export const isMySlot = (model: DraftModel, t: Target) => t.kind === 'pick' && t.side === 'ally' && ROLES[t.index] === model.myRole;

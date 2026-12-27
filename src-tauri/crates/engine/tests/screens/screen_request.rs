@@ -35,18 +35,17 @@ fn playing() -> Value {
         "me": { "championId": "Ahri", "name": "Fulano#BR1", "position": "MIDDLE", "items": [1056], "level": 6, "gold": 900,
             "abilities": { "Q": 3, "W": 1, "E": 1, "R": 1 } },
         "allies": [ally("Sicrana#BR1", "Garen"), ally("Fulano#BR1", "Ahri")],
-        "enemies": [{ "championId": "Zed", "position": "MIDDLE", "items": [], "level": 6, "scores": { "kills": 1 } }],
+        "enemies": [{ "championId": "Zed", "position": "MIDDLE", "items": [], "level": 6 }],
         "buildGold": 900, "minute": 8.5, "towersDown": 1,
     })
 }
 
 fn all() -> [ScreenRequest; 6] {
     let pick = |champion: &str, role: &str| json!({ "championId": champion, "role": role });
-    let team = json!({ "me": pick("Ahri", "MIDDLE"), "allies": [pick("Lux", "SUPPORT")], "enemies": [{ "championId": "Zed" }] });
+    let team = json!({ "me": pick("Ahri", "MIDDLE"), "enemies": [{ "championId": "Zed" }] });
     [
         json!({ "screen": "draft", "asked": { "request": drafted(), "history": history() } }),
-        json!({ "screen": "focus", "asked": { "history": history(),
-            "request": { "draft": drafted(), "focus": "Syndra", "mine": "Ahri", "pages": { "MIDDLE": [{}] } } } }),
+        json!({ "screen": "focus", "asked": { "history": history(), "request": { "draft": drafted(), "focus": "Syndra" } } }),
         json!({ "screen": "champion", "asked": { "championId": "Ahri", "enemyId": "Zed", "enemyIds": ["Zed"], "role": "MIDDLE" } }),
         json!({ "screen": "match", "asked": playing() }),
         json!({ "screen": "loading", "asked": { "team": team } }),

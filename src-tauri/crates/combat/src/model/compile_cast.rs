@@ -1,16 +1,17 @@
-use super::amount::{Amount, Live};
-use super::cast::{Allies, Cast, Waits};
+use super::amount::Live;
+use super::cast::{Allies, Cast};
 use super::compile_packet::Adding;
 use super::compile_reach::{holds, shot, walkable, zone};
 use super::compile_time::{during, late};
+use super::compile_waits::{aid, drains, only_for_others, shots, waits};
 use super::lower::Against;
 use super::modifier::Mod;
-use super::payload::Payload;
+use super::payload::{Bundle, Reach};
 use super::sanitize::{number, positive, share};
 use crate::input::{Ability, Channel, Shape, Shared};
 use crate::outcome::Source;
 use crate::rules::pace;
-use crate::sim::constants::{MAX_UNITS, WINDOW};
+use crate::sim::constants::WINDOW;
 
 /// `haste` is what shortens its cooldown.
 pub(crate) fn lower(
@@ -93,22 +94,19 @@ pub(crate) fn lower(
     cast.pick = adding.pick.map(|pick| Allies {
         pick,
         zone: zone(ability, pick),
+        sure: false,
     });
-    // With nothing for whom it is aimed at, its blows are those around or beside.
-    if cast.payload.now.damage.is_empty() {
-        let mut wide = cast
-            .payload
-            .now
-            .wide
-            .iter()
-            .filter(|w| !w.damage.is_empty());
-        cast.on_hit_at = wide.next().map(|w| w.reach);
-    }
+    cast.on_hit_at = apart(&cast.payload.now);
     cast.aid = aid(&cast);
     cast.drains = drains(&cast.payload);
     let away = cast.payload.friendly().filter_map(|p| p.retreat.as_ref());
     cast.retreat = away.map(|a| a.typical(&Live::default(), ctx.user)).sum();
     cast.waits = waits(&cast);
+    let pressed = matches!(by, Source::Ability(_));
+    let others = pressed && only_for_others(&cast);
+    if let Some(allies) = &mut cast.pick {
+        allies.sure = others;
+    }
     if let Some(shared) = &ability.shared {
         let shared = share_out(&mut cast, shared, ctx);
         for added in &mut mods[first_mod..] {
@@ -116,6 +114,13 @@ pub(crate) fn lower(
         }
     }
     cast
+}
+
+/// With nothing for whom it is aimed at, its blows are those around or beside.
+fn apart(now: &Bundle) -> Option<Reach> {
+    let mut wide = now.wide.iter().filter(|wide| !wide.damage.is_empty());
+    let first = wide.next().filter(|_| now.damage.is_empty());
+    first.map(|wide| wide.reach)
 }
 
 /// Marks what the cast does as shared by its group.
@@ -133,7 +138,7 @@ fn share_out(cast: &mut Cast, shared: &Shared, ctx: &Against) -> Shared {
         .into_iter()
         .zip([shots, 1.0, attacks, 1.0])
     {
-        for parcel in [&mut bundle.own, &mut bundle.ally] {
+        for parcel in [&mut bundle.own, &mut bundle.ally].into_iter().flatten() {
             parcel.shared = Some((shared, times));
         }
     }
@@ -147,49 +152,5 @@ fn channel(raw: Channel) -> Channel {
         per_second: number(raw.per_second, 0.0, 100.0),
         on_hit: number(raw.on_hit, 0.0, 10.0),
         ..raw
-    }
-}
-
-/// How many times one use delivers what it does at once.
-fn shots(cast: &Cast) -> f64 {
-    let shots = |c: Channel| c.per_second * c.seconds;
-    cast.channel.map_or(1.0, shots).max(1.0)
-}
-
-fn aid(cast: &Cast) -> f64 {
-    let calm = Live::default();
-    let most = |amount: &Amount| {
-        (0..MAX_UNITS)
-            .map(|to| amount.typical(&calm, to))
-            .fold(0.0, f64::max)
-    };
-    let parcels = cast.payload.friendly();
-    let each: f64 = parcels
-        .map(|p| {
-            let shields: f64 = p.shields.iter().map(|(amount, _, _)| most(amount)).sum();
-            p.heal.as_deref().map_or(0.0, most) + shields
-        })
-        .sum();
-    each * shots(cast)
-}
-
-fn drains(payload: &Payload) -> bool {
-    let mut friendly = payload.friendly();
-    friendly.any(|p| p.heal.as_ref().is_some_and(|heal| heal.of_dealt != 0.0))
-}
-
-fn waits(cast: &Cast) -> Waits {
-    let payload = &cast.payload;
-    let friendly = || payload.friendly().filter(|parcel| !parcel.is_empty());
-    if payload.harms() || friendly().next().is_none() {
-        Waits::Foe
-    } else if friendly().all(|p| p.only_cleanses()) {
-        Waits::Controlled
-    } else if friendly().any(|p| p.heal.is_some() || !p.shields.is_empty()) {
-        Waits::Wound
-    } else if friendly().any(|p| !p.states.is_empty()) {
-        Waits::Threat
-    } else {
-        Waits::Fight
     }
 }

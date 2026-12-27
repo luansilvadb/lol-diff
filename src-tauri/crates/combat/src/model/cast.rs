@@ -63,6 +63,8 @@ pub(crate) struct Allies {
     pub pick: AllyPick,
     /// Set when only those close enough get it.
     pub zone: Option<Zone>,
+    /// Whether nothing of it is used with nobody there to take it: then all that is used is theirs.
+    pub sure: bool,
 }
 
 /// An area that helps the allies in it.

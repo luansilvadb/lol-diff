@@ -2,7 +2,8 @@
 
 use super::constants::MAX_SIDE;
 use super::ledger::{Deed, Ledger};
-use super::smooth::Bounds;
+use super::smooth::{kept_up, Bounds};
+use super::state::{SLOW, WOUND};
 use super::step::Step;
 use crate::input::ControlKind;
 use crate::model::aura::stacked;
@@ -11,6 +12,7 @@ use crate::rules::control::{resisted_slow, shortened};
 
 /// Controls and slows of one source, `on[k]` times on enemy `k`, by `uses` of it: one that holds
 /// three enemies, or in two ways at once, still did it once.
+#[inline]
 pub(crate) fn apply<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
@@ -19,9 +21,19 @@ pub(crate) fn apply<L: Ledger>(
     (on, uses): (&[f64; MAX_SIDE], f64),
     by: Source,
 ) {
-    if controls.is_empty() && slows.is_empty() {
-        return;
+    if !controls.is_empty() || !slows.is_empty() {
+        hold_back(step, i, controls, slows, (on, uses), by);
     }
+}
+
+fn hold_back<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    controls: &[(ControlKind, f64)],
+    slows: &[(f64, f64)],
+    (on, uses): (&[f64; MAX_SIDE], f64),
+    by: Source,
+) {
     let aim = &step.aim[i];
     let strength = step.view[i].out;
     let holds = |(kind, _): &(ControlKind, f64)| {
@@ -44,16 +56,9 @@ pub(crate) fn apply<L: Ledger>(
                 _ => shortened(seconds, tenacity),
             } * hits;
             let inbox = &mut step.inbox[j];
-            match kind {
-                ControlKind::Stun => inbox.stun += lasts,
-                ControlKind::Airborne => {
-                    inbox.stun += lasts;
-                    inbox.airborne += lasts;
-                }
-                ControlKind::Root => inbox.root += lasts,
-                ControlKind::Silence => inbox.silence += lasts,
-                ControlKind::Disarm => inbox.disarm += lasts,
-                ControlKind::Ground => inbox.ground += lasts,
+            inbox.holds[kind as usize] += lasts;
+            if kind == ControlKind::Airborne {
+                inbox.holds[ControlKind::Stun as usize] += lasts;
             }
             step.control[i] += lasts;
             if L::ACTIVE {
@@ -72,12 +77,21 @@ pub(crate) fn apply<L: Ledger>(
 }
 
 /// Grievous Wounds and shred of the attacker's effects, from any kind of hit.
+#[inline]
 pub(crate) fn mark<L: Ledger>(step: &mut Step<L>, i: usize, on: &[f64; MAX_SIDE]) {
     let offense = &step.roster.units[i].offense;
-    let (wounds, shreds) = (offense.anti_heal, offense.most_shred());
-    if wounds <= 0.0 && shreds <= 0.0 {
-        return;
+    let (wounds, shreds) = (offense.anti_heal, offense.most_shred);
+    if wounds > 0.0 || shreds > 0.0 {
+        cut(step, i, on, (wounds, shreds));
     }
+}
+
+fn cut<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    on: &[f64; MAX_SIDE],
+    (wounds, shreds): (f64, f64),
+) {
     let aim = &step.aim[i];
     let local = step.roster.local(i);
     for (k, &hits) in on.iter().enumerate().take(aim.count) {
@@ -95,17 +109,19 @@ pub(crate) fn mark<L: Ledger>(step: &mut Step<L>, i: usize, on: &[f64; MAX_SIDE]
 }
 
 pub(crate) fn wound<L: Ledger>(step: &mut Step<L>, j: usize, seconds: f64, hits: f64) {
+    let dt = step.dt;
     let inbox = &mut step.inbox[j];
-    inbox.wound_seconds += seconds * hits.at_most(1.0);
-    inbox.wound_longest = inbox.wound_longest.at_least(seconds);
+    inbox.holds[WOUND] += kept_up(seconds, hits, dt);
+    inbox.wound_longest = inbox.wound_longest.at_least(seconds.at_least(dt));
 }
 
 pub(crate) fn slow<L: Ledger>(step: &mut Step<L>, j: usize, share: f64, seconds: f64, hits: f64) {
     let resist = step.roster.units[j].stats.slow_resist;
     let share = resisted_slow(share, stacked(resist, step.view[j].bonus.slow_resist));
-    let lasts = seconds * hits.at_most(1.0);
+    let dt = step.dt;
+    let lasts = kept_up(seconds, hits, dt);
     let inbox = &mut step.inbox[j];
-    inbox.slow_seconds += lasts;
+    inbox.holds[SLOW] += lasts;
     inbox.slow_weight += lasts * share;
-    inbox.slow_longest = inbox.slow_longest.at_least(seconds);
+    inbox.slow_longest = inbox.slow_longest.at_least(seconds.at_least(dt));
 }

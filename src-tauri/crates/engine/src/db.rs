@@ -3,9 +3,10 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use coach::draft::DraftTable;
+use coach::draft::Strength;
 use gamedata::{
-    Champion, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, DRAFT_FILE, GEAR_FILE, KITS_FILE, TYPICAL_FILE,
+    Champion, DamageType, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, GEAR_FILE, KITS_FILE, STRENGTH_FILE,
+    TYPICAL_FILE,
 };
 use serde::de::DeserializeOwned;
 
@@ -25,8 +26,8 @@ pub struct Db {
     book: OnceLock<Option<Book>>,
     book_files: Mutex<BookFiles>,
     // Read at the first draft.
-    draft: OnceLock<Option<DraftTable>>,
-    draft_file: Mutex<Option<String>>,
+    strength: OnceLock<Option<Strength>>,
+    strength_file: Mutex<Option<String>>,
 }
 
 // The position of each record under its key; a repeated key means the last record.
@@ -44,8 +45,8 @@ impl Db {
             item_by_id,
             book: OnceLock::new(),
             book_files: Mutex::default(),
-            draft: OnceLock::new(),
-            draft_file: Mutex::default(),
+            strength: OnceLock::new(),
+            strength_file: Mutex::default(),
         }
     }
 
@@ -60,7 +61,7 @@ impl Db {
             summoners: parse(file("summoners.json")).unwrap_or_default(),
         });
         let files = BookFiles { kits: file(KITS_FILE), gear: file(GEAR_FILE), typical: file(TYPICAL_FILE), names: file(ENGLISH) };
-        Db { book_files: Mutex::new(files), draft_file: Mutex::new(file(DRAFT_FILE)), ..db }
+        Db { book_files: Mutex::new(files), strength_file: Mutex::new(file(STRENGTH_FILE)), ..db }
     }
 
     /// What recommendations of items are worked out from; None for a database without it.
@@ -72,13 +73,13 @@ impl Db {
         self.book.get_or_init(read).as_ref()
     }
 
-    /// What every pair of champions comes to; None for a database without it.
-    pub fn draft(&self) -> Option<&DraftTable> {
+    /// How strong each champion is in real matches; None for a database without it.
+    pub fn strength(&self) -> Option<&Strength> {
         let read = || {
-            let file = std::mem::take(&mut *self.draft_file.lock().unwrap_or_else(PoisonError::into_inner));
-            parse::<DraftTable>(file).filter(DraftTable::is_whole)
+            let file = std::mem::take(&mut *self.strength_file.lock().unwrap_or_else(PoisonError::into_inner));
+            parse(file)
         };
-        self.draft.get_or_init(read).as_ref()
+        self.strength.get_or_init(read).as_ref()
     }
 
     pub fn meta(&self) -> Option<&DbMeta> {
@@ -103,6 +104,11 @@ impl Db {
 
     pub fn champion(&self, id: &str) -> Option<&Champion> {
         self.by_id.get(id).and_then(|&at| self.raw.champions.get(at))
+    }
+
+    /// The type of damage a champion deals.
+    pub fn damage(&self, id: &str) -> Option<DamageType> {
+        self.champion(id).map(|champion| champion.damage_type)
     }
 
     pub fn item(&self, id: u32) -> Option<&Item> {

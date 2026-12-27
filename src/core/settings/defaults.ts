@@ -2,7 +2,7 @@
 // settings carried over from them load unchanged.
 import { DEFAULT_LANGUAGE } from '../data/locales.ts';
 
-export const PROFILE_KEYS = ['pool', 'counterOverrides', 'flashOnD'] as const;
+export const PROFILE_KEYS = ['pool', 'flashOnD'] as const;
 
 export interface OverlaySettings {
   enabled: boolean;
@@ -19,8 +19,6 @@ export interface SettingsData {
   leagueDir: string;
   // Champion ids per role.
   pool: Record<string, string[]>;
-  // Enemy champion id -> champions that beat it (replaces the curated list).
-  counterOverrides: Record<string, string[]>;
   alwaysOnTop: boolean;
   autoOpenDraft: boolean;
   autoOpenLive: boolean;
@@ -35,7 +33,6 @@ export const DEFAULTS: SettingsData = {
   language: DEFAULT_LANGUAGE,
   leagueDir: '',
   pool: { TOP: [], JUNGLE: [], MIDDLE: [], BOTTOM: [], SUPPORT: [] },
-  counterOverrides: {},
   alwaysOnTop: false,
   autoOpenDraft: true,
   autoOpenLive: true,

@@ -1,6 +1,6 @@
 //! What an earlier cast keeps doing: what was delivered over time and channels.
 
-use super::blow::Blow;
+use super::blow::{kept, Blow};
 use super::deliver::{gifts, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
@@ -17,8 +17,9 @@ use super::step::Step;
 /// Damage over time sticks to whom it landed on, wherever they go, and keeps going even while the
 /// caster is stunned or dying.
 pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
-    let roster = step.roster;
-    for (c, cast) in roster.units[i].casts.iter().enumerate() {
+    let unit = &step.roster.units[i];
+    for c in unit.lingering.ticking.each() {
+        let cast = &unit.casts[c];
         let (dt, aim, out) = (step.dt, &step.aim[i], step.view[i].out);
         let memory = &mut step.board.memory[i].casts[c];
         if cast.shot.is_some() {
@@ -59,7 +60,8 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
     let roster = step.roster;
     let unit = &roster.units[i];
     let mut replaced: f64 = 0.0;
-    for (c, cast) in unit.casts.iter().enumerate() {
+    for c in unit.lingering.channels.each() {
+        let cast = &unit.casts[c];
         let Some(channel) = cast.channel else {
             continue;
         };
@@ -76,7 +78,9 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         let mut on = spread(&step.aim[i], range, cast.area, roster.crowd);
         dodge(step, i, c, shots, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
-        let (by, blow) = (cast.by, Blow::of(cast));
+        let kept = kept(cast, &step.aim[i], roster.crowd);
+        let blow = Blow::of(&kept);
+        let by = cast.by;
         let held = cast.shared.map(|shared| (shared, sent(step, i)));
         let before = drained(step, i, cast);
         strikes(step, i, &cast.payload.now, &on, blow, by);
@@ -94,9 +98,7 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
             let hits = on_hit::apply(step, i, &on, channel.on_hit, blow);
             // Only the keys have a place in `casts`.
             if cast.trigger.is_none() {
-                for (landed, hit) in events.casts[c].iter_mut().zip(on) {
-                    *landed += hit * channel.on_hit;
-                }
+                events.cast(c, channel.on_hit, &on);
             }
             on_hit::note(step, (i, c), Some(&mut *events), hits);
         }

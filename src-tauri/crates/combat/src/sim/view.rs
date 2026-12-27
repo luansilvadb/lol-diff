@@ -3,18 +3,23 @@
 use super::board::Board;
 use super::constants::{FOCUS_FADE, LAST_BREATH, LOST_OUTPUT, MAX_UNITS};
 use super::lasting::lasting;
-use super::raise::raise;
+use super::raise::{boost, raise};
 use super::roster::Roster;
 use super::smooth::{covered, ramp, Bounds};
-use crate::input::{Bonus, StateKind};
+use super::state::WOUND;
+use crate::input::{Bonus, ControlKind, StateKind};
 use crate::model::amount::Live;
 use crate::rules::movement::soft_capped;
+use crate::rules::sustain::wounded;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct View {
     pub health: f64,
     /// Share of health missing, 0..=1.
     pub missing: f64,
+    /// The same with no help from the others, and by how much all of theirs would lower it.
+    pub need: f64,
+    pub eased: f64,
     /// Share of full output: a team loses some as its members run out of health.
     pub out: f64,
     /// Share of the step in which it can act (present, not stunned, already reacting).
@@ -38,8 +43,9 @@ pub(crate) struct View {
     pub hit: f64,
     /// Share of the step in which it can be hit, by what does not wait for it to be back.
     pub caught: f64,
-    /// Share of controls that take hold.
+    /// Share of controls that take hold, and of the healing it gets that Grievous Wounds leave.
     pub controllable: f64,
+    pub healed: f64,
     /// Gained from stacks and temporary changes.
     pub bonus: Bonus,
     pub range: f64,
@@ -70,15 +76,18 @@ impl View {
     }
 }
 
-/// `ready` is the share of the step each side has left after its reaction delay.
+/// `from` is when the step begins, `ready` the share of it each side has left after its reaction
+/// delay.
 pub(crate) fn look(
     roster: &Roster,
     board: &Board,
-    time: f64,
+    from: f64,
     dt: f64,
     ready: [f64; 2],
     views: &mut [View; MAX_UNITS],
 ) {
+    views[..roster.units.len()].fill(View::default());
+    boost(views, roster, &board.mods, dt);
     for (i, unit) in roster.units.iter().enumerate() {
         let (state, memory) = (&board.state[i], &board.memory[i]);
         // In the fights in which it still stands: what the others see and what it acts on.
@@ -90,28 +99,37 @@ pub(crate) fn look(
             .clamp(0.0, 1.0);
         let missing = 1.0 - share;
         let team = roster.team(roster.side(i)).len() as f64;
-        views[i] = View::default();
         let view = &mut views[i];
         view.health = share * (unit.stats.health + state.extra);
         view.missing = missing;
+        view.need = missing;
+        let nursed = board.nursed[roster.side(i)];
+        if nursed > 0.0 {
+            let half = 0.5 * board.longer / (unit.stats.health + state.extra);
+            view.need += half * state.spared;
+            view.eased = half * nursed;
+        }
         // Whoever fell for want of something not ready is as good as one with nothing left.
         let spent = up * missing * missing + 1.0 - up;
         view.out = 1.0 - LOST_OUTPUT * (1.0 - 1.0 / team) * spent;
-        raise(view, unit, roster, memory, dt);
-        let is = |kind: StateKind| covered(state.kinds[kind as usize], dt);
+        raise(view, roster, board, i, dt);
+        let is = |kind: StateKind| covered(state.kinds.left[kind as usize], dt);
         // Who had no stasis ready stayed, and is there to be hit all along.
         let away = 1.0 - state.stayed;
         let still = is(StateKind::Stasis);
         let stasis = still * away;
         let gone = is(StateKind::Untargetable).at_least(stasis);
-        let stunned = covered(state.stun, dt);
+        let stunned = covered(state.held(ControlKind::Stun), dt);
         // The fights in which it fell go on only while someone else is up.
         let others = roster.team(roster.side(i)).filter(|&j| j != i);
         let slack = LAST_BREATH * unit.stats.health;
         let allies = ramp(others.map(|j| board.state[j].health).sum(), 0.0, slack);
-        let lasts = lasting(roster, board, i, dt, allies);
+        let lasts = lasting(roster, board, i, dt);
         view.lasts = lasts;
-        let idle = covered(state.kinds[StateKind::Stasis as usize] + state.owed, dt) * away;
+        let idle = covered(
+            state.kinds.left[StateKind::Stasis as usize] + state.owed,
+            dt,
+        ) * away;
         let able = ready[roster.side(i)] * (1.0 - stunned) * lasts;
         view.free = able * (up * (1.0 - idle) + (1.0 - up) * allies);
         // What it owes for having acted too long is not paid by standing still.
@@ -122,19 +140,22 @@ pub(crate) fn look(
             .offense
             .speed
             .iter()
-            .map(|(share, seconds)| share * ramp(seconds - time + 0.25, 0.0, 0.5))
+            .map(|(share, seconds)| share * covered(seconds - from, dt))
             .sum();
-        let slowed = 1.0 - state.slow_share * covered(state.slow_left, dt);
-        let held = (1.0 - covered(state.root, dt)) * moves;
+        let slowed = 1.0 - state.slow_share * covered(state.slowed(), dt);
+        let held = (1.0 - covered(state.held(ControlKind::Root), dt)) * moves;
         let base = unit.stats.move_speed + view.bonus.flat_move_speed;
         let raw = base * (1.0 + view.bonus.move_speed + burst);
         view.pace = soft_capped(raw);
         view.speed = soft_capped(raw * slowed) * held;
         view.mobility = slowed * held;
         view.unheld = held;
-        // A fighter draws less attention as it runs out of health, but never none while up.
+        // A fighter draws less attention as it runs out of health, but never none while up. With
+        // another life to come it is not running out of it yet.
+        let lives = memory.revives.iter().zip(&unit.defense.revives);
+        let more: f64 = lives.map(|(unused, life)| unused * life.share).sum();
         view.helped = if state.health > 0.0 {
-            ramp(share, 0.0, FOCUS_FADE).at_least(1.0e-6) * (1.0 - gone) * up
+            ramp(share + more, 0.0, FOCUS_FADE).at_least(1.0e-6) * (1.0 - gone) * up
         } else {
             0.0
         };
@@ -150,5 +171,6 @@ pub(crate) fn look(
         view.hit = 1.0 - is(StateKind::Invulnerable);
         view.caught = 1.0 - gone;
         view.controllable = 1.0 - is(StateKind::CcImmune);
+        view.healed = wounded(covered(state.holds.left[WOUND], dt));
     }
 }

@@ -8,7 +8,7 @@ use super::nth::{self, Needed};
 use super::smooth::{covered, ramp};
 use super::step::Step;
 use super::triggers::on_target;
-use crate::input::{Against, Event, Hitters};
+use crate::input::{Against, ControlKind, Event, Hitters};
 use crate::model::cast::{Cast, Trigger};
 
 /// Damage worth this share of health a second counts as being hurt.
@@ -63,7 +63,7 @@ pub(crate) fn happened<L: Ledger>(
         }
         Event::Impair => happens(step.impaired[i]),
         Event::Immobilize => happens(step.immobilized[i]),
-        Event::Controlled => lasting(covered(state.stun, dt)),
+        Event::Controlled => lasting(covered(state.held(ControlKind::Stun), dt)),
         Event::Support => happens(step.supported[i]),
         // During the last step: whoever gives them may not have acted yet in this one.
         Event::Shielded => (state.felt.shielded, None),

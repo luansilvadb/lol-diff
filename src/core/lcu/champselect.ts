@@ -17,27 +17,39 @@ export function allyPicks(team: DraftMember[], chosen: Role | null): RolePick[] 
   const mine = team.find((m) => m.isMe)?.role || chosen;
   return team.map((m) => ({
     cellId: m.cellId,
-    championId: m.championId || m.hoverId,
+    championId: m.championId,
     role: m.isMe ? mine : m.role === mine ? null : m.role,
   }));
 }
 
 export const enemyPicks = (team: DraftMember[]): RolePick[] => team.map((m) => ({ cellId: m.cellId, championId: m.championId, role: m.role }));
 
+// Whoever only points at a champion is shown in one of the lanes left: nobody confirmed moves for it.
+export const pointedPicks = (team: DraftMember[], lanes: Record<number, Role>): RolePick[] =>
+  team.map((m) => ({ cellId: m.cellId, championId: m.championId || m.hoverId, role: lanes[m.cellId] ?? null }));
+
 export function normalizeSession(session: RawJson, db: Db): SessionDraft | null {
   if (!session || !session.myTeam) return null;
   const idOf = (key: number) => (key && db.byKey[key] ? db.byKey[key].id : null);
   const actions: RawJson[] = (session.actions || []).flat();
 
-  const member = (m: RawJson, ally: boolean): DraftMember => ({
-    cellId: m.cellId,
-    championId: idOf(m.championId),
-    hoverId: ally ? idOf(m.championPickIntent) : null,
-    role: POSITION[m.assignedPosition] || null,
-    isMe: ally && m.cellId === session.localPlayerCellId,
-    spells: ally && m.cellId === session.localPlayerCellId ? [m.spell1Id, m.spell2Id] : null,
-    locked: actions.some((a) => a.actorCellId === m.cellId && a.type === 'pick' && a.completed),
-  });
+  const member = (m: RawJson, ally: boolean): DraftMember => {
+    const isMe = ally && m.cellId === session.localPlayerCellId;
+    const picks = actions.filter((a) => a.type === 'pick' && a.actorCellId === m.cellId);
+    // In a player's turn the client seats the champion they point at just like a confirmed one: only
+    // the pick, still open, tells them apart. A mode without a draft has no picks to wait for.
+    const open = picks.some((a) => !a.completed);
+    const seated = idOf(m.championId);
+    return {
+      cellId: m.cellId,
+      championId: open ? null : seated,
+      hoverId: (open && seated) || (ally ? idOf(m.championPickIntent) : null),
+      role: POSITION[m.assignedPosition] || null,
+      isMe,
+      spells: isMe ? [m.spell1Id, m.spell2Id] : null,
+      locked: picks.some((a) => a.completed),
+    };
+  };
 
   // Each team's bans: from the ban actions (by isAllyAction, or by the actor's cell without it)
   // and from the session's own lists.

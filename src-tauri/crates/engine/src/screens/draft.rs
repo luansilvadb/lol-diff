@@ -3,15 +3,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::client_pages::ReadPages;
-use super::draft_request::{DraftRequest, DraftSeat};
+use super::draft_request::DraftRequest;
 use super::kit::{lane_kit, KitAnswer};
 use crate::plan::Plan;
-use crate::team::{Brief, TeamNotes};
-use crate::{
-    champion_brief, pick_of, suggest_counters, team_notes, BuildRequest, CounterPick, Db, EngineError, Field, JsMap,
-    LearningEntry,
-};
+use crate::{pick_of, suggest_counters, BuildRequest, CounterPick, Db, EngineError, LearningEntry};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -29,12 +24,6 @@ pub struct DraftFocusRequest {
     // The champion the screen is about.
     #[serde(default)]
     pub focus: Option<String>,
-    // The player's own champion, picked or intended.
-    #[serde(default)]
-    pub mine: Option<String>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(type = "Record<string, ClientPage[]> | null"))]
-    pub pages: ReadPages,
 }
 
 #[derive(Debug, Serialize)]
@@ -43,10 +32,6 @@ pub struct DraftFocusRequest {
 pub struct DraftFocus {
     // The score and reasons of the champion in focus.
     pub pick: Option<CounterPick>,
-    pub notes: TeamNotes,
-    // What each champion on screen does in a fight.
-    #[cfg_attr(test, ts(type = "Record<string, Brief | null>"))]
-    pub briefs: JsMap<Option<Brief>>,
     #[serde(flatten)]
     pub setup: KitAnswer,
 }
@@ -55,12 +40,6 @@ pub fn draft_board(db: &Db, request: &DraftRequest, history: &[Option<LearningEn
     let opponent = request.opponent(db);
     let all = suggest_counters(db, &request.counters(history, opponent.as_deref()))?;
     Ok(DraftBoard { all, opponent })
-}
-
-fn briefs(db: &Db, seats: &[&[DraftSeat]], focus: Option<&str>) -> JsMap<Option<Brief>> {
-    let seated = seats.iter().flat_map(|team| team.iter()).filter_map(|seat| seat.champion_id.as_deref());
-    let brief = |champion: &gamedata::Champion| (champion.id.clone(), champion_brief(Some(champion)));
-    seated.chain(focus).filter_map(|id| db.champion(id)).map(brief).collect()
 }
 
 /// `plan`: what the champion in focus is to buy, as far as it is worked out.
@@ -74,18 +53,13 @@ pub fn draft_focus(
         Some(focus) => pick_of(db, &draft.counters(history, opponent.as_deref()), focus)?,
         None => None,
     };
-    // Set by hand, the notes are written for the player's champion; live, for the one in focus.
-    let notes = team_notes(db, &draft.team(if draft.live { focus } else { request.mine.as_deref() }))?;
     let setup = focus.map(|focus| {
         let build = BuildRequest {
             champion_id: focus.to_string(),
-            enemy_id: Field::from(opponent.clone()),
-            enemy_ids: Field::Value(draft.enemy_ids()),
-            role: Field::Value(draft.my_role.clone()),
-            ..BuildRequest::default()
+            enemy_id: opponent.clone(),
+            role: Some(draft.my_role.clone()),
         };
-        lane_kit(db, &build, &request.pages, plan)
+        lane_kit(db, &build, plan)
     });
-    let briefs = briefs(db, &[&draft.allies, &draft.enemies], focus);
-    Ok(DraftFocus { pick, notes, briefs, setup: setup.unwrap_or_else(KitAnswer::nothing) })
+    Ok(DraftFocus { pick, setup: setup.unwrap_or_else(KitAnswer::nothing) })
 }

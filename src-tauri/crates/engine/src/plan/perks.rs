@@ -1,7 +1,8 @@
 //! What to bring into the match: runes, shards and summoner spells. What the champion usually takes
 //! is there at once; what this very match asks for is chosen by the same fights as the items.
 
-use coach::{try_advise_perks, Effort, Lane, Page};
+use advisor::needed;
+use coach::{perks_behind, try_advise_perks, Effort, Lane, Page};
 
 use super::book::Book;
 use super::question::ItemQuestion;
@@ -9,10 +10,6 @@ use super::steps::found;
 
 const JUNGLE: &str = "JUNGLE";
 const SMITE: u32 = 11;
-/// Two pages this close are as good as each other: the share the table of usual builds goes by.
-const TIE: f64 = 0.04;
-/// Nobody says what a single piece is worth, and it never is much of a page of nine.
-const DETAILS: usize = 1;
 /// Why a page was chosen: where most of what it brings comes from. In the order of
 /// `PerkAdvice::parts`.
 const BEST_AT: [&str; 4] = ["loadout.why.lane", "loadout.why.encounter", "loadout.why.team", "loadout.why.outside"];
@@ -53,37 +50,29 @@ pub(super) fn usual_perks(book: &Book, question: &ItemQuestion) -> Perks {
 }
 
 impl Perks {
-    fn keystone(&self) -> Option<&u32> {
-        self.runes.first()
+    /// Chosen by the fights, and not only what is usual.
+    fn weighed(&self) -> bool {
+        self.reason.is_some_and(|key| key != USUAL)
     }
 
-    /// Whether `page` is this one but for a detail.
-    fn is_about(&self, page: &Page) -> bool {
-        let runes = page.runes.iter().filter(|id| !self.runes.contains(id)).count();
-        // The same shard may be taken in two rows.
-        let shards = page.shards.iter().zip(&self.shards).filter(|(one, other)| one != other).count();
-        let whole = page.runes.len() == self.runes.len() && page.shards.len() == self.shards.len();
-        let spells = page.spells.iter().all(|id| self.spells.contains(id));
-        whole && spells && self.keystone() == page.runes.first() && runes + shards <= DETAILS
-    }
-
-    /// What this match asks for. These stay when what comes out is about as good: whoever has
-    /// applied a page does not do it again for nothing. None when it was called off.
+    /// What this match asks for. Those chosen for the same draft before stay unless what comes out is
+    /// clearly better: whoever has applied a page does not do it again for nothing. None when it was
+    /// called off.
     pub(super) fn chosen(&self, book: &Book, question: &ItemQuestion, effort: &Effort) -> Option<Perks> {
-        let advice = found(try_advise_perks(&book.sheets, &book.typical, &question.known(book), effort))?;
+        let known = question.known(book);
+        let advice = found(try_advise_perks(&book.sheets, &book.typical, &known, effort))?;
         let Some(advice) = advice else { return Some(self.clone()) };
         let parts = BEST_AT.into_iter().zip(advice.parts);
         let reason = parts.max_by(|(_, one), (_, other)| one.total_cmp(other)).map(|(key, _)| key);
-        let ours = |page: &Page| page.runes.first() == self.keystone();
-        let tied = advice.second.filter(|(page, behind)| ours(page) && *behind <= TIE * advice.gain);
-        let page = match tied {
-            Some((tied, _)) if !ours(&advice.page) => tied,
-            _ => advice.page,
-        };
-        if self.is_about(&page) {
-            return Some(Perks { reason, ..self.clone() });
+        if self.weighed() {
+            let Perks { runes, shards, spells, .. } = self.clone();
+            let page = Page { runes, shards, spells, ..Page::default() };
+            let behind = perks_behind(&book.sheets, &book.typical, &known, effort, &page, &advice);
+            if behind.is_some_and(|behind| behind <= needed(advice.gain)) {
+                return Some(Perks { reason, ..self.clone() });
+            }
         }
-        let Page { runes, shards, spells, .. } = page;
+        let Page { runes, shards, spells, .. } = advice.page;
         Some(Perks { runes, shards, spells, reason })
     }
 

@@ -46,9 +46,12 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     // These and nothing else.
     assert_eq!(
         names(&out),
-        ["champions.json", "draft.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "summoners.json", "texts", "typical.json"]
+        ["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"]
     );
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
+    // Counted from real matches and kept with the code: they go in as they are.
+    assert_eq!(std::fs::read(out.join("strength.json")).unwrap(), coach::draft::KEPT.as_bytes());
+    assert_eq!(std::fs::read(out.join("tested.json")).unwrap(), coach::tested::KEPT.as_bytes());
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");
     // Every other icon is missing from this network: counted and listed, each with its URL.
     assert_eq!(report.failures.len(), report.icon_files.len() - 2);
@@ -57,7 +60,7 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     assert_eq!((steps[0].as_str(), steps.len() > 3), ("checking the newest version", true));
     let meta = std::fs::read_to_string(out.join("meta.json")).unwrap();
     assert!(meta.starts_with(
-        "{\n  \"schema\": 7,\n  \"version\": \"15.9.1\",\n  \"languages\": [\n    \"pt-BR\",\n    \"en\"\n  ],"
+        "{\n  \"schema\": 8,\n  \"version\": \"15.9.1\",\n  \"languages\": [\n    \"pt-BR\",\n    \"en\"\n  ],"
     ));
 }
 

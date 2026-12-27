@@ -1,9 +1,10 @@
 // What the in-game screen shows, as its pure helpers hand it to the components.
 import type { Role } from '../../core/data/types.ts';
-import type { LivePlayer } from '../../core/live/types.ts';
-import type { GameBuild } from './gameModel.ts';
+import type { LivePlayer, PlayingGame } from '../../core/live/types.ts';
+import type { OnAir } from './gameModel.ts';
 
-export type LiveData = GameBuild;
+// What a tab about the build draws from: the match, and the build as far as it was worked out.
+export interface TabProps extends Pick<OnAir, 'opp' | 'data' | 'found'> { game: PlayingGame }
 
 export type TabId = 'now' | 'build' | 'enemies' | 'teams' | 'charts' | 'runes';
 

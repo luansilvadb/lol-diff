@@ -1,11 +1,13 @@
 //! The best order of the targets still to be completed: cut the candidates, grow paths, value the
 //! finalists in full and choose.
 
+mod apart;
 mod beam;
 mod complete;
 mod context;
 mod moves;
 mod pick;
+mod places;
 mod prune;
 mod refine;
 mod screen;
@@ -15,7 +17,9 @@ mod starts;
 mod steady;
 mod timing;
 
+pub use apart::Apart;
 pub(crate) use context::Context;
+pub use places::Places;
 pub(crate) use shape::Shape;
 
 use crate::stage::Situation;

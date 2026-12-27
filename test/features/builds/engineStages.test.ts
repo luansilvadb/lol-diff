@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert';
 import type { Progress } from '../../../src/core/recommendation/generatedTypes.ts';
-import { HOLD, type ChampionInput, type MatchInput } from '../../../src/features/builds/EngineService.ts';
+import type { ChampionInput, MatchInput } from '../../../src/features/builds/EngineService.ts';
 import { StaleBase } from '../../../src/features/builds/StaleBase.ts';
 import { fixture } from '../../helpers.ts';
 import { deferred } from '../../renderHook.ts';
@@ -11,7 +11,7 @@ import { answered, fakeEngine } from './fakeEngine.ts';
 
 const champion: ChampionInput = { championId: 'Ahri', enemyId: null, enemyIds: [], role: 'MIDDLE' };
 const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
-const at = (progress: Progress) => answered({ kit: null, items: { progress } });
+const at = (progress: Progress, failed = false) => answered({ kit: null, items: { progress, failed } });
 type Told = { items: { progress: Progress } };
 const progress = (answer: unknown) => (answer as Told).items.progress;
 
@@ -66,33 +66,25 @@ test('a question already answered is whole at once and asks nothing more', async
   assert.deepStrictEqual([shown.length, source.champion.mock.calls.length], [0, 1]);
 });
 
-test('a match on screen waits a little before its last recommendation takes the new state in', async () => {
-  const quick = slow('match');
-  void quick.engine.match(input, quick.show, true);
-  await quick.give('quick');
-  await vi.advanceTimersByTimeAsync(HOLD - 1);
-  await quick.give('items');
-  await vi.advanceTimersByTimeAsync(HOLD);
-  assert.deepStrictEqual(quick.shown, ['items']);
+test('rule 3: a build that could not be worked out ends the wait, is not recorded and is asked for again', async () => {
+  const { engine, source } = fakeEngine();
+  source.match.mockImplementation(async (_request, items) => at(items === 'quick' ? 'runes' : 'whole', items !== 'quick'));
+  const told: unknown[] = [];
+  engine.onMatch = (_input, answer) => told.push(answer);
 
-  const late = slow('match');
-  void late.engine.match(input, late.show, true);
-  await late.give('quick');
-  await vi.advanceTimersByTimeAsync(HOLD);
-  assert.deepStrictEqual(late.shown, ['runes']);
+  const answer = await engine.match(input, () => {});
+  assert.deepStrictEqual([answer.items, source.match.mock.calls.length, told], [{ progress: 'whole', failed: true }, 2, []]);
 
-  // With nothing on screen there is nothing to wait for.
-  const first = slow('match');
-  void first.engine.match(input, first.show, false);
-  await first.give('quick');
-  assert.deepStrictEqual(first.shown, ['runes']);
+  source.match.mockResolvedValue(at('whole'));
+  assert.strictEqual((await engine.match(input, () => {})).items.failed, false);
+  assert.strictEqual(told.length, 1);
 });
 
 test('the match is recorded once, with the items worked out and not what stood in for them', async () => {
   const { engine, give, show } = slow('match');
   const told: Progress[] = [];
   engine.onMatch = (_input, answer) => told.push(progress(answer));
-  const answer = engine.match(input, show, false);
+  const answer = engine.match(input, show);
 
   await give('quick');
   assert.deepStrictEqual(told, []);

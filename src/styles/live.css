@@ -27,10 +27,8 @@
 .lv-head strong { display: block; font-weight: 650; }
 .lv-head span { display: block; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .lv-me { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.lv-me div, .lv-side, .lv-threat { white-space: nowrap; }
-.lv-side > *, .lv-threat > * { overflow: hidden; text-overflow: ellipsis; }
-/* The threat note keeps its words up to this width; the objectives give way to it. */
-.lv-head .lv-threat > * { max-width: 250px; margin-left: auto; }
+.lv-me div, .lv-side { white-space: nowrap; }
+.lv-side > * { overflow: hidden; text-overflow: ellipsis; }
 .lv-me h1 { flex: none; font-size: 44px; line-height: 48px; text-transform: uppercase; white-space: nowrap; }
 .lv-me h1.long { font-size: 28px; }
 .lv-me h1.xlong { font-size: 28px; }
@@ -47,7 +45,6 @@
 /* A lead in gold has the colour of the side that has it, here and over the charts. */
 .lv-head .lv-lead.ahead, .lv-chart-head .num strong.ahead, .pg-point strong.ahead { color: var(--ally); }
 .lv-head .lv-lead.behind, .lv-chart-head .num strong.behind, .pg-point strong.behind { color: var(--enemy); }
-.lv-threat { min-width: 0; text-align: right; }
 
 /* The views, under the scoreboard. */
 .lv-tabs { display: flex; align-self: flex-start; gap: 8px; margin-left: -12px; }

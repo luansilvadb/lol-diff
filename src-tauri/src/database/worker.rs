@@ -6,12 +6,12 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::thread;
 
-use gamedata_client::{Bases, HttpFetch, Keeper};
+use gamedata_client::{HttpFetch, Keeper};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use super::state::{GameData, Published};
-use super::{legacy, source, FOLDER};
+use super::{legacy, source};
 
 const BASE_EVENT: &str = "database://changed";
 const STATUS_EVENT: &str = "database://status";
@@ -34,7 +34,7 @@ pub fn start(app: AppHandle, root: PathBuf, bundled: PathBuf) -> Arc<GameData> {
 }
 
 fn run(app: &AppHandle, state: &GameData, root: &Path, bundled: PathBuf, ready: Sender<()>) {
-    let mut keeper = Keeper::open(Bases::new(root.join(FOLDER), bundled));
+    let mut keeper = Keeper::open(source::bases(root, bundled));
     publish(app, state, &keeper);
     let _ = ready.send(());
     let fetch = match HttpFetch::new(&source::url()) {

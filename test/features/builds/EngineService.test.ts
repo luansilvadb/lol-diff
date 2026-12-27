@@ -87,7 +87,7 @@ test('whoever records the match is told what was asked and answered, and nothing
   engine.onMatch = (input, answer) => told.push([input, answer.items.progress]);
   const input = fixture<MatchInput>({ me: { championId: 'Ahri' }, allies: [], enemies: [], buildGold: 0 });
 
-  await engine.match(input, nothing, false);
+  await engine.match(input, nothing);
 
   assert.deepStrictEqual(told, [[input, 'whole']]);
   assert.strictEqual(source.match.mock.calls.length, 1);

@@ -3,7 +3,7 @@
 use super::aid::likings;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
-use super::smooth::Bounds;
+use super::smooth::{paid, Bounds};
 use super::step::Step;
 use super::tally::Tally;
 use crate::input::AllyPick;
@@ -23,7 +23,9 @@ pub(crate) fn redirect<L: Ledger>(step: &mut Step<L>, side: usize) {
         let bound = if everyone {
             [1.0; MAX_SIDE]
         } else {
-            likings(roster, &step.board.state, step.view, protector, pick).0
+            let (states, near) = (&step.board.state, [1.0; MAX_SIDE]);
+            let (weights, there) = likings(roster, states, step.view, (protector, pick), &near);
+            weights.map(|weight| weight * there)
         };
         for (j, bound) in team.clone().zip(bound) {
             let taken = share * bound;
@@ -68,35 +70,28 @@ pub(crate) fn through<L: Ledger>(
     let inbox = &step.inbox[j];
     let state = &mut step.board.state[j];
     // A shield cast during the step already stands against its damage.
-    let new: f64 = inbox.shield.iter().sum();
-    if new > 0.0 {
-        state.shields.add(&inbox.shield, inbox.shield_weight / new);
-    }
-    let ward: f64 = inbox.ward.iter().sum();
-    if ward > 0.0 {
-        state.wards.add(&inbox.ward, inbox.ward_weight / ward);
-    }
     let incoming: f64 = inbox.damage.iter().sum();
-    // By the second, so that what counts as being hurt does not depend on how long the step is.
-    state.felt.damage = incoming / dt;
-    state.felt.magic = inbox.magic.at_most(incoming) / dt;
-    state.felt.attacks = inbox.attack_damage.iter().sum::<f64>() / dt;
-    state.felt.shielded = inbox.shielded;
-    let mut credit = [0.0; MAX_SIDE];
     let magic = inbox.magic.at_most(incoming);
+    // By the second, so that what counts as being hurt does not depend on how long the step is.
+    let by_second = 1.0 / dt;
+    state.felt.damage = incoming * by_second;
+    state.felt.magic = magic * by_second;
+    state.felt.attacks = inbox.attack_damage.iter().sum::<f64>() * by_second;
+    state.felt.shielded = inbox.shielded;
+    state.felt.landing = inbox.veil.landing * by_second;
+    let mut credit = [0.0; MAX_SIDE];
     let stood = magic.at_most(state.magic_barrier);
     state.magic_barrier -= stood;
-    let warded = stood + state.wards.absorb(magic - stood, &mut credit);
+    let warded = stood + {
+        let magic = magic - stood;
+        state.wards.stand(&inbox.ward, magic, dt, &mut credit)
+    };
     let barred = (incoming - warded).at_most(state.barrier);
     state.barrier -= barred;
-    let shielded = state
-        .shields
-        .absorb(incoming - warded - barred, &mut credit);
+    let past = incoming - warded - barred;
+    let shielded = state.shields.stand(&inbox.shield, past, dt, &mut credit);
     let absorbed = warded + barred + shielded;
     tally.prevented[j] += stood + barred;
-    // Used before it fades: a shield under fire is spent as fast as it arrives.
-    state.shields.fade(dt);
-    state.wards.fade(dt);
     for (slot, part) in credit.iter().take(team.len()).enumerate() {
         tally.prevented[team.start + slot] += part;
     }
@@ -106,8 +101,10 @@ pub(crate) fn through<L: Ledger>(
     // What was put off earlier comes due before this step's share joins it.
     let due = state.deferred.tick(dt);
     if let Some((share, seconds)) = step.roster.units[j].defense.defer {
-        state.deferred.add(left * share, seconds);
-        left -= left * share;
+        let (part, after) = paid(seconds, dt);
+        let later = left * share * (1.0 - part);
+        state.deferred.add(later, after);
+        left -= later;
     }
     into[j] = left + due;
     tally.taken[j] += absorbed;

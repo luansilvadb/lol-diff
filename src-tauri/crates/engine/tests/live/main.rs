@@ -3,7 +3,6 @@
 #[path = "../common/mod.rs"]
 mod common;
 
-mod enemy_items;
-mod enemy_profile;
+mod growth;
 mod next_skill;
 mod purchases;

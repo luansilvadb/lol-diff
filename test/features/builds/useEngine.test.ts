@@ -66,10 +66,10 @@ test('a screen that was left, or asks something else, says it wants no more of t
 
 test('the answer on screen stays until the next one, and one already given is there at once', async () => {
   const { hook, engine, asked, show, answer } = await screen('a');
-  assert.deepStrictEqual(hook.current, { value: undefined, error: null });
+  assert.deepStrictEqual(hook.current, { value: undefined, error: null, old: false });
   await answer('a', 'A');
   await show('b');
-  assert.strictEqual(hook.current.value, 'A');
+  assert.deepStrictEqual(hook.current, { value: 'A', error: null, old: true });
   await answer('b', 'B');
   const before = hook.renders.length;
   await show('a');
@@ -78,32 +78,34 @@ test('the answer on screen stays until the next one, and one already given is th
   assert.strictEqual(engine.views.peek('also B'), 'B');
 });
 
-test('an error keeps what is on screen, and the next change recovers', async () => {
+test('an error is told beside the old answer, which is known for old, and the next change recovers', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const { hook, show, answer, fail } = await screen('a');
   await fail('a', new Error('first'));
   assert.match(String(hook.current.error), /first/);
   await show('b');
   await answer('b', 'B');
-  assert.deepStrictEqual(hook.current, { value: 'B', error: null });
+  assert.deepStrictEqual(hook.current, { value: 'B', error: null, old: false });
 
   await show('c');
   await fail('c', new Error('later'));
-  assert.deepStrictEqual(hook.current, { value: 'B', error: null });
+  assert.deepStrictEqual([hook.current.value, hook.current.old], ['B', true]);
+  assert.match(String(hook.current.error), /later/);
   await show('d');
+  assert.strictEqual(hook.current.error, null);
   await answer('d', 'D');
-  assert.deepStrictEqual(hook.current, { value: 'D', error: null });
+  assert.deepStrictEqual(hook.current, { value: 'D', error: null, old: false });
 });
 
 test('an answer of another database is dropped without an error, and the change that brought it asks again', async () => {
   const { hook, asked, show, answer, fail } = await screen('first');
   await fail('first', new StaleBase());
-  assert.deepStrictEqual(hook.current, { value: undefined, error: null });
+  assert.deepStrictEqual(hook.current, { value: undefined, error: null, old: false });
   await show('a');
   await answer('a', 'A');
   await show('b');
   await fail('b', new StaleBase());
-  assert.deepStrictEqual(hook.current, { value: 'A', error: null });
+  assert.deepStrictEqual(hook.current, { value: 'A', error: null, old: true });
 
   await show('b of the new database');
   await answer('b of the new database', 'B');
@@ -140,7 +142,7 @@ test('asking nothing forgets the answer', async () => {
   const { hook, engine, asked, show, answer } = await screen('a');
   await answer('a', 'A');
   await show(null);
-  assert.deepStrictEqual(hook.current, { value: undefined, error: null });
+  assert.deepStrictEqual(hook.current, { value: undefined, error: null, old: false });
   // Not there in the views any more either, so the next question starts from a blank.
   await show('b');
 

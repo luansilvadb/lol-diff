@@ -25,13 +25,13 @@ fn files_already_there_are_reused_even_without_a_manifest() {
     let dir = folder("prepare-reuse");
     let out = dir.join("database");
     // As `npm run fetch-data` leaves it: meta.json and no manifest.
-    write(&out.join("meta.json"), br#"{"schema":7}"#);
+    write(&out.join("meta.json"), br#"{"schema":8}"#);
     write(&out.join("img/champion/Annie.png"), b"picture of Annie");
     write(&out.join("champions.json"), b"[]");
     write(&out.join("old.json"), b"{}");
     let site = FakeSite::with(3, "16.25.1", &sample());
     prepare(&site, &out).unwrap();
-    assert_eq!(site.asked().len(), 2 + 3);
+    assert_eq!(site.asked().len(), 2 + 5);
     assert!(holds(&out, &sample()));
     assert_eq!(names(&dir), ["database"]);
     // Again, with everything there: only the index and the manifest.

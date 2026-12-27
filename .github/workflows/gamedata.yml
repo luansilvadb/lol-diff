@@ -1,14 +1,16 @@
 # The data robot: every hour it builds the database of champions and items, with their combat
-# sheets, the table of what every champion usually buys and the one of what every pair of champions
-# comes to, checks it and publishes it to GitHub Pages (src-tauri/crates/gamedata-publisher). The
-# tables are used again until the sheets, the items, the numbers or the planner change. The published tree, with the robot's memory, is the orphan
-# branch `gamedata`, created on the first run.
+# sheets and the table of what every champion usually buys, checks it and publishes it to GitHub
+# Pages (src-tauri/crates/gamedata-publisher). The table is used again until the sheets, the items,
+# the numbers, what was tried with each champion (tested.json) or the planner change. How strong
+# each champion is comes with the code, counted from matches the robot does not see
+# (`coach strength`): it only copies the file. The published tree, with the robot's memory, is the
+# orphan branch `gamedata`, created on the first run.
 # The home page of the site (pages/, from the branch the run started on) is published beside it.
 #
 # Sources: the game's files and the client's, as CommunityDragon extracts them, and the Timmsy1998
 # fork of Meraki's champions file, still read for the lanes, classes, resource and scaling of champions.
 #
-# Each database format has a folder of its own (`v7/`). The robot writes only its own: the folders
+# Each database format has a folder of its own (`v8/`). The robot writes only its own: the folders
 # of earlier formats stay online as they were, for the apps that still read them.
 #
 # A run fails when new data is held (run it again with `approve` to publish it) or when the
@@ -97,8 +99,11 @@ jobs:
           # The builder's code decides what is built; the engine and the publisher's rules decide
           # what is publishable, and a held build is looked at again when they change.
           builder_id=$(git rev-parse HEAD:src-tauri/crates)
-          # The usual builds are worked out by the planner, which the checks ask as well.
-          planner=(HEAD:src-tauri/crates/{combat,fighters,advisor,coach})
+          # The usual builds are worked out by the planner, which the checks ask as well. Of `coach`
+          # only the code: of what is counted from matches (its data/), how strong each champion is
+          # changes no build, and what was tried with each (tested.json) does. The publisher looks at
+          # that file itself: when it changes, the builds are worked out again.
+          planner=(HEAD:src-tauri/crates/{combat,fighters,advisor,coach/src})
           table_id=$(git rev-parse "${planner[@]}" | git hash-object --stdin)
           checker_id=$(git rev-parse HEAD:src-tauri/crates/engine HEAD:src-tauri/crates/gamedata-publisher "${planner[@]}" |
             git hash-object --stdin)

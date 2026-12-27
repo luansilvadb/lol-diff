@@ -3,19 +3,17 @@
 #![allow(dead_code)]
 
 pub mod made_up;
-#[path = "../../../coach/tests/common/pairs.rs"]
-pub mod pairs;
+#[path = "../../../coach/tests/common/strengths.rs"]
+pub mod strengths;
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use engine::builds::Setup;
-use engine::{Build, BuildRequest, Db, Threats};
+use engine::Db;
 use gamedata::{Champion, Item};
 use serde::de::DeserializeOwned;
-use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 pub fn db() -> Db {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
@@ -24,27 +22,11 @@ pub fn db() -> Db {
     db
 }
 
-/// The same with these pairs of champions.
-pub fn with_pairs(hand: &pairs::Hand) -> Db {
+/// The same with champions as strong as this.
+pub fn with_strength(hand: &strengths::Hand) -> Db {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
     Db::read(|file| match file {
-        "draft.json" => serde_json::to_string(&hand.table()).ok(),
-        file => fs::read_to_string(dir.join(file)).ok(),
-    })
-}
-
-/// The same with a table that says which runes a few champions usually take.
-pub fn with_pages() -> Db {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
-    let build = |keystone: u32| json!({ "start": [], "order": [], "runes": [keystone, 8139, 8140, 8135, 8226, 8210],
-        "shards": [], "spells": [], "skills": "", "ties": [] });
-    let builds = json!({ "Syndra": { "MIDDLE": build(8112) }, "Zed": { "MIDDLE": build(8112), "JUNGLE": build(8010) } });
-    let typical = json!({ "patch": "1.1", "cast": {}, "builds": builds, "ranks": {} });
-    let gear = json!({ "patch": "1.1", "items": [], "runes": [], "shards": [], "spells": [] });
-    Db::read(|file| match file {
-        "kits.json" => Some("{}".into()),
-        "gear.json" => Some(gear.to_string()),
-        "typical.json" => Some(typical.to_string()),
+        "strength.json" => serde_json::to_string(&hand.table).ok(),
         file => fs::read_to_string(dir.join(file)).ok(),
     })
 }
@@ -72,31 +54,8 @@ pub fn name(db: &Db, id: u32) -> &str {
     &db.item(id).unwrap_or_else(|| panic!("no item {id}")).name_en
 }
 
-pub fn stat(db: &Db, id: u32, key: &str) -> f64 {
-    db.item(id).and_then(|i| i.features.stats.get(key)).copied().unwrap_or(0.0)
-}
-
-pub fn flag(db: &Db, id: u32, key: &str) -> bool {
-    db.item(id).is_some_and(|i| i.features.flags.get(key) == Some(&true))
-}
-
 pub fn parse<T: DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value).expect("a value of the type")
-}
-
-/// The string an enum serializes to.
-pub fn text<T: Serialize>(value: T) -> String {
-    serde_json::to_value(value).ok().and_then(|v| v.as_str().map(String::from)).expect("a string")
-}
-
-/// A build with nothing recommended yet.
-pub fn setup(db: &Db, request: Value) -> Build {
-    let request: BuildRequest = parse(request);
-    Setup::of(db, &request).expect("a setup").build(&request)
-}
-
-pub fn calm() -> Threats {
-    Threats { ad: 0.5, ap: 0.5, ..Threats::default() }
 }
 
 /// The keys some language of the app does not translate.

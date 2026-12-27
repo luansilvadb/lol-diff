@@ -13,7 +13,7 @@ import { fixture } from '../../helpers.ts';
 export const answered = (answer: unknown, release = 1, revision = 1) => ({ release, revision, answer });
 
 // Nothing more to wait for.
-export const WHOLE: Worked = { progress: 'whole' };
+export const WHOLE: Worked = { progress: 'whole', failed: false };
 
 export function fakeEngine() {
   let history: LearningEntry[] = [];
@@ -30,7 +30,7 @@ export function fakeEngine() {
     loading: command({ opponent: null }),
     why: command({ known: true }),
   };
-  const settings = { value: { pool: {}, counterOverrides: {} } };
+  const settings = { value: { pool: {} } };
   const engine = new EngineService(
     fixture(source), fixture<DatabaseService>({ data }), fixture<SettingsService>(settings),
     fixture<ClientService>(client), fixture<MatchHistoryService>({ learnFrom: () => history }),

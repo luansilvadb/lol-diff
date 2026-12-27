@@ -115,7 +115,7 @@ test('the simulated match is never recorded', async () => {
   await vi.advanceTimersByTimeAsync(60_000);
   // The match view asks about the simulated match too.
   const shown = live.store.get().game!;
-  await engine.match(matchInput({ ...shown, me: shown.me! }, shown.me!.gold), () => {}, false);
+  await engine.match(matchInput({ ...shown, me: shown.me! }, shown.me!.gold), () => {});
   live.stopDemo();
   await history.moments.remove('none');
 

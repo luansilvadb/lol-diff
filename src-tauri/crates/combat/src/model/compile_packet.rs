@@ -4,7 +4,7 @@ use super::amount::{Amount, Live};
 use super::compile_give::Giving;
 use super::lower::Against;
 use super::modifier::Mod;
-use super::payload::{Bundle, Hit, Payload, Reach};
+use super::payload::{Bundle, Hit, Kept, Payload, Reach};
 use super::sanitize::number;
 use crate::input::{Aim, AllyPick, DamageType, Delivery, Packet, PacketEffect, Stats};
 
@@ -63,10 +63,14 @@ impl<'a> Adding<'a> {
             return;
         }
         match packet.aim {
-            Aim::Caster => giving.give(&mut bundle.own, packet.effect, amount, 1.0),
+            Aim::Caster => {
+                let own = bundle.own.get_or_insert_default();
+                giving.give(own, packet.effect, amount, 1.0);
+            }
             Aim::Ally(pick) => {
                 self.pick = Some(pick);
-                giving.give(&mut bundle.ally, packet.effect, amount, 1.0);
+                let ally = bundle.ally.get_or_insert_default();
+                giving.give(ally, packet.effect, amount, 1.0);
             }
             _ => giving.on_foe(&mut bundle.damage, &mut bundle.foe, packet.effect, amount),
         }
@@ -119,7 +123,7 @@ impl Giving<'_> {
     fn on_foe(
         &mut self,
         damage: &mut Vec<Hit>,
-        parcel: &mut super::parcel::Parcel,
+        parcel: &mut Kept,
         effect: PacketEffect,
         amount: Amount,
     ) {
@@ -128,7 +132,7 @@ impl Giving<'_> {
                 kind: kind as usize,
                 amount: amount.scaled(self.times),
             }),
-            effect => self.give(parcel, effect, amount, -1.0),
+            effect => self.give(parcel.get_or_insert_default(), effect, amount, -1.0),
         }
     }
 }

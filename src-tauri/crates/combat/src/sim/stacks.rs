@@ -6,12 +6,13 @@ use super::ledger::Ledger;
 use super::smooth::ramp;
 use super::step::Step;
 
-/// Seconds before the end over which stacks about to go fade: a hair more attack speed keeps them
+/// Seconds around the end over which stacks about to go fade: a hair more attack speed keeps them
 /// or loses them, and must not do it all at once.
 const FADE: f64 = 0.5;
 
 pub(crate) fn grow<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
-    let free = step.view[i].free * step.dt;
+    let dt = step.dt;
+    let free = step.view[i].free * dt;
     let stacks = &step.roster.units[i].offense.stacks;
     for ((now, idle), stack) in step.board.memory[i].stacks.iter_mut().zip(stacks) {
         let gain = stack.per_attack * events.swings
@@ -19,17 +20,28 @@ pub(crate) fn grow<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
             + stack.per_cast * events.cast_count
             + stack.per_second * free;
         *now = (*now + gain).min(stack.max);
-        if stack.seconds > 0.0 {
+        if stack.seconds > 0.0 && *now > 0.0 {
             let most = (stack.per_attack.max(stack.per_hit))
                 .max(stack.per_cast)
                 .max(stack.per_second);
-            let times = gain / most.max(1.0e-9);
-            // On average, over the fights in which the step held one and those in which it did not.
-            let none = 1.0 - times.min(1.0);
-            *idle = (*idle + step.dt) * none + 0.5 * step.dt * (1.0 - none) / times.max(1.0);
-            let held = ramp(stack.seconds - *idle, 0.0, FADE.min(0.5 * stack.seconds));
-            // What was gained just now is there whatever became of the others.
-            *now = now.min((stack.max * held).max(gain.min(stack.max)));
+            *idle = waited(*idle, gain / most.max(1.0e-9), dt);
+            let fade = FADE.min(0.5 * stack.seconds);
+            let held = ramp(stack.seconds - *idle, -0.5 * fade, fade);
+            // What was gained for as long as they last is there whatever became of the others.
+            let latest = gain * stack.seconds / dt;
+            *now = now.min((stack.max * held).max(latest));
         }
     }
+}
+
+/// Seconds since something last added, at the end of a step of `dt` in which something did `times`
+/// times and began with `idle`. Each of them starts it over, and none is sure to be the last: it
+/// tends to the time between two gains, which is what tells whether the stacks last, however the
+/// steps cut it.
+fn waited(idle: f64, times: f64, dt: f64) -> f64 {
+    if times <= 0.0 {
+        return idle + dt;
+    }
+    let apart = dt / times;
+    apart + (idle - apart) * (-times).exp()
 }

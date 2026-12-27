@@ -15,6 +15,7 @@ use crate::effort::Effort;
 use crate::future::Perks;
 use crate::known::Match;
 use crate::problem::Problem;
+use crate::tested::Allowed;
 use crate::typical::Typical;
 
 /// Times the page is chosen: for the usual purchases, and again for those the first page leads to.
@@ -103,9 +104,9 @@ pub fn settle_perks(
     passes: usize,
 ) -> Option<Vec<PerkAdvice>> {
     let book = Book::new(sheets, typical);
-    let trees = Trees::new(sheets);
     let threads = effort.planner.threads;
     let mut asked = question(&book, known, effort.how(), effort.lineups)?;
+    let trees = Trees::new(sheets, &Allowed::to_me(&asked.judge));
     let mut out: Vec<PerkAdvice> = Vec::new();
     let mut before: Option<Found> = None;
     for _ in 0..passes {

@@ -3,37 +3,43 @@
 mod common;
 
 use coach::counters::counters;
-use coach::Lane;
-use common::pairs::Hand;
+use coach::draft::Measured;
+use coach::Lane::{Middle, Top};
+use common::strengths::{proven, Hand};
+
+fn names(hand: &Hand, champion: &str, lane: coach::Lane) -> Vec<(String, f64)> {
+    let all = counters(&hand.table, champion, lane).into_iter();
+    all.map(|one| (one.champion, one.met.gold.worth)).collect()
+}
 
 #[test]
 fn the_best_to_face_comes_first_and_the_worst_last() {
-    let table = Hand::new()
-        .with("Me", "MIDDLE", [0.0; 3])
-        .against("Me", "MIDDLE1", [2.0, 0.0, 0.5])
-        .against("Me", "MIDDLE2", [-1.0, 0.0, -2.0])
-        .table();
-    let all = counters(&table, "Me", Lane::Middle);
-    let names: Vec<&str> = all.iter().map(|one| one.champion.as_str()).collect();
-    assert_eq!(
-        names,
-        ["MIDDLE1", "MIDDLE2"],
-        "nobody faces themselves, nor another lane"
-    );
-    assert!(all[0].in_lane > 0.0 && all[1].in_the_rest < 0.0);
+    let hand = Hand::new()
+        .with("Me", Middle, 0.0, 0.0)
+        .against("Me", "MIDDLE1", Middle, proven(-300.0))
+        .against("Me", "MIDDLE2", Middle, proven(200.0));
+    let expected = [
+        ("MIDDLE2".to_string(), 200.0),
+        ("MIDDLE1".to_string(), -300.0),
+    ];
+    assert_eq!(names(&hand, "Me", Middle), expected);
+    // The other one of the pair is told the opposite.
+    assert_eq!(names(&hand, "MIDDLE1", Middle), [("Me".to_string(), 300.0)]);
 }
 
 #[test]
-fn who_is_hard_for_everybody_is_no_counter_of_mine() {
-    let mut hand = Hand::new().with("Me", "MIDDLE", [0.0; 3]);
-    for me in ["Me", "MIDDLE1", "MIDDLE2"] {
-        hand = hand.against(me, "MIDDLE1", [-5.0, 0.0, -5.0]);
-    }
-    let all = counters(&hand.table(), "Me", Lane::Middle);
-    assert!(all.iter().all(|one| one.seconds().abs() < 1e-9), "{all:?}");
+fn what_chance_alone_may_give_is_not_told() {
+    let unsure = Measured {
+        worth: 200.0,
+        margin: 210.0,
+    };
+    let hand = Hand::new().against("MIDDLE1", "MIDDLE2", Middle, unsure);
+    assert!(names(&hand, "MIDDLE1", Middle).is_empty());
 }
 
 #[test]
-fn nobody_faces_a_champion_the_table_does_not_know() {
-    assert!(counters(&Hand::new().table(), "Nobody", Lane::Top).is_empty());
+fn nobody_is_named_where_who_faces_whom_changes_nothing() {
+    let hand = Hand::new().against("MIDDLE1", "MIDDLE2", Middle, proven(200.0));
+    assert!(names(&hand, "TOP1", Top).is_empty());
+    assert!(names(&hand, "Nobody", Middle).is_empty());
 }

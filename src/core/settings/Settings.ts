@@ -1,6 +1,6 @@
 // User settings persisted as JSON in the app data folder. Settings tied to a League account
-// (champion pool, counter overrides, Flash key) live in that account's profile folder, so
-// several players sharing one computer each keep their own; the rest is shared.
+// (champion pool, Flash key) live in that account's profile folder, so several players sharing one
+// computer each keep their own; the rest is shared.
 import { DATA_LOCALES, DEFAULT_LANGUAGE } from '../data/locales.ts';
 import { joinPath, queueWrite, readJson, type Storage } from '../shared/storage.ts';
 import { DEFAULTS, PROFILE_KEYS, type ProfileSettings, type SettingsData } from './defaults.ts';

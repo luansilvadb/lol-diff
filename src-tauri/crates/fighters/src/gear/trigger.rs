@@ -35,10 +35,12 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         if never(on) {
             continue;
         }
+        let when = keep::live(piece);
         // Those the same thing sets off act at once, and share the wait.
         let together = |other: &Piece| {
             (&other.trigger, &other.conditions, &other.cooldown, &other.shared)
                 == (&piece.trigger, &piece.conditions, &piece.cooldown, &piece.shared)
+                && keep::live(other) == when
         };
         let mut does = Ability {
             cooldown: hasted(ctx, piece, pieces),
@@ -54,7 +56,7 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
                 continue;
             }
             done[m] = true;
-            out.extend(lent_hits::effects(ctx, other, on, &keep::live(&piece.conditions), does.cooldown));
+            out.extend(lent_hits::effects(ctx, other, on, &when, does.cooldown));
             for effect in keep::chosen(ctx, other) {
                 match single::effect(ctx, other, &effect, does.cooldown) {
                     Some(special) => out.extend(special),
@@ -67,7 +69,6 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
                 }
             }
         }
-        let when = keep::live(&piece.conditions);
         for mut does in [does, later].into_iter().filter(|does| !nothing(does)) {
             around::set_off(&mut does, piece.range.is_some());
             out.extend(ready_from_the_start(on, &does));

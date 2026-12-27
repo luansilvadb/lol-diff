@@ -9,7 +9,6 @@ mod listing;
 #[path = "../../../engine/tests/common/made_up.rs"]
 mod made_up;
 mod optional;
-mod pairs;
 mod record;
 mod sample;
 mod slim;

@@ -8,8 +8,8 @@ use crate::js::or_zero;
 use crate::live::{best_purchase, cost_within};
 use crate::screens::named_stats;
 use crate::{
-    plan_item, Boots, Build, BuildItem, Db, EngineError, Field, HiddenBoots, ItemIds, NextPurchase, Part, RecommendedRunes,
-    Spells, Starter,
+    plan_item, Boots, Build, BuildItem, Db, EngineError, Field, HiddenBoots, ItemIds, NextPurchase, Part, Purchase,
+    RecommendedRunes, Spells, Starter,
 };
 
 /// The first items are what a build is about.
@@ -45,34 +45,29 @@ fn starters(db: &Db, start: Option<u32>) -> Vec<Starter> {
     all
 }
 
-/// The item worked towards now and what to buy for it. A purchase that is part of a later item says
-/// that this one is it.
+/// The item worked towards now, the first of the order whatever the gold covers, and what to buy on
+/// the way to it.
 fn next(db: &Db, plan: &Plan, held: &Inventory) -> Result<Option<NextPurchase>, EngineError> {
+    let Some(&id) = plan.order.iter().find(|&&id| db.item(id).is_some()) else { return Ok(None) };
     let parts = held.parts();
-    let bought = plan.buy.as_ref().map(|buy| buy.first().copied());
-    let mut chosen = None;
-    for &id in plan.order.iter().filter(|&&id| db.item(id).is_some()) {
-        let tree = plan_item(db, id, &parts)?;
-        let buy = match bought {
-            // Nobody weighed the purchase yet: the biggest part the gold covers.
-            None => best_purchase(&tree, held.gold),
-            Some(None) => None,
-            Some(Some(first)) => cost_within(&tree, first),
-        };
-        let found = buy.is_some() || matches!(bought, None | Some(None));
-        let next = NextPurchase {
-            id,
-            cost: tree.cost,
-            buy,
-            parts: tree.children.iter().map(|part| Part { id: part.id, owned: part.owned, cost: part.cost }).collect(),
-            reasons: Some(plan.why.of(id).to_vec()).filter(|reasons| !reasons.is_empty()),
-        };
-        if found {
-            return Ok(Some(next));
-        }
-        chosen.get_or_insert(next);
-    }
-    Ok(chosen)
+    let tree = plan_item(db, id, &parts)?;
+    let buy = match plan.buy.as_ref().map(|buy| buy.first().copied()) {
+        // Nobody weighed the purchase yet: the biggest part the gold covers.
+        None => best_purchase(&tree, held.gold),
+        Some(None) => None,
+        Some(Some(first)) => match cost_within(&tree, first) {
+            // Plain boots may come first, and are no part of it.
+            None if db.item(first).is_some() => Some(Purchase { id: first, cost: plan_item(db, first, &parts)?.cost }),
+            part => part,
+        },
+    };
+    Ok(Some(NextPurchase {
+        id,
+        cost: tree.cost,
+        buy,
+        parts: tree.children.iter().map(|part| Part { id: part.id, owned: part.owned, cost: part.cost }).collect(),
+        reasons: Some(plan.why.of(id).to_vec()).filter(|reasons| !reasons.is_empty()),
+    }))
 }
 
 // None without a page, or with a rune this base does not have.

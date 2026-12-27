@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::rules::{raised, rank, Ranks, Rules, POINTS};
 
 /// Points that make a start: enough to have one in each key.
-const START: usize = 3;
+pub(super) const START: usize = 3;
 /// With this many ways of standing at some level, only plain orders are looked at: somebody with
 /// four basic abilities has thousands, and nobody could follow them.
 const MOST: usize = 45;
@@ -30,6 +30,17 @@ impl Course {
             rules,
             from,
             levels: now.chain(level + 1..=POINTS).collect(),
+        }
+    }
+
+    /// How many of the points still to come are of the start. Later than that it is over, and what
+    /// comes next is a matter of which key is first.
+    pub fn start(&self) -> usize {
+        let early = |&level: &u8| level <= START as u8;
+        let spent = usize::from(self.rules.spent(self.from));
+        match self.levels.first().is_some_and(early) {
+            true => START.saturating_sub(spent),
+            false => 0,
         }
     }
 
@@ -97,17 +108,7 @@ impl Course {
     pub fn plain(&self) -> Vec<Vec<usize>> {
         let mut starts: Vec<(Vec<usize>, Ranks)> = vec![(Vec::new(), self.from)];
         let steps = self.levels.len();
-        // Later than that the start is over, and what comes next is a matter of which key is first.
-        let start = if self
-            .levels
-            .first()
-            .is_some_and(|&level| level <= START as u8)
-        {
-            START.min(steps)
-        } else {
-            0
-        };
-        for at in 0..start {
+        for at in 0..self.start() {
             let longer = starts.iter().flat_map(|(keys, ranks)| {
                 let open = self.open(*ranks, at).into_iter();
                 open.map(|key| {

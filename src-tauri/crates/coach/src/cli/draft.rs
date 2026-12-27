@@ -1,60 +1,33 @@
-//! `coach pairs` and `coach draft`: the table of pairs, and what it says of one draft.
+//! `coach draft`: what the table of strength says of one draft.
 
-use std::path::PathBuf;
-use std::time::Instant;
-
-use coach::draft::{measure, Draft, DraftTable, Note, Taken};
-use coach::{Seat, Typical};
+use coach::draft::{Draft, Note, Part, Source, Taken};
+use coach::Seat;
+use gamedata::DamageType;
 
 use super::args::team;
-use super::load::{data, read, root, threads, typical, write, Data};
+use super::load::{damage_types, data, strength};
 use super::names::lane;
 
-const SCENES: [&str; 3] = ["lane", "encounters", "team"];
+/// Picks shown before the last one.
+const SHOWN: usize = 3;
 
-/// The table already made, if it is of these builds; without one, it is made now and kept.
-pub fn table(data: &Data, usual: &Typical) -> Result<DraftTable, String> {
-    let named = std::env::var_os("LOLDIFF_DRAFT").map(PathBuf::from);
-    let path = named.unwrap_or_else(|| root().join("target/typical/draft.json"));
-    if path.exists() {
-        return read(&path);
-    }
-    eprintln!("no table at {}: making it", path.display());
-    let begun = Instant::now();
-    let table = measure(&data.sheets, usual, threads(6));
-    write(&path, &table)?;
-    eprintln!("made in {:.0} s", begun.elapsed().as_secs_f64());
-    Ok(table)
-}
-
-pub fn make(output: &str) -> Result<(), String> {
-    let data = data()?;
-    let table = measure(&data.sheets, &typical(&data)?, threads(6));
-    write(&PathBuf::from(output), &table)
+fn part(one: &Part) -> String {
+    let from = match &one.from {
+        Source::Lane { gold } => format!("lane {gold:+.0} gold"),
+        Source::Later => "after the lane".to_string(),
+        Source::Against { champion, gold } => format!("against {champion} {gold:+.0} gold"),
+        Source::OneType(DamageType::Ad) => "only physical damage".to_string(),
+        Source::OneType(DamageType::Ap) => "only magic damage".to_string(),
+    };
+    format!("{from} {:+.1}", one.wins)
 }
 
 fn told(note: &Note) -> String {
-    let scenes = SCENES.iter().zip(note.scenes);
-    let scenes: Vec<String> = scenes
-        .map(|(name, one)| format!("{name} {one:+.1}"))
-        .collect();
-    let mut parts: Vec<(f64, &str)> = note
-        .parts
-        .iter()
-        .map(|part| (part.scenes.iter().sum(), part.champion.as_str()))
-        .collect();
-    parts.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
-    let parts = parts
-        .iter()
-        .take(3)
-        .map(|(one, who)| format!("{who} {one:+.1}"));
-    let parts: Vec<String> = parts.collect();
-    format!(
-        "{:+.1} ({}; {})",
-        note.seconds,
-        scenes.join(", "),
-        parts.join(", ")
-    )
+    let parts: Vec<String> = note.parts.iter().map(part).collect();
+    let known = note.own.map_or("too few matches".to_string(), |own| {
+        format!("{} matches ±{:.1}", own.matches, own.wins.margin)
+    });
+    format!("{:+.1} ({}; {known})", note.wins, parts.join(", "))
 }
 
 pub fn run(place: &str, args: &[String]) -> Result<(), String> {
@@ -71,10 +44,8 @@ pub fn run(place: &str, args: &[String]) -> Result<(), String> {
                 lane: seat.lane,
             })
         };
-        Ok(team(&data.sheets, text, 0.0)?
-            .into_iter()
-            .filter_map(taken)
-            .collect())
+        let team = team(&data.sheets, text, 0.0)?;
+        Ok(team.into_iter().filter_map(taken).collect())
     };
     let mut left = args.iter();
     while let Some(arg) = left.next() {
@@ -86,24 +57,14 @@ pub fn run(place: &str, args: &[String]) -> Result<(), String> {
             champion => also.push(champion.to_string()),
         }
     }
-    let table = table(&data, &typical(&data)?)?;
-    let begun = Instant::now();
-    let notes = table.notes(&draft);
-    let taken = begun.elapsed();
-    for note in notes.iter().take(3).chain(notes.last()) {
+    let (table, types) = (strength()?, damage_types()?);
+    let damage = |id: &str| types.get(id).copied();
+    let notes = table.notes(&draft, &damage);
+    let others = also.iter().map(|id| table.note(&draft, id, &damage));
+    let others: Vec<Note> = others.collect();
+    for note in notes.iter().take(SHOWN).chain(notes.last()).chain(&others) {
         println!("{:<14} {}", note.champion, told(note));
     }
-    for champion in also {
-        let note = table
-            .note(&draft, &champion)
-            .ok_or(format!("{champion}: not known"))?;
-        println!("{:<14} {}", note.champion, told(&note));
-    }
-    let certainty = notes.first().map_or(0.0, |note| note.certainty);
-    println!(
-        "{} picks in {taken:?}; {:.0}% known",
-        notes.len(),
-        100.0 * certainty
-    );
+    println!("{} champions are free", notes.len());
     Ok(())
 }

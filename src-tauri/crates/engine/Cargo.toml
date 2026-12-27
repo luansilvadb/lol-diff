@@ -1,7 +1,7 @@
 [package]
 name = "engine"
 version = "0.0.0"
-description = "The recommendation engine of LoL Diff: builds, counter-picks, rune pages, in-game advice and team notes"
+description = "The recommendation engine of LoL Diff: builds, counter-picks and in-game advice"
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"

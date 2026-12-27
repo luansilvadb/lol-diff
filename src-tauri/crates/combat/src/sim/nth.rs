@@ -5,8 +5,10 @@ use std::collections::VecDeque;
 
 use super::constants::MAX_SIDE;
 use super::ledger::Ledger;
-use super::smooth::{covered, refreshed};
 use super::step::Step;
+
+/// Seconds that no fight lasts: what is not regained is back after as many.
+const NEVER: f64 = 1.0e6;
 
 /// The hits that lead to the next one, on each enemy.
 #[derive(Clone, Debug, Default)]
@@ -48,20 +50,39 @@ impl Tries {
             .for_each(|(_, _, hits)| hits[k] *= part);
     }
 
-    /// Adds `hits` on enemy `k` and tells how many times that makes `every`: over the last of
-    /// them, as the ones before do nothing.
-    fn add(&mut self, k: usize, hits: f64, every: f64) -> f64 {
-        let count = self.count[k] + hits;
-        let whole = (count / every).floor();
-        let rest = count - whole * every;
-        let gone = (rest - (every - 1.0)).max(0.0);
-        let before = self.gone[k];
-        if whole > 0.0 {
+    /// Adds `hits` on enemy `k`, evenly over a step of `dt`, and tells how many times that makes
+    /// it go off, and how many of them still count.
+    fn add(&mut self, k: usize, hits: f64, needed: Needed, dt: f64) -> (f64, f64) {
+        let (each, every) = (dt / hits, needed.every);
+        let (resting, count, before) = (self.rest[k], self.count[k], self.gone[k]);
+        // It goes off over the last of them, as the ones before do nothing, and pauses from then.
+        let pause = (needed.rest - 0.5 * each).max(0.0);
+        let first = resting + (every - count) * each;
+        let (whole, rest, count, new) = if first > dt {
+            let new = (dt - resting).max(0.0) / each;
+            (0.0, (resting - dt).max(0.0), count + new, new)
+        } else {
             // Only the newest are left over.
             self.scale(k, 0.0);
-        }
-        (self.count[k], self.gone[k]) = (rest, gone.max(if whole > 0.0 { 0.0 } else { before }));
-        whole + self.gone[k] - before
+            let turn = pause + every * each;
+            let more = ((dt - first) / turn).floor();
+            let since = dt - first - more * turn;
+            let new = (since - pause).max(0.0) / each;
+            (1.0 + more, (pause - since).max(0.0), new, new)
+        };
+        let gone = (count - (every - 1.0)).max(0.0);
+        let gone = gone.max(if whole > 0.0 { 0.0 } else { before });
+        (self.rest[k], self.count[k], self.gone[k]) = (rest, count, gone);
+        (whole + gone - before, new)
+    }
+
+    /// Of the `times` it went off on enemy `k`, the last `over` had no use left to go off with: it
+    /// stands where that ran out.
+    fn hold_back(&mut self, k: usize, over: f64, every: f64) {
+        let gone = (self.gone[k] - over).rem_euclid(1.0);
+        self.rest[k] = 0.0;
+        self.gone[k] = gone;
+        self.count[k] = every - 1.0 + gone;
     }
 }
 
@@ -80,15 +101,20 @@ pub(crate) struct Needed {
 pub(crate) fn count<L: Ledger>(
     step: &mut Step<L>,
     (i, c): (usize, usize),
-    needed: Needed,
+    mut needed: Needed,
     mut hits: [f64; MAX_SIDE],
 ) -> [f64; MAX_SIDE] {
-    let (now, dt) = (step.time, step.dt);
-    let clock = step.roster.units[i].casts[c].trigger.as_ref();
+    let (now, dt, roster) = (step.time, step.dt, step.roster);
+    let casts = &roster.units[i].casts;
+    let clock = casts[c].trigger.as_ref();
+    let mut ready = f64::INFINITY;
+    needed.rest = needed.rest.max(0.0) / roster.stretch;
     if let Some(trigger) = clock.filter(|trigger| !trigger.uncapped) {
         // Nothing adds up while it is on cooldown.
-        let ready = step.board.memory[i].casts[trigger.clock].refill.at_hand();
-        hits.iter_mut().for_each(|hit| *hit *= ready.min(1.0));
+        let clock = &casts[trigger.clock];
+        ready = step.board.memory[i].casts[trigger.clock].refill.at_hand();
+        let back = 1.0 / roster.regained(clock.recharge, clock.stored);
+        needed.rest = needed.rest.max(back.min(NEVER));
     }
     let tries = &mut step.board.memory[i].casts[c].tries;
     if needed.within > 0.0 {
@@ -96,15 +122,29 @@ pub(crate) fn count<L: Ledger>(
     }
     let mut done = [0.0; MAX_SIDE];
     for k in 0..MAX_SIDE {
-        let resting = tries.rest[k];
-        hits[k] *= 1.0 - covered(resting, dt);
-        tries.rest[k] = (resting - dt).max(0.0);
+        // Whom it went off on is told by its own pause when it is back, and while it goes off it
+        // is there in the fights in which it has not yet.
+        let waits = 1.0 - tries.gone[k];
+        if tries.rest[k] <= 0.0 && ready < waits {
+            hits[k] *= ready / waits;
+        }
         if hits[k] > 0.0 {
-            done[k] = tries.add(k, hits[k], needed.every);
-            let rest = needed.rest.max(0.0) / step.roster.stretch;
-            tries.rest[k] = refreshed(tries.rest[k], rest, done[k]);
-            // Of a step that went past the last one, only what is left over still counts.
-            hits[k] = hits[k].min(tries.count[k]);
+            (done[k], hits[k]) = tries.add(k, hits[k], needed, dt);
+        } else {
+            tries.rest[k] = (tries.rest[k] - dt).max(0.0);
+        }
+    }
+    let all: f64 = done.iter().sum();
+    if all > ready {
+        // On several at once it takes as many uses, and whom it is left waiting on waits.
+        let part = ready / all;
+        for (k, times) in done
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, times)| **times > 0.0)
+        {
+            tries.hold_back(k, *times * (1.0 - part), needed.every);
+            *times *= part;
         }
     }
     if needed.within > 0.0 && hits.iter().any(|&hit| hit > 0.0) {

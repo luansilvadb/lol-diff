@@ -6,9 +6,9 @@ import type { PlayingGame } from '../../core/live/types.ts';
 import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import { nativeEvents, registerHotkeys, widgetWindow, windowMessages } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
-import type { EngineService } from '../builds/index.ts';
+import { StaleBase, type EngineService } from '../builds/index.ts';
 import type { DatabaseService } from '../database/index.ts';
-import { gameBuild, isPlaying, matchInput, type GameBuild, type LiveGameService } from '../liveGame/index.ts';
+import { enemyNow, isPlaying, matchInput, NO_BUILD, NOTHING_YET, onAir, type LiveGameService, type OnAir } from '../liveGame/index.ts';
 import type { SettingsService } from '../settings/index.ts';
 import { SCALE_MAX, SCALE_MIN, WIDGET_READY, WIDGET_SCALE, WIDGET_UPDATE, type WidgetState, type WidgetUpdate } from './types.ts';
 import { widgetKey } from './widgetKey.ts';
@@ -17,7 +17,8 @@ const SAVE_DELAY_MS = 400;
 
 export class OverlayService {
   readonly store = new Store<WidgetState>({ gameActive: false, moveMode: false, preview: false, userHidden: false, opacity: 0.92 });
-  private model: GameBuild | null = null;
+  private shown = NOTHING_YET;
+  // Empty when it has to be asked again.
   private modelKey = '';
   // The gold the build is worked out with: that of the last change of what it depends on.
   private built = { key: '', gold: 0 };
@@ -94,22 +95,22 @@ export class OverlayService {
       const build = `${data.version} ${widgetKey(playing)}`;
       // The points spent change which ability is next without changing the build.
       const key = `${build} ${JSON.stringify(playing.me.abilities)}`;
-      if (key !== this.modelKey || !this.model) {
+      if (key !== this.modelKey) {
         this.modelKey = key;
         if (build !== this.built.key) this.built = { key: build, gold: playing.me.gold };
-        const model = await this.ask(playing, (partial) => {
+        const answer = await this.ask(playing, (partial) => {
           if (key !== this.modelKey) return;
-          this.model = partial;
+          this.shown = partial;
           void this.send(playing);
         });
         // A later push asked for something else meanwhile, and sends it.
         if (key !== this.modelKey) return;
-        // Without an answer the widget keeps what it had, and the next poll asks again.
-        if (model) this.model = model;
-        else this.modelKey = '';
+        this.shown = answer;
+        // The next poll asks again for what could not be worked out.
+        if (answer.found.failed) this.modelKey = '';
       }
     } else {
-      this.model = null;
+      this.shown = NOTHING_YET;
       this.modelKey = '';
     }
     await this.send(playing);
@@ -117,18 +118,22 @@ export class OverlayService {
 
   private async send(game: PlayingGame | null) {
     const { language, overlay } = this.settings.value;
-    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game, model: this.model };
+    const { opp, data: model, found } = this.shown;
+    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game, opp: game && enemyNow(game, opp), model, found };
     await windowMessages.send('overlay', WIDGET_UPDATE, update).catch(() => {});
   }
 
   // `show` gets each step of the answer while the rest is worked out.
-  private async ask(game: PlayingGame, show: (partial: GameBuild) => void): Promise<GameBuild | null> {
+  private async ask(game: PlayingGame, show: (partial: OnAir) => void): Promise<OnAir> {
+    const last = this.shown;
+    const tuned = (answer: MatchAnswer) => onAir(game, answer, last);
     try {
-      const partial = (answer: MatchAnswer) => show(gameBuild(game, answer));
-      return gameBuild(game, await this.engine.match(matchInput(game, this.built.gold), partial, !!this.model));
+      return tuned(await this.engine.match(matchInput(game, this.built.gold), (partial) => show(tuned(partial))));
     } catch (error) {
+      // Another database came up meanwhile, and that asks again by itself.
+      if (error instanceof StaleBase) return last;
       console.error('[engine]', error);
-      return null;
+      return { ...NO_BUILD, opp: last.opp };
     }
   }
 

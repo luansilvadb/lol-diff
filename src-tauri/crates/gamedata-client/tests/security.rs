@@ -65,6 +65,17 @@ fn hostile_paths_are_refused_before_anything_is_written() {
 }
 
 #[test]
+fn an_incomplete_release_is_refused_before_anything_is_downloaded() {
+    let dir = folder("security-incomplete");
+    write_base(&dir.join("bundled"), 1, &sample());
+    for lacking in ["strength.json", "tested.json"] {
+        let mut manifest = manifest(2, "16.25.1", &sample());
+        manifest.files.retain(|file| file.path != lacking);
+        assert_refused(&dir, manifest, lacking);
+    }
+}
+
+#[test]
 fn sizes_over_the_limits_are_refused() {
     let dir = folder("security-sizes");
     write_base(&dir.join("bundled"), 1, &sample());

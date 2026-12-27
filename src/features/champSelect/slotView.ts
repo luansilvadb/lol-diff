@@ -30,15 +30,16 @@ function nameKey({ target, mine, champion, live, member }: SlotFacts): string | 
   return member ? 'draft.picking' : 'draft.empty';
 }
 
-function lineKey({ side, target, mine, champion, live, member, opponent }: SlotFacts): string | null {
+function lineKey({ target, mine, champion, live, member, opponent }: SlotFacts): string | null {
   if (target) return null;
   if (mine) {
     if (!live) return champion ? 'draft.slotMine' : 'draft.slotChoose';
     return member?.locked && champion ? 'draft.slotMine' : 'draft.slotPicking';
   }
   if (opponent) return 'draft.slotOpponent';
+  if (member?.hovering) return 'draft.slotIntent';
   // Champion select hides the enemy lanes; an ally lane is deduced only in custom games.
-  return live && champion && member?.inferred ? 'draft.slotInferred' : side === 'ally' && member?.hovering ? 'draft.slotIntent' : null;
+  return live && champion && member?.inferred ? 'draft.slotInferred' : null;
 }
 
 function ring({ target, opponent, mine, champion, live }: SlotFacts): SlotView['ring'] {

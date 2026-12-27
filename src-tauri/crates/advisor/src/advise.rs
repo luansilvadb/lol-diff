@@ -1,9 +1,11 @@
 //! The one call the app makes: the path, what to buy now and what to remember for next time.
 
+use crate::changes::{is_stray, Open};
 use crate::hold::{self, Decision};
 use crate::next::shop;
 use crate::request::{Advice, Previous, Request};
 use crate::search::{search, Context, Shape};
+use crate::stage::Situation;
 use crate::timeline::Opening;
 use crate::value::memo::Evaluator;
 use crate::{Catalog, Config, Judge};
@@ -21,39 +23,63 @@ pub fn sketch(catalog: &Catalog, judge: &dyn Judge, request: &Request, config: &
     planned(ctx, judge, request)
 }
 
+/// What the next question is compared with. The match as it was when something was last weighed is
+/// still the one to beat, so that a slow drift adds up to an event.
+fn remembered(catalog: &Catalog, now: Previous, before: &Previous, weighed: Open) -> Previous {
+    // What was bought off the path is news until it is weighed.
+    let seen = |id: &u32| !is_stray(catalog, before, *id);
+    let owned = now.owned.iter().copied().filter(seen).collect();
+    match weighed {
+        Open::Everything => now,
+        Open::Later => Previous {
+            owned,
+            situation: Situation {
+                towers_down: now.situation.towers_down,
+                ..before.situation.clone()
+            },
+            ..now
+        },
+        Open::Nothing => Previous {
+            order: now.order,
+            buy: now.buy,
+            owned,
+            ..before.clone()
+        },
+    }
+}
+
 fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
     let (catalog, config) = (ctx.catalog, ctx.config);
     let mut eval = Evaluator::new(judge, config.threads, ctx.clock.anchors);
-    let shape = Shape::new(catalog, &ctx.player, request.candidates.as_deref());
+    let shape = Shape::new(catalog, &ctx.player, request);
     let Decision {
         found,
         kept,
-        searched,
+        weighed,
+        begun,
     } = match &request.previous {
-        Some(previous) => hold::decide(&ctx, &mut eval, &shape, previous, request),
+        Some(previous) => hold::decide(&ctx, &mut eval, shape, previous, request),
         None => Decision {
             found: search(&ctx, &mut eval, &shape, &request.situation, None),
             kept: false,
-            searched: true,
+            weighed: Open::Everything,
+            begun: Vec::new(),
         },
     };
-    let shop = shop(&ctx, &mut eval, &found.order);
+    let shop = shop(&ctx, &mut eval, &found.order, &begun);
     let timeline = ctx.timeline(&found.order, Opening::At(ctx.first_visit));
-    let owned: Vec<u32> = ctx.player.owned.iter().map(|o| o.id).collect();
-    // Without a search the match was not weighed again: the old state is still the one to beat.
+    let previous = Previous {
+        order: found.order.clone(),
+        buy: shop.buy.clone(),
+        minute: ctx.player.minute,
+        earned: ctx.player.earned,
+        owned: ctx.player.owned.iter().map(|o| o.id).collect(),
+        situation: request.situation.clone(),
+        reopened: false,
+    };
     let previous = match &request.previous {
-        Some(previous) if !searched => Previous {
-            order: found.order.clone(),
-            owned,
-            ..previous.clone()
-        },
-        _ => Previous {
-            order: found.order.clone(),
-            minute: ctx.player.minute,
-            earned: ctx.player.earned,
-            owned,
-            situation: request.situation.clone(),
-        },
+        Some(before) => remembered(catalog, previous, before, weighed),
+        None => previous,
     };
     Advice {
         ready: timeline.completions().to_vec(),

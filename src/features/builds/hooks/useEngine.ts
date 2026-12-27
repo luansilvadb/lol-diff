@@ -8,19 +8,22 @@ import { EngineService } from '../EngineService.ts';
 import type { Question } from '../question.ts';
 import { StaleBase } from '../StaleBase.ts';
 
-interface Shown<T> { value: T | undefined; error: unknown }
+// `old`: the value is still the answer to the question before. `error` is of the question asked now:
+// over an old value it says that no other is on the way.
+interface Shown<T> { value: T | undefined; error: unknown; old: boolean }
 
-// `of` is the question `value` answers: it may still be the one before.
-interface State<T> extends Shown<T> { of: string | null }
+// The questions that `value` and `error` answer.
+interface State<T> { of: string | null; value: T | undefined; failed: string | null; error: unknown }
 
-const NONE = { of: null, value: undefined, error: null };
+const NONE = { of: null, value: undefined, failed: null, error: null };
 
 function shownFor<T>(key: string | null, state: State<T>, views: Answers): Shown<T> {
-  if (key === null) return { value: undefined, error: null };
+  if (key === null) return { value: undefined, error: null, old: false };
   // Worked out ahead for this question, it beats the answer to another one left on screen: a window
   // that turns to another champion is the same instance.
-  const value = views.peek<T>(key) ?? (state.of === key ? state.value : views.handedTo<T>(key) ?? state.value);
-  return { value, error: value === undefined ? state.error : null };
+  const own = views.peek<T>(key) ?? (state.of === key ? state.value : views.handedTo<T>(key));
+  const value = own ?? state.value;
+  return { value, error: state.failed === key ? state.error : null, old: own === undefined && value !== undefined };
 }
 
 // null asks nothing.
@@ -36,8 +39,8 @@ export function useEngine<T>(question: Question<T> | null): Shown<T> {
   useEffect(() => {
     // Asking nothing forgets the answer: the next one starts from a blank.
     if (!question) { setState(NONE); return; }
-    const { key, ask, alsoFor } = question;
-    const show = (answer: T) => setState({ of: key, value: answer, error: null });
+    const { key, ask, alsoFor, failed } = question;
+    const show = (answer: T) => setState({ of: key, value: answer, failed: null, error: null });
     const answered = engine.views.peek<T>(key);
     // Kept in the state too, so that it stays while the next question is being answered.
     if (answered !== undefined) { show(answered); return; }
@@ -51,13 +54,13 @@ export function useEngine<T>(question: Question<T> | null): Shown<T> {
     };
     ask(publish, last.current).then(
       (answer) => {
-        for (const also of [key, ...(alsoFor?.(answer) ?? [])]) engine.views.keep(also, answer);
+        if (!failed?.(answer)) for (const also of [key, ...(alsoFor?.(answer) ?? [])]) engine.views.keep(also, answer);
         publish(answer);
       },
       (error) => {
         if (error instanceof StaleBase || latest.current !== key) return;
         console.error('[engine]', error);
-        setState((s) => ({ ...s, error }));
+        setState((s) => ({ ...s, failed: key, error }));
       },
     );
     return () => { left = true; };

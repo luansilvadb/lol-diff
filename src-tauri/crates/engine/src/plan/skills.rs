@@ -1,7 +1,8 @@
 //! Which ability to rank up at each level: what the champion usually does, at once, or what the
 //! fights of this very match say.
 
-use coach::{try_advise_skills, Effort};
+use advisor::needed;
+use coach::{skills_behind, try_advise_skills, Effort};
 
 use super::book::Book;
 use super::question::ItemQuestion;
@@ -64,21 +65,32 @@ impl Skills {
         out
     }
 
+    // Whether this order, of an earlier moment of the draft, is still about as good as `best`.
+    fn stands(&self, book: &Book, question: &ItemQuestion, effort: &Effort, (best, gain): (&str, f64)) -> bool {
+        let known = question.known(book);
+        let behind = || skills_behind(&book.sheets, &book.typical, &known, effort, [&self.order, best]);
+        self.weighed && question.me.ranks.is_none() && behind().is_some_and(|behind| behind <= needed(gain))
+    }
+
     /// What this match asks for. An order stands for as long as the player follows it: one about as
     /// good, seen a level later, is no reason to change one's mind. None when it was called off.
     pub(super) fn chosen(&self, book: &Book, question: &ItemQuestion, effort: &Effort) -> Option<Skills> {
         let ranks = question.me.ranks.unwrap_or_default();
-        if self.weighed && self.followed(ranks) {
+        if self.weighed && question.me.ranks.is_some() && self.followed(ranks) {
             return Some(self.clone());
         }
         let advice = found(try_advise_skills(&book.sheets, &book.typical, &question.known(book), effort))?;
         let Some(advice) = advice else { return Some(self.clone()) };
+        if self.stands(book, question, effort, (&advice.order, advice.gain)) {
+            return Some(self.clone());
+        }
         let spent = self.spent(ranks);
         let whole = |order: &str| format!("{spent}{order}");
         let chosen = whole(&advice.order);
         let tied = advice.second.filter(|(_, behind)| *behind <= TIE * advice.gain);
         let tied = tied.is_some_and(|(order, _)| first(&whole(&order)) == first(&self.order));
-        let kept = tied && self.followed(ranks) && first(&chosen) != first(&self.order);
+        let followed = question.me.ranks.is_some() && self.followed(ranks);
+        let kept = tied && followed && first(&chosen) != first(&self.order);
         Some(Skills { order: if kept { self.order.clone() } else { chosen }, weighed: true })
     }
 

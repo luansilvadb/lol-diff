@@ -1,14 +1,8 @@
 //! Who each fighter is hitting. There is no chosen target: the output is split over the enemies by
 //! who stands in front, who can still be targeted and who is worth hitting (`focus`).
 
-use super::board::Board;
-use super::constants::{MAX_SIDE, MAX_UNITS, REACH_BAND, REGROUP};
-use super::roster::Roster;
-use super::smooth::{ramp, Bounds};
-use super::view::View;
-
-/// How much sooner than its share of the attention what someone draws in all starts to fade.
-const HAIR: f64 = 4.0;
+use super::constants::{MAX_SIDE, REACH_BAND, REGROUP};
+use super::smooth::Bounds;
 
 /// One attacker's enemies. Indices are local to the enemy team.
 #[derive(Clone, Copy, Default)]
@@ -19,21 +13,64 @@ pub(crate) struct Aim {
     /// stasis ending mid-step): the shares say how much is aimed, not only at whom, or an enemy
     /// with any attention at all would draw all of it.
     pub share: [f64; MAX_SIDE],
+    /// In the middle of the step.
     pub distance: [f64; MAX_SIDE],
-    /// `View::caught` of each of them.
+    /// The range that begins to reach each of them, the one that reaches it all along, and how far
+    /// it walks during the step.
+    pub(super) near: [f64; MAX_SIDE],
+    pub(super) far: [f64; MAX_SIDE],
+    pub(super) walked: [f64; MAX_SIDE],
+    /// `View::caught` of each of them, that of all those still up together, and whether each can be
+    /// hit all along.
     pub caught: [f64; MAX_SIDE],
+    pub foes: f64,
+    pub whole: bool,
     /// How much of anyone there is to aim at, 0..=1: what the shares add up to.
-    there: f64,
+    pub(super) there: f64,
     /// Distance to the farthest enemy that draws any attention: from this range on, everyone is in
-    /// reach and the shares are the answer.
-    farthest: f64,
+    /// reach all along and the shares are the answer.
+    pub(super) farthest: f64,
 }
 
 impl Aim {
-    /// How much of an action with this range can land on enemy `k`.
+    /// How much of an action with this range can land on enemy `k`: on average over the step, or
+    /// someone who walks in halfway through would be in reach all along, or never.
     #[inline]
     pub fn reach(&self, k: usize, range: f64) -> f64 {
-        ramp(range + REACH_BAND - self.distance[k], 0.0, REACH_BAND)
+        if range >= self.far[k] {
+            return 1.0;
+        }
+        let past = range - self.near[k];
+        if past <= 0.0 {
+            return 0.0;
+        }
+        let sum = |to: f64| {
+            let inside = to.at_least(0.0).at_most(REACH_BAND);
+            (0.5 / REACH_BAND) * inside * inside + (to - REACH_BAND).at_least(0.0)
+        };
+        (sum(past) - sum(past - self.walked[k])) / self.walked[k]
+    }
+
+    /// `reach` of each of them.
+    #[inline]
+    pub fn reaches(&self, range: f64) -> [f64; MAX_SIDE] {
+        let mut reaches = [1.0; MAX_SIDE];
+        for (k, reach) in reaches.iter_mut().enumerate().take(self.count) {
+            *reach = self.reach(k, range);
+        }
+        reaches
+    }
+
+    /// The attention on those within `range`.
+    #[inline]
+    pub fn within(&self, range: f64) -> [f64; MAX_SIDE] {
+        let mut within = self.share;
+        if range < self.farthest {
+            for (k, share) in within.iter_mut().enumerate().take(self.count) {
+                *share *= self.reach(k, range);
+            }
+        }
+        within
     }
 
     /// Whether anyone worth hitting is within `range`: 1 for yes, less as the last one leaves
@@ -43,8 +80,17 @@ impl Aim {
         if range >= self.farthest {
             return self.there;
         }
-        let worth = |k: usize| self.reach(k, range) * (4.0 * self.share[k]).at_most(1.0);
-        (0..self.count).map(worth).sum::<f64>().at_most(self.there)
+        let mut open = 0.0;
+        for k in 0..self.count {
+            open += self.reach(k, range) * self.present(k);
+        }
+        open.at_most(self.there)
+    }
+
+    /// Whether enemy `k` can be targeted, more or less.
+    #[inline]
+    pub fn present(&self, k: usize) -> f64 {
+        (4.0 * self.share[k]).at_most(1.0)
     }
 
     /// The same for something that only goes to some: `on[k]` is how much enemy `k` is one of them.
@@ -62,9 +108,10 @@ impl Aim {
     }
 
     /// Someone there for half of a step draws half of what it would all along, and meanwhile the
-    /// others share the rest. As a weight half as large among theirs it would draw far more than
-    /// half, the more so the more it draws. Returns what the attention adds up to.
-    fn part_time(&mut self) -> f64 {
+    /// others share the rest, each up to its part of `most`. As a weight half as large among theirs
+    /// it would draw far more than half, the more so the more it draws. Returns what the attention
+    /// adds up to.
+    pub(super) fn part_time(&mut self, most: &[f64; MAX_SIDE]) -> f64 {
         let part = self.share;
         let present: f64 = part.iter().sum();
         for (k, &own) in part.iter().enumerate() {
@@ -75,7 +122,7 @@ impl Aim {
             let away = own / self.caught[k].at_least(f64::MIN_POSITIVE) - own;
             for (j, share) in self.share.iter_mut().enumerate() {
                 if j != k {
-                    *share += away * (part[j] / others).at_most(1.0);
+                    *share += away * (part[j] / others).at_most(most[j]);
                 }
             }
         }
@@ -87,88 +134,26 @@ impl Aim {
     /// worth something, or having more to choose from would only spread the damage thinner.
     #[inline]
     pub fn spread(&self, range: f64) -> [f64; MAX_SIDE] {
+        self.among(range, &self.reaches(range))
+    }
+
+    /// `spread` with the `reaches` of that range at hand.
+    #[inline]
+    pub fn among(&self, range: f64, reach: &[f64; MAX_SIDE]) -> [f64; MAX_SIDE] {
         if range >= self.farthest {
             return self.share;
         }
         let mut hits = [0.0; MAX_SIDE];
-        let mut total = 0.0;
+        let (mut total, mut open) = (0.0, 0.0);
         for (k, hit) in hits.iter_mut().enumerate().take(self.count) {
-            *hit = self.share[k] * self.reach(k, range);
+            *hit = self.share[k] * reach[k];
             total += *hit;
+            open += reach[k] * self.present(k);
         }
         if total > 0.0 {
-            let scale = 1.0 + REGROUP * (self.open(range) / total - 1.0);
+            let scale = 1.0 + REGROUP * (open.at_most(self.there) / total - 1.0);
             hits.iter_mut().for_each(|hit| *hit *= scale);
         }
         hits
     }
-}
-
-/// `pulls` is how attractive each enemy is to each fighter.
-pub(crate) fn aims(
-    roster: &Roster,
-    board: &Board,
-    views: &[View; MAX_UNITS],
-    pulls: &[[f64; MAX_SIDE]; MAX_UNITS],
-    aims: &mut [Aim; MAX_UNITS],
-) {
-    let ranged = roster.tuning.back_focus;
-    let there = [0, 1].map(|side| there(roster, board, views, side));
-    for (i, unit) in roster.units.iter().enumerate() {
-        let team = roster.foes(i);
-        aims[i] = Aim::default();
-        let aim = &mut aims[i];
-        aim.first = team.start;
-        aim.count = team.len();
-        // Who fights at arm's length hits whoever it gets to.
-        let back = ranged + unit.front * (1.0 - ranged);
-        let local = roster.local(i);
-        let mut total = 0.0;
-        for (k, j) in team.enumerate() {
-            aim.caught[k] = views[j].caught;
-            aim.distance[k] = if roster.side(i) == 0 {
-                board.distance[local][k]
-            } else {
-                board.distance[k][local]
-            };
-            let front = roster.units[j].front;
-            aim.share[k] = (back + (1.0 - back) * front) * views[j].weight * pulls[i][k];
-            total += aim.share[k];
-        }
-        if aim.caught[..aim.count]
-            .iter()
-            .any(|&caught| 0.0 < caught && caught < 1.0)
-        {
-            total = aim.part_time();
-        }
-        aim.there = there[1 - roster.side(i)];
-        // Nobody to target leaves nothing in reach, whatever the range.
-        aim.farthest = f64::INFINITY;
-        if total > 0.0 {
-            let scale = aim.there / total;
-            aim.share.iter_mut().for_each(|share| *share *= scale);
-            aim.farthest = (0..aim.count)
-                .filter(|&k| aim.share[k] > 0.0)
-                .map(|k| aim.distance[k])
-                .fold(0.0, f64::max);
-        }
-    }
-}
-
-/// How much of anyone there is to aim at on a side.
-fn there(roster: &Roster, board: &Board, views: &[View; MAX_UNITS], side: usize) -> f64 {
-    let team = roster.team(side);
-    // Out of the fight, and about to be back in it.
-    let back_soon = team.clone().filter(|&j| board.state[j].health > 0.0);
-    let away = back_soon.map(|j| 1.0 - views[j].there).fold(0.0, f64::max);
-    // Someone at a thread does not take everything there is while the others are away: a hair more
-    // health would cost its team as much as a whole bar.
-    let each = team.map(|j| {
-        let (up, faint) = (
-            views[j].there,
-            (HAIR * views[j].helped).at_most(views[j].there),
-        );
-        up + (faint - up) * away
-    });
-    each.sum::<f64>().at_most(1.0)
 }

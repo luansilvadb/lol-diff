@@ -4,6 +4,8 @@ mod common;
 
 use std::collections::BTreeMap;
 
+use advisor::Apart;
+use coach::tested::{Tested, Tried, ALL};
 use coach::{Build, Extra, Match, Tied, Typical};
 use common::ask::{ask, drawn, least};
 use common::{holding, world, World};
@@ -25,7 +27,22 @@ fn broken_table(world: &World) -> Typical {
     };
     let lanes = ["TOP", "NOWHERE"].map(|lane| (lane.to_string(), build.clone()));
     let lanes = BTreeMap::from(lanes);
+    let tried = Tried {
+        items: vec![0, 9],
+        first: vec![9, 1001],
+        second: vec![0],
+        runes: vec![1],
+        spells: vec![0],
+        unworn: vec![0, 3006, 3078],
+        apart: Apart([(0, 9), (0, 0), (9, 3078), (3078, 9)].into()),
+    };
+    let tried = BTreeMap::from([(ALL.to_string(), tried)]);
     let all = world.champions.iter();
+    let tested = Tested {
+        new: vec![0, 3078],
+        champions: all.clone().map(|c| (c.id.clone(), tried.clone())).collect(),
+        ..Tested::default()
+    };
     let one = |champion: &str, share: f64| Extra {
         champion: champion.to_string(),
         share,
@@ -40,6 +57,7 @@ fn broken_table(world: &World) -> Typical {
         builds: all.map(|c| (c.id.clone(), lanes.clone())).collect(),
         ranks: BTreeMap::from([("Ahri".to_string(), Vec::new())]),
         deadly: Some([[0.0; 3]; 3]),
+        tested: Some(tested),
     }
 }
 

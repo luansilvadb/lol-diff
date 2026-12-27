@@ -32,3 +32,10 @@ test('live, a deduced lane and an ally intent are told', () => {
   assert.equal(describeSlot(facts({ champion: 'Lux', member: { ...member, hovering: true } })).lineKey, 'draft.slotIntent');
   assert.equal(describeSlot(facts({ champion: 'Lux', member })).lineKey, null);
 });
+
+test('an enemy still pointing says so before how their lane was found', () => {
+  const member = { cellId: 5, championId: 'Zed', role: null, inferred: true };
+
+  assert.equal(describeSlot(facts({ side: 'enemy', champion: 'Zed', member: { ...member, hovering: true } })).lineKey, 'draft.slotIntent');
+  assert.equal(describeSlot(facts({ side: 'enemy', champion: 'Zed', member })).lineKey, 'draft.slotInferred');
+});

@@ -9,7 +9,8 @@ use gamedata::Champion;
 pub(crate) type Ranks = [u8; 4];
 
 pub(crate) const KEYS: [char; 4] = ['Q', 'W', 'E', 'R'];
-const R: usize = 3;
+/// The place of the ultimate, and how many basic abilities come before it.
+pub(super) const R: usize = 3;
 
 /// The ranks of a key; one there is not has none.
 pub(super) fn rank(ranks: &Ranks, key: usize) -> u8 {

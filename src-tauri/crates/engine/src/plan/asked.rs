@@ -37,7 +37,7 @@ pub fn draft_question(db: &Db, request: &DraftFocusRequest) -> Option<ItemQuesti
     let mine = named(&Some(draft.my_role.clone()));
     let allies = draft.allies.iter().filter(|seat| !seat.is_me && !seat.hovering);
     let allies = allies.filter_map(|seat| Some(champion(named(&seat.champion_id)?, named(&seat.role).as_deref())));
-    let enemies = draft.enemies.iter().filter_map(|seat| {
+    let enemies = draft.enemies.iter().filter(|seat| !seat.hovering).filter_map(|seat| {
         let id = named(&seat.champion_id)?;
         let role = named(&seat.role);
         // Whoever was marked as the lane opponent takes the lane from the one guessed into it.
@@ -126,4 +126,5 @@ pub fn match_question(db: &Db, request: &MatchRequest, memory: &MatchMemory) -> 
         last_purchase,
         previous: memory.last().and_then(|plan| plan.previous.clone()),
     }
+    .ordered()
 }

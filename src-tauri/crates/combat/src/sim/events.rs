@@ -1,5 +1,6 @@
 use super::constants::{MAX_CASTS, MAX_SIDE};
 use crate::input::Counted;
+use crate::model::slots::Slots;
 
 /// What one fighter did during the step, which its counting effects react to.
 #[derive(Clone, Copy, Default)]
@@ -22,26 +23,39 @@ pub(crate) struct Events {
     /// Casts made, by ability, and their sum.
     pub used: [f64; MAX_CASTS],
     pub cast_count: f64,
-    /// Whether `struck` holds anything, and how many slots were in use.
-    pub striking: bool,
-    slots: usize,
+    /// The slots with anything in them.
+    pub wrote: Slots,
 }
 
 impl Events {
-    /// Forgets everything; only the first `casts` slots can have been written to.
-    pub fn clear(&mut self, casts: usize) {
+    /// Forgets everything.
+    pub fn clear(&mut self) {
         self.attacks = [0.0; MAX_SIDE];
         self.again = [0.0; MAX_SIDE];
         self.alone = [0.0; MAX_SIDE];
         self.hits = [0.0; MAX_SIDE];
         (self.swings, self.cast_count, self.hitting) = (0.0, 0.0, 0.0);
-        let casts = casts.max(self.slots).min(MAX_CASTS);
-        self.casts[..casts].fill([0.0; MAX_SIDE]);
-        self.used[..casts].fill(0.0);
-        if self.striking {
-            self.struck[..casts].fill([0.0; MAX_SIDE]);
+        for c in std::mem::take(&mut self.wrote).each() {
+            self.casts[c] = [0.0; MAX_SIDE];
+            self.struck[c] = [0.0; MAX_SIDE];
+            self.used[c] = 0.0;
         }
-        (self.slots, self.striking) = (casts, false);
+    }
+
+    /// `times` casts of slot `c`, `on[k]` landing on enemy `k` each time.
+    pub fn cast(&mut self, c: usize, times: f64, on: &[f64; MAX_SIDE]) {
+        self.wrote.add(c);
+        for (landed, hit) in self.casts[c].iter_mut().zip(on) {
+            *landed += hit * times;
+        }
+    }
+
+    /// Hits of the on-hit effects that slot `c` applied.
+    pub fn strike(&mut self, c: usize, hits: &[f64; MAX_SIDE]) {
+        self.wrote.add(c);
+        for (struck, hits) in self.struck[c].iter_mut().zip(hits) {
+            *struck += hits;
+        }
     }
 
     /// The counted events, by the enemy they landed on.
@@ -64,10 +78,10 @@ impl Events {
             add(&self.attacks);
             add(&self.again);
         }
-        for c in 0..self.slots {
+        for c in self.wrote.each() {
             if counted.abilities & (1 << c) != 0 {
                 add(&self.casts[c]);
-            } else if counted.attacks && self.striking {
+            } else if counted.attacks {
                 // One that counts for itself is not counted once more for its on-hit effects.
                 add(&self.struck[c]);
             }

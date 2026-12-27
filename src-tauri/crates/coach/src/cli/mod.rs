@@ -14,6 +14,8 @@ mod options;
 mod perks;
 mod show;
 mod skills;
+mod strength;
+mod tested;
 mod tune;
 mod typical;
 mod why;
@@ -31,11 +33,17 @@ coach look <file> <output>   the usual builds counted, and those situations with
                          skills and purchases together, in <output>.txt and <output>.json
 coach worth <file or list>   what 1000 gold of each stat gives (list: Kalista bot, Ekko mid)
 coach typical <output> [rounds]   makes the table of usual builds
-coach pairs <output>     makes the table of what every pair of picks comes to
+coach strength <file> <output> [--seed N] [--threads N]
+                         counts how strong each champion is in real matches, and proves it on the
+                         half of them it was not counted from
+coach tested <file> <pairs> <skills> <outset> <output>
+                         what real players have tried with each champion, which items they do not
+                         build together, how they rank up abilities and what they begin with, which
+                         is all that is recommended: from how many matches had each thing, each pair
+                         of items, each order, and each starting item and three stat shards
 coach draft <lane> [--vs ...] [--with ...] [--ban champion,...] [champion ...]
                          the best picks of a draft, and what it says of others
-coach drafts <file> [--beside <file>] [--tuning]
-                         real matches against the notes of a draft: who won, who led each lane
+coach drafts <file>      the table of strength against matches it was not made from
 coach facts <file> [--matches 200 | --all] [--seed N] [--tier iron|gold|diamond] [--threads N]
                          real matches against the simulator
 coach fights <folder> [--all] [--near] [--where | --channels] [--matches N] [--seed N] [--threads N]
@@ -47,9 +55,10 @@ coach often <file> [--tier iron|gold|diamond]
 coach tune <file or folder> [--matches N] [--seed N] [--threads N]
                          the knobs of the simulator that real matches or fights support
 A champion may carry a gold lead: --vs mid=Syndra+2000
-LOLDIFF_TYPICAL names another table than target/typical/typical.json,
+LOLDIFF_TYPICAL names another table than resources/data/typical.json,
 LOLDIFF_SHEETS another folder of sheets than target,
-LOLDIFF_DRAFT another table of pairs than target/typical/draft.json,
+LOLDIFF_STRENGTH another table of strength than crates/coach/data/strength.json,
+LOLDIFF_TESTED another table for `typical` than crates/coach/data/tested.json,
 LOLDIFF_THREADS how many threads the long commands take";
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -66,9 +75,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ("worth", [what]) => worth::run(what),
         ("typical", [output]) => typical::run(output, None),
         ("typical", [output, rounds]) => typical::run(output, Some(rounds)),
-        ("pairs", [output]) => draft::make(output),
+        ("strength", [file, output, rest @ ..]) => strength::run(file, output, rest),
+        ("tested", [file, pairs, skills, outset, output]) => {
+            tested::run([file, pairs, skills, outset], output)
+        }
         ("draft", [lane, rest @ ..]) => draft::run(lane, rest),
-        ("drafts", [file, rest @ ..]) => drafts::run(file, rest),
+        ("drafts", [file]) => drafts::run(file),
         ("facts", [file, rest @ ..]) => facts::run(file, rest),
         ("fights", [folder, rest @ ..]) => fights::run(folder, rest),
         ("matches", [folder, ..]) if !folder.starts_with("--") => matches::run(rest),

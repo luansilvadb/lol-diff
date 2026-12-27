@@ -1,7 +1,8 @@
 // What the main window sends the widget window: the widget's state, the settings it shows and
 // the live game with its build (computed in the main window, where the history lives).
 import type { OverlaySettings } from '../../core/settings/defaults.ts';
-import type { PlayingGame } from '../../core/live/types.ts';
+import type { LivePlayer, PlayingGame } from '../../core/live/types.ts';
+import type { Found } from '../builds/index.ts';
 import type { GameBuild } from '../liveGame/index.ts';
 
 export interface WidgetState {
@@ -17,7 +18,9 @@ export interface WidgetUpdate {
   language: string;
   overlay: OverlaySettings;
   game: PlayingGame | null;
+  opp: LivePlayer | null;
   model: GameBuild | null;
+  found: Found;
 }
 
 export const WIDGET_UPDATE = 'widget:update';

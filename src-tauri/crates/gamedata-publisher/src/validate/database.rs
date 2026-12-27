@@ -5,9 +5,10 @@ use std::path::Path;
 
 use gamedata::cdn::codes;
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, DATA_LOCALES, DRAFT_FILE, GEAR_FILE, KITS_FILE, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, RuneData, SummonerSpell, COUNTED_FILES, DATA_LOCALES, GEAR_FILE, KITS_FILE,
+    TYPICAL_FILE,
 };
-use serde::de::DeserializeOwned;
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::value::RawValue;
 use serde_json::Value;
 
@@ -27,8 +28,6 @@ pub struct Database {
     pub kits: Value,
     pub gear: Value,
     pub typical: Value,
-    /// Null without the file, as in a release from before there was one: only a candidate needs it.
-    pub draft: Value,
 }
 
 fn file<T: DeserializeOwned>(folder: &Path, name: &str, reasons: &mut Reasons) -> Option<T> {
@@ -82,15 +81,16 @@ pub fn read(folder: &Path, reasons: &mut Reasons) -> Option<Database> {
     let kits = file(folder, KITS_FILE, reasons);
     let gear = file(folder, GEAR_FILE, reasons);
     let typical = file(folder, TYPICAL_FILE, reasons);
-    let draft = if folder.join(DRAFT_FILE).exists() { file(folder, DRAFT_FILE, reasons) } else { Some(Value::Null) };
     let mut texts = Vec::new();
     for (lang, _) in DATA_LOCALES {
         texts.extend(file(folder, &format!("texts/{lang}.json"), reasons).map(|text| (lang, text)));
     }
-    if texts.len() != DATA_LOCALES.len() {
+    // The builder copies them as they are kept with its code: the app refuses a base without them.
+    let counted = COUNTED_FILES.map(|name| file::<IgnoredAny>(folder, name, reasons));
+    if texts.len() != DATA_LOCALES.len() || counted.iter().any(Option::is_none) {
         return None;
     }
     let (meta, champions, items) = (meta?, champions?, items?);
-    let (kits, gear, typical, draft) = (kits?, gear?, typical?, draft?);
-    Some(Database { meta, champions, items, runes: runes?, summoners: summoners?, texts, kits, gear, typical, draft })
+    let (kits, gear, typical) = (kits?, gear?, typical?);
+    Some(Database { meta, champions, items, runes: runes?, summoners: summoners?, texts, kits, gear, typical })
 }

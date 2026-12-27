@@ -5,7 +5,7 @@ use super::constants::{MAX_CASTS, MAX_SIDE};
 use super::events::Events;
 use super::ledger::Ledger;
 use super::on_hit;
-use super::smooth::{covered, refreshed};
+use super::smooth::{covered, outlasting, refreshed};
 use super::status::mark;
 use super::step::Step;
 use crate::model::offense::Extra;
@@ -13,25 +13,37 @@ use crate::outcome::Source;
 use crate::rules::pace;
 
 /// Share of the step in which units take the place of the holder's own attacks.
-pub(crate) fn replaced<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
+pub(crate) fn replaced<L: Ledger>(step: &Step<L>, i: usize, events: &Events) -> f64 {
     let extras = &step.roster.units[i].offense.extras;
     let standing = &step.board.memory[i].extras;
     let mut replaced: f64 = 0.0;
-    for (extra, &units) in extras.iter().zip(standing) {
+    for (extra, &held) in extras.iter().zip(standing) {
         if let Extra::Proxy {
             replaces: true,
             ability,
+            seconds,
             ..
         } = extra
         {
-            replaced = replaced.max(if ability.is_some() {
-                units.min(1.0)
-            } else {
-                1.0
-            });
+            let units = |a: u8| stood(held, used(events, a), *seconds, step.dt).0;
+            replaced = replaced.max(ability.map_or(1.0, units).min(1.0));
         }
     }
     replaced
+}
+
+/// Uses of a key during the step.
+fn used(events: &Events, ability: u8) -> f64 {
+    let used = events.used.get(usize::from(ability));
+    used.copied().unwrap_or(0.0)
+}
+
+/// How many units stood on average over the step, `held` of them from before and `new` ones coming
+/// during it, and how many are left.
+fn stood(held: f64, new: f64, seconds: f64, dt: f64) -> (f64, f64) {
+    let (kept, fresh) = outlasting(seconds, dt);
+    let left = held * kept + new * fresh;
+    ((held + new - left) * seconds / dt, left)
 }
 
 pub(crate) fn while_ready<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
@@ -62,8 +74,6 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
     if unit.offense.extras.is_empty() {
         return;
     }
-    let casts_used = events.used;
-    let used = |ability: u8| casts_used.get(usize::from(ability)).copied().unwrap_or(0.0);
     for (e, extra) in unit.offense.extras.iter().enumerate() {
         let held = step.board.memory[i].extras[e];
         match extra {
@@ -75,7 +85,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
                 flight,
                 hits,
             } => {
-                let weapons = (held + used(*ability)).min(*max);
+                let weapons = (held + used(events, *ability)).min(*max);
                 step.board.memory[i].extras[e] = weapons;
                 // Each weapon empowers one attack per flight, and no more than there are.
                 let carried = events.swings.min(weapons * step.dt / flight);
@@ -98,10 +108,9 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
                 let cast = ability.and_then(|a| unit.casts.get(usize::from(a)));
                 let units = match ability {
                     Some(a) => {
-                        let grown = held + used(*a);
-                        step.board.memory[i].extras[e] =
-                            grown * (1.0 - (step.dt / seconds).min(1.0));
-                        grown.min(*max)
+                        let (units, left) = stood(held, used(events, *a), *seconds, step.dt);
+                        step.board.memory[i].extras[e] = left;
+                        units.min(*max)
                     }
                     None => *max,
                 };
@@ -132,7 +141,7 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
                 seconds,
                 hits,
             } => {
-                let left = refreshed(held, *seconds, used(*ability));
+                let left = refreshed(held, *seconds, used(events, *ability), step.dt);
                 let standing = covered(left, step.dt);
                 step.board.memory[i].extras[e] = (left - step.dt).max(0.0);
                 if standing <= 0.0 {

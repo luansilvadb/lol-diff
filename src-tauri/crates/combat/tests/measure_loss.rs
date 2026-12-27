@@ -50,7 +50,7 @@ fn a_death_late_in_the_fight_costs_less_than_an_early_one() {
     let deaths = |health| at(&over_by(8.0), &turret(), &victim(health)).theirs[0].deaths;
     let (soon, late) = (deaths(200.0), deaths(1000.0));
     assert!(soon > 0.95, "{soon:.2}");
-    assert!(late < 0.6 && late > 0.3, "{late:.2}");
+    assert!(late < 0.49 && late > 0.3, "{late:.2}");
     // And nobody dies more than once, nor without being hurt.
     assert_eq!(
         at(&over_by(8.0), &turret(), &victim(200.0)).mine[0].deaths,
@@ -110,17 +110,19 @@ fn who_is_ahead_changes_hands_without_a_jump() {
 fn damage_done_at_once_is_worth_more_than_the_same_spread_out() {
     // 900 damage on landing or over twelve seconds, on someone it never comes close to killing.
     let foe = [melee(6000.0, 100.0, 1.0)];
-    let mut sudden = body(3000.0);
-    sudden.stats.attack_range = 900.0;
+    // As far back as the others: keeping away is worth twelve times as much as the damage.
+    let mut idle = body(3000.0);
+    idle.stats.attack_range = 900.0;
+    let mut sudden = idle.clone();
     sudden.abilities = vec![blow(DamageType::True, 900.0, (0.0, 0.0), 60.0, 900.0)];
     let mut steady = sudden.clone();
     steady.abilities[0].packets[0].delivery = Delivery::OverTime { seconds: 12.0 };
     let at = |mine: Fighter| margin(Scene::TeamFight, &[mine], &foe);
-    let none = at(body(3000.0));
+    let none = at(idle);
     let (sudden, steady) = (at(sudden) - none, at(steady) - none);
     assert!(steady > 0.0, "{steady:.2}");
     assert!(
-        sudden > 1.1 * steady,
-        "at once {sudden:.2}, spread {steady:.2}"
+        sudden > 2.8 * steady,
+        "at once {sudden:.4}, spread {steady:.4}"
     );
 }

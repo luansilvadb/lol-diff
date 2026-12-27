@@ -1,10 +1,11 @@
 //! A small build over the test database: four items in order, one more that fits the match.
 
+use engine::builds::Setup;
 use engine::screens::{MatchBuild, MatchMe};
-use engine::{Build, Db, Field};
+use engine::{BuildRequest, Db, Field};
 use serde_json::{json, Value};
 
-use crate::common::{id, parse, setup};
+use crate::common::{id, parse};
 
 pub struct Ids {
     pub luden: u32,
@@ -32,7 +33,8 @@ pub fn total(db: &Db, item: u32) -> f64 {
 pub fn model(db: &Db, owned: &[u32], next: Option<u32>) -> MatchBuild {
     let ids = ids(db);
     let item = |id: u32, key: &str| json!({ "id": id, "reasons": [{ "key": key }] });
-    let mut made: Build = setup(db, json!({ "championId": "Ahri", "role": "MIDDLE" }));
+    let asked = BuildRequest { champion_id: "Ahri".into(), role: Some("MIDDLE".into()), ..BuildRequest::default() };
+    let mut made = Setup::of(db, &asked).expect("a setup").build();
     made.order = vec![ids.luden, ids.boots, ids.zhonya, ids.void];
     made.boots = Some(parse(json!({ "id": ids.boots, "upgrade": Value::Null, "reasons": [{ "key": "build.why.damage" }] })));
     made.core = vec![parse(item(ids.luden, "build.why.lane")), parse(item(ids.zhonya, "build.armor"))];

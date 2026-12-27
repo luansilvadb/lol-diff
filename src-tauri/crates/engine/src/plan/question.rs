@@ -50,6 +50,10 @@ pub struct ItemSeat {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LastPlan {
     pub order: Vec<u32>,
+    /// What it said to buy with the gold there was.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(optional, as = "Option<Vec<u32>>"))]
+    pub buy: Vec<u32>,
     pub minute: f64,
     pub earned: f64,
     pub owned: Vec<u32>,
@@ -57,6 +61,10 @@ pub struct LastPlan {
     pub gold_lead: f64,
     pub leads: Vec<f64>,
     pub enemy_items: u32,
+    /// Somebody of the match is another since, so all of it is weighed again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(optional, as = "Option<bool>"))]
+    pub reopened: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -84,9 +92,9 @@ pub struct ItemQuestion {
 }
 
 impl From<Previous> for LastPlan {
-    fn from(Previous { order, minute, earned, owned, situation }: Previous) -> Self {
+    fn from(Previous { order, buy, minute, earned, owned, situation, reopened }: Previous) -> Self {
         let Situation { towers_down, gold_lead, leads, enemy_items, .. } = situation;
-        LastPlan { order, minute, earned, owned, towers_down, gold_lead, leads, enemy_items }
+        LastPlan { order, buy, minute, earned, owned, towers_down, gold_lead, leads, enemy_items, reopened }
     }
 }
 
@@ -100,8 +108,8 @@ impl From<&LastPlan> for Previous {
             enemy_items: last.enemy_items,
             ..Situation::default()
         };
-        let LastPlan { order, minute, earned, owned, .. } = last.clone();
-        Previous { order, minute, earned, owned, situation }
+        let LastPlan { order, buy, minute, earned, owned, reopened, .. } = last.clone();
+        Previous { order, buy, minute, earned, owned, situation, reopened }
     }
 }
 

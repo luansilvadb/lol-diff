@@ -3,6 +3,7 @@
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::landed::AllLanded;
 use super::memory::Memory;
+use super::mods::Mods;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
 use super::state::State;
@@ -22,13 +23,21 @@ pub(crate) struct Opening {
 pub(crate) struct Board {
     pub state: [State; MAX_UNITS],
     pub memory: Vec<Memory>,
-    /// Distance between each pair, mine by theirs, and how far the pair's kiter has backed off.
+    /// Distance between each pair in the middle of the step, mine by theirs, how much that changes
+    /// in half of one, and how far the pair's kiter has backed off.
     pub distance: [[f64; MAX_SIDE]; MAX_SIDE],
+    pub drift: [[f64; MAX_SIDE]; MAX_SIDE],
     pub retreated: [[f64; MAX_SIDE]; MAX_SIDE],
     /// How many of each team died during the last step.
     pub fallen: [f64; 2],
+    /// Healing each team gave one another during it.
+    pub nursed: [f64; 2],
     /// Hits everyone landed during the last step.
     pub landed: AllLanded,
+    /// Seconds of the last step, and how many times as long this one is.
+    pub last: f64,
+    pub longer: f64,
+    pub mods: Mods,
 }
 
 impl Board {
@@ -48,7 +57,7 @@ impl Board {
             state.pool = unit.start_health / unit.stats.health;
             state.up = 1.0;
             state.mana = unit.start_mana;
-            state.spell_shield = opening.rhythm.ready(unit.defense.spell_shield, 1.0);
+            state.veil.standing = opening.rhythm.ready(unit.defense.spell_shield, 1.0);
         }
         Self {
             state,
@@ -58,9 +67,14 @@ impl Board {
                 .map(|unit| Memory::new(roster, unit, &opening.rhythm))
                 .collect(),
             distance: opening.distance,
+            drift: [[0.0; MAX_SIDE]; MAX_SIDE],
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
             fallen: [0.0; 2],
+            nursed: [0.0; 2],
             landed: Default::default(),
+            last: f64::INFINITY,
+            longer: 0.0,
+            mods: Mods::new(roster.units.len(), roster.mods.len()),
         }
     }
 }

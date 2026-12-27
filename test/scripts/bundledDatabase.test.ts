@@ -56,10 +56,10 @@ test('an unusable database stops both, updated or not', () => {
 
 const META = JSON.stringify({ schema: SCHEMA, version: '16.3.1', languages: ['pt-BR', 'en'] });
 
-function folder(change: { format?: number; meta?: string } = {}) {
+function folder(change: { format?: number; meta?: string; lacking?: string } = {}) {
   const dir = tempDir('bundled-');
-  const files = { 'meta.json': change.meta ?? META, 'champions.json': '[]' };
-  const entries = Object.entries(files).map(([name, content]) => {
+  const files = { 'meta.json': change.meta ?? META, 'champions.json': '[]', 'strength.json': '{}', 'tested.json': '{}' };
+  const entries = Object.entries(files).filter(([name]) => name !== change.lacking).map(([name, content]) => {
     fs.writeFileSync(path.join(dir, name), content);
     return { path: name, size: content.length, sha256: createHash('sha256').update(content).digest('hex') };
   });
@@ -76,6 +76,9 @@ test('a folder is usable when its files are what its manifest says, in every lan
   assert.deepStrictEqual(inspectDatabase(changed), { problem: 'champions.json is missing or changed' });
 
   assert.ok('problem' in inspectDatabase(folder({ format: SCHEMA - 1 })));
+  for (const lacking of ['strength.json', 'tested.json']) {
+    assert.deepStrictEqual(inspectDatabase(folder({ lacking })), { problem: `incomplete: no ${lacking}` });
+  }
   assert.deepStrictEqual(inspectDatabase(folder({ meta: JSON.stringify({ languages: ['en'] }) })), { problem: 'languages missing: pt-BR' });
   assert.ok('problem' in inspectDatabase(tempDir('bundled-empty-')));
 });

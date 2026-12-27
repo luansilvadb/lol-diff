@@ -6,13 +6,15 @@ use advisor::{scene_weights, Held, HeldItem, Kind, Lane};
 use gamedata::gear::ItemSheet;
 
 use crate::judge::MatchJudge;
+use crate::tested::Allowed;
 
 /// Minutes at which the first item has to be of use.
 const EARLY: [f64; 2] = [2.0, 5.0];
 /// Past this minute the match has started.
 const STARTED: f64 = 1.5;
 
-/// The starting items a lane may have: jungle and support begin with the item of their quest.
+/// The starting items a lane may have, of those tried there: jungle and support begin with the item
+/// of their quest.
 fn starters(judge: &MatchJudge, gold: f64) -> Vec<u32> {
     let kind = match judge.me.lane {
         Lane::Jungle => Kind::Jungle,
@@ -28,7 +30,9 @@ fn starters(judge: &MatchJudge, gold: f64) -> Vec<u32> {
     let sheets = book.items.iter().filter(|sheet| sold(sheet));
     let items = sheets.filter_map(|sheet| book.catalog.get(sheet.id));
     let affordable = items.filter(|item| item.kind == kind && item.price <= gold);
-    affordable.map(|item| item.id).collect()
+    let allowed = Allowed::to_me(judge);
+    let ids = affordable.map(|item| item.id);
+    ids.filter(|&id| allowed.item(id)).collect()
 }
 
 /// The best start, when there is still one to choose.

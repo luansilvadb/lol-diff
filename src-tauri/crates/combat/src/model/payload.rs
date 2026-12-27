@@ -50,12 +50,13 @@ impl Payload {
     pub fn sum_up(&mut self) {
         (self.lands, self.stopped) = (self.harms(), self.blockable());
         for bundle in self.bundles_mut() {
-            bundle.has = Has {
-                foe: !bundle.foe.is_empty(),
-                own: !bundle.own.is_empty(),
-                ally: !bundle.ally.is_empty(),
-                anything: !bundle.is_empty(),
-            };
+            let wide = bundle.wide.iter_mut().map(|wide| &mut wide.parcel);
+            let near = [&mut bundle.foe, &mut bundle.own, &mut bundle.ally];
+            for parcel in near.into_iter().chain(wide) {
+                parcel.take_if(|parcel| parcel.is_empty());
+            }
+            let (gifts, anything) = (bundle.parcels().next().is_some(), !bundle.is_empty());
+            bundle.has = Has { gifts, anything };
         }
     }
 
@@ -68,13 +69,8 @@ impl Payload {
 
     /// Whether anything of it makes the next hits on someone do less.
     pub fn guards(&self) -> bool {
-        let wide = |b: &&Bundle| b.wide.iter().any(|w| !w.parcel.guards.is_empty());
-        let near = |b: &&Bundle| {
-            [&b.own, &b.ally, &b.foe]
-                .iter()
-                .any(|p| !p.guards.is_empty())
-        };
-        self.bundles().iter().any(|b| near(b) || wide(b))
+        let mut all = self.bundles().into_iter().flat_map(Bundle::parcels);
+        all.any(|parcel| !parcel.guards.is_empty())
     }
 
     /// Whether spell shields have something to stop: what arrives with the cast itself.
@@ -84,7 +80,8 @@ impl Payload {
 
     /// The parcels for the caster's side, in every bundle.
     pub fn friendly(&self) -> impl Iterator<Item = &Parcel> {
-        self.bundles().into_iter().flat_map(|b| [&b.own, &b.ally])
+        let both = self.bundles().into_iter().flat_map(|b| [&b.own, &b.ally]);
+        both.filter_map(|parcel| parcel.as_deref())
     }
 }
 
@@ -102,20 +99,23 @@ pub(crate) struct Bundle {
     /// Damage on the enemies hit.
     pub damage: Vec<Hit>,
     /// Everything else put on the enemies hit.
-    pub foe: Parcel,
+    pub foe: Kept,
     /// What lands around the caster or beside the target.
     pub wide: Vec<Wide>,
-    pub own: Parcel,
-    pub ally: Parcel,
+    pub own: Kept,
+    pub ally: Kept,
     pub has: Has,
 }
 
-/// Which parts of a bundle have something in them.
+/// Room for a parcel is only made for something to go in: an ability has a dozen places for one, and
+/// most of them stay empty.
+pub(crate) type Kept = Option<Box<Parcel>>;
+
+/// What a bundle has in it.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Has {
-    pub foe: bool,
-    pub own: bool,
-    pub ally: bool,
+    /// Anything but damage.
+    pub gifts: bool,
     pub anything: bool,
 }
 
@@ -123,16 +123,25 @@ pub(crate) struct Has {
 pub(crate) struct Wide {
     pub reach: Reach,
     pub damage: Vec<Hit>,
-    pub parcel: Parcel,
+    pub parcel: Kept,
 }
 
 impl Bundle {
     pub fn harms(&self) -> bool {
-        !self.damage.is_empty() || !self.foe.is_empty() || !self.wide.is_empty()
+        let foe = self.foe.as_ref();
+        !self.damage.is_empty() || !self.wide.is_empty() || foe.is_some_and(|p| !p.is_empty())
     }
 
     pub fn is_empty(&self) -> bool {
-        !self.harms() && self.own.is_empty() && self.ally.is_empty()
+        !self.harms() && self.parcels().next().is_none()
+    }
+
+    /// Those with something in them.
+    fn parcels(&self) -> impl Iterator<Item = &Parcel> {
+        let near = [&self.foe, &self.own, &self.ally].into_iter();
+        near.chain(self.wide.iter().map(|wide| &wide.parcel))
+            .filter_map(|parcel| parcel.as_deref())
+            .filter(|parcel| !parcel.is_empty())
     }
 
     /// The group that lands with `reach`.
@@ -142,7 +151,7 @@ impl Bundle {
             self.wide.push(Wide {
                 reach,
                 damage: Vec::new(),
-                parcel: Parcel::default(),
+                parcel: None,
             });
             self.wide.len() - 1
         });

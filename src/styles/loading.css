@@ -1,5 +1,5 @@
-/* Pre-game: the player's lane over both champions' art, what to remember and both teams lane by
-   lane, while the match loads. */
+/* Pre-game: the player's lane over both champions' art, and both teams lane by lane, while the
+   match loads. */
 .ld-screen { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 /* The bar keeps the same place as on the other steps (the view's padding is 12px). */
 .ld-screen .stage-bar { flex: none; margin: -8px 0 0; }
@@ -31,24 +31,6 @@
 .ld-hero h1.long, .ld-hero h2.long { font-size: clamp(44px, 4.6vw, 76px); }
 .ld-hero p { margin-top: 8px; color: var(--text-bright); font-size: 15px; line-height: 22px; text-shadow: var(--text-halo); }
 
-.ld-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
-/* Without a known account there is no plan nor tips, only this line in their place. */
-.ld-no-notes { color: var(--text-soft); }
-.ld-note { position: relative; grid-row: 1; min-width: 0; border-radius: var(--r-icon); }
-.ld-note h3 { margin-bottom: 4px; line-height: 21px; }
-.ld-note.ally h3 { color: var(--ally); }
-.ld-note.enemy h3 { color: var(--enemy); }
-.ld-note h3 button { padding: 0; border: 0; background: none; color: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
-.ld-note h3 .chip { margin-left: 8px; vertical-align: 1px; font-weight: 400; font-variation-settings: normal; }
-.ld-note p { color: var(--text-bright); text-wrap: pretty; }
-/* With more to tell, the whole block opens it (the button stretches over it). */
-.ld-note.more h3 button::after { content: ""; position: absolute; inset: -6px -8px; border-radius: var(--r-control); }
-.ld-note.more h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ld-note.more h3 button:focus-visible { outline: 0; }
-.ld-note.more h3 button:focus-visible::after { outline: 2px solid var(--active); }
-/* The chip keeps its own hover title above the stretched button. */
-.ld-note .chip { position: relative; z-index: 1; }
-
 .ld-board { display: grid; grid-template-columns: repeat(var(--lanes, 5), minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 4px; padding: 8px; border-radius: var(--r-panel); }
 .ld-lane { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: 12px; min-width: 0; padding: 12px; border-radius: var(--r-control); }
 .ld-lane.mine { background: var(--night-3); }
@@ -64,7 +46,6 @@
 .ld-player.enemy .ld-name { color: var(--enemy); }
 .ld-player:hover .ld-name { text-decoration: underline; text-underline-offset: 3px; }
 .ld-small { color: var(--text-soft); font-size: 12px; line-height: 16px; }
-.ld-brief { margin-top: 4px; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: pretty; }
 .ld-vacant { align-items: center; }
 
 /* The full details, in the modal and in the tooltip. */
@@ -73,5 +54,3 @@
 .ld-detail h3.ld-ally { color: var(--ally); }
 .ld-detail h3.ld-enemy { color: var(--enemy); }
 .ld-detail-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ld-tip { display: flex; align-items: flex-start; gap: 8px; }
-.ld-tip h4 { display: flex; align-items: center; gap: 8px; }

@@ -3,52 +3,45 @@
 import { useRef, type CSSProperties } from 'react';
 import type { Build, ItemQuestion } from '../../../core/recommendation/generatedTypes.ts';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
-import { useTranslator } from '../../../shared/i18n/useT.ts';
-import { ItemIcon, useGameData } from '../../database/index.ts';
+import { useT } from '../../../shared/i18n/useT.ts';
+import { useGameData } from '../../database/index.ts';
 import { buySteps } from '../buyOrder.ts';
+import type { Found } from '../tuning.ts';
+import { BuyStep } from './BuyStep.tsx';
+import { GhostStep } from './GhostStep.tsx';
 import { StarterStep } from './StarterStep.tsx';
+import { Tuning } from './Tuning.tsx';
 import { WhyButton } from './why/WhyButton.tsx';
 
-export function BuyOrderPanel({ build, question }: { build: Build; question?: ItemQuestion | null }) {
-  const { t, locale } = useTranslator();
+// Six finished items: what a build has when it is there.
+const USUAL_STEPS = 6;
+
+interface Props { build: Build | null; found: Found; question?: ItemQuestion | null }
+
+export function BuyOrderPanel({ build: known, found, question }: Props) {
+  const t = useT();
   const data = useGameData();
-  const steps = buySteps(build).filter((s) => data.item(s.id));
+  const build = found.items ? known : null;
+  const steps = build ? buySteps(build).filter((s) => data.item(s.id)) : [];
   const list = useRef<HTMLOListElement>(null);
   useEntrance(list, steps.map((s) => s.id).join(), { from: 'translateX(-14px)', delay: 0.1 });
   return (
-    <section className="sup cp-card cp-order">
+    <section className="sup cp-card cp-order" aria-busy={!found.failed && (!build || found.again)}>
       <div className="cp-head">
         <h2 className="cap">{t('build.order')}</h2>
-        <span>{t('build.class', { cls: t(`class.${build.cls}`) })}</span>
-        {build.threats.length ? (
-          <ul className="cp-threats" aria-label={t('build.threats')}>{build.threats.map((x, i) => <li key={i}>{t(x.key, x.params)}</li>)}</ul>
-        ) : null}
-        <WhyButton question={question} order={build.order} />
+        <Tuning found={found} />
+        {build ? <WhyButton question={question} order={build.order} /> : null}
       </div>
-      <ol ref={list} className="cp-steps" style={{ '--steps': steps.length } as CSSProperties}>
-        <StarterStep starters={build.starters} />
-        {steps.map((step, i) => {
-          const it = data.item(step.id)!;
-          const upgrade = step.upgrade ? data.item(step.upgrade) : null;
-          const reason = step.reasons[0];
-          return (
-            <li key={`${step.id}-${i}`} className="cp-step">
-              <WhyButton question={question} order={build.order} item={step.id} />
-              <span className="cp-step-icon"><ItemIcon id={step.id} /></span>
-              <strong>{it.name}</strong>
-              <span className="cp-step-parts">
-                {it.from.map((c, j) => <ItemIcon key={`${c}-${j}`} id={c} />)}
-                <span className="num">{it.gold.total.toLocaleString(locale)}</span>
-              </span>
-              <span className="cp-step-why">
-                {reason ? t(reason.key, reason.params) : null}
-                {upgrade ? <span>{t('build.upgrade', { name: upgrade.name })}</span> : null}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="cp-hint">{t('build.orderHint')}</p>
+      {found.failed ? null : (
+        <ol ref={list} className="cp-steps" style={{ '--steps': steps.length || USUAL_STEPS } as CSSProperties}>
+          {build ? (
+            <>
+              <StarterStep starters={build.starters} />
+              {steps.map((step, i) => <BuyStep key={`${step.id}-${i}`} step={step} order={build.order} question={question} explained={found.reasons} />)}
+            </>
+          ) : Array.from({ length: USUAL_STEPS + 1 }, (_, i) => <GhostStep key={i} first={!i} />)}
+        </ol>
+      )}
     </section>
   );
 }

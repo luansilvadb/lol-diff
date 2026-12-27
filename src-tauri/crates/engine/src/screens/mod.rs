@@ -32,7 +32,7 @@ pub use draft::{draft_board, draft_focus, DraftBoard, DraftFocus, DraftFocusRequ
 pub use draft_request::{DraftRequest, DraftSeat};
 pub use history::{History, HistoryRequest};
 pub use kit::{Kit, KitAnswer};
-pub use loading::{headline_tip, loading, LoadingAnswer, LoadingRequest};
+pub use loading::{loading, LoadingAnswer, LoadingRequest};
 pub use match_build::{match_build, MatchBuild};
 pub use match_request::{MatchAlly, MatchEnemy, MatchMe, MatchRequest};
 pub use match_screen::{match_screen, MatchAnswer};

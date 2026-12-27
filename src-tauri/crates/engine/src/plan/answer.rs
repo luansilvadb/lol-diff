@@ -40,7 +40,7 @@ pub struct Plan {
     /// What each item is there for. Until `reasoned`, as told last time in the same match.
     pub why: Whys,
     pub reasoned: bool,
-    /// The engine failed at a step of it, so this is all there is to say of the question.
+    /// The engine failed at a step of it, so this is all there is to say of the question for now.
     pub failed: bool,
 }
 
@@ -79,6 +79,12 @@ pub fn usual(db: &Db, book: &Book, question: &ItemQuestion) -> Plan {
 }
 
 impl Plan {
+    /// Whether there is nothing more to come and still nobody worked out what to buy: the engine
+    /// failed before it got there, or no sheet describes the champion.
+    pub fn is_generic(&self) -> bool {
+        self.settled && self.buy.is_none()
+    }
+
     /// The question with what is assumed to be brought: asked again, it needs nothing else.
     pub fn asked(&self) -> ItemQuestion {
         self.perks.on(&self.question)
@@ -102,7 +108,7 @@ impl Plan {
     /// Takes over what `last`, of the same match, knew of the items. It still holds when neither the
     /// recommendation nor what the enemies finished has changed.
     pub(super) fn follow(&mut self, db: &Db, last: &Plan) {
-        if self.others.len() <= 1 {
+        if self.others.is_empty() {
             // A recommendation that was kept looked for no other.
             self.others = last.others.clone();
         }
@@ -120,15 +126,25 @@ impl Plan {
     /// This recommendation in a later moment of its match, before a new one is there.
     pub fn carried(&self, db: &Db, question: &ItemQuestion) -> Plan {
         let order = pending(db, question, &self.order);
-        let same = question.me.items == self.question.me.items && question.gold >= self.question.gold;
         Plan {
             whole: whole(db, question, &order),
             order,
-            buy: self.buy.clone().filter(|_| same),
+            buy: self.left_to_buy(question),
             question: question.clone(),
             settled: false,
             ..self.clone()
         }
+    }
+
+    // The list without what was bought of it. Nothing is known of what the gold still covers once
+    // it went into anything else.
+    fn left_to_buy(&self, question: &ItemQuestion) -> Option<Vec<u32>> {
+        let take = |from: &mut Vec<u32>, id: u32| from.iter().position(|&other| other == id).map(|at| from.swap_remove(at));
+        let mut before: Vec<u32> = self.question.held().collect();
+        let new: Vec<u32> = question.held().filter(|&id| take(&mut before, id).is_none()).collect();
+        let mut left = self.buy.clone()?;
+        let listed = new.iter().all(|&id| left.iter().position(|&other| other == id).map(|at| left.remove(at)).is_some());
+        (listed && (!new.is_empty() || question.gold >= self.question.gold)).then_some(left)
     }
 
     /// Items worth a thought instead of one of the order: those of the orders about as good.

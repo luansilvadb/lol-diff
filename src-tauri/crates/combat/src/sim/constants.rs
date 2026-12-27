@@ -54,7 +54,7 @@ pub(crate) const FOCUS_FADE: f64 = 0.2;
 /// fights would swing by seconds on a single point of health. In a duel nothing is lost.
 pub(crate) const LOST_OUTPUT: f64 = 0.75;
 
-/// Share of full health that steadies the estimate of how long someone about to fall will last.
+/// Share of full health over which a team that runs out of it stops carrying on for its fallen.
 pub(crate) const LAST_BREATH: f64 = 0.08;
 
 /// Damage is amplified below a target's share of health over a band this wide.

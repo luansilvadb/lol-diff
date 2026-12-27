@@ -20,6 +20,11 @@ impl Catalog {
         self.node(id, bag, &mut taken, 0)
     }
 
+    /// Whether `part` goes into `id`, however deep.
+    pub fn uses(&self, id: u32, part: u32) -> bool {
+        !self.recipe(id, &[part]).consumed().is_empty()
+    }
+
     fn node(&self, id: u32, bag: &[u32], taken: &mut [bool], depth: u8) -> Node {
         if depth > 0 {
             let mut copies = taken.iter_mut().zip(bag).enumerate();

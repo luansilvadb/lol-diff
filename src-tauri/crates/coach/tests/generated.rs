@@ -3,7 +3,9 @@
 
 mod common;
 
-use coach::{generate, generate_from, Making, Problem, Stop, Typical};
+use coach::tested::{Tested, Tried};
+use coach::{generate, generate_from, Build, Making, Problem, Stop, Typical};
+use common::tries::{all, apart, boots, but, finished, large, tested};
 use common::{kits, played, world, World, LANES};
 use fighters::Sheets;
 use gamedata::Champion;
@@ -30,6 +32,7 @@ fn making(rounds: usize, before: Option<&Typical>) -> Making<'_> {
         threads: 6,
         rounds,
         before,
+        tested: None,
         stop: Stop::default(),
     }
 }
@@ -49,7 +52,7 @@ fn a_table_is_made_from_the_one_before() {
     assert_eq!(first.changes.len(), 5, "every build is new");
     assert!(first.changes.iter().all(|change| change.before.is_none()));
     assert_eq!(first.refused, []);
-    let other = generate(&sheets, &world.gear, 2, 0, quiet);
+    let other = generate(&sheets, &world.gear, None, 2, 0, quiet);
     assert_eq!(first.table, other, "on any number of threads");
 
     // Somebody's first item is gone from the game, and somebody else is.
@@ -78,6 +81,83 @@ fn a_table_is_made_from_the_one_before() {
         Some(true)
     );
     assert!(!second.table.builds.contains_key("nobody"));
+}
+
+const SMITE: u32 = 11;
+
+/// Everybody tried all there is but the first finished item, the boots, the keystone and the second
+/// spell each of `builds` has, and its second item only at other places and never with the third.
+fn all_but_the_first(world: &World, builds: &Typical) -> Tested {
+    let mut table = Tested::default();
+    for (champion, lanes) in &builds.builds {
+        let all = all(world);
+        let build = lanes.values().next().expect("in a lane");
+        let items = large(world, &build.order);
+        let first = [&items[..1], build.runes.get(..1).unwrap_or(&[])].concat();
+        let worn = boots(world);
+        let worn = worn.into_iter().filter(|id| build.order.contains(id));
+        // But Smite: nobody goes to the jungle without it.
+        let second = build.spells.iter().skip(1).filter(|&&id| id != SMITE);
+        let second: Vec<u32> = second.copied().collect();
+        let tried = Tried {
+            items: but(&all.items, &first),
+            first: but(&all.items, &first),
+            second: but(&all.items, &items[1..2]),
+            unworn: worn.collect(),
+            runes: but(&all.runes, &first),
+            spells: but(&all.spells, &second),
+            apart: apart(&[(items[1], items[2])]),
+        };
+        table.champions.extend(tested(champion, tried));
+    }
+    table
+}
+
+/// `rounds` with the rule, from a table made without it.
+fn keeps_to_what_was_tried(rounds: usize) {
+    let Some(world) = world() else { return };
+    let sheets = sheets(world, &five(world));
+    let quiet = &mut |_| {};
+    let free = generate(&sheets, &world.gear, None, 6, rounds, quiet);
+    let rule = all_but_the_first(world, &free);
+    let making = Making {
+        tested: Some(&rule),
+        ..making(rounds, Some(&free))
+    };
+    let made = generate_from(&sheets, &world.gear, &making, quiet).expect("a table");
+    assert_eq!(made.table.tested.as_ref(), Some(&rule), "it goes along");
+    let (finished, builds) = (finished(world), made.table.builds.iter());
+    for (champion, lanes) in builds {
+        let tried = &rule.champions[champion]["ALL"];
+        let right = |order: &Vec<u32>| {
+            let items = large(world, order);
+            let mut each = order.iter();
+            each.all(|id| !finished.contains(id) || tried.items.contains(id))
+                && !order.iter().any(|id| tried.unworn.contains(id))
+                && order.iter().all(|&id| tried.apart.goes(id, order))
+                && tried.first.contains(&items[0])
+                && tried.second.contains(&items[1])
+        };
+        let kept = |build: &Build| {
+            let mut ties = build.ties.iter();
+            right(&build.order)
+                && ties.all(|tied| right(&tied.order))
+                && build.runes.iter().all(|id| tried.runes.contains(id))
+                && build.spells.iter().all(|id| tried.spells.contains(id))
+        };
+        assert!(lanes.values().all(kept), "{champion}: {lanes:?}");
+    }
+}
+
+#[test]
+fn the_items_of_a_table_are_all_tried() {
+    keeps_to_what_was_tried(0);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "minutes without optimisation")]
+fn the_runes_and_spells_of_a_table_are_all_tried() {
+    keeps_to_what_was_tried(1);
 }
 
 /// Runes, spells and abilities come with the rounds, and it takes all of them to settle.

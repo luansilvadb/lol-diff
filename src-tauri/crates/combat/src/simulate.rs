@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 
 use crate::input::{Effect, Fighter};
-use crate::model::{self, unit::Built};
+use crate::model;
 use crate::outcome::{Contribution, Outcome, SimError};
 use crate::scene::{self, Scene};
 use crate::sim::chance::sharpness;
@@ -124,21 +124,14 @@ pub(crate) fn fight<L: Ledger>(
     let teams = [&sorted[0][..sides[0].len()], &sorted[1][..sides[1].len()]];
     let stretch = scene::stretch(sides[0].len() + sides[1].len());
     let built = model::roster(teams, &rhythm, stretch);
-    let Built {
-        units,
-        mods,
-        pools,
-        tags,
-        guarded,
-        shares_hits,
-    } = built;
     let mut roster = Roster {
-        units,
-        mods,
-        pools,
-        tags,
-        guarded,
-        shares_hits,
+        units: built.units,
+        mods: built.mods,
+        pools: built.pools,
+        tags: built.tags,
+        guarded: built.guarded,
+        shares_hits: built.shares_hits,
+        veiled: built.veiled,
         split: sides[0].len(),
         tuning,
         stretch,

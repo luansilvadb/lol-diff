@@ -68,6 +68,9 @@ pub enum Condition {
     TargetImpaired,
     /// The holder's stacks are at their most.
     StacksFull,
+    /// Someone else of the holder's team who still fights is within this many units. What it then
+    /// gives to one ally goes to one of those.
+    AllyWithin(f64),
     /// The target carries the tag, whoever put it.
     Tagged {
         tag: Tag,

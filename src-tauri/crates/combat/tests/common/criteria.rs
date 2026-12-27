@@ -49,10 +49,6 @@ fn changes_by(measure: Margin, scene: Scene, set: &[Match], change: Change) -> V
 }
 
 /// Sorted sizes of the margin's moves under every 1% nudge.
-pub fn nudged(scene: Scene, set: &[Match]) -> Vec<f64> {
-    nudged_by(margin, scene, set)
-}
-
 pub fn nudged_by(measure: Margin, scene: Scene, set: &[Match]) -> Vec<f64> {
     let mut all: Vec<f64> = NUDGES
         .iter()

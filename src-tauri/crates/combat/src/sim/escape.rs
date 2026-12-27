@@ -27,22 +27,28 @@ const CLEAR: f64 = 80.0;
 pub(crate) struct Leaving {
     /// For each side, how long it could have been getting away for, were it the one losing.
     spent: [f64; 2],
+    /// What each side had lost as the last step began, and how long that was.
+    before: ([f64; 2], f64),
 }
 
 impl Leaving {
-    /// Lets `seconds` of contact pass with the bars each side has `lost`. Returns how much what
-    /// each side loses now still counts.
+    /// Lets `seconds` of contact pass in a step of `dt` that began with the bars each side has
+    /// `lost`. Returns how much what each side loses now still counts.
     pub fn pass(
         &mut self,
         roster: &Roster,
         board: &Board,
         (views, aims): (&[View; MAX_UNITS], &[Aim; MAX_UNITS]),
         lost: [f64; 2],
-        seconds: f64,
+        (dt, seconds): (f64, f64),
     ) -> [f64; 2] {
         let size = roster.team(0).len().max(roster.team(1).len()) as f64;
-        let [mine, theirs] = lost.map(|bars| bars.at_least(0.0) / size);
-        let luck = LUCK * mine.hypot(theirs) + 0.01;
+        // Halfway through the step, at the pace of the one before.
+        let (before, whole) = std::mem::replace(&mut self.before, (lost, dt));
+        let ahead = if whole > 0.0 { 0.5 * dt / whole } else { 0.0 };
+        let halfway = |side: usize| lost[side] + ahead * (lost[side] - before[side]);
+        let [mine, theirs] = [0, 1].map(|side| halfway(side).at_least(0.0) / size);
+        let luck = LUCK * (mine * mine + theirs * theirs).sqrt() + 0.01;
         let still = [0, 1].map(|side| {
             let free = freedom(roster, board, views, aims, side);
             let before = self.spent[side];
@@ -84,23 +90,28 @@ fn freedom(
     for (pace, j) in chasing.iter_mut().zip(roster.team(1 - side)) {
         *pace = legs(roster, board, views, j, false);
     }
-    let (mut free, mut up) = (0.0, 0.0);
+    let (mut free, mut up, mut there) = (0.0, 0.0, 0.0);
     for (k, i) in roster.team(side).enumerate() {
         let (mut pace, mut after) = (0.0, 0.0);
         for (chaser, j) in chasing.iter().zip(roster.team(1 - side)) {
             pace += chaser * aims[j].share[k];
             after += aims[j].share[k];
         }
-        if after <= 0.0 {
+        // Whoever is there for part of the step is as quick as ever in it, and meanwhile the others
+        // do not wait.
+        let part = views[i].caught * views[i].lasts;
+        if after <= 0.0 || part <= 0.0 {
             continue;
         }
-        let lead = legs(roster, board, views, i, true) - pace / after;
+        let lead = legs(roster, board, views, i, true) / part - pace / after;
         // Whoever is about to fall draws less attention and has less left to save.
-        free += views[i].weight * likely(lead / CLEAR);
-        up += views[i].weight;
+        let weight = views[i].weight * views[i].lasts;
+        free += weight * likely(lead / CLEAR);
+        up += weight;
+        there += part;
     }
     if up > 0.0 {
-        free / up
+        free / up * there.at_most(1.0)
     } else {
         0.0
     }

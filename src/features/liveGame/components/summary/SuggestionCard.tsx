@@ -5,14 +5,14 @@ import type { PlayingGame } from '../../../../core/live/types.ts';
 import type { Build, ItemOption } from '../../../../core/recommendation/generatedTypes.ts';
 import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
 import type { Translator } from '../../../../shared/i18n/Translator.ts';
-import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
-import { WhyButton } from '../../../builds/index.ts';
-import { ItemIcon, useGameData, type GameData } from '../../../database/index.ts';
+import { useT } from '../../../../shared/i18n/useT.ts';
+import { Ghost, Tuning, WhyButton, type Found } from '../../../builds/index.ts';
+import { useGameData, type GameData } from '../../../database/index.ts';
 import { focusOn } from '../../advice.ts';
-import { fmtNum } from '../../format.ts';
 import type { GameBuild } from '../../gameModel.ts';
 import { reasonTexts } from '../../reasons.ts';
-import { OptionItem } from './OptionItem.tsx';
+import { BuyNow } from './BuyNow.tsx';
+import { OtherOptions } from './OtherOptions.tsx';
 import { SuggestionHead } from './SuggestionHead.tsx';
 
 // Why this is the suggestion. The starting items have no reasons of their own: they are named.
@@ -21,14 +21,14 @@ function whyLines(t: Translator['t'], data: GameData, starting: boolean, starter
   return focus ? reasonTexts(t, focus) : [t('live.doneHint')];
 }
 
-export function SuggestionCard({ game, data: model }: { game: PlayingGame; data: GameBuild }) {
+export function SuggestionCard({ game, data: model, found }: { game: PlayingGame; data: GameBuild; found: Found }) {
   const t = useT();
-  const { locale } = useTranslator();
   const data = useGameData();
   const [picked, setPicked] = useState<number | null>(null);
   const { starting, advice } = model;
   const { focus, others, suggested } = focusOn(advice, advice.state === 'item' ? picked : null);
   const reasons = whyLines(t, data, starting, model.build.starters, focus);
+  const unexplained = !starting && !!focus && !found.reasons;
   const buy = focus?.buy && focus.missing > 0 ? focus.buy : null;
   const card = useRef<HTMLElement>(null);
   // Another item: what the card says about it comes in anew.
@@ -36,26 +36,13 @@ export function SuggestionCard({ game, data: model }: { game: PlayingGame; data:
   return (
     <section ref={card} className="sup lv-card lv-pick" aria-label={t('live.pickLabel')}>
       {starting || !focus ? null : <WhyButton question={model.items.question} order={model.fullIds} item={focus.id} />}
-      <SuggestionHead build={model.build} starting={starting} startersCost={model.startersCost} focus={focus} suggested={suggested} gold={game.me.gold} />
+      <SuggestionHead build={model.build} starting={starting} startersCost={model.startersCost} focus={focus} suggested={suggested} gold={game.me.gold} mark={<Tuning found={found} quiet />} />
       <div className="lv-why">
         {/* The two that weigh the most; hovering tells the rest. */}
-        <ul title={reasons.join('\n')}>{reasons.slice(0, 2).map((r) => <li key={r}>{r}</li>)}</ul>
-        {buy ? (
-          <div className="lv-buy">
-            <ItemIcon id={buy.id} />
-            <div>
-              <span>{t('live.buyAlready')}</span>
-              <strong>{data.item(buy.id)?.name}</strong> <span className="gold-text num">{fmtNum(locale, buy.cost)}</span>
-            </div>
-          </div>
-        ) : null}
+        {unexplained ? <div><Ghost shape="line wide" count={2} /></div> : <ul title={reasons.join('\n')}>{reasons.slice(0, 2).map((r) => <li key={r}>{r}</li>)}</ul>}
+        {buy ? <BuyNow part={buy} /> : null}
       </div>
-      {others.length ? (
-        <div className="lv-others">
-          <h3>{t(starting ? 'live.later' : advice.state === 'done' ? 'build.situational' : 'live.otherOptions')}</h3>
-          <div>{others.map((o) => <OptionItem key={o.id} option={o} onPick={advice.state === 'item' ? () => setPicked(o.id) : undefined} />)}</div>
-        </div>
-      ) : null}
+      <OtherOptions options={others} state={advice.state} starting={starting} explained={found.reasons} onPick={setPicked} />
     </section>
   );
 }

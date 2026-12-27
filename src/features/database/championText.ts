@@ -10,13 +10,15 @@ export function joinList(parts: string[], and: string): string {
 
 interface Kit { positions: string[]; tags: string[]; damageType: string; attackType: string }
 
-// "Mid. Mage and assassin, ranged magic damage."
+// "Mid. Mage and assassin, ranged magic damage." A role named as the class after it is not said
+// twice ("Support and tank, ...").
 export function kitLine(c: Kit, t: Translate): string {
   const and = t('champion.and');
   const roles = joinList(c.positions.map((p) => t(`role.${p}`)), and);
-  const classes = joinList(c.tags.map((tag, i) => (i ? t(`tag.${tag}`).toLowerCase() : t(`tag.${tag}`))), and);
+  const names = c.tags.map((tag, i) => (i ? t(`tag.${tag}`).toLowerCase() : t(`tag.${tag}`)));
+  const classes = joinList(names, and);
   const kit = t('champion.kitLine', { classes, damage: t(`champion.damage.${c.damageType}`), reach: t(`champion.reach.${c.attackType}`) });
-  return roles ? `${roles}. ${kit}` : kit;
+  return roles && roles !== names[0] ? `${roles}. ${kit}` : kit;
 }
 
 // The values of "12/11/10/9/8" by rank; none when there is nothing to say (always zero).
@@ -31,15 +33,18 @@ export function isEvenProgression(ranks: string[]): boolean {
   return steps.every((step) => Math.abs(step - steps[0]) < 1e-6);
 }
 
-// The game files write abilities that work across the map as 25000.
+// The game files write abilities that work across the map as 25000, and those that only touch
+// their caster with a small number (1, 20) that is no distance: a melee attack reaches 125.
 const GLOBAL_RANGE = 25000;
+const REACH = 100;
 
 interface AbilityNumbers { cooldown?: string; cost?: string; range?: string }
 
-// The figures an ability has to show: not the ones always zero, nor a range across the map.
+// The figures an ability has to show: not the ones always zero, nor a range that is no distance.
 function figuresOf(a: AbilityNumbers) {
   const range = ranksOf(a.range);
-  return ([['cooldown', ranksOf(a.cooldown)], ['cost', ranksOf(a.cost)], ['range', range.every((x) => Number(x) >= GLOBAL_RANGE) ? [] : range]] as const)
+  const none = range.every((x) => Number(x) >= GLOBAL_RANGE) || range.every((x) => Number(x) < REACH);
+  return ([['cooldown', ranksOf(a.cooldown)], ['cost', ranksOf(a.cost)], ['range', none ? [] : range]] as const)
     .filter(([, ranks]) => ranks.length);
 }
 

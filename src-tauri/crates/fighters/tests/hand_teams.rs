@@ -38,23 +38,25 @@ fn two_owners_of_one_item_share_a_group_and_other_items_do_not() {
     assert_ne!(redemption[0].group, ornn[0].group);
 }
 
-/// What the heals and shields of an item add to a fight of three in the hands of the first, the
-/// second or both.
+/// What the heals and shields of an item that two of three hold add to a fight, when they come from
+/// the first, from the second or from both.
 fn worth_in_a_team(name: &str, keep_rule: bool) -> [f64; 3] {
-    let make = |champion: &str, items: &[&str]| {
-        let mut made = fighter(&in_team(champion), items);
+    let make = |champion: &str, item: &str, goes_off: bool| {
+        let mut made = fighter(&in_team(champion), &[item]);
         for ability in made.abilities.iter_mut().filter(|ability| ability.shared.is_some()) {
             // The rule has no word for damage, which adds up there: `item_left_out` tells it.
-            ability.packets.retain(|packet| !matches!(packet.effect, PacketEffect::Damage(_)));
+            ability.packets.retain(|packet| goes_off && !matches!(packet.effect, PacketEffect::Damage(_)));
             ability.shared = ability.shared.filter(|_| keep_rule);
         }
         made
     };
-    let theirs =
-        [make("Darius", &["Stridebreaker"]), make("Vi", &["Black Cleaver"]), make("Caitlyn", &["Infinity Edge"])];
+    let theirs = [
+        make("Darius", "Stridebreaker", true),
+        make("Vi", "Black Cleaver", true),
+        make("Caitlyn", "Infinity Edge", true),
+    ];
     let fight = |first: bool, second: bool| {
-        let held = |has: bool| if has { vec![name] } else { Vec::new() };
-        let mine = [make("Ornn", &held(first)), make("Lulu", &held(second)), make("Jinx", &["Infinity Edge"])];
+        let mine = [make("Ornn", name, first), make("Lulu", name, second), make("Jinx", "Infinity Edge", true)];
         simulate(Scene::TeamFight, &mine, &theirs).expect("a fight").margin
     };
     let none = fight(false, false);
@@ -69,7 +71,7 @@ fn two_of_them_are_worth_less_than_twice_one() {
         assert!(both < first + second, "{name}: {both} against {first} and {second}");
         // It is the rule that does it, not the fight running out of things to save.
         let [_, _, in_full] = worth_in_a_team(name, false);
-        assert!(both < 0.9 * in_full, "{name}: {both} against {in_full}");
+        assert!(both < 0.8 * in_full, "{name}: {both} against {in_full}");
     }
 }
 

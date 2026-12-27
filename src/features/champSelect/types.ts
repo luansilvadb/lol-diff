@@ -28,6 +28,7 @@ export interface Member {
   championId: string | null;
   role: Role | null;
   isMe?: boolean;
+  // The champion is only pointed at: it may still be another.
   hovering?: boolean;
   locked?: boolean;
   inferred?: boolean;

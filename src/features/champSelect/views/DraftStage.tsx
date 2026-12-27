@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
+import type { Found } from '../../builds/index.ts';
 import { ChampionSelector } from '../components/ChampionSelector.tsx';
 import { DraftControls } from '../components/DraftControls.tsx';
 import { DraftOrigin } from '../components/DraftOrigin.tsx';
@@ -20,24 +21,24 @@ import type { DraftScreen } from '../draftScreen.ts';
 import { targetId } from '../picker.ts';
 import type { DraftModel, Source } from '../types.ts';
 
-// `screen` is the engine's answer and the draft it is about; `model` is the draft as it stands,
-// which the controls act on.
-interface Props { screen: DraftScreen; model: DraftModel; source: Source; unsupported: boolean }
+// `screen` is the engine's answer and the draft it is about, `found` how far it got with the build;
+// `model` is the draft as it stands, which the controls act on.
+interface Props { screen: DraftScreen; found: Found; model: DraftModel; source: Source; unsupported: boolean }
 
-export function DraftStage({ screen, model, source, unsupported }: Props) {
+export function DraftStage({ screen, found, model, source, unsupported }: Props) {
   const t = useT();
-  const { opponent, all, mine, focus, pick, notes, briefs, kit } = screen;
+  const { opponent, all, mine, focus, pick, kit } = screen;
   const picker = usePickerTarget();
   const openDetails = useDetails();
   const choose = useRecAction(model, mine, openDetails);
   const showBuild = useShowBuild(model, opponent);
   useBackdrop(focus, 'stage');
-  const team = { model: screen.model, focus, opponent, briefs, target: picker.target, onTarget: picker.open };
+  const team = { model: screen.model, focus, opponent, target: picker.target, onTarget: picker.open };
   return (
     <div className="draft">
       <StageBar left={<DraftOrigin source={source} />} right={<DraftControls model={model} onChange={picker.dismiss} />} />
       <div className="draft-grid">
-        <TeamColumn side="ally" composition={notes.composition.allies} {...team} />
+        <TeamColumn side="ally" {...team} />
         <div className="draft-center">
           {unsupported ? <UnsupportedNotice /> : null}
           {picker.target ? null : (
@@ -45,7 +46,7 @@ export function DraftStage({ screen, model, source, unsupported }: Props) {
               {focus ? (
                 <>
                   <FocusHero championId={focus} pick={pick} opponent={opponent} />
-                  <LoadoutStrip build={kit?.build ?? null} live={model.live} onDetails={() => openDetails(focus)} onBuild={() => showBuild(focus)} />
+                  <LoadoutStrip build={kit?.build ?? null} found={found} live={model.live} onDetails={() => openDetails(focus)} onBuild={() => showBuild(focus)} />
                 </>
               ) : <p>{t('draft.noResults')}</p>}
             </section>
@@ -57,7 +58,7 @@ export function DraftStage({ screen, model, source, unsupported }: Props) {
             ) : null}
           </AnimatePresence>
         </div>
-        <TeamColumn side="enemy" composition={notes.composition.enemies} {...team} />
+        <TeamColumn side="enemy" {...team} />
       </div>
       <RecStrip recs={all} focus={focus} role={screen.model.myRole} opponent={opponent} onPick={(id) => { picker.dismiss(); choose(id); }} />
     </div>

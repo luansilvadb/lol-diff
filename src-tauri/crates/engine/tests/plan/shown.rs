@@ -22,7 +22,7 @@ fn shown(request: &MatchRequest, plan: &Plan) -> MatchAnswer {
 #[test]
 fn the_page_shows_the_first_three_items_as_the_core_and_the_tied_orders_as_situational() {
     let db = db();
-    let asked = parse(json!({ "championId": "Garen", "role": "TOP", "overrides": {} }));
+    let asked = parse(json!({ "championId": "Garen", "role": "TOP" }));
     let plan = usual(db, db.book().unwrap(), &engine::plan::lane_question(db, &asked));
     let page = champion_page(db, &asked, Some(&plan)).unwrap();
     assert_eq!(page.setup.items.progress, Progress::Quick);
@@ -59,20 +59,22 @@ fn in_a_match_what_is_held_comes_first_and_the_next_item_says_its_parts() {
 }
 
 #[test]
-fn the_purchase_worked_out_says_which_item_is_next() {
+fn the_next_item_is_the_first_of_the_order_whatever_the_gold_buys() {
     let db = db();
     let request = playing(12.0, 1000.0, &[]);
-    let boots = id(db, "Boots");
+    let (boots, sheen) = (id(db, "Boots"), id(db, "Sheen"));
     let with = |buy: Vec<u32>| {
         let answer = shown(&request, &Plan { buy: Some(buy), settled: true, ..plan(&request) });
         assert_eq!(answer.items.progress, Progress::Items);
         let Field::Value(next) = answer.build.next else { panic!("nothing next") };
         (next.id, next.buy.map(|buy| buy.id))
     };
-    // A part of the second item, the second is the one being bought.
-    assert_eq!(with(vec![boots]), (id(db, "Plated Steelcaps"), Some(boots)));
-    // Nothing is worth it yet: the gold is kept for the first.
-    assert_eq!(with(Vec::new()), (id(db, "Trinity Force"), None));
+    let force = id(db, "Trinity Force");
+    assert_eq!(with(vec![sheen]), (force, Some(sheen)));
+    // Plain boots may be bought on the way.
+    assert_eq!(with(vec![boots]), (force, Some(boots)));
+    // Nothing is worth it yet: the gold is kept.
+    assert_eq!(with(Vec::new()), (force, None));
 }
 
 #[test]

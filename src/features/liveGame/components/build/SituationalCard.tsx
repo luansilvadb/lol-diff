@@ -1,11 +1,12 @@
 // Items worth swapping in as the match asks for them, each with why and what it still takes.
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
+import { Ghost } from '../../../builds/index.ts';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { fmtNum } from '../../format.ts';
 import type { GameBuild } from '../../gameModel.ts';
 import { reasonTexts } from '../../reasons.ts';
 
-export function SituationalCard({ data: model }: { data: GameBuild }) {
+export function SituationalCard({ data: model, explained }: { data: GameBuild; explained: boolean }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
@@ -18,11 +19,11 @@ export function SituationalCard({ data: model }: { data: GameBuild }) {
       <ul>
         {items.map((option) => {
           const { id } = option;
-          const reasons = reasonTexts(t, option);
+          const reasons = explained ? reasonTexts(t, option) : [];
           return (
             <li key={id}>
               <ItemIcon id={id} />
-              <div className="lv-step-text" title={reasons.join('\n') || undefined}><strong>{data.item(id)?.name}</strong><span>{reasons.join(' · ')}</span></div>
+              <div className="lv-step-text" title={reasons.join('\n') || undefined}><strong>{data.item(id)?.name}</strong>{explained ? <span>{reasons.join(' · ')}</span> : <Ghost shape="line wide" />}</div>
               <span className="num">
                 {owned.has(id) ? t('live.bought') : option.missing > 0 ? t('live.missingN', { n: fmtNum(locale, option.missing) }) : t('live.affordShort')}
               </span>

@@ -20,6 +20,8 @@ pub(crate) struct Shopper<'a> {
     pub next: usize,
     pub completed: Vec<(u32, f64)>,
     pub sold: Vec<u32>,
+    /// Buying from a list: nothing on it is sold to make room for the rest of it.
+    pub listed: bool,
 }
 
 impl Shopper<'_> {
@@ -65,11 +67,16 @@ impl Shopper<'_> {
         true
     }
 
-    /// `used` and the bag positions the recipes of the next `targets` still to get would use.
+    /// `used`, what is not to be sold and the bag positions the recipes of the next `targets` still
+    /// to get would use.
     fn made_of(&self, order: &[u32], targets: usize, used: &[usize]) -> Vec<usize> {
         let ids = self.bag.ids();
         let pending = order.get(self.next..).unwrap_or_default();
         let mut keep = used.to_vec();
+        if self.listed {
+            let slots = self.bag.slots.iter().enumerate();
+            keep.extend(slots.filter(|(_, slot)| slot.new).map(|(at, _)| at));
+        }
         for &target in pending.iter().filter(|&&t| !self.bag.has(t)).take(targets) {
             keep.extend(self.catalog.recipe(target, &ids).consumed());
         }

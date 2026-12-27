@@ -1,5 +1,6 @@
 //! The manifest of a database folder built on this PC (`npm run fetch-data -- --local`). It has
-//! the shape of the robot's and release 0, so that any published release is newer.
+//! the shape of the robot's and release 0, so that any published release is newer
+//! (`Bases::local_first` shows it all the same).
 
 use std::fs;
 use std::path::Path;
@@ -13,7 +14,7 @@ use crate::hash::sha256;
 use crate::layout::MANIFEST_FILE;
 use crate::{Error, Result};
 
-const LOCAL_RELEASE: u32 = 0;
+pub(crate) const LOCAL_RELEASE: u32 = 0;
 
 fn read(path: &Path) -> Result<Vec<u8>> {
     fs::read(path).map_err(Error::file(path))

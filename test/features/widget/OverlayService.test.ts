@@ -34,7 +34,7 @@ async function running() {
     match: (input: MatchInput) => new Promise((resolve, reject) => {
       inputs.push(input);
       failures.push(reject);
-      asked.push((order) => resolve({ fullIds: order, opponent: null }));
+      asked.push((order) => resolve({ fullIds: order, opponent: 0, items: { progress: 'whole', failed: false } }));
     }),
   });
   const settings = fixture<SettingsService>({ value: { language: 'en', overlay: { enabled: true, opacity: 1, scale: 1, toggleKey: 'F8', bounds: null } } });
@@ -50,7 +50,13 @@ async function running() {
     live.set({ game: { ...game, me: { ...game.me!, ...me } } });
     return new Promise((resolve) => setTimeout(resolve, 0));
   };
-  return { database, asked, failures, inputs, order, poll, me: () => live.get().game!.me! };
+  // The next poll, with the lane opponent dead.
+  const kill = () => {
+    const game = live.get().game!;
+    live.set({ game: { ...game, enemies: game.enemies.map((enemy, i) => (i ? enemy : { ...enemy, dead: true, respawn: 23 })) } });
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return { database, asked, failures, inputs, order, poll, kill, me: () => live.get().game!.me! };
 }
 
 test('a new database works the build of the same match out again', async () => {
@@ -94,7 +100,17 @@ test('a point spent asks again, with the gold the build was worked out with', as
   assert.deepStrictEqual([inputs[1].me.gold, inputs[1].me.abilities], [gold + 1, { Q: 5 }]);
 });
 
-test('without an answer the widget keeps its build and the next poll asks again', async () => {
+test('the opponent sent is the one of the last poll, with no build asked for again', async () => {
+  const { asked, order, kill } = await running();
+  asked[0]([1001]);
+  await vi.waitFor(() => assert.deepStrictEqual(order(), [1001]));
+
+  await kill();
+  const { opp } = sent.at(-1) as WidgetUpdate;
+  assert.deepStrictEqual([asked.length, opp?.dead, opp?.respawn, order()], [1, true, 23, [1001]]);
+});
+
+test('rule 3: without an answer the widget says so, with no build in its place, and the next poll asks again', async () => {
   const { asked, failures, order, poll, me } = await running();
   asked[0]([1001]);
   await vi.waitFor(() => assert.deepStrictEqual(order(), [1001]));
@@ -103,7 +119,8 @@ test('without an answer the widget keeps its build and the next poll asks again'
   await poll({ level: me().level + 1 });
   failures[1](new Error('no database'));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepStrictEqual(order(), [1001]);
+  const { model, found } = sent.at(-1) as WidgetUpdate;
+  assert.deepStrictEqual([model, found.failed], [null, true]);
 
   await poll();
   assert.strictEqual(asked.length, 3);

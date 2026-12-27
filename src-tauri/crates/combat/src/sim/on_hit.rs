@@ -38,8 +38,7 @@ pub(crate) fn note<L: Ledger>(
 ) {
     let slot = match events {
         Some(events) if step.roster.units[i].casts[c].trigger.is_none() => {
-            events.striking = true;
-            &mut events.struck[c]
+            return events.strike(c, &hits);
         }
         Some(events) => &mut events.alone,
         None => &mut step.board.memory[i].struck,

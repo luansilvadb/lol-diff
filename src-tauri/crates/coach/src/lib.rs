@@ -42,6 +42,7 @@ mod problem;
 mod reasons;
 mod signals;
 mod skills;
+pub mod tested;
 #[allow(clippy::indexing_slicing)]
 pub mod tune;
 mod typical;
@@ -55,10 +56,12 @@ pub use answer::{Answer, Matchup, Reasons};
 pub use effort::{Effort, Stop};
 pub use judge::Refusal;
 pub use known::{main_lane, Item, Match, Seat};
-pub use perks::{advise_perks_with, settle_perks, try_advise_perks, Page, PerkAdvice};
+pub use perks::{
+    advise_perks_with, perks_behind, settle_perks, try_advise_perks, Page, PerkAdvice,
+};
 pub use problem::Problem;
 pub use reasons::{appraise_match, explain_match};
-pub use skills::{advise_skills_with, try_advise_skills, SkillAdvice};
+pub use skills::{advise_skills_with, skills_behind, try_advise_skills, SkillAdvice};
 pub use typical::{
     generate, generate_from, Build, Change, Extra, Made, Making, Progress, Tied, Typical, ROUNDS,
 };

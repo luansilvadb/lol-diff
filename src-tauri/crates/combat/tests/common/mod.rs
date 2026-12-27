@@ -15,6 +15,7 @@ pub mod hostile_effects;
 pub mod hostile_fighter;
 pub mod hostile_kit;
 pub mod hostile_when;
+pub mod lasting;
 pub mod nudges;
 pub mod only;
 pub mod profiles;

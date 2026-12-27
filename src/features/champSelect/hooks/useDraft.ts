@@ -7,7 +7,7 @@ import { useGameData } from '../../database/index.ts';
 import { MatchHistoryService } from '../../matchHistory/index.ts';
 import { SettingsService } from '../../settings/index.ts';
 import { ChampSelectService } from '../ChampSelectService.ts';
-import { draftQuestion } from '../draftScreen.ts';
+import { draftQuestion, drawnOver } from '../draftScreen.ts';
 import type { DraftModel, Source } from '../types.ts';
 
 export function useDraft(source: Source, model: DraftModel | null, championId?: string) {
@@ -19,5 +19,6 @@ export function useDraft(source: Source, model: DraftModel | null, championId?: 
   useStore(useService(SettingsService).store);
   useStore(useService(ClientService).store);
   const asked = model ? { source, model, marked: state.opponent, preview: state.preview, championId } : null;
-  return useEngine(asked ? draftQuestion(engine, data, asked) : null);
+  const shown = useEngine(asked ? draftQuestion(engine, data, asked) : null);
+  return { ...shown, value: shown.value && model ? drawnOver(model, shown.value, shown.old) : shown.value };
 }

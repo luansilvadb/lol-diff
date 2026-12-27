@@ -12,6 +12,8 @@ pub(crate) struct Slot {
     pub id: u32,
     /// Minute its growth started, inherited from a part that was already growing.
     pub since: f64,
+    /// Not there when the timeline began.
+    pub new: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,6 +29,7 @@ impl Bag {
             .map(|o| Slot {
                 id: o.id,
                 since: o.since,
+                new: false,
             })
             .collect();
         Bag { slots }
@@ -34,6 +37,12 @@ impl Bag {
 
     pub fn ids(&self) -> Vec<u32> {
         self.slots.iter().map(|slot| slot.id).collect()
+    }
+
+    /// What of it was bought, the first bought first.
+    pub fn bought(&self) -> Vec<u32> {
+        let new = self.slots.iter().filter(|slot| slot.new);
+        new.map(|slot| slot.id).collect()
     }
 
     pub fn has(&self, id: u32) -> bool {
@@ -71,7 +80,11 @@ impl Bag {
                 self.slots.remove(position);
             }
         }
-        self.slots.push(Slot { id, since });
+        self.slots.push(Slot {
+            id,
+            since,
+            new: true,
+        });
     }
 
     /// Sells the least wanted thing outside `keep`: a starting item first, then a loose part.

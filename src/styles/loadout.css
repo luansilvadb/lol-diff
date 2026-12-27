@@ -1,5 +1,4 @@
-/* Loadout panels: rune page and summoner spells (champion page, Draft details), the level table, and
-   the rune guide lines shared with the match screens. */
+/* Loadout panels: rune page and summoner spells (champion page, Draft details), and the level table. */
 .loadout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .loadout-side { display: grid; min-width: 0; gap: 16px; }
 .loadout-card { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 16px 24px 24px; border-radius: var(--r-panel); }
@@ -51,12 +50,3 @@
 .skill-levels strong.first { background: var(--night-5); }
 .skill-levels strong.second { background: var(--night-3); }
 .skill-levels strong.last { background: var(--night-2); }
-
-/* Keystone tip and enemy keystones (rune panel, Enemies tab, Pre-game) */
-.rune-tip { margin: 0; font-size: 12px; line-height: 16px; }
-.rune-tip-label { margin-right: 8px; color: var(--text); font-weight: 650; }
-.rune-watch-list { display: grid; gap: 8px; }
-.rune-watch { display: flex; align-items: flex-start; gap: 8px; }
-.rune-watch-main { display: grid; gap: 2px; min-width: 0; font-size: 12px; line-height: 16px; }
-.rune-watch-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.rune-watch-text { color: var(--text-soft); }

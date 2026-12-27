@@ -6,7 +6,6 @@ import type { UiChampion } from '../types.ts';
 
 function Page({ champion, atBuild }: { champion: UiChampion; atBuild: boolean }) {
   const page = useChampionBuild(champion.id, champion.positions);
-  if (page.error) throw page.error;
   return <ChampionSheet champion={champion} page={page} atBuild={atBuild} />;
 }
 

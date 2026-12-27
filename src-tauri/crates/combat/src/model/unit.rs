@@ -2,7 +2,8 @@ use super::cast::Cast;
 use super::defense::Defense;
 use super::modifier::{Mod, ModStat};
 use super::offense::Offense;
-use crate::input::{BoostStat, Event, Hitters, Stats, Tag};
+use super::slots::Slots;
+use crate::input::{BoostStat, Event, Hitters, StateKind, Stats, Tag};
 
 /// A fighter as the simulation reads it. Built once, so that no step allocates.
 #[derive(Clone, Debug)]
@@ -21,11 +22,40 @@ pub(crate) struct Unit {
     pub threat: [f64; 3],
     /// Extra share of damage granted by allies.
     pub damage_share: f64,
+    /// Those with a key first.
     pub casts: Vec<Cast>,
+    pub keyed: usize,
+    pub lingering: Lingering,
     /// How many of them move it when it wants to.
     pub leaps: usize,
     pub offense: Offense,
     pub defense: Defense,
+}
+
+/// The casts that go on doing something after they were used.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Lingering {
+    /// Over time, or by slowing down whom the rest of the same shot is aimed at.
+    pub ticking: Slots,
+    pub channels: Slots,
+    /// On the attacks that come after.
+    pub attacks: Slots,
+}
+
+impl Lingering {
+    fn of(casts: &[Cast]) -> Self {
+        let those = |does: fn(&Cast) -> bool| {
+            let all = casts.iter().enumerate();
+            all.filter(|(_, cast)| does(cast)).map(|(c, _)| c).collect()
+        };
+        Self {
+            ticking: those(|cast| cast.shot.is_some() || cast.payload.over_seconds > 0.0),
+            channels: those(|cast| cast.channel.is_some()),
+            attacks: those(|cast| {
+                cast.payload.next.has.anything || cast.payload.lasting.has.anything
+            }),
+        }
+    }
 }
 
 pub(crate) struct Built {
@@ -34,10 +64,11 @@ pub(crate) struct Built {
     pub pools: Vec<Pool>,
     /// Those of `mods` that are a tag, by position.
     pub tags: Vec<(usize, Tag)>,
-    /// Whether anything makes the next hits on someone do less, and whether anything counts the
-    /// hits of allies: what is only then kept track of.
+    /// Whether anything makes the next hits on someone do less, anything counts the hits of allies,
+    /// and anyone ever has a spell shield: what is only then kept track of.
     pub guarded: bool,
     pub shares_hits: bool,
+    pub veiled: bool,
 }
 
 /// The same change of an attribute, coming from more than one owner of what allies share.
@@ -53,8 +84,9 @@ pub(crate) struct Pool {
 
 impl Built {
     pub fn new(mut units: Vec<Unit>, mut mods: Vec<Mod>) -> Self {
-        for cast in units.iter_mut().flat_map(|unit| &mut unit.casts) {
-            cast.payload.sum_up();
+        for unit in &mut units {
+            unit.casts.iter_mut().for_each(|cast| cast.payload.sum_up());
+            unit.lingering = Lingering::of(&unit.casts);
         }
         let mut pools: Vec<Pool> = Vec::new();
         for (id, modifier) in mods.iter().enumerate() {
@@ -84,6 +116,12 @@ impl Built {
             let on = cast.trigger.as_ref().map(|trigger| trigger.event);
             matches!(on, Some(Event::Nth { by, .. }) if by != Hitters::Holder)
         });
+        let veils = |(kind, _): &(StateKind, f64)| *kind == StateKind::SpellShield;
+        let veiled = units.iter().any(|unit| unit.defense.spell_shield > 0.0)
+            || casts().any(|cast| {
+                let mut all = cast.payload.friendly();
+                all.any(|parcel| parcel.states.iter().any(veils))
+            });
         let tag = |(id, modifier): (usize, &Mod)| match modifier.stat {
             ModStat::Tag(tag) => Some((id, tag)),
             _ => None,
@@ -96,6 +134,7 @@ impl Built {
             tags,
             guarded,
             shares_hits,
+            veiled,
         }
     }
 }

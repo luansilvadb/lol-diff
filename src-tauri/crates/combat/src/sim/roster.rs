@@ -19,6 +19,8 @@ pub(crate) struct Roster {
     /// Whether anything makes the next hits on someone do less, or counts the hits of allies.
     pub guarded: bool,
     pub shares_hits: bool,
+    /// Whether anyone ever has a spell shield.
+    pub veiled: bool,
     pub split: usize,
     pub tuning: Tuning,
     /// Seconds that go by for each one that someone in the fight spends fighting.

@@ -11,7 +11,7 @@ A Windows app for **League of Legends**: what to pick against your lane opponent
 
 ## What it does
 
-- **Draft:** counter-picks scored from 0 to 100, with the reasons, and a plan for your team. Works by hand without the client too.
+- **Draft:** how many more matches in 100 each pick wins than the usual one of the lane, measured in real matches and with the reasons. Works by hand without the client too.
 - **Build:** items, runes and spells against the enemy team, plus the skill order. Items, runes and spells go to the League client with a button each.
 - **Match:** the next item to buy, following what the enemies bought, in the app and in a widget over the game.
 - **History:** your matches, kept on your computer. The builds learn from them.

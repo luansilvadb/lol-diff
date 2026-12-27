@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use super::{BuildClass, ItemStyle, RecommendedRunes, SkillOrder, Spells, TextKey};
+use super::{RecommendedRunes, SkillOrder, Spells, TextKey};
 use crate::Field;
 
 // A gold amount the database lacks is NaN, which JSON writes as null.
@@ -82,11 +82,6 @@ pub struct Build {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(type = "Role"))]
     pub role: Option<String>,
-    pub cls: BuildClass,
-    // The style the items were picked for (the class unless the kit says otherwise).
-    pub style: ItemStyle,
-    #[cfg_attr(test, ts(type = "TextKey[]"))]
-    pub threats: Vec<TextKey>,
     pub starters: Vec<Starter>,
     pub boots: Option<Boots>,
     pub core: Vec<BuildItem>,

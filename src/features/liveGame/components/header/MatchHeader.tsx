@@ -1,6 +1,7 @@
 // The scoreboard: who the player is and how they are doing, kills, objectives, time and item
-// gold lead of both teams, and the enemy's damage profile.
+// gold lead of both teams.
 import { useRef } from 'react';
+import type { Role } from '../../../../core/data/types.ts';
 import type { PlayingGame } from '../../../../core/live/types.ts';
 import { useEntrance } from '../../../../shared/hooks/useEntrance.ts';
 import { fmtMinutes, leadTone } from '../../../../shared/lib/format.ts';
@@ -11,12 +12,10 @@ import { itemGoldOf } from '../../chartData.ts';
 import { fmtNum, shortKda } from '../../format.ts';
 import { titleSize } from '../../headline.ts';
 import { useFitName } from '../../hooks/useFitName.ts';
-import type { LiveData } from '../../types.ts';
 import { KillCount } from './KillCount.tsx';
 import { TeamScore } from './TeamScore.tsx';
-import { ThreatNote } from './ThreatNote.tsx';
 
-export function MatchHeader({ game, data: model }: { game: PlayingGame; data: LiveData }) {
+export function MatchHeader({ game, role }: { game: PlayingGame; role: Role | null }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
@@ -33,7 +32,7 @@ export function MatchHeader({ game, data: model }: { game: PlayingGame; data: Li
       <div className="lv-me">
         <h1 ref={title} className={`disp ${titleSize(name)}`}>{name}</h1>
         <div>
-          <strong>{t('live.roleLevel', { role: t(`role.${model.role}`), level: game.me.level })}</strong>
+          <strong>{role ? t('live.roleLevel', { role: t(`role.${role}`), level: game.me.level }) : t('live.levelN', { n: game.me.level })}</strong>
           <span className="num">{t('live.kdaCs', { kda: shortKda(game.me.scores), cs: game.me.scores.creepScore })}</span>
         </div>
       </div>
@@ -47,7 +46,6 @@ export function MatchHeader({ game, data: model }: { game: PlayingGame; data: Li
         <KillCount side="enemy" kills={game.objectives.enemy.kills} />
         <TeamScore objectives={game.objectives.enemy} side="enemy" />
       </div>
-      <ThreatNote threats={model.build.threats} />
     </section>
   );
 }

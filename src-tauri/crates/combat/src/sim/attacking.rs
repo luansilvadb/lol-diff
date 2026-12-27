@@ -11,6 +11,7 @@ use super::reflect::reflect;
 use super::smooth::{covered, Bounds};
 use super::status::{mark, slow};
 use super::step::Step;
+use crate::input::ControlKind;
 use crate::outcome::Source;
 use crate::rules::pace;
 
@@ -24,16 +25,19 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     }
     let (view, aim) = (&step.view[i], &step.aim[i]);
     let rate = rate(step, i);
-    let able = view.free * (1.0 - covered(step.board.state[i].disarm, step.dt));
+    let disarmed = covered(step.board.state[i].held(ControlKind::Disarm), step.dt);
+    let able = view.free * (1.0 - disarmed);
     // Only the keys have a place in `used`: what goes off by itself is paid for a step later.
-    let keyed = || {
-        let used = events.used.iter().zip(&unit.casts);
-        used.filter(|(used, _)| **used > 0.0)
-            .map(|(used, cast)| (used / cast.casts, cast))
-    };
-    let held: f64 = keyed()
-        .map(|(uses, cast)| uses * held_up(cast.cast_time, rate))
-        .sum();
+    let (mut held, mut resets) = (0.0, 0.0);
+    for c in events.wrote.each() {
+        let cast = &unit.casts[c];
+        let uses = events.used[c] / cast.casts;
+        held += uses * held_up(cast.cast_time, rate);
+        // An attack reset is one swing more.
+        if cast.resets_attack {
+            resets += uses;
+        }
+    }
     // What is more than the step holds is taken from the next ones.
     let state = &mut step.board.state[i];
     state.busy += held;
@@ -42,11 +46,6 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     // Swings that what triggered during the last step gave to this one.
     let owed = std::mem::take(&mut state.extra_swings);
     let seconds = step.dt * able - busy;
-    // An attack reset is one swing more.
-    let resets: f64 = keyed()
-        .filter(|(_, cast)| cast.resets_attack)
-        .map(|(uses, _)| uses)
-        .sum();
     let swings = (rate * seconds + (resets + owed) * able) * (1.0 - replaced);
     if swings <= 0.0 {
         return;

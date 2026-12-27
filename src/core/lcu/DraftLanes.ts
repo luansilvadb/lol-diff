@@ -2,10 +2,13 @@
 // is answered: a session or a chosen role that arrived meanwhile has its own.
 import type { Role } from '../data/types.ts';
 import type { RolePick } from '../recommendation/generatedTypes.ts';
-import { allyPicks, enemyPicks, type SessionDraft } from './champselect.ts';
-import type { Draft } from './types.ts';
+import { allyPicks, enemyPicks, pointedPicks, type SessionDraft } from './champselect.ts';
+import type { Draft, DraftMember } from './types.ts';
 
 export type InferRoles = (teams: RolePick[][]) => Promise<Record<number, Role>[]>;
+
+// Somebody pointing at a champion whose lane is not known.
+const unplaced = (team: DraftMember[], lanes: Record<number, Role>) => team.some((m) => !m.championId && m.hoverId && !lanes[m.cellId]);
 
 export class DraftLanes {
   private turn = 0;
@@ -19,8 +22,11 @@ export class DraftLanes {
   // same champion select stand when the engine cannot answer.
   async of(session: SessionDraft, chosen: Role | null, shown: Draft | null): Promise<Pick<Draft, 'enemyRoles' | 'allyRoles'> | null> {
     const turn = ++this.turn;
+    const teams = [session.theirTeam, session.myTeam];
     try {
-      const [enemyRoles, allyRoles] = await this.infer([enemyPicks(session.theirTeam), allyPicks(session.myTeam, chosen)]);
+      let lanes = await this.infer([enemyPicks(session.theirTeam), allyPicks(session.myTeam, chosen)]);
+      if (teams.some((team, i) => unplaced(team, lanes[i]))) lanes = await this.infer(teams.map((team, i) => pointedPicks(team, lanes[i])));
+      const [enemyRoles, allyRoles] = lanes;
       return turn === this.turn ? { enemyRoles, allyRoles } : null;
     } catch (error) {
       console.error('[engine]', error);

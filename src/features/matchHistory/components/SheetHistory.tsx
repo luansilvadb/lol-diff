@@ -21,7 +21,7 @@ export function SheetHistory({ player, sheet }: { player: SheetPlayer; sheet: Sh
     <>
       <SheetRecent stats={stats} championId={player.championId} />
       <div className={sheet.self ? 'ficha-columns own' : 'ficha-columns'}>
-        <SheetProfile stats={stats} self={sheet.self} />
+        <SheetProfile stats={stats} />
         {sheet.self ? <SheetOwn /> : <SheetGames rows={stats.last} />}
       </div>
     </>

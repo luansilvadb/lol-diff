@@ -1,34 +1,40 @@
-// The champions this one is strong or weak against; each opens its own page.
-import { useT } from '../../../shared/i18n/useT.ts';
+// The champions this one does well or badly against, as far as real matches prove it, with the gold
+// that makes the difference; each opens its own page.
+import type { Matchup, Matchups as Proven } from '../../../core/recommendation/generatedTypes.ts';
+import { useTranslator } from '../../../shared/i18n/useT.ts';
+import { cx, fmtSigned } from '../../../shared/lib/format.ts';
 import { useGameData } from '../hooks/useGameData.ts';
 import { ChampIcon } from './ChampIcon.tsx';
 
-interface Props { strong: string[]; weak: string[]; onOpen: (id: string) => void }
-
-export function Matchups({ strong, weak, onOpen }: Props) {
-  const t = useT();
+export function Matchups({ strong, weak, onOpen }: Proven & { onOpen: (id: string) => void }) {
+  const { t, locale } = useTranslator();
   const data = useGameData();
-  const column = (title: string, ids: string[]) => (
+  const none = <p className="cp-none">{t('champion.noMatchups')}</p>;
+  if (!strong.length && !weak.length) return <section className="sup cp-card cp-nobody"><h2 className="cap">{t('champion.matchups')}</h2>{none}</section>;
+  const sure = ({ measured }: Matchup) => t('champion.matchupOf', { n: measured.matches, margin: Math.round(measured.margin) });
+  const column = (title: string, opponents: Matchup[]) => (
     <div>
       <h2 className="cap">{title}</h2>
-      {ids.length ? (
+      {opponents.length ? (
         <ul className="cp-matchups">
-          {ids.map((id) => (
-            <li key={id}>
-              <button type="button" onClick={() => onOpen(id)}>
-                <ChampIcon id={id} />
-                <span>{data.champName(id)}</span>
+          {opponents.map((one) => (
+            <li key={one.id}>
+              <button type="button" title={sure(one)} onClick={() => onOpen(one.id)}>
+                <ChampIcon id={one.id} />
+                <span>{data.champName(one.id)}</span>
+                <strong className={cx('num', one.gold < 0 && 'minus')}>{fmtSigned(one.gold, locale)}</strong>
               </button>
             </li>
           ))}
         </ul>
-      ) : <p className="cp-none">{t('champion.noMatchups')}</p>}
+      ) : none}
     </div>
   );
   return (
     <section className="sup cp-card cp-versus" aria-label={t('champion.matchups')}>
       {column(t('champion.strongAgainst'), strong)}
       {column(t('champion.weakAgainst'), weak)}
+      <p className="cp-none">{t('champion.matchupsHint')}</p>
     </section>
   );
 }

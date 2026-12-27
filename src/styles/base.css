@@ -31,7 +31,7 @@ img { display: block; }
 .num { font-feature-settings: 'tnum' 1; }
 
 /* Straight on the art, or over the game, the secondary texts keep a lighter tone. */
-.titlebar, .sidebar, .stage-bar, .draft-team, .draft-hero, .draft-recs-head, .ld-hero, .ld-notes, .lv-head, .lv-tabs, .lv-strip,
+.titlebar, .sidebar, .stage-bar, .draft-team, .draft-hero, .draft-recs-head, .ld-hero, .lv-head, .lv-tabs, .lv-strip,
 .hs-head, .hs-summary, .hs-detail-bar, .pg-result, .cp-hero, .cp-back, .ficha-who, .lib-pool-text, .widget {
   --text-bright: var(--text-bright-art); --text-soft: var(--text-soft-art);
 }

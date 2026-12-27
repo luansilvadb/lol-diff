@@ -1,12 +1,15 @@
 //! Reads the sheets from where the builders leave them.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use coach::draft::Strength;
+use coach::tested::Tested;
 use coach::Typical;
 use fighters::Sheets;
 use gamedata::gear::Gear;
-use gamedata::{Champion, Kits, GEAR_FILE, KITS_FILE};
+use gamedata::{Champion, DamageType, Kits, GEAR_FILE, KITS_FILE};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
@@ -41,9 +44,38 @@ fn sheets() -> PathBuf {
     named.unwrap_or_else(|| root().join("target"))
 }
 
+fn champions() -> Result<Vec<Champion>, String> {
+    read(&root().join("../resources/data/champions.json"))
+}
+
+/// What each champion deals, by its sheet.
+pub fn damage_types() -> Result<HashMap<String, DamageType>, String> {
+    let all = champions()?.into_iter();
+    Ok(all.map(|one| (one.id, one.damage_type)).collect())
+}
+
+/// A table kept with the code, or the one `variable` names.
+fn kept<T: DeserializeOwned>(variable: &str, file: &str) -> Result<T, String> {
+    let named = std::env::var_os(variable).map(PathBuf::from);
+    let kept = || {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("data")
+            .join(file)
+    };
+    read(&named.unwrap_or_else(kept))
+}
+
+pub fn strength() -> Result<Strength, String> {
+    kept("LOLDIFF_STRENGTH", "strength.json")
+}
+
+/// What real players have tried, for the tables made from now on.
+pub fn tested() -> Result<Tested, String> {
+    kept("LOLDIFF_TESTED", "tested.json")
+}
+
 pub fn data() -> Result<Data, String> {
-    let (root, sheets) = (root(), sheets());
-    let champions: Vec<Champion> = read(&root.join("../resources/data/champions.json"))?;
+    let (champions, sheets) = (champions()?, sheets());
     let kits: Kits = read(&sheets.join("kits").join(KITS_FILE))?;
     let gear: Gear = read(&sheets.join("gear").join(GEAR_FILE))?;
     Ok(Data {
@@ -52,16 +84,17 @@ pub fn data() -> Result<Data, String> {
     })
 }
 
-/// The table already made; without one, it is made now and kept.
+/// The table the app comes with. Another one is named, and made now and kept where there is none.
 pub fn typical(data: &Data) -> Result<Typical, String> {
-    let named = std::env::var_os("LOLDIFF_TYPICAL").map(PathBuf::from);
-    let path = named.unwrap_or_else(|| root().join("target/typical/typical.json"));
+    let Some(path) = std::env::var_os("LOLDIFF_TYPICAL").map(PathBuf::from) else {
+        return read(&root().join("../resources/data/typical.json"));
+    };
     if path.exists() {
         return read(&path);
     }
     eprintln!("no table at {}: making it", path.display());
     let begun = Instant::now();
-    let table = super::typical::make(data, coach::ROUNDS);
+    let table = super::typical::make(data, coach::ROUNDS)?;
     write(&path, &table)?;
     eprintln!("made in {:.0} s", begun.elapsed().as_secs_f64());
     Ok(table)

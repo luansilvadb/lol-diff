@@ -1,9 +1,11 @@
 // Practice Tool and custom games: no assigned roles and possibly no enemies at all; the Draft,
-// loading screen and match features still answer (needs `npm run fetch-data`).
+// loading screen and match features still answer. And which champions of a draft are confirmed, by
+// what the client says of each pick (needs `npm run fetch-data`).
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { loadDatabase } from '../../helpers.ts';
 import { allyPicks, normalizeSession } from '../../../src/core/lcu/champselect.ts';
+import { ClientSelect } from './clientSelect.ts';
 
 const db = loadDatabase();
 const keyOf = (id) => Number(db.byId[id].key);
@@ -65,4 +67,46 @@ test('a client lane equal to the one chosen by an unassigned player is deduced a
 
   // Sent without a role, so the engine gives that ally another lane than the player's.
   assert.deepStrictEqual(picks.map((p) => p.role), [null, null, 'MIDDLE', null, null]);
+});
+
+const seatsOf = (select: ClientSelect) => {
+  const { myTeam, theirTeam } = normalizeSession(select.session(), db)!;
+  return Object.fromEntries([...myTeam, ...theirTeam].filter((m) => m.championId || m.hoverId).map((m) => [m.cellId, [m.championId, m.hoverId]]));
+};
+
+test('a champion in a seat whose pick is still open is only pointed at, on either team', () => {
+  const select = new ClientSelect(db, 2);
+  select.intend(1, 'LeeSin');
+  select.point(0, 'Garen');
+  select.point(5, 'Darius');
+
+  assert.deepStrictEqual(seatsOf(select), { 0: [null, 'Garen'], 1: [null, 'LeeSin'], 5: [null, 'Darius'] });
+
+  select.confirm(0, 'Garen');
+  select.confirm(5, 'Teemo');
+
+  assert.deepStrictEqual(seatsOf(select), { 0: ['Garen', null], 1: [null, 'LeeSin'], 5: ['Teemo', null] });
+});
+
+test('in their turn the champion pointed at counts over the one meant before it', () => {
+  const select = new ClientSelect(db, 2);
+  select.intend(0, 'Garen');
+  select.point(0, 'Malphite');
+
+  assert.deepStrictEqual(seatsOf(select), { 0: [null, 'Malphite'] });
+});
+
+test('champions traded after their picks are confirmed where they went', () => {
+  const select = new ClientSelect(db, 2);
+  select.confirm(0, 'Garen');
+  select.confirm(1, 'LeeSin');
+  select.trade(0, 1);
+
+  assert.deepStrictEqual(seatsOf(select), { 0: ['LeeSin', null], 1: ['Garen', null] });
+});
+
+test('without picks to wait for, as in a mode without a draft, whoever is in a seat is confirmed', () => {
+  const draft = normalizeSession({ ...practiceSelect, theirTeam: [{ cellId: 5, championId: keyOf('Zed') }] }, db)!;
+
+  assert.deepStrictEqual([...draft.myTeam, ...draft.theirTeam].map((m) => [m.championId, m.hoverId]), [['Ahri', null], ['Zed', null]]);
 });

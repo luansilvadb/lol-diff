@@ -46,8 +46,10 @@ pub(crate) fn put<L: Ledger>(
         inbox.shielded += times;
     }
     for guard in &parcel.guards {
-        let (hits, less) = (guard.hits * times, worth(&guard.less));
-        inbox.guard.add(local, hits, less, guard.seconds);
+        let (hits, less) = (guard.hits * times * spent, worth(&guard.less));
+        inbox
+            .guard
+            .add(local, (hits, less), guard.seconds, times * spent);
     }
     if let Some(mana) = &parcel.mana {
         inbox.mana += worth(mana) * times;
@@ -86,6 +88,7 @@ fn cover<L: Ledger>(
     let welcome = 1.0 + units[to].stats.healing_received;
     let power = power * (welcome + taker.bonus.healing_received).max(0.0);
     let shields = power * (1.0 - taker.shield_break.clamp(0.0, 1.0));
+    gift.times = times * spent;
     if let Some(heal) = &parcel.heal {
         gift.heal = (worth(heal) * times + heal.of_dealt * dealt) * power;
     }

@@ -12,6 +12,8 @@ use super::*;
 
 #[path = "desk_failures.rs"]
 mod failures;
+#[path = "desk_held.rs"]
+mod held;
 
 fn db() -> Db {
     let champion = r#"[{"id":"Garen","key":86,"tags":["Fighter"],"resource":"NONE","info":{},"stats":{},"positions":["TOP"],
@@ -56,7 +58,7 @@ fn desk(held: bool) -> (Desk, Receiver<String>, Sender<()>) {
         }
         let done = match step {
             "runes" => Plan { equipped: true, perks: Perks { runes: vec![7], ..Perks::default() }, ..plan },
-            _ => Plan { reasoned: plan.settled, settled: true, order: vec![1], ..plan },
+            _ => Plan { reasoned: plan.settled, settled: true, order: vec![1], buy: Some(Vec::new()), ..plan },
         };
         (!stop.pulled()).then_some(done)
     };
@@ -163,24 +165,6 @@ fn a_match_answers_its_latest_question_and_a_new_match_starts_afresh() {
     let carried = ask(15.0, Progress::Quick);
     assert_eq!((carried.order, carried.settled), (vec![1], false), "in between, the last one is on the screen");
     assert_eq!(ask(0.5, Progress::Quick).order, Vec::<u32>::new());
-}
-
-#[test]
-fn what_was_brought_against_others_is_there_at_once_and_goes_into_the_match() {
-    let db = db();
-    let (desk, asked, _go) = desk(false);
-    let mut other = about("Garen");
-    (other.me.role, other.enemies) = (Some("TOP".into()), about("Darius").enemies);
-    desk.before(&over(&db, 1), Asker::Draft, &other, Progress::Runes).unwrap();
-    other.enemies = vec![ItemSeat { champion: Some("Darius".into()), ..ItemSeat::default() }];
-    let next = desk.before(&over(&db, 1), Asker::Draft, &other, Progress::Quick).unwrap();
-    assert_eq!((next.perks.runes, next.equipped), (vec![7], false), "and still to be looked at again");
-    asked.try_iter().for_each(drop);
-    // Once the match is on nobody chooses runes.
-    let quick = desk.playing(&over(&db, 1), &playing(3.0), Progress::Quick);
-    let whole = desk.playing(&over(&db, 1), &playing(3.0), Progress::Whole);
-    assert_eq!((quick.perks.runes, whole.perks.runes), (vec![7], vec![7]));
-    assert_eq!(asked.try_iter().collect::<Vec<_>>(), ["items Garen 3", "why Garen 3"]);
 }
 
 #[test]

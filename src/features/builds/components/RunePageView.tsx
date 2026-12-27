@@ -1,17 +1,16 @@
 // A rune page: both trees with the keystone, the runes with their short descriptions and the
-// stat shards; with a guide, how to use the keystone.
+// stat shards.
 import type { RunePage } from '../../../core/lcu/types.ts';
-import type { KeystoneTip as Tip } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
+import { inOneLine } from '../../../shared/lib/gameText.ts';
 import { RuneIcon, useGameData, type UiRune } from '../../database/index.ts';
-import { KeystoneTip } from './KeystoneTip.tsx';
 
 function TreeHead({ tree }: { tree: UiRune | null }) {
   const data = useGameData();
   return <div className="tree-head">{tree ? <img src={data.asset(tree.icon)} alt="" /> : null}<span>{tree ? tree.name : ''}</span></div>;
 }
 
-// A rune with the game's short description (line breaks flattened; the tooltip has it in full).
+// A rune with the game's short description (the tooltip has it with its line breaks).
 function RuneCell({ id }: { id: number }) {
   const data = useGameData();
   const r = data.rune(id);
@@ -20,13 +19,13 @@ function RuneCell({ id }: { id: number }) {
       <RuneIcon id={id} />
       <div className="rune-text">
         <span>{r ? r.name || '' : ''}</span>
-        {r && r.description ? <span className="rune-desc" dangerouslySetInnerHTML={{ __html: r.description.replace(/<br\s*\/?>/gi, ' ') }} /> : null}
+        {r && r.description ? <span className="rune-desc" dangerouslySetInnerHTML={{ __html: inOneLine(r.description) }} /> : null}
       </div>
     </div>
   );
 }
 
-export function RunePageView({ runes, tip }: { runes: RunePage; tip?: Tip | null }) {
+export function RunePageView({ runes }: { runes: RunePage }) {
   const t = useT();
   const data = useGameData();
   const ids = runes.selectedPerkIds;
@@ -36,7 +35,6 @@ export function RunePageView({ runes, tip }: { runes: RunePage; tip?: Tip | null
       <div className="rune-col">
         <TreeHead tree={data.rune(runes.primaryStyleId)} />
         <div className="keystone"><RuneIcon id={ids[0]} size="lg" /><strong>{keystone ? keystone.name : ''}</strong></div>
-        <KeystoneTip tip={tip} />
         <div className="rune-row">{ids.slice(1, 4).map((id) => <RuneCell key={id} id={id} />)}</div>
       </div>
       <div className="rune-col">

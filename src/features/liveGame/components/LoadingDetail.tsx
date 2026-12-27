@@ -1,9 +1,9 @@
-// The body of a window opened from the loading screen.
+// The body of a window opened from the loading screen: one player.
 import { useLoadingDetail } from '../hooks/useLoadingDetail.ts';
-import type { DetailSubject } from '../loadingDetail.ts';
-import { DetailContent } from './DetailContent.tsx';
+import type { PlayerSubject } from '../loadingDetail.ts';
+import { PlayerBrief } from './PlayerBrief.tsx';
 
-export function LoadingDetail({ subject }: { subject: DetailSubject }) {
+export function LoadingDetail({ subject }: { subject: PlayerSubject }) {
   const detail = useLoadingDetail(subject);
-  return detail ? <DetailContent detail={detail} /> : null;
+  return detail ? <PlayerBrief {...detail} /> : null;
 }

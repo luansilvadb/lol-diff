@@ -2,6 +2,7 @@
 //! once everyone buys the best they can. The app shows it before its own answer is ready, and takes
 //! from it whatever nobody knows of the other players.
 
+use coach::tested::Tested;
 use coach::{generate, Progress, ROUNDS};
 use fighters::Sheets;
 use gamedata::gear::Gear;
@@ -15,6 +16,8 @@ pub struct Sources<'a> {
     pub champions: &'a [u8],
     pub kits: &'a [u8],
     pub gear: &'a [u8],
+    /// What real players have tried, which is all the builds are made of.
+    pub tested: &'a [u8],
 }
 
 impl Sources<'_> {
@@ -39,6 +42,7 @@ pub fn make(files: &Sources, threads: usize, progress: &(dyn Fn(&str) + Sync)) -
     let mut report = |Progress { round, changed, total }: Progress| {
         progress(&format!("usual builds, round {round}: {changed} of {total} start differently"));
     };
-    let table = generate(&sheets, &gear, threads, ROUNDS, &mut report);
+    let tested: Tested = serde_json::from_slice(files.tested)?;
+    let table = generate(&sheets, &gear, Some(&tested), threads, ROUNDS, &mut report);
     Ok(serde_json::to_vec(&table)?)
 }

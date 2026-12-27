@@ -1,17 +1,17 @@
 //! What `uses` of one ability do: damage now, damage to come, empowered attacks, control, aid.
 
-use super::blow::Blow;
+use super::blow::{kept, Blow};
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, reach, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
 use super::harm::{hold, sent};
-use super::inbox::Grant;
 use super::ledger::Ledger;
-use super::smooth::{covered, refreshed, Bounds};
+use super::smooth::{paid, refreshed, Bounds};
 use super::spread::spread;
 use super::status::{apply, mark};
 use super::step::Step;
+use super::veil::block;
 use super::waits::carrying;
 use super::{late, on_hit};
 use crate::model::cast::Cast;
@@ -39,9 +39,7 @@ pub(crate) fn release<L: Ledger>(
 
     events.used[c] += uses * cast.casts;
     events.cast_count += uses * cast.casts;
-    for (landed, hit) in events.casts[c].iter_mut().zip(on) {
-        *landed += hit * cast.casts;
-    }
+    events.cast(c, cast.casts, &on);
     // What only helps its caster finds enemies too, and does not hit them.
     if cast.on_hit > 0.0 || cast.payload.lands {
         for (hits, hit) in events.hits.iter_mut().zip(on) {
@@ -66,7 +64,7 @@ pub(crate) fn deliver<L: Ledger>(
         close_in(step, i, cast, uses);
     }
     if cast.lands_after > 0.0 {
-        late::wait(step, (i, c), cast.lands_after, uses, on);
+        late::wait(step, (i, c), uses, on, events);
     } else {
         land(step, (i, c), uses, on, events);
     }
@@ -82,7 +80,9 @@ pub(crate) fn land<L: Ledger>(
     let roster = step.roster;
     let cast = &roster.units[i].casts[c];
     let payload = &cast.payload;
-    let (by, blow) = (cast.by, Blow::of(cast));
+    let kept = kept(cast, &step.aim[i], roster.crowd);
+    let blow = Blow::of(&kept);
+    let by = cast.by;
     let held = cast.shared.map(|shared| (shared, sent(step, i)));
 
     let before = drained(step, i, cast);
@@ -93,11 +93,11 @@ pub(crate) fn land<L: Ledger>(
     let (dt, out) = (step.dt, step.view[i].out);
     let memory = &mut step.board.memory[i].casts[c];
     if let Some(channel) = cast.channel {
-        memory.channel = refreshed(memory.channel, channel.seconds, uses);
+        memory.channel = refreshed(memory.channel, channel.seconds, uses, dt);
     }
     memory.empowered += uses * payload.attacks;
     if payload.lasting_seconds > 0.0 {
-        memory.lasting = refreshed(memory.lasting, payload.lasting_seconds, uses);
+        memory.lasting = refreshed(memory.lasting, payload.lasting_seconds, uses, dt);
     }
     let mut ticked = Dose {
         uses: 0.0,
@@ -105,13 +105,12 @@ pub(crate) fn land<L: Ledger>(
         dealt: 0.0,
     };
     if payload.over_seconds > 0.0 {
-        // Uses spread over the step have, on average, ticked for half of it already.
-        let part = (0.5 * dt / payload.over_seconds).at_most(1.0);
+        let (part, left) = paid(payload.over_seconds, dt);
         ticked.uses = uses * part;
         ticked.on = on.map(|hit| hit * part);
         // As much as the caster makes of it now, whatever becomes of it later.
         let later = on.map(|hit| hit * (1.0 - part) * out);
-        memory.burn((uses - ticked.uses) * out, later, payload.over_seconds);
+        memory.burn((uses - ticked.uses) * out, later, left);
         strikes(step, i, &payload.over, &ticked.on, Blow::STAYS, by);
     }
     if cast.on_hit > 0.0 {
@@ -157,23 +156,6 @@ pub(crate) fn dealt_by<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
         .foes(i)
         .map(|j| step.inbox[j].damage[local])
         .sum()
-}
-
-/// A spell shield takes the hit, and everything it carries, off whoever holds one.
-fn block<L: Ledger>(step: &mut Step<L>, i: usize, uses: f64, on: &mut [f64; MAX_SIDE]) {
-    let aim = &step.aim[i];
-    let dt = step.dt;
-    for (k, hit) in on.iter_mut().enumerate().take(aim.count) {
-        let to = aim.first + k;
-        let state = &step.board.state[to];
-        let shield = state.spell_shield + state.veil * covered(state.veil_left, dt);
-        let landing = *hit * uses;
-        if shield > 0.0 && landing > 0.0 {
-            let blocked = shield.at_most(landing);
-            *hit *= 1.0 - blocked / landing;
-            step.grants.push(Grant::Blocked { to, times: blocked });
-        }
-    }
 }
 
 fn close_in<L: Ledger>(step: &mut Step<L>, i: usize, cast: &Cast, uses: f64) {

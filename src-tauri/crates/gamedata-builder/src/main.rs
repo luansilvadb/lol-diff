@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use gamedata_builder::database::{build_database, Options};
 use gamedata_builder::source::{DirSource, HttpSource, Recording, Source};
-use gamedata_builder::{draft, js, output, typical, Result};
+use gamedata_builder::{js, output, typical, Result};
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -25,8 +25,7 @@ fn run() -> Result<()> {
     }
     let progress = |step: &str| println!("{step}");
     let make = |files: &typical::Sources| typical::make(files, typical::threads(), &progress);
-    let pairs = |files: &typical::Sources, usual: &[u8]| draft::make(files, usual, typical::threads());
-    let options = Options { out: &args.out, icons: args.icons, typical: &make, draft: &pairs };
+    let options = Options { out: &args.out, icons: args.icons, typical: &make };
     let report = build_database(source.as_ref(), &options, &progress)?;
     if let Some(file) = &args.icon_list {
         output::write_file(file, js::stringify(&report.icon_files)?.as_bytes())?;

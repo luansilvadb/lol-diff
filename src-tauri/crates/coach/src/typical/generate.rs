@@ -16,8 +16,8 @@ use super::{lane_name, Typical};
 use crate::book::Book;
 use crate::effort::Stop;
 use crate::judge::{How, Refusal};
-use crate::perks::Trees;
 use crate::problem::Problem;
+use crate::tested::Tested;
 
 /// Rounds the cast gets at most.
 pub const ROUNDS: usize = 6;
@@ -47,6 +47,8 @@ pub struct Making<'a> {
     pub rounds: usize,
     /// The table to begin from: a build of it stays until another is clearly better.
     pub before: Option<&'a Typical>,
+    /// What real players have tried, which is all the builds may be made of.
+    pub tested: Option<&'a Tested>,
     pub stop: Stop,
 }
 
@@ -65,6 +67,7 @@ pub struct Made {
 pub fn generate(
     sheets: &Sheets,
     gear: &Gear,
+    tested: Option<&Tested>,
     threads: usize,
     rounds: usize,
     report: &mut dyn FnMut(Progress),
@@ -73,6 +76,7 @@ pub fn generate(
         threads,
         rounds,
         before: None,
+        tested,
         stop: Stop::default(),
     };
     let made = generate_from(sheets, gear, &making, report);
@@ -94,12 +98,13 @@ pub fn generate_from(
     let refused = how.refused.clone();
     let all = entries(sheets);
     let mut table = measured(sheets, gear, making.threads);
+    table.tested = making.tested.cloned();
     if let Some(before) = making.before {
-        table.builds = still_good(&Book::new(sheets, before), before, &all);
+        let kept = still_good(&Book::new(sheets, &table), before, &all);
+        table.builds = kept;
     }
     let mut work = Rounds {
         sheets,
-        trees: Trees::new(sheets),
         threads: making.threads,
         how,
         table,

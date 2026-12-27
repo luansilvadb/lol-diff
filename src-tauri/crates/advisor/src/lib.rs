@@ -37,10 +37,12 @@ pub use advise::{advise, sketch};
 pub use catalog::{Catalog, Item, Kind};
 pub use config::Config;
 pub use explain::{appraise, explain, follow, Explanation, Row};
+pub use hold::needed;
 pub use judge::{paired, Held, HeldItem, Judge, Scene};
 pub use lane::Lane;
 pub use next::Shop;
 pub use request::{Advice, Previous, Request};
+pub use search::{Apart, Places};
 pub use stage::{
     encounters, people, pressure, scene_weights, Deadly, Met, Situation, DEADLY_AT, LANES_LAST,
 };

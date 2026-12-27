@@ -1,17 +1,9 @@
-//! Who sits where in a draft: the lanes nobody told are worked out from who usually plays them.
+//! Who sits where in a draft: the lanes nobody told are worked out from who is met there most.
 
 use advisor::Lane;
 
-use super::table::DraftTable;
+use super::strength::Strength;
 use crate::known::{assign, Claim, LANES};
-
-/// Somebody in the draft: their row of the table and the lane they play. The row may be of another
-/// lane, for whoever is never seen in this one.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Seated {
-    pub row: usize,
-    pub lane: Lane,
-}
 
 /// Somebody already picked.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -29,41 +21,34 @@ pub struct Draft {
     pub banned: Vec<String>,
 }
 
-fn claim(table: &DraftTable, one: Option<&Taken>) -> Claim {
+fn claim(table: &Strength, one: Option<&Taken>) -> Claim {
     let Some(one) = one else { return Claim::Open };
-    let rate = |lane| {
-        table
-            .find(&one.champion, lane)
-            .map_or(0.0, |at| table.picks[at].rate)
-    };
+    // As many matches are counted in every lane, so they compare as they are.
+    let met = |lane| table.own(&one.champion, lane).map_or(0, |own| own.matches);
     match one.lane {
         Some(lane) => Claim::Given(lane),
-        None => Claim::Rates(LANES.map(rate)),
+        None => Claim::Rates(LANES.map(|lane| f64::from(met(lane)))),
     }
 }
 
-/// The lanes of a team of which `first` is known to play its own.
-fn seated(table: &DraftTable, first: Option<Lane>, team: &[Taken]) -> Vec<(String, Seated)> {
+/// The champion in each lane of a team, of which `first` is known to play its own.
+fn seated<'a>(table: &Strength, first: Option<Lane>, team: &'a [Taken]) -> Vec<(Lane, &'a str)> {
     let mine = usize::from(first.is_some());
     let claims: [Claim; 5] = std::array::from_fn(|seat| match (seat, first) {
         (0, Some(lane)) => Claim::Given(lane),
         _ => claim(table, team.get(seat - mine)),
     });
     let lanes = assign(&claims);
-    let team = team.iter().zip(&lanes[mine..]);
-    let team = team.filter_map(|(one, &lane)| {
-        let row = table.nearest(&one.champion, lane)?;
-        Some((one.champion.clone(), Seated { row, lane }))
-    });
-    team.collect()
+    let team = team.iter().map(|one| one.champion.as_str());
+    lanes.into_iter().skip(mine).zip(team).collect()
 }
 
 impl Draft {
-    pub(super) fn allies(&self, table: &DraftTable) -> Vec<(String, Seated)> {
+    pub(super) fn allies(&self, table: &Strength) -> Vec<(Lane, &str)> {
         seated(table, Some(self.lane), &self.allies)
     }
 
-    pub(super) fn enemies(&self, table: &DraftTable) -> Vec<(String, Seated)> {
+    pub(super) fn enemies(&self, table: &Strength) -> Vec<(Lane, &str)> {
         seated(table, None, &self.enemies)
     }
 

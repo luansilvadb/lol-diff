@@ -19,7 +19,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let threads = args.next().and_then(|text| text.parse().ok()).unwrap_or_else(typical::threads);
     let read = |file: &str| std::fs::read(base.join(file));
     let (champions, kits, gear) = (read("champions.json")?, read("kits.json")?, read("gear.json")?);
-    let files = typical::Sources { champions: &champions, kits: &kits, gear: &gear };
+    let tested = read("tested.json")?;
+    let files = typical::Sources { champions: &champions, kits: &kits, gear: &gear, tested: &tested };
     let begun = Instant::now();
     let table = typical::make(&files, threads, &|step| println!("{:>5.0} s  {step}", begun.elapsed().as_secs_f64()))?;
     println!("{:>5.0} s  done with {threads} threads", begun.elapsed().as_secs_f64());

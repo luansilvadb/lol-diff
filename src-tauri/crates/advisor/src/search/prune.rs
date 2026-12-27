@@ -99,9 +99,10 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
 
     let mut best: Vec<(f64, u32)> = shape.items.iter().map(|&id| (gain(&id), id)).collect();
     best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let joins = |with: &[u32], id| shape.fits(ctx.catalog, with, id) && shape.agrees(with, id);
     let mut core: Vec<u32> = Vec::new();
     for &(_, id) in &best {
-        if core.len() < CORE.min(shape.item_slots) && shape.allows(ctx.catalog, &core, id) {
+        if core.len() < CORE.min(shape.item_slots) && joins(&core, id) {
             core.push(id);
         }
     }
@@ -112,7 +113,7 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
         let mut beside: Vec<u32> = Vec::new();
         for &other in core.iter().filter(|&&o| o != id) {
             beside.push(other);
-            if !shape.allows(ctx.catalog, &beside, id) {
+            if !joins(&beside, id) {
                 beside.pop();
             }
         }
@@ -131,6 +132,7 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
         })
         .collect();
     let by_gold: Vec<(f64, u32)> = shape.items.iter().map(|&id| (per_gold(id), id)).collect();
+    let order: Vec<u32> = best.iter().map(|&(_, id)| id).collect();
     let items = take_turns(&[best, with_core, by_gold], ctx.config.candidates);
 
     let boots_solo: Vec<(f64, u32)> = shape.boots.iter().map(|&id| (gain(&id), id)).collect();
@@ -140,7 +142,7 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
     rates.sort_by(f64::total_cmp);
     let rate = TAIL_SHARE * rates.get(rates.len() / 2).copied().unwrap_or(0.0);
     Pool {
-        items,
+        items: shape.with_openers(&order, items),
         boots,
         worth,
         rate,

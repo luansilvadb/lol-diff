@@ -16,7 +16,7 @@ pub struct Packet {
 pub enum PacketEffect {
     Damage(DamageType),
     Heal,
-    /// Lasts for `seconds`, fading evenly over them.
+    /// Stands for `seconds`, all that is left of it until they are over.
     Shield {
         seconds: f64,
         magic_only: bool,

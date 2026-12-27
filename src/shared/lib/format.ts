@@ -5,6 +5,9 @@ export const fmtMinutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.fl
 // Always `digits` decimals.
 export const fmtFixed = (v: number, locale: string, digits: number) =>
   v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+// A lead or a loss, always with its sign; what rounds to zero has none.
+export const fmtSigned = (v: number, locale: string, digits = 0) =>
+  v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'exceptZero' }).replace('-', '−');
 export const fmtGold = (v: number, locale: string) =>
   (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })}k` : String(Math.round(v)));
 export const kdaRatio = (k: number, d: number, a: number, locale: string) => fmtFixed((k + a) / Math.max(1, d), locale, 2);

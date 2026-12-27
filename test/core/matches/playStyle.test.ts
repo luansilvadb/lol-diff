@@ -1,4 +1,4 @@
-// Game rows, summaries and play-style traits.
+// Game rows, summaries and the figures of a play style.
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { average, groupBy, round, summary, type GameRow } from '../../../src/core/matches/gameRows.ts';
@@ -20,7 +20,17 @@ test('fewer than five Rift games give no play style', () => {
   assert.deepStrictEqual(playStyle([row({}), row({})]), []);
 });
 
-test('a farming team player who carries is told so', () => {
-  const keys = playStyle(Array.from({ length: 6 }, () => row({}))).map((t) => t.key);
-  assert.ok(['style.farmer', 'style.teamplayer', 'style.carry'].every((k) => keys.includes(k)), keys.join());
+test('a play style is what was counted in the games, whatever it is, with no verdict', () => {
+  const games = Array.from({ length: 6 }, (_, i) => row({ d: i % 2 ? 2 : 9, champ: i ? 'Ahri' : 'Zed' }));
+
+  assert.deepStrictEqual(playStyle(games), [
+    { key: 'farm', value: 7.5 }, { key: 'fights', value: 3.5 }, { key: 'deaths', value: 5.5 }, { key: 'kills', value: 65 },
+    { key: 'damage', value: 30 }, { key: 'vision', value: 0.8 }, { key: 'champions', value: 2 },
+  ]);
+});
+
+test('what the games do not tell is left out: farm away from the lanes, and figures nobody has', () => {
+  const games = Array.from({ length: 6 }, () => row({ pos: 'JUNGLE', kp: null, share: null }));
+
+  assert.deepStrictEqual(playStyle(games).map((x) => x.key), ['fights', 'deaths', 'vision', 'champions']);
 });

@@ -11,7 +11,6 @@ mod changes;
 mod complete;
 mod coverage;
 mod database;
-mod draft;
 mod jumps;
 mod numbers;
 mod reasons;
@@ -78,7 +77,6 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
     assets::check(db, context.folder, &mut hard);
     sheets::readable(db, &mut hard);
     typical::check(db, &mut hard);
-    draft::check(db, &mut hard);
     for failure in &context.engine.failures {
         hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }

@@ -1,5 +1,6 @@
 // Numbers and names as the in-game screen writes them: whole gold with the locale's separators.
 import type { Scores } from '../../core/live/types.ts';
+import { inOneLine } from '../../shared/lib/gameText.ts';
 
 export const fmtNum = (locale: string, v: number) => Math.round(v).toLocaleString(locale);
 
@@ -25,4 +26,4 @@ export const gameName = (riotId: string) => riotId.split('#')[0];
 // The game's short descriptions as one plain line: what comes before the first blank line.
 export const firstParagraph = (html: string) => plainText(html.split(/<br\s*\/?>\s*<br\s*\/?>/i)[0]);
 
-export const plainText = (html: string) => html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+export const plainText = (html: string) => inOneLine(html).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();

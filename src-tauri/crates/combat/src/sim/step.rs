@@ -21,6 +21,9 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub view: &'a [View; MAX_UNITS],
     pub aim: &'a [Aim; MAX_UNITS],
     pub coef: &'a [Coef; MAX_UNITS],
+    /// `waits::cover` of each fighter, and `View::helped` of each side together.
+    pub cover: [f64; MAX_UNITS],
+    pub helped: [f64; 2],
     pub inbox: &'a mut [Inbox; MAX_UNITS],
     pub grants: &'a mut Vec<Grant>,
     /// What allies share, given once everyone has acted.
@@ -38,8 +41,10 @@ pub(crate) struct Step<'a, L: Ledger> {
     pub landed: AllLanded,
     /// Distance each fighter dashes towards each enemy, applied once all have acted.
     pub dash: [[f64; MAX_SIDE]; MAX_UNITS],
-    /// Share of the step in which each fighter's health cannot be taken below the last sliver.
+    /// Until which part of the step each fighter's health cannot be taken below the last sliver,
+    /// and the damage that landed there meanwhile.
     pub undying: [f64; MAX_UNITS],
+    pub shrugged: [f64; MAX_UNITS],
     /// Whether each side has someone within the enemy's reach: what heals and shields wait for.
     pub under_fire: [f64; 2],
     pub ledger: &'a mut L,
@@ -67,8 +72,8 @@ impl<L: Ledger> Step<'_, L> {
         if blow.attack {
             inbox.attack_damage[local] += dealt;
         }
-        if blow.stays {
-            inbox.stays += dealt;
+        if let Some(stays) = blow.stays {
+            inbox.stays += dealt * stays[k];
         }
         if kind == 1 {
             inbox.magic += dealt;

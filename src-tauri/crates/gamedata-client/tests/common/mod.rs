@@ -19,11 +19,13 @@ pub type Files = Vec<(&'static str, &'static [u8])>;
 
 pub fn sample() -> Files {
     vec![
-        ("meta.json", br#"{"schema":7}"#),
+        ("meta.json", br#"{"schema":8}"#),
         ("champions.json", br#"[{"id":"Annie"}]"#),
         ("texts/en.json", br#"{"Annie":"fire"}"#),
         ("img/champion/Annie.png", b"picture of Annie"),
         ("img/item/1001.png", b"picture of boots"),
+        ("strength.json", br#"{"Annie":50}"#),
+        ("tested.json", br#"{"champions":{}}"#),
     ]
 }
 

@@ -3,22 +3,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Field, JsMap};
+use crate::Field;
 
 pub type Names = Vec<Option<String>>;
 pub type ItemIds = Vec<Option<f64>>;
-/// Items by champion id.
-pub type EnemyItems = JsMap<Option<ItemIds>>;
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct EnemyScore {
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub kills: Field<f64>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub deaths: Field<f64>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub assists: Field<f64>,
-}
 
 /// Boots in a slot the game does not report (core/live/BootsTracker.ts).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -29,21 +17,10 @@ pub struct HiddenBoots {
     pub finished: Field<bool>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct BuildRequest {
     pub champion_id: String,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub enemy_id: Field<String>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub enemy_ids: Field<Names>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub role: Field<String>,
-    // In a match: what each enemy bought and their score, by champion id.
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub enemy_items: Field<EnemyItems>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub enemy_stats: Field<JsMap<Option<EnemyScore>>>,
-    #[serde(default, skip_serializing_if = "Field::is_absent")]
-    pub enemy_levels: Field<JsMap<Option<f64>>>,
+    pub enemy_id: Option<String>,
+    // Without one, the champion's most played.
+    pub role: Option<String>,
 }

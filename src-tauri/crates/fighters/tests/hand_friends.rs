@@ -36,7 +36,9 @@ fn aims(champion: &str, alone: bool, key: usize) -> Vec<Aim> {
 /// For a heal the champion may keep, and for one only for another.
 const NEEDIEST: Aim = Aim::Ally(AllyPick::NeediestOrCaster);
 const NEEDIEST_OTHER: Aim = Aim::Ally(AllyPick::Neediest);
-const IN_DANGER: Aim = Aim::Ally(AllyPick::StrongestInDanger);
+/// The same for what protects.
+const IN_DANGER: Aim = Aim::Ally(AllyPick::StrongestInDangerOrCaster);
+const IN_DANGER_OTHER: Aim = Aim::Ally(AllyPick::StrongestInDanger);
 const ALL: Aim = Aim::Ally(AllyPick::All);
 
 #[test]
@@ -67,7 +69,9 @@ fn an_ally_and_the_champion_both_get_their_part() {
 
 #[test]
 fn what_is_only_for_another_is_worth_nothing_alone() {
-    for (champion, key, to) in [("Soraka", W, NEEDIEST_OTHER), ("Shen", R, IN_DANGER), ("TahmKench", R, IN_DANGER)] {
+    for (champion, key, to) in
+        [("Soraka", W, NEEDIEST_OTHER), ("Shen", R, IN_DANGER_OTHER), ("TahmKench", R, IN_DANGER_OTHER)]
+    {
         assert!(aims(champion, false, key).contains(&to), "{champion}");
         assert_eq!(aims(champion, true, key), [], "{champion}");
         let left = prepare(common::sheets(), &person(champion, 16)).expect("a sheet").left_out().to_vec();

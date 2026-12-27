@@ -25,10 +25,11 @@ export function ChampionSelector({ model, target, scores, onClose }: Props) {
   const data = useGameData();
   const service = useService(ChampSelectService);
   const [text, setText] = useState('');
-  const [role, setRole] = useState<Role | null>(target.kind === 'pick' ? ROLES[target.index] : null);
+  const lane = target.kind === 'pick' ? ROLES[target.index] : null;
+  const [role, setRole] = useState<Role | null>(lane);
   const current = valueAt(model, target);
   const mine = isMySlot(model, target);
-  const champions = pickerList([...data.champions], { text, role, scores: mine ? scores : null });
+  const champions = pickerList([...data.champions], { text, role, scores: mine ? scores : null, lane });
   const taken = takenChampions(model, current);
   const first = firstFree(champions, taken);
   // On its way out it answers nothing any more.

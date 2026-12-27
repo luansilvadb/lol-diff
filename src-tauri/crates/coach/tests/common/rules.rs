@@ -14,7 +14,8 @@ const SMITE: u32 = 11;
 const OTHERS: [u32; 7] = [7, 6, 21, 3, 14, 1, 12];
 pub const SHARDS: [[u32; 3]; 3] = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]];
 
-pub fn check_page(world: &World, who: &str, lane: Lane, page: &Page) {
+/// Everybody brings `flash`, but the few nobody plays with it: they bring two of the others.
+pub fn check_page(world: &World, who: &str, lane: Lane, page: &Page, flash: bool) {
     let place = |id: &u32| {
         let rune = world.gear.runes.iter().find(|rune| rune.id == *id);
         let rune = rune.unwrap_or_else(|| panic!("{who}: no rune {id}"));
@@ -34,14 +35,27 @@ pub fn check_page(world: &World, who: &str, lane: Lane, page: &Page) {
         assert!(row.contains(shard), "{who}: {:?}", page.shards);
     }
     assert_eq!(page.spells.len(), 2, "{who}");
-    assert!(page.spells.contains(&FLASH), "{who}: {:?}", page.spells);
-    let other = page.spells.iter().copied().find(|&id| id != FLASH);
-    let other = other.unwrap_or_else(|| panic!("{who}: Flash twice"));
-    let right = match lane {
-        Lane::Jungle => other == SMITE,
-        _ => OTHERS.contains(&other),
-    };
-    assert!(right, "{who} in {lane:?}: {:?}", page.spells);
+    let [one, two] = [page.spells[0], page.spells[1]];
+    assert_ne!(one, two, "{who}");
+    assert_eq!(
+        [one, two].contains(&FLASH),
+        flash,
+        "{who}: {:?}",
+        page.spells
+    );
+    let smites = lane == Lane::Jungle;
+    assert_eq!(
+        [one, two].contains(&SMITE),
+        smites,
+        "{who} in {lane:?}: {:?}",
+        page.spells
+    );
+    let known = |id: &u32| [FLASH, SMITE].contains(id) || OTHERS.contains(id);
+    assert!(
+        [one, two].iter().all(known),
+        "{who} in {lane:?}: {:?}",
+        page.spells
+    );
 }
 
 /// An order from the first level, point by point, as the client would let it be done.

@@ -7,29 +7,23 @@ mod improve;
 mod outside;
 mod page;
 mod search;
+mod shards;
+mod spells;
+mod still;
 mod teleport;
 mod trial;
-
-use advisor::Lane;
 
 pub use advice::{advise_perks_with, settle_perks, try_advise_perks, Page, PerkAdvice};
 pub(crate) use depth::Depth;
 pub(crate) use page::{Loadout, Trees};
 pub(crate) use search::{again, search, Found};
+pub(crate) use shards::shards;
+pub(crate) use spells::pairs;
+pub use still::perks_behind;
 pub(crate) use trial::Trial;
 
-/// Nobody plays without Flash, for what it does outside of the fights simulated here.
+/// Whoever is played with it brings it, for what it does outside of the fights simulated here.
 const FLASH: u32 = 4;
 /// The jungle's item needs it, and nobody else has a use for it.
 pub(crate) const SMITE: u32 = 11;
 const TELEPORT: u32 = 12;
-/// Cleanse, Exhaust, Ghost, Heal, Teleport, Ignite and Barrier.
-const OTHERS: [u32; 7] = [1, 3, 6, 7, TELEPORT, 14, 21];
-
-/// What may go with Flash.
-fn others(lane: Lane) -> Vec<u32> {
-    match lane {
-        Lane::Jungle => vec![SMITE],
-        _ => OTHERS.to_vec(),
-    }
-}

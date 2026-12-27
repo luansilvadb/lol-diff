@@ -3,23 +3,32 @@
 
 import type { Role } from '../data/types.ts';
 import type { LearningEntry } from '../history/types.ts';
-import type { HiddenBoots, Scores } from '../live/types.ts';
+import type { HiddenBoots } from '../live/types.ts';
 import type { TextKey } from '../shared/json.ts';
 
-export type BuildClass = "marksman" | "mage-burst" | "mage-battle" | "mage-artillery" | "assassin-ad" | "bruiser" | "ap-bruiser" | "tank" | "enchanter" | "support-tank";
-
-export type ItemStyle = "marksman" | "mage-burst" | "mage-battle" | "mage-artillery" | "assassin-ad" | "bruiser" | "ap-bruiser" | "tank" | "enchanter" | "support-tank" | "onhit" | "crit-fighter" | "ap-attacker" | "caster-ad";
-
 /**
- * A counter-pick reason; delta is the score change it brought.
+ * A counter-pick reason; delta is what it brought to the score.
  */
 export type Reason = { delta?: number, key: string, params?: Record<string, string | number>, };
 
+/**
+ * What stands behind a number counted from real matches.
+ */
+export type Evidence = { matches: number, 
+/**
+ * The truth is within this much of the number, 19 times in 20.
+ */
+margin: number, };
+
 export type CounterPick = { id: string, 
 /**
- * 0 to 100; the usual pick of the lane has 50.
+ * Matches in 100 it wins more than the usual pick of the lane, below zero for fewer.
  */
-score: number, reasons: Array<Reason>, };
+score: number, 
+/**
+ * Of the champion in this lane. None with too few matches: it counts as the usual pick.
+ */
+measured: Evidence | null, reasons: Array<Reason>, };
 
 export type RecommendedRunes = { primaryStyleId: number, subStyleId: number, selectedPerkIds: Array<number>, reasons: Array<string>, };
 
@@ -39,27 +48,24 @@ export type Part = { id: number, owned: boolean, cost: number, };
 
 export type NextPurchase = { id: number, cost: number, buy: Purchase | null, parts: Array<Part>, reasons?: TextKey[], };
 
-export type Build = { championId: string, enemyId: string | null, role?: Role, cls: BuildClass, style: ItemStyle, threats: TextKey[], starters: Array<Starter>, boots: Boots | null, core: Array<BuildItem>, later: Array<BuildItem>, situational: Array<BuildItem>, full: Array<number>, order: Array<number>, runes: RecommendedRunes | null, spells: Spells, skills: SkillOrder, next?: NextPurchase | null, };
+export type Build = { championId: string, enemyId: string | null, role?: Role, starters: Array<Starter>, boots: Boots | null, core: Array<BuildItem>, later: Array<BuildItem>, situational: Array<BuildItem>, full: Array<number>, order: Array<number>, runes: RecommendedRunes | null, spells: Spells, skills: SkillOrder, next?: NextPurchase | null, };
 
-export type Matchups = { strong: Array<string>, weak: Array<string>, };
+/**
+ * One opponent, and what changes when the two meet.
+ */
+export type Matchup = { id: string, 
+/**
+ * More gold at 14 minutes than the two of them usually make, below zero for less.
+ */
+gold: number, measured: Evidence, };
+
+/**
+ * Only what real matches prove: both are empty in the lanes where who faces whom changes nothing
+ * beyond the margin.
+ */
+export type Matchups = { strong: Array<Matchup>, weak: Array<Matchup>, };
 
 export type NextSkill = { key: string, level: number, };
-
-export type Brief = { key: string, traits: Array<string>, };
-
-export type AllyTip = { championId: string, role: string | null, tips: TextKey[], };
-
-export type Composition = { style: string, plan: TextKey[], warnings: TextKey[], enemyLine: TextKey, };
-
-export type Compositions = { allies: Composition | null, enemies: Composition | null, };
-
-export type TeamNotes = { briefs: Record<string, Brief | null>, allyTips: Array<AllyTip>, composition: Compositions, };
-
-export type KeystoneTip = { id: number, use: string, watch: string, };
-
-export type EnemyKeystone = { championId: string, role: string | null, keystone: number | null, predicted: boolean, watch: string | null, };
-
-export type RuneGuide = { tips: Record<number, KeystoneTip>, enemies: Array<EnemyKeystone>, };
 
 export type Answered<T> = { release: number, revision: number, answer: T, };
 
@@ -84,7 +90,15 @@ runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [
 /**
  * The recommendation before this one and the state of the match it was weighed against.
  */
-export type LastPlan = { order: Array<number>, minute: number, earned: number, owned: Array<number>, towersDown: number, goldLead: number, leads: Array<number>, enemyItems: number, };
+export type LastPlan = { order: Array<number>, 
+/**
+ * What it said to buy with the gold there was.
+ */
+buy?: Array<number>, minute: number, earned: number, owned: Array<number>, towersDown: number, goldLead: number, leads: Array<number>, enemyItems: number, 
+/**
+ * Somebody of the match is another since, so all of it is weighed again.
+ */
+reopened?: boolean, };
 
 export type ItemQuestion = { minute: number, me: ItemSeat, allies: Array<ItemSeat>, enemies: Array<ItemSeat>, 
 /**
@@ -109,25 +123,28 @@ export type Asker = "page" | "draft" | "details";
 
 export type Worked = { progress: Progress, 
 /**
+ * The engine could not work it out: what is recommended here is no more than the table of usual
+ * builds, and not to be shown as an answer. The next question tries again.
+ */
+failed: boolean, 
+/**
  * The question the items answer, whole: with the same database it can be asked again.
  */
 question?: ItemQuestion, };
 
 /**
- * A seat of the draft as the request names it.
+ * Somebody in the match, as the client names them.
  */
 export type SeatPick = { championId?: string | null, role?: string | null, };
 
-export type TeamQuery = { me?: SeatPick | null, allies?: Array<SeatPick | null> | null, enemies?: Array<SeatPick | null> | null, };
-
-export type ClientPage = Record<symbol, never>;
+export type TeamQuery = { me?: SeatPick | null, enemies?: Array<SeatPick | null> | null, };
 
 /**
  * An upload of the saved matches.
  */
 export type HistoryRequest = { entries: LearningEntry[], };
 
-export type Kit = { build: Build, guide: RuneGuide, };
+export type Kit = { build: Build, };
 
 export type DraftSeat = { championId: string | null, role: Role | null, isMe: boolean, hovering: boolean, };
 
@@ -135,9 +152,9 @@ export type DraftRequest = { live: boolean, allies: Array<DraftSeat>, enemies: A
 
 export type DraftBoard = { opponent: string | null, all: Array<CounterPick>, };
 
-export type DraftFocusRequest = { draft: DraftRequest, focus: string | null, mine: string | null, pages: Record<string, ClientPage[]> | null, };
+export type DraftFocusRequest = { draft: DraftRequest, focus: string | null, };
 
-export type DraftFocus = { pick: CounterPick | null, notes: TeamNotes, briefs: Record<string, Brief | null>, kit: Kit | null, kitError: string | null, items: Worked, };
+export type DraftFocus = { pick: CounterPick | null, kit: Kit | null, kitError: string | null, items: Worked, };
 
 export type ChampionRequest = { championId: string, enemyId: string | null, enemyIds: Array<string>, role: Role | null, };
 
@@ -147,7 +164,7 @@ export type MatchMe = { championId: string | null, name: string, position: Role 
 
 export type MatchAlly = { championId: string | null, name: string, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
 
-export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], level: number | null, scores: Scores | null, keystone: number | null, spells: Array<number | null>, };
+export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
 
 export type MatchRequest = { me: MatchMe, allies: Array<MatchAlly>, enemies: Array<MatchEnemy>, buildGold: number, minute: number, towersDown: number | null, };
 
@@ -163,11 +180,11 @@ export type StepPart = { id: number, owned: boolean, };
 
 export type BuyStep = { id: number, state: StepState, cost: number, missing: number, parts: Array<StepPart>, reasons: TextKey[], stats: Array<string>, };
 
-export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, guide: RuneGuide, items: Worked, };
+export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, items: Worked, };
 
 export type LoadingRequest = { team: TeamQuery, };
 
-export type LoadingAnswer = { notes: TeamNotes, opponent: number | null, keystone: EnemyKeystone | null, headlineTip: TextKey | null, };
+export type LoadingAnswer = { opponent: number | null, };
 
 export type RolePick = { cellId: number, championId: string | null, role: Role | null, };
 

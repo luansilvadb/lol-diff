@@ -54,21 +54,20 @@ pub(crate) fn reach<L: Ledger>(
         return there;
     }
     let per_use = 1.0 / uses;
-    // Those who cannot be targeted draw no share.
-    let present = |k: usize| (4.0 * aim.share[k]).at_most(1.0);
     match reach {
         Reach::Around(radius) => {
             for (k, slot) in there.iter_mut().enumerate().take(aim.count) {
                 // Whoever took the use itself is there; the others may not be.
                 let own = (on[k] * per_use).at_most(1.0);
                 let there = own + (1.0 - own) * crowd * aim.caught[k];
-                *slot = uses * aim.reach(k, radius) * present(k) * there;
+                // Those who cannot be targeted draw no share.
+                *slot = uses * aim.reach(k, radius) * aim.present(k) * there;
             }
         }
         Reach::Splash(targets) => {
             let mut total = 0.0;
             for (k, slot) in there.iter_mut().enumerate().take(aim.count) {
-                *slot = (1.0 - on[k] * per_use).at_least(0.0) * present(k) * aim.caught[k];
+                *slot = (1.0 - on[k] * per_use).at_least(0.0) * aim.present(k) * aim.caught[k];
                 total += *slot;
             }
             if total > 0.0 {
@@ -81,6 +80,7 @@ pub(crate) fn reach<L: Ledger>(
 }
 
 /// Everything but the damage, which the caller sends first to know what was dealt.
+#[inline]
 pub(crate) fn gifts<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
@@ -89,23 +89,36 @@ pub(crate) fn gifts<L: Ledger>(
     by: Source,
     dose: Dose,
 ) {
-    if bundle.has.foe {
-        foes(step, i, &bundle.foe, by, &dose.on);
+    if bundle.has.gifts {
+        hand(step, i, bundle, pick, by, &dose);
     }
-    for wide in bundle.wide.iter().filter(|w| !w.parcel.is_empty()) {
-        let there = reach(step, i, wide.reach, &dose.on);
-        foes(step, i, &wide.parcel, by, &there);
+}
+
+fn hand<L: Ledger>(
+    step: &mut Step<L>,
+    i: usize,
+    bundle: &Bundle,
+    pick: Option<Allies>,
+    by: Source,
+    dose: &Dose,
+) {
+    if let Some(foe) = &bundle.foe {
+        foes(step, i, foe, by, &dose.on);
+    }
+    for wide in &bundle.wide {
+        if let Some(parcel) = &wide.parcel {
+            let there = reach(step, i, wide.reach, &dose.on);
+            foes(step, i, parcel, by, &there);
+        }
     }
     if dose.uses <= 0.0 {
         return;
     }
-    if bundle.has.own {
-        put(step, i, i, &bundle.own, by, (dose.uses, dose.dealt, 1.0));
+    if let Some(own) = &bundle.own {
+        put(step, i, i, own, by, (dose.uses, dose.dealt, 1.0));
     }
-    if bundle.has.ally {
-        if let Some(pick) = pick {
-            to_allies(step, i, &bundle.ally, pick, by, (dose.uses, dose.dealt));
-        }
+    if let (Some(ally), Some(pick)) = (&bundle.ally, pick) {
+        to_allies(step, i, ally, pick, by, (dose.uses, dose.dealt));
     }
 }
 

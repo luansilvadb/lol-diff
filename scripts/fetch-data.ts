@@ -1,6 +1,7 @@
 // Puts the database that ships with the installer into resources/data, with its manifest.json
 // (needs Rust). `npm run fetch-data` downloads the published one; `npm run fetch-data -- --local`
-// builds it from the sources, for while there is nothing published.
+// builds it from the sources, for while there is nothing published or to see it in `npm start`,
+// which then shows it whatever was downloaded.
 import path from 'node:path';
 import { fetchData, parseFetchArgs } from './lib/fetchData.ts';
 import { main, root, run } from './lib/run.ts';

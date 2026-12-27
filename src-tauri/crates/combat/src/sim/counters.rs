@@ -4,7 +4,7 @@ use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::ledger::Ledger;
-use super::smooth::{completed, covered, refreshed};
+use super::smooth::{completed, covered, outlasting, refreshed};
 use super::status::apply;
 use super::step::Step;
 use crate::outcome::Source;
@@ -47,13 +47,24 @@ pub(crate) fn marks<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let roster = step.roster;
     for (m, mark) in roster.units[i].offense.marks.iter().enumerate() {
         let applied = events.each(mark.applied);
-        let spending = events.each(mark.spent);
-        let mut spent = [0.0; MAX_SIDE];
         let marks = &mut step.board.memory[i].marks[m];
+        if applied.iter().chain(marks.iter()).all(|on| *on <= 0.0) {
+            continue;
+        }
+        let spending = events.each(mark.spent);
+        let (kept, fresh) = outlasting(mark.seconds, step.dt);
+        let mut spent = [0.0; MAX_SIDE];
         for k in 0..MAX_SIDE {
-            let on = (marks[k] + applied[k]).min(1.0);
+            // A new one takes the place of the old.
+            let new = applied[k].min(1.0);
+            let old = marks[k].min(1.0 - new);
+            let on = old + new;
+            if on <= 0.0 {
+                continue;
+            }
             spent[k] = on.min(spending[k]);
-            marks[k] = (on - spent[k] - step.dt / mark.seconds).max(0.0);
+            let unspent = 1.0 - spent[k] / on;
+            marks[k] = unspent * (old * kept + new * fresh);
         }
         let by = Source::Effect(usize::from(mark.source));
         step.volley(i, &mark.hits, &spent, Blow::AIMED, by);
@@ -75,7 +86,7 @@ pub(crate) fn burns<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let mut on = [0.0; MAX_SIDE];
         let lasting = &mut step.board.memory[i].burns[b];
         for ((left, on), hits) in lasting.iter_mut().zip(&mut on).zip(applied) {
-            *left = refreshed(*left, burn.seconds, hits);
+            *left = refreshed(*left, burn.seconds, hits, step.dt);
             *on = covered(*left, step.dt) * step.dt;
             *left = (*left - step.dt).max(0.0);
         }

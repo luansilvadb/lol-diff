@@ -69,6 +69,7 @@ impl Timeline {
             next: 0,
             completed: Vec::new(),
             sold: Vec::new(),
+            listed: matches!(opening, Opening::Now(_)),
         };
         let now = player.minute;
         let mut states = vec![(now, start)];
@@ -84,6 +85,7 @@ impl Timeline {
                 (now + visit_gap(now), shopper.gold)
             }
         };
+        shopper.listed = false;
         let sold_at_opening = shopper.sold.len();
         let mut earned = player.earned;
         for at in visit_times(first, until) {

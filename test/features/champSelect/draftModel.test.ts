@@ -2,7 +2,9 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import { fixture } from '../../helpers.ts';
 import type { Draft } from '../../../src/core/lcu/types.ts';
-import { currentDraft, draftInput, liveModel, manualModel, previewOf, sourceOf } from '../../../src/features/champSelect/draftModel.ts';
+import {
+  championIds, currentDraft, draftInput, liveModel, manualModel, meanwhile, pointedAt, previewOf, sourceOf,
+} from '../../../src/features/champSelect/draftModel.ts';
 import type { ManualDraft } from '../../../src/features/champSelect/types.ts';
 
 const byHand = (over: Partial<ManualDraft> = {}): ManualDraft => ({
@@ -55,7 +57,7 @@ test('the draft on screen is the client one, the one by hand, or none', () => {
 test('the engine reads each seat as champion, role and whose it is', () => {
   const input = draftInput(liveModel(select(), byHand()), 'Zed');
 
-  assert.deepStrictEqual(input.allies[1], { championId: 'Lux', role: 'SUPPORT', isMe: false, hovering: true });
+  assert.deepStrictEqual(input.allies, [{ championId: 'Ahri', role: 'MIDDLE', isMe: true, hovering: false }]);
   assert.deepStrictEqual(input.enemies, [{ championId: 'Zed', role: 'MIDDLE', isMe: false, hovering: false }]);
   assert.deepStrictEqual([input.live, input.bans, input.myRole, input.marked], [true, ['Yasuo'], 'MIDDLE', 'Zed']);
 });
@@ -63,4 +65,38 @@ test('the engine reads each seat as champion, role and whose it is', () => {
 test('a counter clicked in champion select is not in focus in the draft by hand', () => {
   assert.equal(previewOf(liveModel(select(), byHand()), 'Lux'), 'Lux');
   assert.equal(previewOf(manualModel(byHand()), 'Lux'), null);
+});
+
+const me = { cellId: 0, championId: null, hoverId: null, role: 'MIDDLE', isMe: true };
+const enemy = (championId: string | null, hoverId: string | null = null) => ({ theirTeam: [{ cellId: 5, championId, hoverId }] });
+
+test('a champion only pointed at is shown and is not asked about, but for the player\'s own', () => {
+  const model = liveModel(select({ ...enemy(null, 'Zed'), myTeam: [{ ...me, hoverId: 'Ahri' }, { cellId: 1, championId: null, hoverId: 'Lux', role: 'SUPPORT' }] }), byHand());
+  const input = draftInput(model, null);
+
+  assert.deepStrictEqual([...model.allies, ...model.enemies].map((m) => [m.championId, m.hovering]), [['Ahri', true], ['Lux', true], ['Zed', true]]);
+  assert.deepStrictEqual([input.allies.map((a) => a.championId), input.enemies], [['Ahri'], []]);
+  assert.deepStrictEqual([championIds(model.enemies), [...pointedAt(model)]], [[], ['Lux', 'Zed']]);
+});
+
+test('pointing at a champion leaves the question as it was with the seat empty', () => {
+  const asked = (over: object) => draftInput(liveModel(select(over), byHand()), null);
+
+  assert.deepStrictEqual(asked({ ...enemy(null, 'Zed'), enemyRoles: { 5: 'MIDDLE' } }), asked({ ...enemy(null), enemyRoles: {} }));
+  assert.notDeepStrictEqual(asked(enemy('Zed')), asked(enemy(null)));
+});
+
+test('the player confirming the champion they pointed at asks nothing new', () => {
+  const asked = (seat: object) => draftInput(liveModel(select({ myTeam: [{ ...me, ...seat }] }), byHand()), null);
+
+  assert.deepStrictEqual(asked({ championId: 'Ahri', locked: true }), asked({ hoverId: 'Ahri', locked: false }));
+});
+
+test('until its answer comes a champion just confirmed is still drawn as pointed at, and the rest stands', () => {
+  const [answered, now] = [enemy(null, 'Yasuo'), enemy('Zed')].map((team) => liveModel(select(team), byHand()));
+  const traded = liveModel(select({ myTeam: [{ ...me, championId: 'Lux' }] }), byHand());
+
+  assert.deepStrictEqual(meanwhile(answered, now).enemies.map((m) => [m.championId, m.hovering]), [['Zed', true]]);
+  assert.strictEqual(meanwhile(now, traded).allies[0].championId, 'Ahri');
+  assert.strictEqual(meanwhile(manualModel(byHand()), now).enemies[0].championId, null);
 });

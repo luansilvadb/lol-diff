@@ -1,9 +1,9 @@
 //! What happens once, as health gets low. The moment health crosses the line is worked out inside
 //! the step, so a hair more damage moves it by a hair and never switches a whole step on or off.
 
-use super::constants::MAX_SIDE;
 use super::dying::{revive, stasis, undying};
 use super::ledger::{Deed, Ledger};
+use super::pool::Pool;
 use super::step::Step;
 use crate::model::amount::Amount;
 use crate::outcome::Source;
@@ -16,8 +16,10 @@ pub(crate) struct Crossed {
     /// In how many of the fights it left everyone's reach, and so takes no one's overkill from now
     /// on. It must not depend on passed being above zero: dying exactly at zero is dying too.
     pub away: f64,
-    /// Share of the step it spent out of reach after that.
+    /// Share of the step it spent out of reach after that, to be back: having never fallen, or with
+    /// a life still to come.
     pub late: f64,
+    pub down: f64,
 }
 
 /// The health of one fighter on its way down, one line after the other.
@@ -32,14 +34,40 @@ pub(crate) struct Fall {
     pub unacted: f64,
     /// Someone with a second life left does not fall for want of what comes before it.
     pub again: bool,
+    /// What landed on it while it could not die, to no effect.
+    pub shrugged: f64,
     pub out: Crossed,
+}
+
+/// How long someone is gone for, and what share that is of the step from there on: it may be back
+/// before that is over.
+#[derive(Clone, Copy)]
+pub(crate) struct Away {
+    pub seconds: f64,
+    /// How many of them are in the second half of the step.
+    pub second_half: f64,
+    pub part: f64,
 }
 
 impl Fall {
     /// Seconds of the step left when health went through `line`.
     pub fn since(&self, line: f64) -> f64 {
-        let fallen = (self.before - self.reached).max(1.0e-12);
-        (1.0 - ((self.before - line) / fallen).clamp(0.0, 1.0)) * self.dt
+        let all = (self.before - self.reached + self.shrugged).max(1.0e-12);
+        // The last of its health went only after what it could shrug off.
+        let idle = if line > 0.0 { 0.0 } else { self.shrugged };
+        (1.0 - ((self.before - line + idle) / all).clamp(0.0, 1.0)) * self.dt
+    }
+
+    /// What someone who leaves at `line` for `seconds` misses of the step.
+    pub fn away(&self, seconds: f64, line: f64) -> Away {
+        let left = self.since(line);
+        let gone = left.min(seconds);
+        let half = 0.5 * self.dt;
+        Away {
+            seconds: gone,
+            second_half: left.min(half) - (left - gone).min(half),
+            part: if gone < left { gone / left } else { 1.0 },
+        }
     }
 
     /// Seconds of a `lasting` effect that are left at the end of the step it began in like that.
@@ -64,6 +92,7 @@ pub(crate) fn cross<L: Ledger>(
         max: (step.roster.units[j].stats.health + state.extra) * state.up,
         unacted: (1.0 - step.view[j].lasts) * step.dt,
         again: revives.iter().any(|unused| *unused > 0.0),
+        shrugged: step.shrugged[j],
         out: Crossed::default(),
     };
     if state.shelter > 0.0 && fall.reached <= state.shelter {
@@ -82,6 +111,7 @@ pub(crate) fn cross<L: Ledger>(
         }
     }
     *reached = fall.reached;
+    step.shrugged[j] = fall.shrugged;
     fall.out
 }
 
@@ -107,8 +137,8 @@ fn lifelines<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
             state.felt.shielded += there;
         }
         fall.reached += heal;
-        // What the shield covers past the line is used at once; the rest stands and fades. One
-        // against magic only covers the magic part of what crossed.
+        // What the shield covers past the line is used at once, and the rest stands. One against
+        // magic only covers the magic part of what crossed.
         let total: f64 = hit.damage.iter().sum();
         let covers = if line.magic_only && total > 0.0 {
             (hit.magic / total).min(1.0)
@@ -118,14 +148,16 @@ fn lifelines<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
         let used = (at - fall.reached).clamp(0.0, shield) * covers;
         fall.reached += used;
         state.pool += (heal + used) / fall.max.max(1.0e-9);
-        let mut given = [0.0; MAX_SIDE];
-        given[step.roster.local(j)] = (shield - used) * (left / line.seconds);
-        let pool = if line.magic_only {
+        let mut given = Pool::default();
+        given.by[step.roster.local(j)] = shield - used;
+        let shields = if line.magic_only {
             &mut state.wards
         } else {
             &mut state.shields
         };
-        pool.add(&given, left);
+        if left > 0.0 {
+            shields.come(&given, there, left);
+        }
         if L::ACTIVE {
             let by = Source::Effect(usize::from(line.source));
             step.ledger.add(j, by, Deed::Aid, heal + used);

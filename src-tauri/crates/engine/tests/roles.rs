@@ -3,10 +3,9 @@
 mod common;
 
 use engine::roles::RolePick;
-use engine::{infer_roles, team_notes};
-use serde_json::json;
+use engine::infer_roles;
 
-use common::{db, parse};
+use common::db;
 
 fn picks(champions: &[&str], first: i64) -> Vec<RolePick> {
     let pick = |(cell_id, id): (i64, &&str)| RolePick { cell_id, champion_id: Some(id.to_string()), role: None };
@@ -33,14 +32,6 @@ fn allies_without_roles_get_inferred_roles() {
     let roles = infer_roles(&db(), &picks(&["Jinx", "Thresh"], 1));
     let listed: Vec<(&str, &str)> = roles.iter().map(|(cell, role)| (cell, role.as_str())).collect();
     assert_eq!(listed, [("1", "BOTTOM"), ("2", "SUPPORT")]);
-}
-
-#[test]
-fn team_notes_for_allies_without_roles_still_hold_the_ally_composition() {
-    let allies = ["Malphite", "Orianna", "Jinx", "Leona"].map(|id| json!({ "championId": id, "role": null }));
-    let query = json!({ "me": { "championId": "Amumu", "role": "JUNGLE" }, "allies": allies, "enemies": [] });
-    let notes = team_notes(&db(), &parse(query)).unwrap();
-    assert!(notes.composition.allies.is_some(), "ally composition");
 }
 
 // The picks the app makes for the allies (core/lcu/champselect.ts): the player holds the lane

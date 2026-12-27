@@ -119,5 +119,5 @@ fn an_aura_helps_the_allies() {
     let ally = turret();
     let without = margin(Scene::TeamFight, &[turret(), ally.clone()], &enemies);
     let with_aura = margin(Scene::TeamFight, &[with(turret(), aura), ally], &enemies);
-    assert!(with_aura > without + 0.1, "{without} -> {with_aura}");
+    assert!(with_aura > without + 0.41, "{without} -> {with_aura}");
 }

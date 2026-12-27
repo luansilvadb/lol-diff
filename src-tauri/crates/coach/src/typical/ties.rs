@@ -5,18 +5,18 @@
 use super::simple::Trial;
 use super::table::Tied;
 use super::Build;
-use crate::judge::MatchJudge;
+use crate::advise::Question;
 
 /// Other first items tried: with more, all three are often as good, and one more changes no line-up.
 const OTHERS: usize = 2;
 
 /// The builds that begin with another item and bring nearly as much as `build`: one that loses
 /// `noise` of what it brings is not one of them any more, and gets there little by little.
-pub(super) fn ties(judge: &MatchJudge, candidates: &[u32], build: &Build, noise: f64) -> Vec<Tied> {
-    let trial = Trial::new(judge);
-    let others = trial.openings(candidates, &build.order, OTHERS);
+pub(super) fn ties(asked: &Question, build: &Build, noise: f64) -> Vec<Tied> {
+    let trial = Trial::new(asked);
+    let others = trial.openings(&build.order, OTHERS);
     let tried = others.into_iter().filter_map(|first| {
-        let order = trial.order_after(candidates, Some(first));
+        let order = trial.order_after(Some(first));
         let behind = -trial.better(&order, &build.order);
         let weight = 1.0 - behind.max(0.0) / noise;
         (weight > 0.0).then_some((order, weight))

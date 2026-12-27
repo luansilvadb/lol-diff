@@ -24,6 +24,7 @@ impl Hostile {
             CloserThan(self.number(400.0)),
             TargetImpaired,
             StacksFull,
+            AllyWithin(self.number(400.0)),
             Tagged { tag: self.tag() },
             Ramp {
                 by: self.one(&by),

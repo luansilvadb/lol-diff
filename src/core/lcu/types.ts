@@ -49,7 +49,9 @@ export interface RosterEntry {
 
 export interface DraftMember {
   cellId: number;
+  // Confirmed.
   championId: string | null;
+  // Only pointed at, in the player's turn or before it: nobody's yet.
   hoverId: string | null;
   role: Role | null;
   isMe: boolean;

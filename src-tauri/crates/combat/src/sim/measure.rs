@@ -106,11 +106,7 @@ impl Measure {
             self.close[i] += (near - self.near[i]) * own;
             self.near[i] = near;
             // A death put off is one that many fights never get to.
-            let put_off = if now.delay > 0.0 && seen.so_far > 0.0 {
-                1.0 - now.delayed * (1.0 - seen.clock.after(now.delay) / seen.so_far)
-            } else {
-                1.0
-            };
+            let put_off = stood.put_off(seen.clock, seen.so_far);
             // In those it is still up, with nothing left.
             done.deaths += (dead - before) * own * put_off;
             self.close[i] += (dead - before) * own * (1.0 - put_off);

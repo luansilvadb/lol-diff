@@ -21,11 +21,40 @@ pub(crate) fn covered(left: f64, dt: f64) -> f64 {
     ramp(left, 0.0, dt)
 }
 
-/// Seconds left on a status after `seconds` more of it land `times` times: a new application
-/// refreshes it rather than piling up, and part of an application adds part of its time.
+/// Seconds that `times` applications of something that lasts `seconds`, spread over a step of `dt`,
+/// keep it up for. Part of one adds part of its time and several are worth no more than the last;
+/// but what is over before the step is starts again with each of them.
 #[inline]
-pub(crate) fn refreshed(left: f64, seconds: f64, times: f64) -> f64 {
-    (left + seconds * times.min(1.0)).min(left.max(seconds))
+pub(crate) fn kept_up(seconds: f64, times: f64, dt: f64) -> f64 {
+    (seconds * times).min(seconds.max(dt))
+}
+
+/// Seconds left on a status after them: a new application refreshes it rather than piling up.
+#[inline]
+pub(crate) fn refreshed(left: f64, seconds: f64, times: f64, dt: f64) -> f64 {
+    (left + seconds * times).min(left.max(seconds).max(dt))
+}
+
+/// The shares left, at the end of a step of `dt`, of what was there from before and of what came
+/// evenly during it, each lasting `seconds` on average: nobody remembers when each of them came.
+/// What went meanwhile, times `seconds`, is how long all of them stood for.
+#[inline]
+pub(crate) fn outlasting(seconds: f64, dt: f64) -> (f64, f64) {
+    let part = dt / seconds;
+    let kept = (-part).exp();
+    (kept, (1.0 - kept) / part)
+}
+
+/// Of what comes evenly over a step of `dt` and is paid evenly over `seconds` from there, the share
+/// that is paid by its end, and the seconds that the rest takes.
+#[inline]
+pub(crate) fn paid(seconds: f64, dt: f64) -> (f64, f64) {
+    if dt <= seconds {
+        (0.5 * dt / seconds, seconds - 0.5 * dt)
+    } else {
+        // Only what came in the last `seconds` is not over yet.
+        (1.0 - 0.5 * seconds / dt, 0.5 * seconds)
+    }
 }
 
 /// How many times a cycle of `every` events has completed after `count` events, smoothed: exact at

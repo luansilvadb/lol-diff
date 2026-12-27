@@ -6,8 +6,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use advisor::economy::growth::units_after;
-use advisor::{scene_weights, Held, HeldItem, Kind, Situation};
+use advisor::{scene_weights, Apart, Held, HeldItem, Kind, Places, Situation};
 
+use crate::advise::Question;
 use crate::judge::MatchJudge;
 
 /// About when an average player has each of its items: the fights it is chosen for.
@@ -24,6 +25,11 @@ const GROWN: f64 = 6.0;
 /// of what they ask is the same: nothing is fought twice.
 pub(super) struct Trial<'a, 'b> {
     judge: &'a MatchJudge<'b>,
+    /// The items that are of any use to it, which of them may be the first ones, and which do not
+    /// go together.
+    candidates: &'a [u32],
+    places: &'a Places,
+    apart: &'a Apart,
     situation: Situation,
     /// By what is held, in the order it was bought, and the minute.
     known: RefCell<BTreeMap<(Vec<u32>, u64), f64>>,
@@ -42,10 +48,13 @@ pub(crate) fn holding(judge: &MatchJudge, id: u32) -> HeldItem {
 }
 
 impl<'a, 'b> Trial<'a, 'b> {
-    pub fn new(judge: &'a MatchJudge<'b>) -> Self {
+    pub fn new(asked: &'a Question<'b>) -> Self {
         Trial {
-            judge,
-            situation: judge.book.usual(),
+            judge: &asked.judge,
+            candidates: &asked.cut.kept,
+            places: &asked.request.places,
+            apart: &asked.request.apart,
+            situation: asked.judge.book.usual(),
             known: RefCell::default(),
         }
     }
@@ -81,38 +90,53 @@ impl<'a, 'b> Trial<'a, 'b> {
         all
     }
 
+    fn usable(&self, kind: Kind) -> Vec<u32> {
+        let (all, ranged) = (&self.judge.book.catalog, self.judge.me.player.ranged);
+        let mine = all
+            .iter()
+            .filter(|i| i.kind == kind && (ranged || !i.ranged_only));
+        let ids = mine.map(|item| item.id);
+        ids.filter(|id| self.candidates.contains(id)).collect()
+    }
+
+    /// Whether `id` may be bought at `place`, `held` being what was bought before it and `items`
+    /// all there is to choose from.
+    fn may(&self, place: usize, id: u32, held: &[u32], items: &[u32]) -> bool {
+        let catalog = &self.judge.book.catalog;
+        let legal = |id: u32| catalog.legal(&[held, &[id]].concat());
+        let fits = |id: u32| items.contains(&id) && self.apart.goes(id, held) && legal(id);
+        fits(id) && self.places.takes(place, id, fits)
+    }
+
     /// `count` first items, the best for their price, that `order` does not begin with.
-    pub fn openings(&self, candidates: &[u32], order: &[u32], count: usize) -> Vec<u32> {
-        let items = usable(self.judge, candidates, Kind::Finished);
+    pub fn openings(&self, order: &[u32], count: usize) -> Vec<u32> {
+        let items = self.usable(Kind::Finished);
         let first = order.iter().find(|id| items.contains(id));
         let ranked = self.ranked(&[], &items, READY[0]);
         let others = ranked
             .into_iter()
             .map(|(_, id)| id)
-            .filter(|id| Some(id) != first);
+            .filter(|id| Some(id) != first && self.may(0, *id, &[], &items));
         others.take(count).collect()
     }
 
-    /// `candidates` are the items that are of any use to it.
-    pub fn order(&self, candidates: &[u32]) -> Vec<u32> {
-        self.order_after(candidates, None)
+    pub fn order(&self) -> Vec<u32> {
+        self.order_after(None)
     }
 
     /// The same with the first item chosen already.
-    pub fn order_after(&self, candidates: &[u32], first: Option<u32>) -> Vec<u32> {
-        let catalog = &self.judge.book.catalog;
-        let mut items = usable(self.judge, candidates, Kind::Finished);
-        let boots = usable(self.judge, candidates, Kind::Boots);
+    pub fn order_after(&self, first: Option<u32>) -> Vec<u32> {
+        let mut items = self.usable(Kind::Finished);
+        let boots = self.usable(Kind::Boots);
         let mut held: Vec<u32> = Vec::new();
         let mut shod = false;
         for (place, minute) in READY.into_iter().enumerate() {
             let ranked = self.ranked(&held, &items, minute);
-            let fits = |id: u32| catalog.legal(&[held.as_slice(), &[id]].concat());
             let wanted = |id: u32| place > 0 || first.is_none_or(|first| first == id);
             let best = ranked
                 .iter()
                 .copied()
-                .find(|&(_, id)| wanted(id) && fits(id));
+                .find(|&(_, id)| wanted(id) && self.may(place, id, &held, &items));
             if !shod {
                 let pair = self.ranked(&held, &boots, minute).first().copied();
                 let sooner = |pair: &(f64, u32)| best.is_none_or(|item| pair.0 > item.0);
@@ -122,9 +146,12 @@ impl<'a, 'b> Trial<'a, 'b> {
                 }
             }
             held.extend(best.map(|(_, id)| id));
-            items = ranked.into_iter().map(|(_, id)| id).collect();
-            items.truncate(SHORT_LIST);
-            items.retain(|id| !held.contains(id));
+            // Whatever may come next stays, however far behind the best it is.
+            let stays = |at: usize, id: u32| at < SHORT_LIST || self.places.lists(place + 1, id);
+            let left = ranked.into_iter().map(|(_, id)| id);
+            let left = left.filter(|&id| self.apart.goes(id, &held)).enumerate();
+            let left = left.filter(|&(at, id)| stays(at, id) && !held.contains(&id));
+            items = left.map(|(_, id)| id).collect();
         }
         held
     }
@@ -153,11 +180,4 @@ impl<'a, 'b> Trial<'a, 'b> {
         let (nothing, before) = (value(&[]), value(old));
         (value(new) - before) / (before - nothing).max(f64::MIN_POSITIVE)
     }
-}
-
-fn usable(judge: &MatchJudge, candidates: &[u32], kind: Kind) -> Vec<u32> {
-    let all = judge.book.catalog.iter().filter(|i| i.kind == kind);
-    let mine = all.filter(|i| judge.me.player.ranged || !i.ranged_only);
-    let ids = mine.map(|item| item.id);
-    ids.filter(|id| candidates.contains(id)).collect()
 }

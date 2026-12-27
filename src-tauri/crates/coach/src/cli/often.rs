@@ -4,9 +4,8 @@ use coach::facts::often::{by_kill, caught, curves, likelihood, totals, Curves};
 
 use super::facts::read;
 use super::load::{data, typical};
+use super::names::LANES;
 use super::options::{options, Options};
-
-const LANES: [&str; 5] = ["top", "jungle", "middle", "bottom", "support"];
 
 fn cell(value: Option<f64>) -> String {
     value.map_or("-".to_string(), |value| format!("{value:.2}"))

@@ -123,6 +123,17 @@ impl Refill {
         self.charge = (self.charge - kept).at_least(0.0);
     }
 
+    /// Gives back `uses` of those spent in the current step, as if they never had been: all but what
+    /// something else has already given back.
+    pub fn unspend(&mut self, uses: f64) {
+        let coming = (self.spent - self.back).at_least(0.0);
+        let uses = uses.at_most(coming * self.turns);
+        self.trail.undo(uses);
+        self.spent -= uses;
+        self.back -= uses * (1.0 - 1.0 / self.turns);
+        self.charge += uses / self.turns;
+    }
+
     /// Brings what is coming back nearer by this share of a cooldown. Past what it takes for all of
     /// it to be back there is nothing left to bring, and going through the empty cooldowns one by
     /// one could take longer than anyone would wait.

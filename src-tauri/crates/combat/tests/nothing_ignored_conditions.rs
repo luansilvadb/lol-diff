@@ -3,7 +3,7 @@
 mod common;
 
 use combat::{Bonus, Condition, Effect, Event, Fighter, RampBy, Tag};
-use common::coverage::{all_matter, duel, kite, mine, Case, Proof};
+use common::coverage::{all_matter, duel, kite, mine, pairs, Case, Proof};
 use common::dummy::instant_bolt;
 
 fn proc_on(on: Event, when: Vec<Condition>) -> Effect {
@@ -52,6 +52,7 @@ fn every_condition_is_read() {
         CloserThan => (Condition::CloserThan(300.0), kite()),
         TargetImpaired => (Condition::TargetImpaired, duel()),
         StacksFull => (Condition::StacksFull, duel()),
+        AllyWithin => (Condition::AllyWithin(300.0), pairs()),
         Tagged => (Condition::Tagged { tag: Tag::Poisoned }, duel()),
         Ramp => (ramp(RampBy::OwnerHealth, 1.0, 0.0), duel()),
     );
@@ -101,6 +102,11 @@ fn a_condition_also_lets_something_through() {
         given("impaired", &slowing, amplify(Condition::TargetImpaired)),
         given("full", &stacking, amplify(Condition::StacksFull)),
         given("closer", &duel(), amplify(Condition::CloserThan(900.0))),
+        given(
+            "beside an ally",
+            &pairs(),
+            amplify(Condition::AllyWithin(900.0)),
+        ),
         given("farther", &kite(), amplify(Condition::FartherThan(100.0))),
         given(
             "proc while low",

@@ -24,7 +24,11 @@ fn a_sound_database_breaks_no_rule() {
 #[test]
 fn files_that_do_not_read_and_numbers_that_are_not_numbers() {
     let sample = Sample::new("hard-unread");
-    for file in ["meta.json", "champions.json", "items.json", "runes.json", "summoners.json", "texts/pt-BR.json"] {
+    let files = [
+        "meta.json", "champions.json", "items.json", "runes.json", "summoners.json", "texts/pt-BR.json", "strength.json",
+        "tested.json",
+    ];
+    for file in files {
         assert_eq!(sample.unread(file, |_| "{".into()), ["unreadable"], "{file}");
     }
     assert_eq!(sample.unread("champions.json", |t| t.replace(r#""hp":600"#, r#""hp":null"#)), ["bad-number"]);
@@ -107,7 +111,7 @@ fn the_database_is_whole_and_meta_says_what_it_holds() {
     let sample = Sample::new("hard-whole");
     let code = "database-incomplete";
     raises(&sample, code, |db| db.meta.champions = 9);
-    raises(&sample, code, |db| db.meta.schema = Some(6));
+    raises(&sample, code, |db| db.meta.schema = Some(7));
     raises(&sample, code, |db| db.summoners.clear());
     raises(&sample, code, |db| db.runes.trees.clear());
 }

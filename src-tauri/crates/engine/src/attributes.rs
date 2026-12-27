@@ -10,16 +10,11 @@ fn number(map: &OrderedMap<f64>, key: &str) -> f64 {
 }
 
 pub(crate) trait ChampionNumbers {
-    fn rating(&self, key: &str) -> f64;
     fn ability_trait(&self, key: &str) -> f64;
     fn base_stat(&self, key: &str) -> f64;
 }
 
 impl ChampionNumbers for Champion {
-    fn rating(&self, key: &str) -> f64 {
-        number(&self.ratings, key)
-    }
-
     fn ability_trait(&self, key: &str) -> f64 {
         number(&self.traits, key)
     }

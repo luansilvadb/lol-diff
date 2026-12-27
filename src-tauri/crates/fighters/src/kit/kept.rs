@@ -10,6 +10,7 @@ use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
 use crate::left_out::{LeftOut, Why};
+use crate::shield;
 use crate::words;
 
 /// A share of all the damage dealt for a while, dealt again at the end of it: that much more damage
@@ -34,9 +35,10 @@ fn of_what_was_lost(ctx: &Ctx, share: f64, rank: u8) -> combat::Formula {
 
 pub(super) fn put(ctx: &Ctx, from: &str, key: &Key, mechanic: &Mechanic, out: &mut combat::Ability) {
     let rank = key.rank;
-    // What was kept decays as the simulator has it: Grit and the like never stand whole.
+    // Grit and the like never stand whole.
     let mut shield = |kept: combat::Formula, seconds: f64| {
-        out.packets.push(boost::packet(PacketEffect::Shield { seconds, magic_only: false }, kept, Aim::Caster));
+        let effect = PacketEffect::Shield { seconds: shield::seconds(seconds, true), magic_only: false };
+        out.packets.push(boost::packet(effect, kept, Aim::Caster));
     };
     match mechanic {
         Mechanic::KeepsDamage { share, max, seconds, healed, .. } => {

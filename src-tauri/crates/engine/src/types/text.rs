@@ -46,7 +46,7 @@ fn params_of<const N: usize>(params: [(&str, ParamValue); N]) -> Params {
     params.into_iter().map(|(name, value)| (name.to_string(), value)).collect()
 }
 
-/// A counter-pick reason; delta is the score change it brought.
+/// A counter-pick reason; delta is what it brought to the score.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Reason {

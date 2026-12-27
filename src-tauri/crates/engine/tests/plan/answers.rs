@@ -83,5 +83,9 @@ fn a_carried_recommendation_drops_what_was_bought_and_its_purchase_with_it() {
     let same = plan.carried(db, &ItemQuestion { gold: Some(760.0), ..holding(&[]) });
     assert_eq!((same.buy.as_deref(), same.settled), (Some(&[sheen][..]), false));
     let next = plan.carried(db, &holding(&[order[0]]));
-    assert_eq!((next.order, next.whole, next.buy), (order[1..].to_vec(), order, None));
+    assert_eq!((next.order, next.whole, next.buy), (order[1..].to_vec(), order.clone(), None));
+    // What was on the list leaves it, and the rest of the list stays.
+    let phage = id(db, "Phage");
+    let two = Plan { buy: Some(vec![sheen, phage]), ..plan };
+    assert_eq!(two.carried(db, &ItemQuestion { gold: Some(100.0), ..holding(&[sheen]) }).buy, Some(vec![phage]));
 }

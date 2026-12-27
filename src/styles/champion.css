@@ -41,6 +41,8 @@
 .cp-intro::before { inset: -70% -36%; }
 .cp-epithet { font-size: 15px; line-height: 22px; }
 .cp-about { text-wrap: balance; }
+/* A sentence goes to the next line whole. */
+.cp-about > span { display: inline-block; }
 .cp-epithet + .cp-about { margin-top: 2px; }
 
 .cp-build-start { scroll-margin-top: 12px; }
@@ -55,13 +57,13 @@
 .cp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .cp-head > span { color: var(--text-bright); }
 .cp-hint { color: var(--text-soft); font-size: 12px; line-height: 16px; }
-.cp-loading { color: var(--text-soft); }
 
 .cp-order { display: flex; flex-direction: column; gap: 16px; }
-.cp .cp-threats { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-bright); }
 .cp .cp-steps {
   display: grid; grid-template-columns: minmax(0, 1.1fr) repeat(var(--steps, 6), minmax(0, 1fr));
-  grid-template-rows: repeat(4, auto); column-gap: 16px;
+  /* The usual name, parts and reason fit with their share of the gap, so that the card is as tall
+     before they are there. */
+  grid-template-rows: auto minmax(48px, auto) minmax(32px, auto) minmax(62px, auto); column-gap: 16px;
 }
 .cp-step { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 8px; justify-items: start; }
 .cp-step-icon { display: flex; gap: 4px; }

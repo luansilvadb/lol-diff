@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use advisor::{Deadly, Lane};
 use serde::{Deserialize, Serialize};
 
+use crate::tested::Tested;
+
 /// The usual choices of a champion in a lane.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Build {
@@ -55,6 +57,10 @@ pub struct Typical {
     /// than this.
     #[serde(default)]
     pub deadly: Option<Deadly>,
+    /// What real players have tried with each champion: the builds here keep to it, and so does
+    /// whatever is recommended with this table. `None` in a table older than this: anything goes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tested: Option<Tested>,
 }
 
 /// The name `gamedata::ROLES` gives a lane.

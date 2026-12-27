@@ -6,7 +6,7 @@ use super::client_pages::ReadPages;
 use super::kit::{lane_kit, KitAnswer};
 use crate::counters::Matchups;
 use crate::plan::Plan;
-use crate::{champion_matchups, BuildRequest, Db, EngineError, Field};
+use crate::{champion_matchups, BuildRequest, Db, EngineError};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,13 +36,11 @@ pub struct ChampionAnswer {
 pub fn champion_page(db: &Db, request: &ChampionRequest, plan: Option<&Plan>) -> Result<ChampionAnswer, EngineError> {
     let build = BuildRequest {
         champion_id: request.champion_id.clone(),
-        enemy_id: Field::from(request.enemy_id.clone()),
-        enemy_ids: Field::Value(request.enemy_ids.iter().cloned().map(Some).collect()),
-        role: Field::from(request.role.clone()),
-        ..BuildRequest::default()
+        enemy_id: request.enemy_id.clone(),
+        role: request.role.clone(),
     };
     Ok(ChampionAnswer {
         matchups: champion_matchups(db, &request.champion_id, request.role.as_deref()),
-        setup: lane_kit(db, &build, &request.pages, plan),
+        setup: lane_kit(db, &build, plan),
     })
 }

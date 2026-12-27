@@ -1,7 +1,7 @@
 // The figures and ranks of History and the player sheet as text.
 import { test } from 'vitest';
 import assert from 'node:assert';
-import { headlineRank, matchName, oneDecimal, recordText, seasonText, tierName, traitParams, whole } from '../../../src/features/matchHistory/historyText.ts';
+import { headlineRank, matchName, oneDecimal, recordText, seasonText, tierName, whole } from '../../../src/features/matchHistory/historyText.ts';
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}(${Object.values(params).join('|')})` : key);
 const rank = { tier: 'EMERALD', division: 'III', lp: 54, wins: 3, losses: 1 };
@@ -29,11 +29,6 @@ test('the head shows Solo/Duo, else Flex, else the last season, else no rank', (
   const previous = { tier: null, wins: 0, losses: 0, previous: { tier: 'GOLD', division: 'II' } };
   assert.strictEqual(headlineRank({ solo: previous, flex: null }, t).text, 'history.unrankedBefore(rank.GOLD II)');
   assert.deepStrictEqual(headlineRank(null, t), { text: 'rank.unranked', detail: null });
-});
-
-test('a trait figure is written for the locale, a champion id is kept', () => {
-  assert.deepStrictEqual(traitParams(7.4, 'pt-BR'), { v: '7,4', champ: 7.4 });
-  assert.deepStrictEqual(traitParams('Ahri', 'en-GB'), { v: 'Ahri', champ: 'Ahri' });
 });
 
 test('a match is named by its champions, or by the champion without a lane opponent', () => {

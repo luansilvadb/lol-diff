@@ -11,7 +11,7 @@ const minorRunes = (page: RunePage | LiveRunePage) =>
 
 // Each rune the suggestion lacks is paired with a suggested one the player lacks, of its own
 // tree while there is one.
-function pairRunes(rec: RunePage, cur: LiveRunePage): RuneSlot[] {
+function pairRunes(rec: RunePage | LiveRunePage, cur: RunePage | LiveRunePage): RuneSlot[] {
   const missing = minorRunes(rec).filter((r) => !cur.selectedPerkIds.includes(r.id));
   const mine = minorRunes(cur).map((r) => ({ ...r, keep: rec.selectedPerkIds.slice(0, 6).includes(r.id) }));
   const paired = new Map<number, number>();
@@ -21,8 +21,8 @@ function pairRunes(rec: RunePage, cur: LiveRunePage): RuneSlot[] {
   return mine.map(({ id }) => ({ id, suggestion: paired.get(id) ?? null }));
 }
 
-export function comparePage(rec: RunePage, cur: LiveRunePage | null | undefined): PageCompare | null {
-  if (!cur || !cur.selectedPerkIds.length) return null;
+export function comparePage(rec: RunePage | LiveRunePage | null, cur: RunePage | LiveRunePage | null | undefined): PageCompare | null {
+  if (!rec || !cur || !cur.selectedPerkIds.length) return null;
   const mine = cur.selectedPerkIds;
   const theirs = rec.selectedPerkIds;
   const keystone: RuneSlot = { id: mine[0], suggestion: mine[0] === theirs[0] ? null : theirs[0] };

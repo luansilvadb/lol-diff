@@ -29,14 +29,15 @@ fn a_failure_leaves_what_there_was_and_is_kept_for_looking_into() {
     for (at, runes) in [("runes", vec![]), ("items", vec![7])] {
         let (desk, folder) = failing(at);
         let usual = desk.before(&over(&db, 1), Asker::Page, &about("Garen"), Progress::Quick).unwrap();
-        // Nobody waits for ever, and what failed once is not tried again.
-        for _ in 0..2 {
+        // Nobody waits for ever, and the next question tries again.
+        for tried in 1..=2 {
             let plan = desk.before(&over(&db, 1), Asker::Page, &about("Garen"), Progress::Whole).unwrap();
             assert_eq!((&plan.order, &plan.perks.runes, plan.failed), (&usual.order, &runes, true));
+            assert!(plan.is_generic(), "what is usual is not told as an answer");
+            assert_eq!(kept(&folder).len(), tried);
         }
         assert!(desk.state.lock().unwrap().busy.is_none());
         let kept = kept(&folder);
-        assert_eq!(kept.len(), 1);
         assert_eq!((kept[0]["app"].as_str(), kept[0]["base"]["release"].as_u64()), (Some("1.2.3"), Some(1)));
         assert!(kept[0]["error"].as_str().unwrap().contains("a fight went wrong"));
         let question: ItemQuestion = serde_json::from_value(kept[0]["question"].clone()).unwrap();

@@ -3,7 +3,9 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { CounterPick, Reason } from '../../../src/core/recommendation/generatedTypes.ts';
-import { cardReasons, focusOf, hasLongName, headlineReasons, shortKey } from '../../../src/features/champSelect/focus.ts';
+import { cardReasons, focusOf, hasLongName, headlineReasons, scoreKey, shortKey } from '../../../src/features/champSelect/focus.ts';
+import { Translator } from '../../../src/shared/i18n/Translator.ts';
+import { fmtSigned } from '../../../src/shared/lib/format.ts';
 import { fixture } from '../../helpers.ts';
 
 const picks = (...ids: string[]) => fixture<CounterPick[]>(ids.map((id) => ({ id })));
@@ -24,15 +26,20 @@ test('a weak point outside the four strongest reasons takes the fourth place', (
 });
 
 test('a counter card shows its best point and the worst weak one, or the next best', () => {
-  assert.deepStrictEqual(keys(cardReasons([reason('a', 9), reason('b', 5), reason('c', -6), reason('d', -8)])), ['a', 'd']);
-  assert.deepStrictEqual(keys(cardReasons([reason('a', 9), reason('b', 5), reason('c', -2)])), ['a', 'b']);
+  assert.deepStrictEqual(keys(cardReasons([reason('a', 2), reason('b', 1.2), reason('c', -0.8), reason('d', -1.5)])), ['a', 'd']);
+  assert.deepStrictEqual(keys(cardReasons([reason('a', 2), reason('b', 1.2), reason('c', -0.4)])), ['a', 'b']);
   assert.deepStrictEqual(cardReasons([]), []);
+});
+
+test('the card of a champion with too few matches says so, beside what is known of the player', () => {
+  assert.deepStrictEqual(keys(cardReasons([reason('few', 0)])), ['few']);
+  assert.deepStrictEqual(keys(cardReasons([reason('pool', 1), reason('mastery', 0.7), reason('few', 0)])), ['pool', 'few']);
 });
 
 test('the history reason has a short form for each side', () => {
   assert.deepStrictEqual(
-    [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.strongLane', 1))],
-    ['draft.short.historyGood', 'draft.short.historyBad', 'draft.short.strongLane'],
+    [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.laneAhead', 1))],
+    ['draft.short.historyGood', 'draft.short.historyBad', 'draft.short.laneAhead'],
   );
 });
 
@@ -43,6 +50,25 @@ test('every reason of the engine has a short form in both languages', () => {
 
     assert.deepStrictEqual(missing, [], lang);
   }
+});
+
+// The number of a score and what is written beside it, as they are read together.
+const read = (lang: string, enemy: string | null) => {
+  const { t, locale } = new Translator(lang);
+  return (score: number) => `${fmtSigned(score, locale)} ${t(scoreKey(score, enemy), { enemy })}`;
+};
+
+test('a score reads well with either sign, with one win and with none', () => {
+  assert.deepStrictEqual([3.2, 1.4, 0.3, 0, -0.4, -0.6, -1, -1.5].map(read('pt-BR', 'Zed')), [
+    '+3 vitórias em cada 100 partidas, contra Zed', '+1 vitória em cada 100 partidas, contra Zed',
+    '0 vitórias em cada 100 partidas, contra Zed', '0 vitórias em cada 100 partidas, contra Zed', '0 vitórias em cada 100 partidas, contra Zed',
+    '−1 vitória em cada 100 partidas, contra Zed', '−1 vitória em cada 100 partidas, contra Zed', '−2 vitórias em cada 100 partidas, contra Zed',
+  ]);
+  assert.deepStrictEqual([2, 1, 0, -1].map(read('pt-BR', null)), [
+    '+2 vitórias em cada 100 partidas', '+1 vitória em cada 100 partidas', '0 vitórias em cada 100 partidas', '−1 vitória em cada 100 partidas',
+  ]);
+  assert.deepStrictEqual([1, -4].map(read('en', 'Zed')), ['+1 win in every 100 matches, against Zed', '−4 wins in every 100 matches, against Zed']);
+  assert.deepStrictEqual([0, -1].map(read('en', null)), ['0 wins in every 100 matches', '−1 win in every 100 matches']);
 });
 
 test('only a name with a very long word needs smaller type', () => {

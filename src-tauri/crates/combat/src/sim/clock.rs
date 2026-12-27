@@ -12,6 +12,8 @@ pub(crate) struct Clock {
     /// Seconds of contact by which half of the fights are over.
     half: f64,
     spent: f64,
+    /// The last seconds that went by.
+    last: f64,
     chance: f64,
 }
 
@@ -20,12 +22,14 @@ impl Clock {
         Self {
             half: half.max(0.1),
             spent: 0.0,
+            last: 0.0,
             chance: 1.0,
         }
     }
 
     /// Lets `seconds` of contact pass and returns the average chance over them.
     pub fn pass(&mut self, seconds: f64) -> f64 {
+        self.last = seconds.max(0.0);
         if seconds <= 0.0 {
             return self.chance;
         }
@@ -36,9 +40,17 @@ impl Clock {
         (from + 4.0 * middle + self.chance) / 6.0
     }
 
-    /// The chance of the fight still going on `seconds` of contact from now.
-    pub fn after(&self, seconds: f64) -> f64 {
-        self.at(self.spent + seconds)
+    /// The average chance of the fight still going on `seconds` after what happens at any moment of
+    /// those that went by last.
+    pub fn later(&self, seconds: f64) -> f64 {
+        let from = self.spent - self.last + seconds;
+        let middle = self.at(from + 0.5 * self.last);
+        (self.at(from) + 4.0 * middle + self.at(from + self.last)) / 6.0
+    }
+
+    /// The chance of it still going on `seconds` after those began.
+    pub fn since(&self, seconds: f64) -> f64 {
+        self.at(self.spent - self.last + seconds)
     }
 
     pub fn over(&self) -> bool {

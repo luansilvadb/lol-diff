@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use super::others;
-use super::page::{put, Loadout, Solo, Trees};
+use super::page::{put, Beside, Loadout, Solo, Trees, PAIR, SHARDS};
 use super::trial::{Known, Trial, Value};
+use super::{pairs, shards};
+use crate::tested::Allowed;
 
 /// Changes in a place that are worth a second look, where a first one was had at all of them.
 const HOPEFUL: usize = 3;
@@ -52,11 +53,14 @@ pub(super) fn improve(
     rounds: usize,
     whole: bool,
 ) -> Loadout {
-    let spells = others(trial.judge.me.lane);
-    let spells = whole.then_some(spells.as_slice());
+    let allowed = Allowed::to_me(trial.judge);
+    let beside = whole.then(|| Beside {
+        shards: shards(&allowed),
+        spells: pairs(trial.judge.me.lane, &allowed),
+    });
     let mut at = from;
     for _ in 0..rounds {
-        let near = hopeful(trees.near(&at, solo, spells), before);
+        let near = hopeful(trees.near(&at, solo, beside.as_ref()), before);
         let all: Vec<Loadout> = near.iter().map(|(_, one)| one.clone()).collect();
         trial.learn(&[all.as_slice(), std::slice::from_ref(&at)].concat());
         let now = trial.value(&at).total();
@@ -74,20 +78,13 @@ pub(super) fn improve(
         let mut together = at.clone();
         for (&place, (_, one)) in &helps {
             match place {
-                1..=3 => put(
+                1..PAIR => put(
                     &mut together.runes,
                     place,
                     one.runes.iter().skip(place).take(1),
                 ),
-                4 => put(&mut together.runes, 4, one.runes.iter().skip(4)),
-                5..=7 => {
-                    let place = place - 5;
-                    put(
-                        &mut together.shards,
-                        place,
-                        one.shards.iter().skip(place).take(1),
-                    );
-                }
+                PAIR => put(&mut together.runes, PAIR, one.runes.iter().skip(PAIR)),
+                SHARDS => together.shards.clone_from(&one.shards),
                 _ => together.spells.clone_from(&one.spells),
             }
         }
