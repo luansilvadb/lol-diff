@@ -5,6 +5,7 @@
 //! - `candidate`: the build waiting to be judged
 //! - `validate`: what makes it unpublishable or suspicious
 //! - `problems`: what tells one held reason from another, for the warnings
+//! - `proof`: what each combat sheet lacks, and which new one may not take the published one's place
 //! - `site`: the published files and their order of writing
 //! - `state`: what one run leaves for the next
 //! - `net`: the outside world, replaceable in tests
@@ -26,6 +27,7 @@ pub mod fingerprint;
 pub mod limits;
 pub mod net;
 pub mod problems;
+pub mod proof;
 pub mod report;
 pub mod site;
 pub mod state;

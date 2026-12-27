@@ -20,7 +20,7 @@ pub(super) struct Moment {
 /// How each enemy, alone, fares against `me`. Always with the model as it is: a knob that only
 /// says what the end of a fight is worth would seem to change who finds whom, which matches can
 /// tell nothing about.
-fn margins(me: &Fighter, enemies: &[Fighter]) -> Result<Vec<f64>, String> {
+pub(crate) fn margins(me: &Fighter, enemies: &[Fighter]) -> Result<Vec<f64>, String> {
     let one = std::slice::from_ref;
     let margin = |enemy| simulate(Scene::Encounter, one(me), one(enemy)).map(|o| o.margin);
     let all: Result<Vec<f64>, SimError> = enemies.iter().map(margin).collect();

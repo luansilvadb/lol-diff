@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use gamedata::cdn::codes;
 use gamedata::gear::Gear;
-use gamedata::{kit_key, Kits, GEAR_FILE, KITS_FILE};
+use gamedata::{kit_key, Champion, Item, Kits, GEAR_FILE, KITS_FILE};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -96,6 +96,25 @@ fn items(published: &Database, db: &Database, reasons: &mut Reasons) {
             reasons.add(codes::PIECES_LOST, format!("item {id}"), case);
         }
     }
+}
+
+/// Whether these sheets, as they are, would hold the data: a rule that does is not to be talked
+/// round by putting published sheets back into what it looks at.
+pub(crate) fn would_hold(published: &Database, champions: &[Champion], items: &[Item], kits: &Value, gear: &Value) -> bool {
+    let db = Database {
+        meta: published.meta.clone(),
+        champions: champions.to_vec(),
+        items: items.to_vec(),
+        runes: published.runes.clone(),
+        summoners: Vec::new(),
+        texts: Vec::new(),
+        kits: kits.clone(),
+        gear: gear.clone(),
+        typical: Value::Null,
+    };
+    let mut reasons = Reasons::default();
+    check(Some(published), &db, &mut reasons);
+    !reasons.is_empty()
 }
 
 pub(super) fn check(published: Option<&Database>, db: &Database, reasons: &mut Reasons) {

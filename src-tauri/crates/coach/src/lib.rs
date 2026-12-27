@@ -32,6 +32,9 @@ mod effort;
 pub mod facts;
 #[allow(clippy::indexing_slicing)]
 pub mod follow;
+// Only the list itself goes to the app, which works none out.
+#[allow(clippy::indexing_slicing)]
+pub mod force;
 mod future;
 mod judge;
 mod known;

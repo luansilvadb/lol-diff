@@ -15,6 +15,8 @@ pub mod quotes;
 mod skillshot;
 mod stops;
 
+pub(crate) use ability::tooltip;
+
 pub use ability::{ability, passive_cooldown};
 pub use aim::{settle, Aim};
 pub use given::OF_THE_ENEMY;

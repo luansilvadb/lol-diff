@@ -1,9 +1,9 @@
 //! Building the database into a folder: champions.json / items.json / runes.json /
 //! summoners.json hold language-independent data, kits.json and gear.json the combat sheets,
 //! typical.json what each champion usually buys, strength.json how much it wins in real matches,
-//! tested.json what real players have tried with it, progress.json (once measured) how far the
-//! engine has come, texts/<lang>.json the translated names and descriptions, img/ the icons, and
-//! meta.json, written last, says the rest is complete.
+//! tested.json what real players have tried with it, force.json how strong the engine finds each
+//! build, and progress.json (once measured) how far it has come; texts/<lang>.json the translated
+//! names and descriptions, img/ the icons, and meta.json, written last, says the rest is complete.
 //!
 //! Every source is read and analysed, and the usual builds worked out, before the first file is
 //! written, so a source that fails leaves the folder as it was.
@@ -11,15 +11,16 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use coach::{draft, tested};
+use coach::{draft, force, tested};
 use gamedata::{
-    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, GEAR_FILE, KITS_FILE, PROGRESS_FILE, SCHEMA,
-    STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE,
+    Champion, DbMeta, DbTexts, Item, DATA_LOCALES, FALLBACK_LOCALE, FORCE_FILE, GEAR_FILE, KITS_FILE, PROGRESS_FILE,
+    SCHEMA, STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE,
 };
 
 use crate::assemble::{self, ChampionSources, Download, Language, Records, Shop};
 use crate::model::{self, Inputs, StringTable};
 use crate::output::{download_icons, write_file};
+use crate::review::{evidence, Draft};
 use crate::sheets::sheets;
 use crate::source::{Source, Stamped};
 use crate::typical::Sources;
@@ -86,6 +87,16 @@ fn texts(inputs: &Inputs, items: &[Item], shop: &assemble::ShopEffects) -> Resul
 }
 
 pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn(&str) + Sync)) -> Result<Report> {
+    build_database_reviewed(source, options, progress, &|_| {})
+}
+
+/// The same, showing the files to `review` before anything is worked out from them.
+pub fn build_database_reviewed(
+    source: &dyn Source,
+    options: &Options,
+    progress: &(dyn Fn(&str) + Sync),
+    review: &dyn Fn(Draft),
+) -> Result<Report> {
     let write = |name: &str, text: String| write_file(&options.out.join(name), text.as_bytes());
     progress("checking the newest version");
     let patch = model::current_patch(source)?;
@@ -104,8 +115,20 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     let summoners = assemble::summoners(&inputs.english.summoners, &inputs.rift.spells, english_table(&inputs)?)?;
     let records = Records { champions: &champions, items: &items, runes: &runes, summoners: &summoners };
     progress("reading the combat sheets");
-    let sheets = sheets(&inputs, &records, english_table(&inputs)?, &patch.number, &mut warnings)?;
-    let champions_file = js::stringify(&champions)?;
+    let mut sheets = sheets(&inputs, &records, english_table(&inputs)?, &patch.number, &mut warnings)?;
+    let mut champions_file = js::stringify(&champions)?;
+    let (mut items_file, mut runes_file) = (js::stringify(&items)?, js::stringify(&runes)?);
+    let texts = texts(&inputs, &items, &effects)?;
+    let evidence = evidence(&inputs, english_table(&inputs)?, &items, &runes);
+    review(Draft {
+        champions: &mut champions_file,
+        items: &mut items_file,
+        runes: &mut runes_file,
+        kits: &mut sheets.kits,
+        gear: &mut sheets.gear,
+        texts: &texts,
+        evidence: &evidence,
+    });
     let files = Sources {
         champions: champions_file.as_bytes(),
         kits: &sheets.kits,
@@ -114,7 +137,7 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     };
     progress("working out what each champion usually buys");
     let typical = (options.typical)(&files)?;
-    for (lang, text) in texts(&inputs, &items, &effects)? {
+    for (lang, text) in texts {
         write(&format!("texts/{lang}.json"), text)?;
     }
 
@@ -130,8 +153,8 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     };
 
     write("champions.json", champions_file)?;
-    write("items.json", js::stringify(&items)?)?;
-    write("runes.json", js::stringify(&runes)?)?;
+    write("items.json", items_file)?;
+    write("runes.json", runes_file)?;
     write("summoners.json", js::stringify(&summoners)?)?;
     write_file(&options.out.join(KITS_FILE), &sheets.kits)?;
     write_file(&options.out.join(GEAR_FILE), &sheets.gear)?;
@@ -143,6 +166,8 @@ pub fn build_database(source: &dyn Source, options: &Options, progress: &(dyn Fn
     if let Some(progress) = kept::PROGRESS {
         write_file(&options.out.join(PROGRESS_FILE), progress)?;
     }
+    // Worked out by hand (`coach force`), and of the patch it names.
+    write_file(&options.out.join(FORCE_FILE), force::KEPT.as_bytes())?;
     let meta = DbMeta {
         schema: Some(SCHEMA),
         version: patch.version,

@@ -58,6 +58,9 @@ fn sections(report: &Report) -> Vec<(String, Vec<String>)> {
         reasons.push(approve.replace('`', ""));
     }
     all.push(("Held because".to_string(), reasons));
+    all.push(("Sheets under study".to_string(), report.studied.clone()));
+    all.push(("Sheets kept as published".to_string(), report.kept.clone()));
+    all.push(("Newly not understood by the reading".to_string(), report.newly_unread.clone()));
     all.push(("New champions".to_string(), report.new_champions.clone()));
     all.push(("New items".to_string(), report.new_items.clone()));
     all.push(("Numbers changed".to_string(), report.numbers.iter().map(ToString::to_string).collect()));

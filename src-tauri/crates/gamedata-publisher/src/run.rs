@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
-use gamedata_publisher::commands::{approve, check, rollback, Ids};
+use gamedata_publisher::commands::{approve, check, prove, rollback, Ids};
 use gamedata_publisher::engine::RustEngine;
 use gamedata_publisher::limits::RETRY_PAUSE;
 use gamedata_publisher::net::{HttpNetwork, Network, RecordedNetwork, Retrying};
@@ -24,6 +24,10 @@ fn summarize(report: &Report) -> Result<()> {
 }
 
 fn execute(args: Args) -> Result<u8> {
+    if args.command == Command::Prove {
+        println!("{}", prove(&args.asked)?);
+        return Ok(0);
+    }
     let network: Box<dyn Network> = match &args.inputs {
         Some(folder) => Box::new(RecordedNetwork::new(folder)),
         None => Box::new(Retrying::new(HttpNetwork::new(args.record.as_deref())?, RETRY_PAUSE)),
@@ -47,9 +51,10 @@ fn execute(args: Args) -> Result<u8> {
         }
         Command::Approve => approve(&env)?,
         Command::Rollback => rollback(&env, args.release)?,
+        Command::Prove => return Err(Error::Usage("prove takes no site".into())),
     };
     summarize(&report)?;
-    Ok(report.outcome.exit_code())
+    Ok(report.exit_code())
 }
 
 /// The exit code of the run.

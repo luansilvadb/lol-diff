@@ -5,12 +5,14 @@ mod check;
 mod evaluate;
 mod hold;
 mod outage;
+mod prove;
 mod published;
 mod release;
 mod rollback;
 
 pub use approve::approve;
 pub use check::{check, Ids};
+pub use prove::{prove, Asked};
 pub use published::content_digest;
 pub use rollback::rollback;
 

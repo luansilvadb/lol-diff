@@ -1,0 +1,177 @@
+//! The new database against the published one: what stopped counting, what changed with no reason
+//! and what a new or changed record lacks. A gap the published sheet already had is no news.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
+
+use super::atoms::Atoms;
+use super::champion::carried as of_key;
+use super::gear::{carried as of_effects, named};
+use super::{delivered, prove, Base, Code, Finding, Kind};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fate {
+    /// The published sheet stays: the record did not change and the new sheet fails it.
+    Keep,
+    /// The new sheet goes out, marked as under study: there is no sheet to fall back on.
+    Study,
+}
+
+#[derive(Clone, Debug)]
+pub struct Decision {
+    pub kind: Kind,
+    pub id: String,
+    pub name: String,
+    pub fate: Fate,
+    /// Only what is wrong with this database and was not with the published one.
+    pub findings: Vec<Finding>,
+}
+
+/// What the published database is asked about one of its records.
+pub struct Compared<'a> {
+    pub candidate: &'a Base<'a>,
+    pub published: &'a Base<'a>,
+    /// Whether the record still does what it did: the same words and the same public numbers.
+    pub same: &'a dyn Fn(Kind, &str) -> bool,
+    /// Whether not a byte of what the sheet is read from moved since it was published.
+    pub identical: &'a dyn Fn(Kind, &str) -> bool,
+    /// The same code read both, so an identical record has to give an identical sheet.
+    pub same_reading: bool,
+}
+
+/// A finding without its quotes, as the published sheets remember it.
+pub(super) fn gap(finding: &Finding) -> String {
+    let what = finding.what.split(" (\"").next().unwrap_or_default();
+    let code = serde_json::to_value(finding.code).ok().and_then(|code| code.as_str().map(str::to_string));
+    format!("{} {}: {what}", code.unwrap_or_default(), finding.at)
+}
+
+fn sheet<'a>(base: &'a Base, kind: Kind, id: &str) -> Option<&'a Value> {
+    match kind {
+        Kind::Champion => base.kit(id),
+        _ => base.sheet(kind, id.parse().ok()?),
+    }
+}
+
+// What the proof itself writes in a sheet is not the sheet.
+fn plain(sheet: &Value) -> Value {
+    let mut sheet = sheet.clone();
+    if let Some(map) = sheet.as_object_mut() {
+        map.remove("proof");
+    }
+    sheet
+}
+
+fn remembered(published: Option<&Value>) -> Option<BTreeSet<String>> {
+    let gaps = published?.get("proof")?.get("gaps")?.as_array()?;
+    Some(gaps.iter().filter_map(|gap| gap.as_str().map(str::to_string)).collect())
+}
+
+// Raw atoms and the promises they keep: a mechanic read another way still keeps the same ones.
+fn counted(atoms: &Atoms) -> BTreeSet<String> {
+    let raw = atoms.iter().filter(|atom| atom.counted && !atom.what.starts_with("mechanic "));
+    let mut all: BTreeSet<String> = raw.map(|atom| atom.what.clone()).collect();
+    all.extend(delivered::kept(atoms).into_iter().map(str::to_string));
+    all
+}
+
+fn parts(kind: Kind, sheet: &Value) -> BTreeMap<String, Atoms> {
+    if kind != Kind::Champion {
+        return of_effects(sheet);
+    }
+    ["P", "Q", "W", "E", "R"].into_iter().map(|key| (key.to_string(), of_key(sheet, key))).collect()
+}
+
+// An effect the game's own words no longer name was taken out or renamed by the game: what the
+// words say now is checked on its own.
+fn retired(compared: &Compared, kind: Kind, id: &str, effect: &str) -> bool {
+    let names = |base: &Base| named(base, kind, id, effect);
+    kind != Kind::Champion && names(compared.published) && !names(compared.candidate)
+}
+
+// Effect by effect, or key by key.
+fn lost(compared: &Compared, kind: Kind, id: &str, before: &Value) -> Vec<Finding> {
+    let after = sheet(compared.candidate, kind, id).map(|after| parts(kind, after)).unwrap_or_default();
+    let mut out = Vec::new();
+    let held = parts(kind, before).into_iter().filter(|(at, _)| !retired(compared, kind, id, at));
+    for (at, atoms) in held {
+        let now = after.get(&at).map(counted).unwrap_or_default();
+        let gone: Vec<String> = counted(&atoms).difference(&now).cloned().collect();
+        if !gone.is_empty() {
+            let what = format!("no longer counts: {}", gone.join(", "));
+            out.push(Finding::new(Code::Lost, at, what));
+        }
+    }
+    out
+}
+
+/// Under study in the published database: those gaps are still to be told.
+fn studied(base: &Base, kind: Kind, id: &str) -> BTreeSet<String> {
+    let listed = sheet(base, kind, id).and_then(|sheet| sheet.get("proof")?.get("study")?.as_array());
+    listed.into_iter().flatten().filter_map(|at| at.as_str().map(str::to_string)).collect()
+}
+
+fn failures(compared: &Compared, kind: Kind, id: &str, known: bool) -> Vec<Finding> {
+    let mut found = prove(compared.candidate, kind, id);
+    found.retain(|finding| finding.sure);
+    if !known {
+        return found;
+    }
+    let before = sheet(compared.published, kind, id);
+    let after = sheet(compared.candidate, kind, id);
+    let mut baseline = remembered(before).unwrap_or_else(|| prove(compared.published, kind, id).iter().map(gap).collect());
+    let open = studied(compared.published, kind, id);
+    baseline.retain(|gap| !open.iter().any(|at| gap.split(' ').nth(1) == Some(&format!("{at}:"))));
+    let mut all: Vec<Finding> = found.into_iter().filter(|finding| !baseline.contains(&gap(finding))).collect();
+    if let Some(before) = before {
+        all.extend(lost(compared, kind, id, before));
+        let unmoved = compared.same_reading && (compared.identical)(kind, id);
+        if unmoved && after.map(plain) != Some(plain(before)) {
+            all.push(Finding::new(Code::Changed, "all", "nothing it is read from moved and the sheet did"));
+        }
+    }
+    all
+}
+
+fn decide(compared: &Compared, kind: Kind, id: &str, name: &str, known: bool) -> Option<Decision> {
+    let findings = failures(compared, kind, id, known);
+    if findings.is_empty() {
+        return None;
+    }
+    // A published sheet that is itself under study is nothing to fall back on.
+    let proven = studied(compared.published, kind, id).is_empty();
+    let fallback = known && proven && sheet(compared.published, kind, id).is_some() && (compared.same)(kind, id);
+    let fate = if fallback { Fate::Keep } else { Fate::Study };
+    Some(Decision { kind, id: id.to_string(), name: name.to_string(), fate, findings })
+}
+
+fn unread(base: &Base, kind: Kind, id: &str) -> BTreeSet<String> {
+    let notes = prove(base, kind, id).into_iter().filter(|finding| finding.code == Code::Unread);
+    notes.map(|finding| format!("{}: {}", finding.at, finding.what)).collect()
+}
+
+/// What the reading gives up on now and did not in the published sheets, the slight doubts too.
+pub(super) fn newly_unread(candidate: &Base, published: &Base) -> Vec<String> {
+    let mut all = Vec::new();
+    for kind in Kind::ALL {
+        for (id, name) in candidate.ids(kind) {
+            let before = unread(published, kind, &id);
+            let new = unread(candidate, kind, &id).into_iter().filter(|note| !before.contains(note));
+            all.extend(new.map(|note| format!("{} {name}: {note}", kind.name())));
+        }
+    }
+    all
+}
+
+/// Every record of the candidate that fails.
+pub fn compare(compared: &Compared) -> Vec<Decision> {
+    let mut all = Vec::new();
+    for kind in Kind::ALL {
+        let known: BTreeSet<String> = compared.published.ids(kind).into_iter().map(|(id, _)| id).collect();
+        for (id, name) in compared.candidate.ids(kind) {
+            all.extend(decide(compared, kind, &id, &name, known.contains(&id)));
+        }
+    }
+    all
+}

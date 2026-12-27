@@ -26,6 +26,9 @@ pub(super) fn evaluate(
     report.records = Some((candidate.meta.champions, candidate.meta.items));
     report.icons = Some(candidate.icons);
     report.warnings.extend(candidate.warnings.iter().cloned());
+    if let Some(reviewed) = &candidate.reviewed {
+        report.sheets_proved(reviewed, &mut state.sheets_told);
+    }
     let published = published::load(env)?;
     let digest = content_digest(&candidate.files, &candidate.meta);
     if let Some(same) = published.as_ref().filter(|p| p.digest == digest) {

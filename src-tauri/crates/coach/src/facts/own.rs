@@ -11,7 +11,7 @@ use crate::signals::usual_towers;
 const IN_LANE: [&[usize]; 4] = [&[0], &[1], &[2], &[3, 4]];
 
 /// A fight of someone's, by place in the team, and how often it comes up a minute.
-pub(super) struct Own {
+pub(crate) struct Own {
     pub scene: Scene,
     pub mine: Vec<usize>,
     pub theirs: Vec<usize>,
@@ -21,7 +21,7 @@ pub(super) struct Own {
 
 /// Everything the one at `place` fights at this minute. `leads` is what the enemies have over the
 /// usual gold, and `usual` a match nobody knows anything of.
-pub(super) fn own(
+pub(crate) fn own(
     place: usize,
     margins: &[f64],
     leads: &[f64],

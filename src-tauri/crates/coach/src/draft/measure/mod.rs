@@ -39,6 +39,25 @@ pub struct Made {
     pub proof: Proof,
 }
 
+/// The champions of a lane need this many matches that say nothing before least squares holds.
+const HARDLY: f64 = 1.0;
+
+/// What each champion won in these matches alone, pulled towards the usual by nothing: with its
+/// margin, it is what other lists are held against.
+pub(crate) fn plain(played: &[&Played], damage: Damage, half_life: f64) -> Strength {
+    let choice = Choice {
+        half_life,
+        wins: HARDLY,
+        gold: HARDLY,
+        pairs: [HARDLY; 5],
+    };
+    let none = Kept {
+        gold: false,
+        wins: false,
+    };
+    table::table(&Field::new(played, damage), &choice, &[none; 5])
+}
+
 /// `draw` tells which half is hidden.
 pub fn measure(played: &[Played], damage: Damage, draw: u64, threads: usize) -> Made {
     let (hidden, open): (Vec<&Played>, Vec<&Played>) =

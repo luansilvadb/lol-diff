@@ -1428,6 +1428,7 @@ dependencies = [
  "fighters",
  "gamedata",
  "gamedata-builder",
+ "gamedata-kits",
  "mimalloc",
  "reqwest 0.12.28",
  "serde",

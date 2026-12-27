@@ -3,17 +3,20 @@
 mod reuse;
 
 use std::cell::RefCell;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 
 use gamedata::cdn::FileEntry;
 use gamedata::DbMeta;
-use gamedata_builder::database::{build_database, Options, Report};
+use gamedata_builder::database::{build_database_reviewed, Options, Report};
 use gamedata_builder::model::Patch;
 use gamedata_builder::paths::safe_join;
+use gamedata_builder::review::Draft;
 use gamedata_builder::typical::Sources;
 
 pub use reuse::{cache_key, ReusingSource};
 
+use crate::proof::{self, Previous, Reviewed};
 use crate::state::{IconCache, TableMemory};
 use crate::{files, typical, Env, Result};
 
@@ -32,6 +35,23 @@ pub struct Candidate {
     pub warnings: Vec<String>,
     pub declared_items: Vec<u32>,
     pub icons: IconCount,
+    /// What the proof of the sheets did; None when it could not run (`warnings` says why).
+    pub reviewed: Option<Reviewed>,
+}
+
+/// What the new sheets are proved against.
+#[derive(Clone, Copy)]
+pub struct Proving<'a> {
+    /// None before the first publication.
+    pub previous: Option<&'a Previous<'a>>,
+    /// The builder is the one that read the sheets judged last.
+    pub same_reading: bool,
+}
+
+// The proof never holds a database: one it fails on goes out as it was built.
+fn proved(proving: Proving, mut draft: Draft) -> std::result::Result<Reviewed, String> {
+    let run = catch_unwind(AssertUnwindSafe(|| proof::review(proving.previous, &mut draft, proving.same_reading)));
+    run.unwrap_or_else(|_| Err("it panicked".to_string()))
 }
 
 pub enum Built {
@@ -74,6 +94,7 @@ pub fn build(
     table_id: &str,
     cache: &mut IconCache,
     table: &mut Option<TableMemory>,
+    proving: Proving,
     asked: &mut Vec<String>,
 ) -> Result<Built> {
     let folder = env.work.join("candidate");
@@ -87,14 +108,25 @@ pub fn build(
         Ok(bytes)
     };
     let options = Options { out: &folder, icons: true, typical: &usual };
-    let built = build_database(&source, &options, env.progress);
+    let verdict = RefCell::new(None);
+    let review = |draft: Draft| {
+        verdict.replace(Some(proved(proving, draft)));
+    };
+    let built = build_database_reviewed(&source, &options, env.progress, &review);
     // Remembered also when the rest of the build fails: the next one starts from here.
     if let Some(memory) = made.take() {
         *table = Some(memory);
     }
     let (downloaded, reused) = source.counts();
     *asked = source.into_asked();
-    let report = built?;
+    let mut report = built?;
+    let reviewed = match verdict.take() {
+        Some(Err(why)) => {
+            report.warnings.push(format!("the proof of the sheets did not run: {why}"));
+            None
+        }
+        done => done.and_then(std::result::Result::ok),
+    };
     let total = keep_icons(env, &report, &folder, &patch.stamp, cache)?;
     if !report.failures.is_empty() {
         return Ok(Built::IconsMissing(report.failures));
@@ -107,5 +139,6 @@ pub fn build(
         warnings: report.warnings,
         declared_items: report.declared_items,
         icons: IconCount { total, downloaded, reused },
+        reviewed,
     })))
 }

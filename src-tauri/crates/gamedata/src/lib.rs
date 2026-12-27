@@ -26,7 +26,7 @@ pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use progress::{ProgressFile, ProgressLane, ProgressReading, ProgressTier, ProgressTotal, Verdict, PROGRESS_FILE};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};
-pub use sheets::{kit_key, Kits, COUNTED_FILES, GEAR_FILE, KITS_FILE, STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE};
+pub use sheets::{kit_key, Kits, COUNTED_FILES, FORCE_FILE, GEAR_FILE, KITS_FILE, STRENGTH_FILE, TESTED_FILE, TYPICAL_FILE};
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
 /// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.

@@ -6,6 +6,7 @@ mod drafts;
 mod facts;
 mod fights;
 mod follow;
+mod force;
 mod load;
 mod look;
 mod matches;
@@ -38,6 +39,11 @@ coach typical <output> [rounds]   makes the table of usual builds
 coach strength <file> <output> [--seed N] [--threads N]
                          counts how strong each champion is in real matches, and proves it on the
                          half of them it was not counted from
+coach force <output> [--matches 200] [--seed N] [--threads N]
+                         how strong each champion is by the engine alone, in the same drawn matches
+coach force --check <file> [--seed N] [--open]
+                         whether real matches bear that list out, written in it; --open shows only
+                         the half of them what is counted may be chosen by, and leaves the list alone
 coach tested <file> <together> <skills> <outset> <output>
                          what real players have tried with each champion, which items, keystones and
                          first abilities they do not mix, how they rank up abilities and what they
@@ -84,6 +90,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ("typical", [output]) => typical::run(output, None),
         ("typical", [output, rounds]) => typical::run(output, Some(rounds)),
         ("strength", [file, output, rest @ ..]) => strength::run(file, output, rest),
+        ("force", [first, rest @ ..]) => force::run(first, rest),
         ("tested", [file, together, skills, outset, output]) => {
             tested::run([file, together, skills, outset], output)
         }

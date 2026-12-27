@@ -3,6 +3,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use gamedata_publisher::commands::Asked;
+use gamedata_publisher::proof::Kind;
 use gamedata_publisher::{Error, Result};
 
 pub const USAGE: &str = "Builds, checks and publishes the database of LoL Diff.
@@ -12,6 +14,9 @@ gamedata-publisher <command> --site <folder> [options]
   check      look at the sources; build, judge and publish when they changed
   approve    publish the held build (never one that is broken)
   rollback   publish a new release with the files of an older one
+  prove      say what each combat sheet of a database lacks, as JSON; publishes nothing
+             (--database <folder> [--published <folder>] [--game <folder of game files>]
+             [--champion <id> | --item <number> | --rune <number>])
 
   --site <folder>      the published tree, which is also the robot's memory
   --work <folder>      scratch space (check, approve)
@@ -24,13 +29,15 @@ gamedata-publisher <command> --site <folder> [options]
   --release <number>   the release to go back to (rollback; default: the previous one)
   --help               show this text
 
-Exit code: 0 done, 1 failed, 2 wrong usage, 3 new data held, 4 sources unreachable for too long.";
+Exit code: 0 done, 1 failed, 2 wrong usage, 3 new data held, 4 sources unreachable for too long,
+5 published, with a sheet newly found wanting.";
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Command {
     Check,
     Approve,
     Rollback,
+    Prove,
 }
 
 pub struct Args {
@@ -43,6 +50,7 @@ pub struct Args {
     pub inputs: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub release: Option<u32>,
+    pub asked: Asked,
 }
 
 fn usage(message: impl Into<String>) -> Error {
@@ -55,8 +63,9 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         Some("check") => Command::Check,
         Some("approve") => Command::Approve,
         Some("rollback") => Command::Rollback,
+        Some("prove") => Command::Prove,
         Some("--help" | "-h") => return Ok(None),
-        _ => return Err(usage("the command is check, approve or rollback (see --help)")),
+        _ => return Err(usage("the command is check, approve, rollback or prove (see --help)")),
     };
     let mut options = std::collections::HashMap::new();
     while let Some(name) = args.next() {
@@ -64,8 +73,10 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         if name == "--help" || name == "-h" {
             return Ok(None);
         }
-        const KNOWN: [&str; 8] =
-            ["--site", "--work", "--builder-id", "--checker-id", "--table-id", "--inputs", "--record", "--release"];
+        const KNOWN: [&str; 14] = [
+            "--site", "--work", "--builder-id", "--checker-id", "--table-id", "--inputs", "--record", "--release",
+            "--database", "--published", "--game", "--champion", "--item", "--rune",
+        ];
         if !KNOWN.contains(&name.as_str()) {
             return Err(usage(format!("unknown argument {name} (see --help)")));
         }
@@ -80,9 +91,26 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         None => None,
     };
     let path = |name: &str| options.get(name).map(PathBuf::from);
+    let site = path("--site");
+    if command != Command::Prove && site.is_none() {
+        return Err(usage("--site <folder> is required"));
+    }
+    let record = [("--champion", Kind::Champion), ("--item", Kind::Item), ("--rune", Kind::Rune)];
+    let record = record.into_iter().find(|(name, _)| options.contains_key(*name));
+    let asked = Asked {
+        database: path("--database").unwrap_or_default(),
+        published: path("--published"),
+        game: path("--game"),
+        kind: record.map(|(_, kind)| kind),
+        id: record.and_then(|(name, _)| text(&options, name)),
+    };
+    if command == Command::Prove && asked.database.as_os_str().is_empty() {
+        return Err(usage("--database <folder> is required"));
+    }
     let args = Args {
         command,
-        site: path("--site").ok_or_else(|| usage("--site <folder> is required"))?,
+        asked,
+        site: site.unwrap_or_default(),
         work: path("--work"),
         builder_id: text(&options, "--builder-id"),
         checker_id: text(&options, "--checker-id").unwrap_or_default(),
@@ -91,7 +119,7 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Args>> {
         record: path("--record"),
         release,
     };
-    if args.command != Command::Rollback && args.work.is_none() {
+    if matches!(args.command, Command::Check | Command::Approve) && args.work.is_none() {
         return Err(usage("--work <folder> is required"));
     }
     if args.command == Command::Check && args.builder_id.is_none() {

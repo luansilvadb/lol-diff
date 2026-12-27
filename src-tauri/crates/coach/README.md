@@ -23,6 +23,7 @@ panics, whatever comes in, and what cannot be answered is a `Problem`:
 | `why_all(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Why>, Problem>`: what each of `items` is in `order` for, all at once |
 | `gains(&Sheets, &Typical, &Match, order, items, &Effort)` | `Result<Vec<Gain>, Problem>`: what `why_all` says each of `items` gives, without the reasons |
 | `generate_from(&Sheets, &Gear, &Making, report)` | `Result<Made, Problem>`: the table of a patch |
+| `force::Force`, read by `serde` | how strong the engine finds every champion in every lane, and whether real matches bear it out |
 | `draft::Strength`, read by `serde` | what real matches say of every champion in every lane; `draft::KEPT` is the one kept here |
 | `Strength::notes(&Draft, damage)`, `note(&Draft, champion, damage)` | `Vec<Note>`, best first, or one of them: wins in 100 over the usual pick, and each part of them |
 | `counters::counters(&Strength, champion, lane)` | `Vec<Versus>`: those it does better or worse against by more than the margin, the best to face first |
@@ -50,8 +51,8 @@ nothing, in the place of the problem.
   that: it tells only what each item gives and in which fights, enough to see what a change of the
   match does to it.
 
-`explain_match`, `appraise_match`, `settle_perks`, `worth`, and all of `facts`, `clashes` and
-`tune` are for development.
+`explain_match`, `appraise_match`, `settle_perks`, `worth`, all of `facts`, `clashes` and `tune`, and
+what makes and checks the list of `force` are for development.
 
 ## What fills in what nobody knows (`known`, `future`)
 
@@ -342,6 +343,60 @@ mostly by the ones before it.
 
 `coach draft <lane> --vs mid=Zed --with top=Malphite --ban Yasuo` prints a draft, and `coach drafts
 <matches>` tries the table on matches it was not made from.
+
+## Strong by the engine alone (`force`, `data/force.json`)
+
+Which champions come out ahead in the fights whoever plays them, with no win rate, no pick rate and no
+`strength.json` in the sum. **No lane of the list is proven today**, and each one says so.
+
+`coach force <output>` draws 200 matches: ten different champions, each of those the table has a build for
+in a lane coming up as often, with their usual build, runes, gold and level. Nine stay, and everyone who
+plays the lane takes the tenth seat in turns, on both sides of the map, at minutes 10, 18, 26 and 34. Each
+fights what `facts` says that seat fights, as often as `advisor` says. What is told is fights won in 100
+over the mean of the lane in that very seat, so the matches drawn are no noise between two champions. The
+margin is of which matches were drawn; it says nothing of how right the simulator is. The 2.3 million
+fights take 40 minutes of processor, which would be 10 on 4 free cores and were 13 to 17 on a busy machine.
+Pick rates only tell who plays a lane at all, through the table.
+
+`coach force --check <matches>` holds it against real matches, one lane at a time, by a rule written before
+any was looked at (`force/check`). The half of them hidden by `--seed` tells what each champion wins over
+the usual pick, by least squares and pulled towards nothing. A lane is **proven** when the correlation of
+the two lists, chance in the real one taken out, has its whole 95% interval above zero, the best quarter
+by the engine won more than the lane with its whole interval above zero, and the worst quarter won less.
+Intervals come from drawing the champions of the lane again 4,000 times. On the 111,250 hidden matches:
+
+| Lane | Correlation | Best quarter won | Worst quarter won | Proven |
+|---|---|---|---|---|
+| Top | -0.49 (-0.76 to -0.12) | -0.67 (-1.15 to +0.02) | +0.46 (-0.29 to +1.07) | no |
+| Jungle | -0.31 (-0.68 to +0.16) | -0.66 (-1.59 to +0.49) | +0.29 (-0.30 to +0.83) | no |
+| Middle | +0.31 (-0.04 to +0.61) | +0.30 (-0.35 to +1.05) | -0.33 (-1.44 to +0.45) | no |
+| Bottom | +0.07 (-0.40 to +0.52) | +0.33 (-0.91 to +1.41) | -0.48 (-1.21 to +0.70) | no |
+| Support | +0.27 (-0.16 to +0.65) | +0.72 (-0.44 to +1.38) | -0.17 (-1.07 to +0.47) | no |
+
+The rule can say yes: what the other half of the matches tells of each champion, put in the place of the
+list, passes in all five lanes (0.80 to 0.97).
+
+**Fights won is not what is wrong.** By how much a fight is won, and by who is left standing (which is its
+gold too), the open half gives the same correlations within 0.06 in every lane. That half chose between
+them, and only another ahead by 0.10 in the mean of the lanes would have replaced it.
+
+**Where it goes wrong**, told by the open half (`--open`), so that the hidden one stays unseen:
+
+- **It pays for being hard to kill, and nothing for control.** With seven ratings of the champions weighed
+  together within each lane, a step of toughness moves the list by 0.23 of its spread (t 2.6) and one of
+  control by 0.00 (t 0.0). Real wins move by 0.04 in 100 (t 0.3) and by 0.43 (t 3.7). It is so in lane
+  trades, encounters and team fights alike.
+- **Range is a burden in duels** (t -4.3 in lane trades, -3.4 in encounters), none in team fights, and moves
+  real wins nowhere (t 0.0).
+- **Top** is where that costs most: tanks go with a higher place in the list (+0.43) and with fewer real wins
+  (-0.42). K'Sante, Volibear and Illaoi are the furthest above the truth, Quinn, Singed and Camille below.
+- **Jungle**: whoever chooses the moment comes out too low (Shaco, Evelynn, Rengar). `threat.rs` draws who
+  finds whom by lane and by the duel, and stealth has no part in it.
+- **What the sheets leave out** (`fighters left-out`) explains some 3% of it: with more left out a champion is
+  told too low (t -2.3), most of all with control that only comes on a condition and keys no fight can use.
+- No minute is better than another: no lane moves by more than 0.22 between any two of the four.
+
+These were looked for after the answer was known: they say where to look, and prove nothing by themselves.
 
 ## The judge (`judge`)
 
@@ -709,6 +764,9 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `tune/evolve.rs` | standard errors for a knob picked among dozens of values; steps to its exact place | 3; 1/8 to 1/100 of the range |
 | `tune/ties.rs` | distance at which a knob is defined; standard errors for it | a quarter; 2.8 |
 | `advise.rs` | minute before which not knowing my items means having none | 1.5 |
+| `force/field.rs`, `cli/force.rs` | minutes looked at; matches drawn | 10, 18, 26, 34; 200 |
+| `force/fights.rs` | share of the minute under which a fight is not simulated | 0.5% |
+| `force/check` | part of a lane that is its top, and its bottom; times its champions are drawn again | a quarter; 4,000 |
 | `draft/measure/table.rs` | matches before anything is said of a champion in a lane, and of two who meet | 200; 30 |
 | `draft/measure/choose.rs` | patches that judge a table, after the last one it was made from | 3 |
 | `draft/measure/wins.rs` | matches that say nothing each type of damage starts with | 100 |
@@ -784,6 +842,8 @@ and minutes already does what it is for.
     cargo run --release -p coach -- often <matches told kill by kill.json>
     cargo run --release -p coach -- tune <matches.json or folder of fights>
     cargo run --release -p coach -- strength <matches, one a line> crates/coach/data/strength.json
+    cargo run --release -p coach -- force crates/coach/data/force.json
+    cargo run --release -p coach -- force --check <matches, one a line> [--open]
     cargo run --release -p coach -- tested <matches that had each thing.json> <each two things.json> <each order of abilities.json> <each start.json> crates/coach/data/tested.json
     cargo run --release -p coach -- progress target/auditoria/conselho.json crates/coach/data/progress.json
     cargo run --release -p coach -- draft top --vs top=Darius,mid=Ahri --with mid=Zed --ban Yasuo
@@ -797,7 +857,8 @@ there. The table is the one the app comes with, `resources/data/typical.json`, o
 `LOLDIFF_TYPICAL` names, which is made on the spot when it is not there. The sheets come from
 `target/kits/kits.json` and `target/gear/gear.json`, or from the same two folders where
 `LOLDIFF_SHEETS` says; without them the tests skip and say so. `draft` and `drafts` read
-`data/strength.json`, or the table `LOLDIFF_STRENGTH` names. `typical` keeps to `data/tested.json`, or to
+`data/strength.json`, or the table `LOLDIFF_STRENGTH` names, and `force --check` reads and writes
+`data/force.json`, or the list `LOLDIFF_FORCE` names. `typical` keeps to `data/tested.json`, or to
 the table `LOLDIFF_TESTED` names. `strength` draws the hidden half by
 `--seed`: with the same matches and seed it makes the same table.
 

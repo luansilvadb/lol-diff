@@ -4,10 +4,11 @@ use gamedata_builder::model::{current_patch, latest_url};
 use gamedata_builder::Error as Source;
 
 use super::evaluate::evaluate;
-use super::{finish, hold, outage};
-use crate::candidate::{self, Built};
+use super::{finish, hold, outage, published};
+use crate::candidate::{self, Built, Proving};
 use crate::fingerprint::{self, Fingerprint};
 use crate::problems::without_numbers;
+use crate::proof::Previous;
 use crate::report::{Outcome, Report};
 use crate::state::{HeldBuild, IconCache, State};
 use crate::{Env, Error, Result};
@@ -93,7 +94,11 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         return Ok(Outcome::StillHeld);
     }
     let mut asked = Vec::new();
-    let built = candidate::build(env, &patch, &ids.table, icons, &mut state.table, &mut asked);
+    let old = published::load(env)?;
+    let previous = old.as_ref().map(|old| Previous { db: &old.db, folder: &old.folder });
+    let same_reading = state.fingerprint.as_ref().is_some_and(|judged| judged.builder == ids.builder);
+    let proving = Proving { previous: previous.as_ref(), same_reading };
+    let built = candidate::build(env, &patch, &ids.table, icons, &mut state.table, proving, &mut asked);
     match &built {
         // Icons are asked for once every source has been read and the database assembled.
         Ok(Built::IconsMissing(_)) => state.end_source_hold(|_| true),

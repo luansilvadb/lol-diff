@@ -28,6 +28,7 @@ use gamedata::cdn::{codes, HeldReason};
 pub use database::{read, Database};
 pub use jumps::NumberChange;
 pub use reasons::Reasons;
+pub(crate) use sheets::would_hold as sheets_would_hold;
 pub use sheets::{notes as sheet_notes, SheetNotes};
 pub use zeroed::STAT_ZEROED;
 

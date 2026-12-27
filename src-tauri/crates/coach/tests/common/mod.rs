@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+pub mod arena;
 pub mod ask;
 pub mod bags;
 pub mod compare;

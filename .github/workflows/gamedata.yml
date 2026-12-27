@@ -13,8 +13,9 @@
 # Each database format has a folder of its own (`v8/`). The robot writes only its own: the folders
 # of earlier formats stay online as they were, for the apps that still read them.
 #
-# A run fails when new data is held (run it again with `approve` to publish it) or when the
-# sources have been unreachable for a day.
+# A run fails when new data is held (run it again with `approve` to publish it), when the sources
+# have been unreachable for a day, or, once for each problem and after publishing, when the proof of
+# the combat sheets finds one that lacks something.
 name: Game data
 
 on:
@@ -123,10 +124,11 @@ jobs:
           code=0
           src-tauri/target/robot/gamedata-publisher "${args[@]}" --site site || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # 3 (new data held) and 4 (sources down) still publish what changed; the verdict job
-          # fails the run afterwards. Anything else is a fault: nothing is committed.
+          # 3 (new data held), 4 (sources down) and 5 (a sheet newly found wanting) still publish
+          # what changed; the verdict job fails the run afterwards. Anything else is a fault: nothing
+          # is committed.
           case "$code" in
-            0|3|4) ;;
+            0|3|4|5) ;;
             *) exit "$code" ;;
           esac
 
@@ -213,7 +215,7 @@ jobs:
   # Last, so that what was held or the daily pulse is online before the run turns red.
   verdict:
     needs: [publish, deploy]
-    if: ${{ !cancelled() && (needs.publish.outputs.code == '3' || needs.publish.outputs.code == '4') }}
+    if: ${{ !cancelled() && contains(fromJSON('["3","4","5"]'), needs.publish.outputs.code) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -221,9 +223,9 @@ jobs:
       - env:
           CODE: ${{ needs.publish.outputs.code }}
         run: |
-          if [ "$CODE" = 3 ]; then
-            echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it."
-          else
-            echo "::error title=Game data sources::The sources or icons have been unavailable for a day."
-          fi
+          case "$CODE" in
+            3) echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it." ;;
+            5) echo "::error title=Game data sheets::The data was published, but a combat sheet lacks something: under study, or kept as it was. The summary of the publish job says which and what." ;;
+            *) echo "::error title=Game data sources::The sources or icons have been unavailable for a day." ;;
+          esac
           exit 1

@@ -12,6 +12,8 @@ publish = false
 engine = { path = "../engine" }
 gamedata = { path = "../gamedata" }
 gamedata-builder = { path = "../gamedata-builder" }
+# Reads the official words of a champion, which the proof holds its sheet against.
+gamedata-kits = { path = "../gamedata-kits" }
 # What the table of usual builds is made with and tried by.
 coach = { path = "../coach", default-features = false }
 fighters = { path = "../fighters", default-features = false }

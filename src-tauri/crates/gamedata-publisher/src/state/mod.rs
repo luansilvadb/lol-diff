@@ -6,7 +6,7 @@ mod recover;
 mod table;
 mod warning;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use gamedata::cdn::codes;
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,8 @@ pub struct State {
     pub table: Option<TableMemory>,
     /// When a run last failed for each problem, while that still matters.
     pub warned_at: BTreeMap<String, u64>,
+    /// What the proof of the sheets found wrong and a run has already failed for.
+    pub sheets_told: BTreeSet<String>,
 }
 
 impl State {

@@ -2,6 +2,8 @@
 //! files only: while the numbers in those and the code that reads them stay the same, so does the
 //! table, and the stored one is used again.
 
+use std::borrow::Cow;
+
 use coach::Typical;
 use gamedata::cdn::FileEntry;
 use gamedata::{Champion, ROLES, TYPICAL_FILE};
@@ -40,8 +42,29 @@ fn made_from(id: &str, files: &Sources) -> Result<String> {
         champion.remove("positionRates");
         champion.remove("positions");
     }
-    let parts = [&serde_json::to_vec(&champions)?, files.kits, files.gear, files.tested].map(sha256);
+    let (kits, gear) = (unproved(files.kits)?, unproved(files.gear)?);
+    let parts = [&serde_json::to_vec(&champions)?, &kits[..], &gear[..], files.tested].map(sha256);
     Ok(sha256(format!("{id}\n{}", parts.join("\n")).as_bytes()))
+}
+
+// What the proof remembers in a sheet moves with the game's files and changes no build.
+fn unproved(sheets: &[u8]) -> Result<Cow<'_, [u8]>> {
+    fn strip(value: &mut Value) {
+        match value {
+            Value::Object(map) => {
+                map.remove("proof");
+                map.values_mut().for_each(strip);
+            }
+            Value::Array(list) => list.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    if !sheets.windows(8).any(|found| found == b"\"proof\":") {
+        return Ok(Cow::Borrowed(sheets));
+    }
+    let mut value: Value = serde_json::from_slice(sheets)?;
+    strip(&mut value);
+    Ok(Cow::Owned(serde_json::to_vec(&value)?))
 }
 
 // Whether every lane somebody is played in by now has its build. A champion without any has no sheet.

@@ -8,6 +8,7 @@ mod error;
 mod formula;
 mod game;
 pub mod node;
+mod promises;
 mod readable;
 mod review;
 mod sheet;
@@ -19,6 +20,7 @@ use serde_json::Value as Json;
 
 pub use coverage::{coverage, Coverage};
 pub use error::KitError;
+pub use promises::{promises, said, Promise, Said};
 pub use readable::readable;
 pub use strings::Strings;
 

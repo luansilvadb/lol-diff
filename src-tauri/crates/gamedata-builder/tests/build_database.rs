@@ -45,10 +45,11 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
         names
     };
     // These and nothing else.
-    let mut expected = vec!["champions.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"];
+    let mut expected = vec!["champions.json", "force.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"];
     // Only once it was measured: a database is whole without it.
     if kept::PROGRESS.is_some() {
-        expected.insert(6, "progress.json");
+        let at = expected.iter().position(|name| *name > "progress.json").unwrap_or(expected.len());
+        expected.insert(at, "progress.json");
     }
     assert_eq!(names(&out), expected);
     assert_eq!(std::fs::read(out.join("progress.json")).ok().as_deref(), kept::PROGRESS);
@@ -56,6 +57,8 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     // Counted from real matches and kept with the code: they go in as they are.
     assert_eq!(std::fs::read(out.join("strength.json")).unwrap(), coach::draft::KEPT.as_bytes());
     assert_eq!(std::fs::read(out.join("tested.json")).unwrap(), coach::tested::KEPT.as_bytes());
+    // Worked out by the engine and kept with the code too.
+    assert_eq!(std::fs::read(out.join("force.json")).unwrap(), coach::force::KEPT.as_bytes());
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");
     // Every other icon is missing from this network: counted and listed, each with its URL.
     assert_eq!(report.failures.len(), report.icon_files.len() - 2);

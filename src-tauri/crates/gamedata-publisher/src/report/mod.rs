@@ -2,17 +2,22 @@
 
 mod render;
 
+use std::collections::BTreeSet;
+
 use gamedata::cdn::HeldReason;
 
 pub use render::{markdown, text};
 
 use crate::candidate::IconCount;
+use crate::proof::Reviewed;
 use crate::validate::{NumberChange, SheetNotes};
 
 /// The run that announces held data fails with this, so that GitHub mails the owner.
 pub const EXIT_HELD: u8 = 3;
 /// The run at which the sources have been unreachable for the whole grace period.
 pub const EXIT_SOURCES_DOWN: u8 = 4;
+/// The run that first finds something wrong with a sheet fails with this, after publishing.
+pub const EXIT_SHEETS: u8 = 5;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Outcome {
@@ -63,8 +68,33 @@ pub struct Report {
     pub numbers: Vec<NumberChange>,
     pub builds: Option<Builds>,
     pub sheets: SheetNotes,
+    /// Sheets the proof failed: the published one stayed, or the new one goes out as under study.
+    pub kept: Vec<String>,
+    pub studied: Vec<String>,
+    pub newly_unread: Vec<String>,
+    /// Something of the proof nobody was told of yet.
+    pub sheet_news: bool,
     /// Why data is held, and whether `approve` can publish it.
     pub reasons: Vec<HeldReason>,
     pub approvable: bool,
     pub warnings: Vec<String>,
+}
+
+impl Report {
+    /// Takes what the proof did; `told` are the problems a run has already failed for, and becomes
+    /// those there are now, so that each is told once and again if it comes back.
+    pub fn sheets_proved(&mut self, reviewed: &Reviewed, told: &mut BTreeSet<String>) {
+        self.kept = reviewed.kept.clone();
+        self.studied = reviewed.studied.clone();
+        self.newly_unread = reviewed.unread.clone();
+        self.sheet_news = !reviewed.problems.is_subset(told);
+        told.clone_from(&reviewed.problems);
+    }
+
+    pub fn exit_code(&self) -> u8 {
+        match self.outcome.exit_code() {
+            0 if self.sheet_news => EXIT_SHEETS,
+            code => code,
+        }
+    }
 }
