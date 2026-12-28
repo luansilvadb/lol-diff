@@ -55,7 +55,8 @@ fn compared(asked: &Asked, published: &Path, candidate: &Base, words: &Words) ->
     let old = database(published)?;
     let base = Base::new(parts(&old, published)?, words);
     let same = |kind: Kind, id: &str| proof::unmoved(base.parts(), candidate.parts(), kind, id);
-    // Who reads the two is not known here, so a sheet that moved by itself is not looked for.
+    // Who read the two is not known here: taken for another code, so no sheet moved by itself and
+    // none comes back.
     let compared = Compared { candidate, published: &base, same: &same, identical: &same, same_reading: false };
     let decisions = proof::compare(&compared);
     let wanted = |kind: Kind, id: &str| {

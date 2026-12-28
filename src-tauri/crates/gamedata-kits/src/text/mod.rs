@@ -9,6 +9,7 @@ mod control;
 mod control_kind;
 mod control_values;
 mod count;
+mod doubled;
 mod floors;
 mod hits;
 mod internal;
@@ -18,6 +19,7 @@ mod passive;
 mod qualifiers;
 mod refunds;
 mod repeats;
+mod restores;
 mod shields;
 mod shred;
 mod span;
@@ -80,9 +82,11 @@ fn alone_totals(hits: &mut [Hit]) {
     }
 }
 
+pub use doubled::doubled_when_low;
 pub use internal::{own as internal_cooldown, About, Wait};
 pub use passive::trigger;
 pub use qualifiers::{amount, Amount};
+pub use restores::read as restores;
 
 // What every damage hit shares: on-hit effects, critical strikes and magic-only shields.
 fn mark(tooltip: &Tooltip, spell: Spell, hits: &mut [Hit]) {

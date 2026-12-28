@@ -1,6 +1,6 @@
 //! Mana and energy a champion's own kit gives back, on whatever sets it off.
 
-use combat::{Aim, AllyPick, Delivery, Effect, Event, Formula, Packet, PacketEffect};
+use combat::{Aim, AllyPick, Delivery, Effect, Event, Formula, Hitters, Packet, PacketEffect};
 use gamedata::kit::{Ability, Kit, Mechanic, Slot};
 
 use super::event;
@@ -8,11 +8,11 @@ use crate::context::Ctx;
 use crate::formula::{lower, scaled, sum};
 use crate::guess;
 use crate::kit::{hits, price};
+use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
-    let Mechanic::Restores {
-        slot, on, amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally, ..
-    } = mechanic
+    let Mechanic::Restores { slot, on, amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally, nth } =
+        mechanic
     else {
         return Vec::new();
     };
@@ -39,9 +39,13 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
     let delivery = if *over > 0.0 { Delivery::OverTime { seconds: *over } } else { Delivery::Instant };
     let aim = if *ally { Aim::Ally(AllyPick::Strongest) } else { Aim::Caster };
     let packet = Packet { effect: PacketEffect::Mana, amount: scaled(given, often), delivery, aim, crit: false };
-    let event = match event {
-        Event::Counted(counted) if !*per_enemy => Event::Landed(counted),
-        event => event,
+    let event = match (event, *nth) {
+        (_, Some((takes, within))) => {
+            let counted = words::counted(&ctx.who.casts, on);
+            Event::Nth { counted, by: Hitters::Holder, every: takes, within, rest: 0.0 }
+        }
+        (Event::Counted(counted), None) if !*per_enemy => Event::Landed(counted),
+        (event, None) => event,
     };
     hits::whenever(event, *every, vec![packet]).into_iter().collect()
 }

@@ -119,6 +119,15 @@ fn a_key_that_hits_gives_back_what_its_text_says() {
 }
 
 #[test]
+fn what_the_words_give_back_reaches_the_fighter() {
+    // Fizz's on a kill of its own, Evelynn's on the hit that spends her mark.
+    assert_eq!((gives("Fizz").len(), gives("Evelynn").len()), (1, 1));
+    // Syndra's mark takes two ability hits on the same enemy.
+    let syndra = fighter(&at_11("Syndra"), &[]);
+    assert!(matches!(restore_events(&syndra)[..], [Event::Nth { every: 2, .. }]));
+}
+
+#[test]
 fn energy_from_a_shadow_takes_a_hit_that_lands() {
     let zed = fighter(&at_11("Zed"), &[]);
     let events = restore_events(&zed);

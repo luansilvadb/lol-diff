@@ -1,5 +1,7 @@
 //! The new database against the published one: what stopped counting, what changed with no reason
 //! and what a new or changed record lacks. A gap the published sheet already had is no news.
+//! A failing sheet gives way to the published one only where our code did not move either: what we
+//! changed on purpose has passed our tests, so it goes out, marked.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,9 +15,10 @@ use super::{delivered, prove, wording, Base, Code, Finding, Kind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fate {
-    /// The published sheet stays: the record did not change and the new sheet fails it.
+    /// The published sheet stays: neither the record nor the code changed and the new sheet fails it.
     Keep,
-    /// The new sheet goes out, marked as under study: there is no sheet to fall back on.
+    /// The new sheet goes out, marked as under study: there is no sheet to fall back on, or it is
+    /// our code that changed it.
     Study,
 }
 
@@ -174,7 +177,8 @@ fn decide(compared: &Compared, kind: Kind, id: &str, name: &str, known: bool) ->
         return None;
     }
     let proven = proven(compared.published, kind, id);
-    let fallback = known && proven && sheet(compared.published, kind, id).is_some() && (compared.same)(kind, id);
+    let back = sheet(compared.published, kind, id).is_some() && compared.same_reading && (compared.same)(kind, id);
+    let fallback = known && proven && back;
     let fate = if fallback { Fate::Keep } else { Fate::Study };
     Some(Decision { kind, id: id.to_string(), name: name.to_string(), fate, findings })
 }

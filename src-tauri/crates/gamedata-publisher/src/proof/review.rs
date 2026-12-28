@@ -1,6 +1,6 @@
 //! The robot's step, before a database is written: each new sheet is held against the published
-//! one; one that fails where the game did not move gives way to the published one, and the rest of
-//! what fails goes out marked as under study. Nothing here ever holds the database.
+//! one; one that fails where neither the game nor our code moved gives way to the published one,
+//! and the rest of what fails goes out marked as under study. Nothing here ever holds the database.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

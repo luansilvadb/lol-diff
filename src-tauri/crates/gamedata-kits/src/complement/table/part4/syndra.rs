@@ -7,7 +7,7 @@ use gamedata::kit::When::{AtBest, IfCondition};
 
 use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Restore, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 const SPLINTERS: &str = "SplintersOfWrath";
 
@@ -93,5 +93,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Width("W", Num::Width("SyndraWCast"))),
     // For each splinter claimed from an enemy, which takes two abilities and no sooner than the mark
     // allows.
-    Piece::Restores(Restore { every: Of("P", "PassiveMarkCooldown"), ..restore(P, &[AbilityHit], "ManaPerProc") }),
+    Piece::Restores(Restore {
+        every: Of("P", "PassiveMarkCooldown"),
+        nth: Some((Said(2), Of("P", "MarkDuration"))),
+        ..restore(P, &[AbilityHit], "ManaPerProc")
+    }),
 ];

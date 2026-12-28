@@ -10,6 +10,8 @@ pub struct LeftOut {
     /// About how much it is: damage, health or seconds for amounts, a share for shares; 0 when
     /// the sheet gives no figure.
     pub size: f64,
+    /// Only what this build takes leaves it out: the champion fights it when it builds another way.
+    pub other_build: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -45,7 +47,11 @@ impl Why {
 
 impl LeftOut {
     pub(crate) fn new(from: impl Into<String>, what: impl Into<String>, why: Why, size: f64) -> Self {
-        Self { from: from.into(), what: what.into(), why, size }
+        Self { from: from.into(), what: what.into(), why, size, other_build: false }
+    }
+
+    pub(crate) fn for_another_build(self, so: bool) -> Self {
+        Self { other_build: so, ..self }
     }
 }
 

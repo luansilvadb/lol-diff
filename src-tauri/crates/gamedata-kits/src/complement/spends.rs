@@ -30,9 +30,14 @@ fn restores(sheet: &mut Sheet, row: Restore) -> Result<Mechanic, String> {
         Some((at, name)) => sheet.formula(at, name)?,
         None => Formula::default(),
     };
+    let nth = match row.nth {
+        Some((takes, within)) => Some((sheet.number(takes)? as u8, sheet.number(within)?)),
+        None => None,
+    };
     let Restore { slot, on, of_missing, per_enemy, woven, ally, .. } = row;
     covered(sheet, slot);
-    Ok(Mechanic::Restores { slot, on: on.to_vec(), amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally })
+    let on = on.to_vec();
+    Ok(Mechanic::Restores { slot, on, amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally, nth })
 }
 
 /// What the reading left open about the resource of that key is what the piece now says.

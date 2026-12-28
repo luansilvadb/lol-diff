@@ -3,6 +3,7 @@
 //!
 //! - `base`: one database as the proof reads it, with the fight's view of its sheets
 //! - `atoms`: what a sheet carries, hit by hit and effect by effect
+//! - `pieces`: what only the kind of a champion's piece says, and whose key it is
 //! - `champion`, `gear`: what one record lacks on its own
 //! - `compare`: what the new database lost or changed against the published one
 //! - `claims`: which part of a sheet each promise of the words is held against
@@ -27,6 +28,7 @@ mod delivered;
 mod doubts;
 mod gear;
 mod memory;
+mod pieces;
 mod record;
 mod review;
 mod stretches;
@@ -41,6 +43,7 @@ pub use champion::champion;
 pub use compare::{compare, Compared, Decision, Fate};
 pub use doubts::newly_unread;
 pub use gear::{item, rune};
+pub use pieces::knows_piece;
 pub use record::unmoved;
 pub use review::{review, Previous, Reviewed};
 

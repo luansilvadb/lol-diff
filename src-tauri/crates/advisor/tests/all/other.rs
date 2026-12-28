@@ -159,3 +159,52 @@ fn a_path_that_lost_an_item_is_not_told_as_kept() {
         assert!(!after.kept, "{last_purchase:?}");
     }
 }
+
+#[test]
+fn boots_swapped_alone_are_told_as_a_change_and_nothing_else_moves() {
+    const STRAY: u32 = 6;
+    let mut sheets = vec![boots(3001), boots(3002)];
+    sheets.extend((1..=8).map(|id| item(id, PRICE)));
+    let shelf = catalog(sheets);
+    let judge = sum(&[(1, 30.0), (2, 28.0), (3, 12.0), (3001, 40.0), (3002, 40.0)]);
+    let before = advise(&shelf, &judge, &request(0.0, 500.0, 1.0), &config());
+    assert!(before.order.contains(&3001), "{:?}", before.order);
+    let mut asked = later(&before);
+    asked.apart = Apart([(STRAY, 3001)].into_iter().collect());
+    asked.player.owned = vec![Owned {
+        id: STRAY,
+        since: 6.0,
+    }];
+    let after = advise(&shelf, &judge, &asked, &config());
+    assert!(!after.kept, "{:?}", after.order);
+    assert_eq!(after.swapped, Some((3001, 3002)));
+    // The bag holds one more item, and the last place of the path goes for it.
+    let pair = |&id: &u32| if id == 3001 { 3002 } else { id };
+    let expected: Vec<u32> = before.order.iter().map(pair).collect();
+    assert!(
+        expected.starts_with(&after.order),
+        "{:?} {expected:?}",
+        after.order
+    );
+}
+
+#[test]
+fn all_that_is_as_good_is_told_beside_the_path() {
+    let shelf = catalog((1..=4).map(|id| item(id, PRICE)).collect());
+    let judge = sum(&[(1, 30.0), (2, 10.0), (3, 10.0), (4, 10.0)]);
+    let mut asked = request(0.0, 500.0, 1.0);
+    // Only one of the three equals has a place beside item 1.
+    asked.apart = Apart([(2, 3), (2, 4), (3, 4)].into_iter().collect());
+    let advice = advise(&shelf, &judge, &asked, &config());
+    let second = advice.runner_up.iter().flat_map(|(order, _)| order);
+    let told: Vec<u32> = advice
+        .order
+        .iter()
+        .chain(second)
+        .chain(advice.also.iter().flatten())
+        .copied()
+        .collect();
+    for id in [2, 3, 4] {
+        assert!(told.contains(&id), "{id}: {:?} {told:?}", advice.order);
+    }
+}

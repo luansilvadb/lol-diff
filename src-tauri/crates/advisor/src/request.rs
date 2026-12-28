@@ -60,8 +60,14 @@ pub struct Advice {
     pub gain: f64,
     /// The best path that starts differently, and how far behind it is. Only after a search.
     pub runner_up: Option<(Vec<u32>, f64)>,
+    /// Other paths as good as `order`, each with something none before it has, as far as the match
+    /// gets along them. Only after a search.
+    pub also: Vec<Vec<u32>>,
     /// The previous recommendation was kept.
     pub kept: bool,
+    /// The boots that left it and those in their place, when nothing else of it changed: the ones
+    /// before no longer go with what was bought.
+    pub swapped: Option<(u32, u32)>,
     pub previous: Previous,
     /// Judge calls this answer took.
     pub calls: usize,

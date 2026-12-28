@@ -606,6 +606,7 @@
   "build.why.lane": "Strong in lane",
   "build.why.encounter": "Strong in skirmishes",
   "build.why.team": "Strong in team fights",
+  "build.why.swapped": "New boots: the ones before do not go with what you have",
   "build.why.effectNamed": "{effect} does most of the work here",
   "build.begin": "Start",
   "build.against": "Build against",

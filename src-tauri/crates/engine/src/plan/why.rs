@@ -54,7 +54,11 @@ impl Plan {
         let team = Team::of(db, &self.question);
         let leaning = leaning(&all);
         let told = all.into_iter().map(|why| {
-            let reasons = reasons(&team, book, &leaning, &why);
+            let mut reasons = reasons(&team, book, &leaning, &why);
+            // Why they are there comes before what they do: the player was told of others.
+            if self.swapped == Some(why.item) {
+                reasons.insert(0, TextKey::new("build.why.swapped"));
+            }
             (why, reasons)
         });
         Some(Plan { why: Whys(told.collect(), beyond), reasoned: true, ..self })

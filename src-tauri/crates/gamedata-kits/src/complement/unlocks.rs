@@ -1,13 +1,13 @@
 //! Pieces about what one thing opens for another: a key for the others, a count for the rest of
 //! the match, full stacks for the attacks, death for a second life.
 
-use gamedata::kit::{Boost, Control, Hit, Mechanic, State, Term, When};
+use gamedata::kit::{Boost, Control, Hit, Mechanic, Slot, State, Term, When};
 
 use super::adjust::time;
 use super::find::Sheet;
 use super::fixes::gain;
 use super::parts::{boosts, controls, count, lasting, many, Taken};
-use super::piece::{Gain, Piece, Take};
+use super::piece::{Gain, Num, Piece, Take};
 use super::primed;
 use crate::formula::algebra;
 
@@ -65,13 +65,8 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 cooldown_less: cooldown_less.map(|f| algebra::scale(f, 0.01)),
             }
         }
-        Piece::Weaken { slot, seconds, takes } => {
-            let boosts = gained(sheet, takes, -1.0)?;
-            if let Some(gives) = boosts.iter().find(|boost| boost.amount.terms.iter().any(gives)) {
-                return Err(format!("what weakens would give the enemy {:?}", gives.stat));
-            }
-            Mechanic::Weaken { slot, seconds: time(sheet, seconds)?, boosts }
-        }
+        Piece::Weaken { slot, seconds, takes } => weaken(sheet, (slot, None), seconds, takes)?,
+        Piece::WeakenWith { slot, with, seconds, takes } => weaken(sheet, (slot, Some(with)), seconds, takes)?,
         Piece::Revive { cooldown, health, seconds } => {
             sheet.covered("P");
             // Read as a heal, the value already says what it is a share of.
@@ -117,4 +112,17 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         | Piece::KeepsDamage { .. }) => primed::build(sheet, taken, other)?,
         other => super::rhythm::build(sheet, taken, other)?,
     })
+}
+
+fn weaken(
+    sheet: &mut Sheet,
+    (slot, with): (Slot, Option<Slot>),
+    seconds: Num,
+    takes: &[Gain],
+) -> Result<Mechanic, String> {
+    let boosts = gained(sheet, takes, -1.0)?;
+    if let Some(gives) = boosts.iter().find(|boost| boost.amount.terms.iter().any(gives)) {
+        return Err(format!("what weakens would give the enemy {:?}", gives.stat));
+    }
+    Ok(Mechanic::Weaken { slot, seconds: time(sheet, seconds)?, boosts, with })
 }

@@ -13,7 +13,7 @@ use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
 use head::{headed, is_same_next, lead};
-use other::{repaired, second};
+use other::{repaired, second, swapped};
 
 /// Right after a purchase the path stays put for this long, in minutes.
 const COOLDOWN: f64 = 20.0 / 60.0;
@@ -34,7 +34,12 @@ pub fn needed(gain: f64) -> f64 {
 
 pub(crate) struct Decision {
     pub found: Found,
+    /// Nothing of what was recommended is another.
     pub kept: bool,
+    /// The path stands as it was, with no place of it to be filled again.
+    pub settled: bool,
+    /// The boots that left the path and those that took their place, the rest standing.
+    pub swapped: Option<(u32, u32)>,
     /// What was weighed again.
     pub weighed: Open,
     /// What was to be bought for the next item and still is, while that item is the same.
@@ -93,23 +98,31 @@ pub(crate) fn decide(
     let agreed = shape.agreed(ctx.catalog, &fitting, lead.len());
     let whole = agreed.len() == fitting.len();
     let (adjusted, holds) = repaired(ctx, eval, &shape, situation, &fitting, agreed);
+    let same_as_told = adjusted == fitting;
+    let swapped = swapped(ctx, &fitting, &adjusted);
     let preferred = holds.then_some(adjusted.as_slice());
     let worth = |eval: &mut Evaluator| {
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));
         found.first().copied().unwrap_or(0.0)
     };
-    let keep = |value: f64, idle: f64, runner_up| Found {
-        order: adjusted.clone(),
-        value,
-        idle,
-        runner_up,
+    let keep = |value: f64, idle: f64, runner_up, mut also: Vec<Vec<u32>>| {
+        also.retain(|order| !adjusted.starts_with(order));
+        Found {
+            order: adjusted.clone(),
+            value,
+            idle,
+            runner_up,
+            also,
+        }
     };
     if preferred.is_some() && (just_bought || open == Open::Nothing) {
         let value = worth(eval);
         let idle = idle(ctx, eval);
         return Decision {
-            found: keep(value, idle, None),
-            kept: whole,
+            found: keep(value, idle, None, Vec::new()),
+            kept: same_as_told,
+            settled: whole,
+            swapped,
             weighed: Open::Nothing,
             begun,
         };
@@ -124,6 +137,8 @@ pub(crate) fn decide(
     }
     let changed = Decision {
         kept: false,
+        settled: false,
+        swapped: None,
         weighed: if whole && preferred.is_some() {
             open
         } else {
@@ -149,8 +164,10 @@ pub(crate) fn decide(
     let others = [instead, found.runner_up.clone()];
     let other = second(ctx, eval, &shape, situation, &adjusted, others);
     Decision {
-        found: keep(old, found.idle, other),
-        kept: whole,
+        found: keep(old, found.idle, other, found.also.clone()),
+        kept: same_as_told,
+        settled: whole,
+        swapped,
         weighed: if whole { open } else { Open::Everything },
         begun,
     }

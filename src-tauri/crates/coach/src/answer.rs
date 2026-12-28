@@ -19,8 +19,12 @@ pub struct Answer {
     pub gain: f64,
     /// The best order that starts differently, and how many seconds behind it is.
     pub runner_up: Option<(Vec<u32>, f64)>,
+    /// Other orders as good as `order`, each with something none before it has.
+    pub also: Vec<Vec<u32>>,
     /// The last recommendation still stands.
     pub kept: bool,
+    /// Only the boots changed: those that left and those in their place.
+    pub swapped: Option<(u32, u32)>,
     /// To be handed back in `Match::previous`.
     pub previous: Previous,
     /// Questions asked to the judge.

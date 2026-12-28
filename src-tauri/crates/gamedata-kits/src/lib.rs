@@ -49,6 +49,7 @@ pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit,
     }
     let mut notes = Vec::new();
     let mut mechanics = complement::apply(records, &mut abilities, &mut notes);
+    sheet::restores(&records, strings, &mut abilities, &mut mechanics);
     // A complement that speaks of the passive has already said when it procs.
     let spoken = complement::speaks_of_passive(alias);
     if let Some(wait) = sheet::passive_cooldown(&records, strings, passive).filter(|_| !spoken) {

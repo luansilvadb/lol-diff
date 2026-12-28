@@ -28,7 +28,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
         return Vec::new();
     };
     if *wanted != leaning(ctx) {
-        ctx.note(|| LeftOut::new(PASSIVE, format!("Awakens: {slot:?}, another is awakened"), Why::NoWord, 0.0));
+        let left = || LeftOut::new(PASSIVE, format!("Awakens: {slot:?}, another is awakened"), Why::NoWord, 0.0);
+        ctx.note(|| left().for_another_build(true));
         return Vec::new();
     }
     let counted = vec![Trigger::Cast(*slot)];

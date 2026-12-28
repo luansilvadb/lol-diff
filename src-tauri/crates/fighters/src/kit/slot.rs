@@ -72,7 +72,7 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             }
             out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &from, s, rank, lasts.seconds)));
         }
-        M::Weaken { seconds, boosts, .. } => {
+        M::Weaken { seconds, boosts, with, .. } if with.is_none_or(|key| ctx.who.rank(key) > 0) => {
             let seconds = number(ctx, seconds, rank);
             out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
         }

@@ -66,6 +66,21 @@ fn an_effect_that_stops_counting_keeps_the_published_sheet_where_the_game_did_no
     assert_eq!(moved.fate, Fate::Study);
 }
 
+// Changed on purpose and tried by our tests: the published sheet does not come back over it.
+#[test]
+fn what_our_own_code_changed_goes_out_marked_where_the_game_did_not_move() {
+    let published = World::new();
+    let mut candidate = World::new();
+    candidate.q("probe")["controls"] = json!([]);
+    let (published, candidate) = (published.base(), candidate.base());
+    let same = |_: Kind, _: &str| true;
+    let compared =
+        Compared { candidate: &candidate, published: &published, same: &same, identical: &same, same_reading: false };
+    let decision = only(compare(&compared));
+    assert_eq!(decision.fate, Fate::Study);
+    assert!(has(&decision, Code::Lost, "Q", "control Stun"), "{:?}", decision.findings);
+}
+
 #[test]
 fn a_gap_the_published_sheet_already_had_is_no_news() {
     let mut published = World::new();

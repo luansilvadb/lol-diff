@@ -2,7 +2,7 @@
 
 mod common;
 
-use advisor::{advise, Held, Owned};
+use advisor::{advise, appraise, Held, Owned};
 use common::*;
 use gamedata::gear::ItemSheet;
 
@@ -109,4 +109,34 @@ fn a_basic_pair_in_the_bag_is_a_part_of_the_pair_in_the_path() {
     asked.situation.enemy_items = 1;
     let then = advise(&catalog, &judge(0.1), &asked, &config());
     assert_eq!(then.order[0], ARMOURED, "{:?}", then.order);
+}
+
+#[test]
+fn the_finished_pair_is_not_left_behind_where_sooner_is_worth_more() {
+    // The basic pair takes a place, and leaves a dear finished one past the small changes.
+    let mut dear = boots(PLAIN);
+    (dear.price, dear.combine) = (2000, 1700);
+    let mut sheets: Vec<ItemSheet> = vec![basic_boots(), dear];
+    sheets.extend((1..=6).map(|id| item(id, 2600)));
+    let catalog = catalog(sheets);
+    let items = (1..=6).map(|id| (id, 20.0 - f64::from(id)));
+    let worth: Vec<(u32, f64)> = items.chain([(BOOTS, 4.0), (PLAIN, 9.0)]).collect();
+    let asked = request(0.0, 500.0, 1.0);
+    let order = advise(&catalog, &sum(&worth), &asked, &config()).order;
+    let at = |wanted: u32| order.iter().position(|&id| id == wanted);
+    let (Some(basic), Some(pair)) = (at(BOOTS), at(PLAIN)) else {
+        panic!("no path by way of the basic pair: {order:?}");
+    };
+    let sooner = (basic + 1..pair).map(|to| {
+        let mut other = order.clone();
+        let boots = other.remove(pair);
+        other.insert(to, boots);
+        other
+    });
+    let orders: Vec<Vec<u32>> = std::iter::once(order.clone()).chain(sooner).collect();
+    let values = appraise(&catalog, &sum(&worth), &asked, &config(), &orders);
+    assert!(
+        values.iter().all(|&value| value <= values[0] + 1e-9),
+        "{order:?} {values:?}"
+    );
 }

@@ -42,6 +42,9 @@ macro_rules! resource {
                 /// It goes to an ally, and to nobody without one.
                 #[serde(default)]
                 ally: bool,
+                /// It takes this many of `on` on one enemy, no farther apart than so many seconds.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                nth: Option<(u8, f64)>,
             },
         }
     };

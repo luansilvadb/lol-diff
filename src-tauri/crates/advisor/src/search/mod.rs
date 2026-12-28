@@ -33,6 +33,8 @@ pub(crate) struct Found {
     /// The value of buying nothing more.
     pub idle: f64,
     pub runner_up: Option<(Vec<u32>, f64)>,
+    /// What else is as good as `order`, beyond the second path.
+    pub also: Vec<Vec<u32>>,
 }
 
 /// The value of keeping the inventory as it is.
@@ -56,6 +58,7 @@ pub(crate) fn search(
         value: idle,
         idle,
         runner_up: None,
+        also: Vec::new(),
     };
     if shape.length() == 0 {
         return nothing;
@@ -83,12 +86,21 @@ pub(crate) fn search(
         settle::settle(ctx, eval, (shape, &pool), found, idle)
     };
     match pick::pick(ctx.catalog, shape, (&valued, first), idle, preferred) {
-        (Some((order, value)), runner_up) => Found {
-            order,
-            value,
-            idle,
-            runner_up,
-        },
+        (Some(chosen), runner_up) => {
+            let chosen = starts::sooner_boots(ctx, eval, shape, chosen);
+            let close = pick::tied(ctx.catalog, shape, &valued, &chosen, idle);
+            let second = runner_up
+                .as_ref()
+                .map_or(&[][..], |(order, _)| order.as_slice());
+            let also = late::alternatives(ctx, &[&chosen.0, second], &close);
+            Found {
+                order: chosen.0,
+                value: chosen.1,
+                idle,
+                runner_up,
+                also,
+            }
+        }
         (None, _) => nothing,
     }
 }

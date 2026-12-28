@@ -5,6 +5,7 @@
 mod best;
 
 use super::context::Context;
+use super::pick::Valued;
 use super::shape::Shape;
 use super::{steady, Found};
 use crate::catalog::Kind;
@@ -43,6 +44,23 @@ fn soon(ctx: &Context, path: &[u32]) -> bool {
 pub(crate) fn differs(ctx: &Context, order: &[u32], kept: &[u32]) -> bool {
     let valued = stays(ctx, kept);
     order.get(..valued) != kept.get(..valued)
+}
+
+/// What each of `tied` has that nothing told before it does, as far as the match gets along it:
+/// the rest of a path says nothing. Only what is new is kept, so that whoever asks why not
+/// something else is told all there is as good, and nothing twice.
+pub(crate) fn alternatives(ctx: &Context, told: &[&[u32]], tied: &[&Valued]) -> Vec<Vec<u32>> {
+    let mut seen: Vec<u32> = told.concat();
+    let mut out = Vec::new();
+    for (order, _) in tied.iter().copied() {
+        let reached = order.get(..stays(ctx, order)).unwrap_or(order);
+        let news = |id: &u32| !seen.contains(id) && ctx.catalog.kind(*id) != Some(Kind::BasicBoots);
+        if reached.iter().any(news) {
+            seen.extend(reached);
+            out.push(reached.to_vec());
+        }
+    }
+    out
 }
 
 /// `order` with what comes after its first `kept` targets chosen again. Boots keep their places,

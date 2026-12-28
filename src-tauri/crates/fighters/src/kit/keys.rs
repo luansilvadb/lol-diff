@@ -77,7 +77,8 @@ fn chosen<'a>(ctx: &Ctx, kit: &'a Kit, slot: Slot) -> Vec<&'a Ability> {
         if chosen::form_taken(ctx, kit) == Some(form.as_str()) {
             continue;
         }
-        ctx.note(|| LeftOut::new(format!("{slot:?}"), format!("in form {form}"), Why::OtherForm, 0.0));
+        let left = || LeftOut::new(format!("{slot:?}"), format!("in form {form}"), Why::OtherForm, 0.0);
+        ctx.note(|| left().for_another_build(chosen::to_take(kit, &form)));
     }
     out
 }

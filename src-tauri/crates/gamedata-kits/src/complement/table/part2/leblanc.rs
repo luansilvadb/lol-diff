@@ -42,5 +42,6 @@ pub const PIECES: &[Piece] = &[
     // A takedown with it gives the cost back.
     // Only whom it kills brings it back.
     Piece::Fix(Fix::OwnBlow("Q")),
+    Piece::Fix(Fix::OwnBlow("LeblancRQ")),
     Piece::Restores(Restore { amount: None, of_cost: Some((Q, Said(1))), ..restore(Q, &[Takedown], "") }),
 ];

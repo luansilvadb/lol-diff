@@ -2,6 +2,7 @@
 //! simulator sees when, and nobody has to guess how often.
 
 use combat::{BoostStat, Condition, ControlKind as Held, Effect, Event, Fighter, PacketEffect};
+use fighters::Person;
 use crate::common::{at_11, close, fighter, flat, key, on, plain, pressed, struck, triggered};
 use gamedata::kit::Slot::{self, E, Q};
 
@@ -80,4 +81,15 @@ fn a_repeat_follows_its_own_first_cast() {
     assert_eq!(echoed.len(), 1, "{echoed:?}");
     assert_eq!(echoed[0].0, Held::Root);
     close(echoed[0].1, 1.3 / 3.0);
+}
+
+#[test]
+fn a_poison_cuts_healing_only_once_the_potion_is_learned() {
+    let cuts = |ranks| {
+        let made = fighter(&Person { ranks: Some(ranks), ..at_11("Singed") }, &[]);
+        made.abilities[0].packets.iter().any(|packet| {
+            matches!(packet.effect, PacketEffect::Boost { stat: BoostStat::HealingReceived, seconds } if seconds == 3.0)
+        })
+    };
+    assert!(cuts([5, 1, 3, 2]) && !cuts([3, 1, 1, 0]));
 }

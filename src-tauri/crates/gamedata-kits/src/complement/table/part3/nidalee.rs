@@ -1,9 +1,10 @@
-use gamedata::kit::Circumstance::Far;
+use gamedata::kit::Circumstance::{Combo, Far};
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Hit;
+use gamedata::kit::When::IfCondition;
 use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece};
+use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
 
 use Num::{Reach, Rest, Said};
 
@@ -35,6 +36,17 @@ pub const PIECES: &[Piece] = &[
         target: true,
         full: Said(1),
     }),
+    // Whom the spear or the trap landed on is hunted, and takes that share more of the bite. The share
+    // goes in before the bite takes the attack's place, which it does only once.
+    Piece::Fix(Fix::AddPartOf {
+        at: "Takedown",
+        of: Take("Takedown", "TotalTakedownDamage"),
+        share: Some("Effect5Amount"),
+        count: Said(1),
+        kind: None,
+    }),
+    Piece::Fix(Fix::When("Takedown", "Effect5Amount", IfCondition)),
+    Piece::Fix(Fix::HitNeeds("Takedown", "Effect5Amount", Combo)),
     Piece::Fix(Fix::ReplacesAttack("Takedown", "TotalTakedownDamage")),
     Piece::Fix(Fix::Explained("Takedown", "Magic spell.AspectOfTheCougar:TakedownDamageAmp")),
     Piece::Fix(Fix::CastTime("Takedown", Said(0))),

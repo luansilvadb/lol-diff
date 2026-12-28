@@ -35,6 +35,16 @@ pub(super) fn repaired(
     (path, holds)
 }
 
+/// The boots of `before` that `after` has others in the place of. What else differs says that more
+/// than the boots changed, and none is told.
+pub(super) fn swapped(ctx: &Context, before: &[u32], after: &[u32]) -> Option<(u32, u32)> {
+    let boots = |id: u32| ctx.catalog.is_boots(id);
+    let mut changed = before.iter().zip(after).filter(|(a, b)| a != b);
+    let (&old, &new) = changed.next()?;
+    let alone = changed.next().is_none() && before.len() == after.len();
+    (alone && boots(old) && boots(new)).then_some((old, new))
+}
+
 /// The first of `others` that is another path than `kept`, with its last places filled like those
 /// of any path; none when no one is.
 pub(super) fn second(
@@ -55,6 +65,7 @@ pub(super) fn second(
             value,
             idle: 0.0,
             runner_up: None,
+            also: Vec::new(),
         };
         // A sketch never gets to the last places.
         if !ctx.rough {

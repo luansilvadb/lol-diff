@@ -28,6 +28,8 @@ pub struct Restore {
     pub every: Num,
     pub over: Num,
     pub ally: bool,
+    /// How many of `on` it takes on one enemy, and within how many seconds.
+    pub nth: Option<(Num, Num)>,
 }
 
 /// The plain one: all of the value `name` of that key at once, to the champion, every time `on`
@@ -47,5 +49,6 @@ pub const fn restore(slot: Slot, on: &'static [Trigger], name: Name) -> Restore 
         every,
         over,
         ally: false,
+        nth: None,
     }
 }

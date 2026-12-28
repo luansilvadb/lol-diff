@@ -6,6 +6,8 @@ use super::beam::{first_item, FIRST_KEPT};
 use super::context::Context;
 use super::prune::Pool;
 use super::shape::Shape;
+use crate::catalog::Kind;
+use crate::value::memo::Evaluator;
 
 /// Places near the front where the basic pair is tried.
 const EARLY: usize = 2;
@@ -24,6 +26,51 @@ pub(super) fn eased(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>
     let all = (0..boots.min(EARLY)).map(with);
     all.filter(|order| shape.valid(ctx.catalog, order))
         .collect()
+}
+
+/// `order` with its finished boots in each of the places ahead of theirs, when the basic pair is
+/// on the way to them.
+fn hastened(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>> {
+    let find = |kind: Kind| {
+        let mut all = order.iter();
+        all.position(|&id| ctx.catalog.kind(id) == Some(kind))
+    };
+    let (Some(basic), Some(pair)) = (find(Kind::BasicBoots), find(Kind::Boots)) else {
+        return Vec::new();
+    };
+    let to = |at: usize| {
+        let mut sooner = order.to_vec();
+        let boots = sooner.remove(pair);
+        sooner.insert(at, boots);
+        sooner
+    };
+    let all = (basic + 1..pair).map(to);
+    all.filter(|order| shape.valid(ctx.catalog, order))
+        .collect()
+}
+
+/// The chosen path, or the same with its finished boots sooner when that is worth more. The basic
+/// pair takes a place of its own and may leave them last, past those where small changes are tried,
+/// and a tie goes to whatever starts cheapest: neither asks when to finish them.
+pub(super) fn sooner_boots(
+    ctx: &Context,
+    eval: &mut Evaluator,
+    shape: &Shape,
+    chosen: (Vec<u32>, f64),
+) -> (Vec<u32>, f64) {
+    let sooner = hastened(ctx, shape, &chosen.0);
+    let values = ctx.exact(eval, &sooner);
+    let all = sooner.into_iter().zip(values);
+    all.fold(
+        chosen,
+        |best, one| {
+            if one.1 > best.1 + 1e-9 {
+                one
+            } else {
+                best
+            }
+        },
+    )
 }
 
 /// `order` with each of the other items going first, and all the rest as it was. The beam judges a

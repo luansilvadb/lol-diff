@@ -2,11 +2,11 @@
 
 use std::path::PathBuf;
 
-use gamedata::kit::{Kit, Mechanic, Slot};
+use gamedata::kit::{Kit, Mechanic, Slot, Target};
 use gamedata_kits::{read_champion, Strings};
 use serde_json::Value as Json;
 
-use super::common::{ability, close, plain};
+use super::common::{ability, close, kit, plain};
 
 fn record(path: &str) -> Json {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reach").join(path);
@@ -71,4 +71,11 @@ fn a_whole_volley_stores_eight_bolts_to_execute_with() {
         _ => None,
     });
     close(threshold.unwrap_or_default(), 100.0);
+}
+
+#[test]
+fn what_is_aimed_at_a_place_with_a_radius_of_effect_bursts_around_it() {
+    let swain = kit("swain");
+    let w = ability(&swain, Slot::W);
+    assert_eq!((w.target, w.width), (Target::Area, Some(325.0)));
 }

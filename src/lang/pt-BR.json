@@ -606,6 +606,7 @@
   "build.why.lane": "Forte na rota",
   "build.why.encounter": "Forte nos encontros de poucos",
   "build.why.team": "Forte nas lutas em time",
+  "build.why.swapped": "Troca de bota: a anterior não combina com o que você tem",
   "build.why.effectNamed": "{effect} é o que mais pesa aqui",
   "build.begin": "Início",
   "build.against": "Build contra",

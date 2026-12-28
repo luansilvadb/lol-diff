@@ -123,9 +123,10 @@ fn keeps(promise: Promise) -> (&'static str, &'static [&'static str]) {
         ),
         Restore => ("mana or energy given back", &["effect Restore", "effect RestoreEnergy"]),
         Untargetable => ("being untargetable", &["state Untargetable", "state Stasis"]),
-        Invulnerable => {
-            ("being invulnerable or in stasis", &["state Invulnerable", "state Stasis", "state Undying", "mechanic PastDeath"])
-        }
+        Invulnerable => (
+            "being invulnerable or in stasis",
+            &["state Invulnerable", "state Stasis", "state Undying", "state Shrouded", "mechanic PastDeath"],
+        ),
         Revive => ("coming back to life", &["effect Revive", "mechanic Revive", "mechanic PastDeath"]),
         MoveSpeed => ("move speed", &["boost MoveSpeed", "boost FlatMoveSpeed"]),
         AttackSpeed => ("attack speed", &["boost AttackSpeed"]),
@@ -156,7 +157,10 @@ fn keeps(promise: Promise) -> (&'static str, &'static [&'static str]) {
 /// never counts it; `Some(false)` when it has no trace of it.
 pub(super) fn broken(promise: Promise, atoms: &Atoms) -> Option<bool> {
     let (_, starts) = keeps(promise);
-    let speaks = |atom: &str| starts.iter().any(|start| atom.starts_with(start));
+    // Gear grants go by longer names ("MoveSpeedPercent"), but a damage reduction is no raise of
+    // the damage.
+    let begins = |atom: &str, start: &str| atom.starts_with(start) && (start != "boost Damage" || atom == start);
+    let speaks = |atom: &str| starts.iter().any(|start| begins(atom, start));
     let kept: Vec<bool> = atoms.iter().filter(|atom| speaks(&atom.what)).map(|atom| atom.counted).collect();
     (!kept.contains(&true)).then_some(!kept.is_empty())
 }

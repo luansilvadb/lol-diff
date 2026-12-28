@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 /// One thing a sheet does, with whether a plain fight counts it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -50,6 +50,11 @@ fn shaped(map: &Map<String, Value>, atoms: &mut Atoms) {
         add(atoms, format!("control {kind}"), !switched(map, "conditional"));
     } else if let (Some(kind), Some(_)) = (text(map, "kind"), map.get("seconds")) {
         add(atoms, format!("state {kind}"), true);
+        // What only the near ones can hurt takes that much less: what a plain reading gave as a
+        // reduction.
+        if kind == "Shrouded" {
+            add(atoms, "boost DamageReduction", true);
+        }
     }
     if let (Some(stat), Some(amount)) = (text(map, "stat"), map.get("amount")) {
         add(atoms, format!("boost {stat}"), !switched(map, "conditional") && !zero(amount));
@@ -122,25 +127,24 @@ pub(super) fn walk(value: &Value, atoms: &mut Atoms) {
     }
 }
 
-/// The mechanics of a champion's sheet that speak of `key`, each with its name. One that names no
-/// key belongs to the passive.
-pub(super) fn mechanics<'a>(kit: &'a Value, key: &str) -> Vec<(&'a str, &'a Value)> {
-    let all = kit.get("mechanics").and_then(Value::as_array).into_iter().flatten();
-    let tagged = all.filter_map(|one| match one {
-        Value::Object(map) => map.iter().next().map(|(name, body)| (name.as_str(), body)),
-        Value::String(name) => Some((name.as_str(), one)),
-        _ => None,
-    });
-    tagged.filter(|(_, body)| speaks_of(body, key)).collect()
-}
-
-fn speaks_of(mechanic: &Value, key: &str) -> bool {
-    let named = ["slot", "reset", "by", "release"].into_iter().filter_map(|field| mechanic.get(field)?.as_str());
-    let mut named = named.peekable();
-    let own = named.peek().is_some();
-    let triggered = ["counted", "on", "applied", "spent", "per", "gained_by"].into_iter().any(|field| {
-        let list = mechanic.get(field).and_then(Value::as_array).into_iter().flatten();
-        list.filter_map(Value::as_object).flat_map(|map| map.values()).any(|slot| slot.as_str() == Some(key))
-    });
-    named.any(|slot| slot == key) || triggered || (!own && key == "P")
+/// The ability with each part that depends on something as the fight has it: worth what it comes
+/// to on average, and so counted.
+pub(super) fn settled(ability: &Value) -> Value {
+    let mut ability = ability.clone();
+    let needs = ability.get("depends").and_then(Value::as_array).into_iter().flatten();
+    let needs: Vec<String> = needs.filter_map(|part| part.get("what")?.as_str().map(str::to_string)).collect();
+    let waits = [
+        ("hits", "source", "when", json!("IfCondition"), json!("Always")),
+        ("controls", "kind", "conditional", json!(true), json!(false)),
+        ("boosts", "stat", "conditional", json!(true), json!(false)),
+    ];
+    for (list, named, field, held, there) in waits {
+        for part in ability.get_mut(list).and_then(Value::as_array_mut).into_iter().flatten() {
+            let needed = part.get(named).and_then(Value::as_str).is_some_and(|name| needs.iter().any(|n| n == name));
+            if needed && part.get(field) == Some(&held) {
+                part[field] = there.clone();
+            }
+        }
+    }
+    ability
 }

@@ -1,7 +1,7 @@
-use gamedata::kit::BoostStat::{Armor, FlatMoveSpeed, MagicResist};
+use gamedata::kit::BoostStat::{Armor, FlatMoveSpeed, HealingReceived, MagicResist};
 use gamedata::kit::ControlKind::{KnockBack, Root};
 use gamedata::kit::HitKind::Heal;
-use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::Always;
 
@@ -36,6 +36,13 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Ground("W", Said(0))),
     Piece::Goes(Goes::Shared("Q", "Poisoned")),
+    // While the potion lasts, the poison cuts the healing of whoever carries it.
+    Piece::WeakenWith {
+        slot: Q,
+        with: R,
+        seconds: Of("Q", "PoisonDuration+spell.InsanityPotion:GrievousDuration"),
+        takes: &[Gain { at: "R", stat: HealingReceived, value: "GrievousAmount*100", less: None }],
+    },
     // As much mana as health over the potion.
     Piece::Restores(Restore { over: Of("R", "Duration"), ..restore(R, &[Cast(R)], "StatAmount*5") }),
 ];

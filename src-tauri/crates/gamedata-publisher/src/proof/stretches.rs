@@ -105,8 +105,8 @@ fn heading<'a>(paragraph: &str, read: &'a str, forms: &[&str]) -> Option<&'a str
 // A label names its form. One that names none heads the default form where the text opens with
 // it; further on it heads the only form left to name, or nobody can tell which of those left.
 fn turn<'a>(label: &str, opens: bool, forms: &[&'a str], left: &[&'a str]) -> Stretch<'a> {
-    let mut turned = Stretch::default();
-    turned.of = forms.iter().copied().find(|form| names(label, form));
+    let of = forms.iter().copied().find(|form| names(label, form));
+    let mut turned = Stretch { of, ..Stretch::default() };
     if turned.of.is_none() && !opens {
         match left {
             [only] => turned.of = Some(only),

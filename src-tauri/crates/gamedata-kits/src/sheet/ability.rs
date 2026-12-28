@@ -98,6 +98,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     mark_alternatives(&mut boosts);
     let mut controls = effects.controls;
     fades::average(&plain, &mut controls, &mut boosts);
+    text::doubled_when_low(&ctx, &text::tokenize(&text), &mut boosts);
     let dash = leap::leap(&ctx, spell, slot, &plain);
     let target = aim::target(spell, &plain, hurts || !controls.is_empty());
     let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);

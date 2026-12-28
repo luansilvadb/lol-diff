@@ -146,9 +146,13 @@ pub fn helped_within(family: &[Spell], target: Target) -> Option<f64> {
 }
 
 /// A spell pointed at a place that has no radius there sends something along the line to it, or
-/// opens towards it.
+/// opens towards it. One aimed there whose values name a radius of effect bursts around the place,
+/// however narrow what flies to it is.
 pub fn shape(family: &[Spell], target: Target) -> Target {
-    if target != Target::Area || radius(family).is_some() {
+    let placed = family.first().is_some_and(|spell| spell.targeting() == Some("Location"));
+    if target == Target::Line && placed && named(family, "effectradius", &OTHER_RADII).is_some() {
+        Target::Area
+    } else if target != Target::Area || radius(family).is_some() {
         target
     } else if line(family).is_some() {
         Target::Line

@@ -7,8 +7,8 @@ use gamedata::kit::Slot;
 use gamedata_kits::{promises, Promise};
 use serde_json::Value;
 
-use super::atoms::{self, Atoms};
-use super::{claims, delivered, doubts, Base, Code, Finding};
+use super::atoms::{self, Atom, Atoms};
+use super::{claims, delivered, doubts, pieces, Base, Code, Finding};
 
 const KEYS: [(&str, Slot); 5] = [("P", Slot::P), ("Q", Slot::Q), ("W", Slot::W), ("E", Slot::E), ("R", Slot::R)];
 
@@ -33,17 +33,19 @@ fn several(ability: &Value) -> bool {
 fn gathered(kit: &Value, key: &str, wanted: impl Fn(&Value) -> bool) -> Atoms {
     let mut found = Atoms::new();
     for ability in of_key(kit, key).filter(|ability| wanted(ability)) {
-        atoms::walk(ability, &mut found);
+        atoms::walk(&atoms::settled(ability), &mut found);
         if several(ability) {
-            found.insert(atoms::Atom { what: "several".into(), counted: true });
+            found.insert(Atom { what: "several".into(), counted: true });
         }
     }
     if of_key(kit, key).count() > 1 {
-        found.insert(atoms::Atom { what: "form".into(), counted: true });
+        found.insert(Atom { what: "form".into(), counted: true });
     }
-    for (name, body) in atoms::mechanics(kit, key) {
-        found.insert(atoms::Atom { what: format!("mechanic {name}"), counted: true });
+    for (name, body) in pieces::mechanics(kit, key) {
+        found.insert(Atom { what: format!("mechanic {name}"), counted: true });
         atoms::walk(body, &mut found);
+        let told = pieces::does(name, body).into_iter().flatten();
+        found.extend(told.map(|what| Atom { what, counted: true }));
     }
     found
 }
@@ -76,7 +78,7 @@ fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, othe
 }
 
 fn empowers(kit: &Value, key: &str) -> bool {
-    atoms::mechanics(kit, key).iter().any(|(name, _)| *name == "Empower")
+    pieces::mechanics(kit, key).iter().any(|(name, _)| *name == "Empower")
 }
 
 // The words of one key, each part of them against the sheet of whom it speaks of.
@@ -127,7 +129,8 @@ fn left_out(base: &Base, id: &str) -> BTreeMap<String, Vec<Finding>> {
     let Some(fighter) = base.fighter(id) else { return all };
     // What the reading gave up on is told from the sheet itself, and a team is there for allies.
     let missing = |why: Why| why.is_missing() && !matches!(why, Why::Unresolved | Why::NoAlly);
-    for left in fighter.left_out().iter().filter(|left| missing(left.why)) {
+    // What only this build leaves aside, another one fights: no gap of the sheet's.
+    for left in fighter.left_out().iter().filter(|left| missing(left.why) && !left.other_build) {
         let key = key_of(left).to_string();
         let what = format!("{}: left out of the fight ({:?})", left.what, left.why);
         all.entry(key.clone()).or_default().push(Finding::new(Code::LeftOut, key, what));

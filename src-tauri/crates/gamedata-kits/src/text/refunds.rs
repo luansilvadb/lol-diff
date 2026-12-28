@@ -47,7 +47,7 @@ fn target(whole: &str) -> Option<Refunded> {
     } else if found(regex!(r"\bultimate\b[^.]{0,20}\bcooldown|\bcooldown of (?:his|her|their|its) ultimate")) {
         Refunded::Ultimate
     } else if found(regex!(
-        r"\b(?:this ability(?:'s)?|its|the) (?:remaining )?cooldown\b|\bcooldown of this ability\b|\bof (?:its|the) cooldown\b|^[^,.]*\bcooldown is (?:reduced|refunded)|\bthis (?:effect|passive)(?:'s)? (?:has[^.]*)?cooldown\b"
+        r"\b(?:this (?:ability|spell)(?:'s)?|its|the) (?:remaining )?cooldown\b|\bcooldown of this ability\b|\bof (?:its|the) cooldown\b|^[^,.]*\bcooldown is (?:reduced|refunded)|\bthis (?:effect|passive)(?:'s)? (?:has[^.]*)?cooldown\b"
     )) {
         Refunded::Itself
     } else if found(regex!(
@@ -65,7 +65,8 @@ fn one(ctx: &Context, sentence: &Sentence, marker: &Marker, slot: Slot) -> Optio
     let whole = lower(sentence, 0..sentence.text.len());
     let seconds = regex!(r"^\s*(?:seconds?\b|s\b)").is_match(&after);
     let by = regex!(r"\b(?:by|refunds?|refunding)\s+(?:up to |an additional )?$").is_match(&before);
-    let part = regex!(r"^\s*%?\s*(?:of (?:its|the|this|that) (?:ability's |remaining )?)?cooldown").is_match(&after);
+    let part = regex!(r"^\s*%?\s*(?:of (?:its|the|this|that) (?:(?:ability|spell)'s )?(?:remaining )?)?cooldown")
+        .is_match(&after);
     if regex!(r"^\s*%?\s*(?:of (?:its |the )?)?mana\b").is_match(&after) {
         return None;
     }
@@ -109,4 +110,30 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, slot: Slot) -> (Vec<CooldownRefund
         }
     }
     (refunds, unresolved)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::game::Records;
+    use crate::text::tokenize;
+
+    #[test]
+    fn a_share_of_this_spells_cooldown_is_the_keys_own() {
+        let values = json!([{ "name": "Share", "values": [0.0, 0.3] }]);
+        let file = json!({
+            "Characters/X/CharacterRecords/Root": {},
+            "X/Q": { "__type": "SpellObject", "mSpell": { "DataValues": values } },
+        });
+        let records = Records::read("x", &file).expect("a root");
+        let family = [records.spell("X/Q").expect("a spell")];
+        let ctx = Context { records, family: &family, ranks: 1 };
+        let words = tokenize("Takedowns refund @Share*100@% of this spell's cooldown.");
+        let (found, unsaid) = read(&ctx, &words, Slot::Q);
+        assert!(unsaid.is_empty(), "{unsaid:?}");
+        let [only] = found.as_slice() else { panic!("{found:?}") };
+        assert_eq!((only.on, only.refund.what), (Trigger::Takedown, Refunded::Itself));
+    }
 }

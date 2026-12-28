@@ -49,6 +49,9 @@ macro_rules! keys {
                 slot: Slot,
                 seconds: Formula,
                 boosts: Vec<Boost>,
+                /// Only once that key is learned, where another one brings it.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                with: Option<Slot>,
             },
             /// A cast of `slot` spends every charge it holds, its hits counting once for each; one of
             /// `gained_by` also gives a charge.

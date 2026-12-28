@@ -85,7 +85,8 @@ impl Plan {
             start: opening.or(self.start),
             buy: Some(buy),
             // Not those of the table: nobody weighed them for this match.
-            others: answer.runner_up.map(|(order, _)| order).into_iter().collect(),
+            others: answer.runner_up.map(|(order, _)| order).into_iter().chain(answer.also).collect(),
+            swapped: answer.swapped.map(|(_, new)| new),
             previous: Some(answer.previous.into()),
             equipped: true,
             settled: true,

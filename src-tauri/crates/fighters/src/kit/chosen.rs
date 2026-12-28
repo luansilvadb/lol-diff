@@ -18,6 +18,11 @@ fn forms(kit: &Kit) -> Option<(&str, &str)> {
     })
 }
 
+/// Whether `form` is one of the two to take: what one build leaves of it, another one fights.
+pub(super) fn to_take(kit: &Kit, form: &str) -> bool {
+    forms(kit).is_some_and(|(sturdy, deadly)| form == sturdy || form == deadly)
+}
+
 /// The form taken by now.
 pub(super) fn form_taken<'a>(ctx: &Ctx, kit: &'a Kit) -> Option<&'a str> {
     let (sturdy, deadly) = forms(kit).filter(|_| ctx.who.minute >= guess::FORM_MINUTE)?;
@@ -35,7 +40,7 @@ fn taken<'a>(ctx: &Ctx, kit: &'a Kit, slot: Slot) -> Option<&'a Ability> {
 pub(super) fn sheet<'a>(ctx: &Ctx, kit: &'a Kit, sheet: &Ability) -> Option<&'a Ability> {
     let taken = taken(ctx, kit, sheet.slot)?;
     let replaced = "nothing a fight can use: the key of the form taken is in its place";
-    ctx.note(|| LeftOut::new(format!("{:?}", sheet.slot), replaced, Why::OtherForm, 0.0));
+    ctx.note(|| LeftOut::new(format!("{:?}", sheet.slot), replaced, Why::OtherForm, 0.0).for_another_build(true));
     Some(taken)
 }
 
@@ -45,7 +50,8 @@ pub(super) fn passive(ctx: &Ctx, kit: &Kit) -> Vec<Effect> {
     let now = form_taken(ctx, kit);
     for other in forms(kit).into_iter().flat_map(|(sturdy, deadly)| [sturdy, deadly]).filter(|form| Some(*form) != now)
     {
-        ctx.note(|| LeftOut::new(PASSIVE, format!("in form {other}"), Why::OtherForm, 0.0));
+        let left = || LeftOut::new(PASSIVE, format!("in form {other}"), Why::OtherForm, 0.0);
+        ctx.note(|| left().for_another_build(true));
     }
     let Some(sheet) = taken(ctx, kit, Slot::P) else { return Vec::new() };
     // Spell damage alone: what the attacks deal gives nothing back.

@@ -31,6 +31,8 @@ pub struct Plan {
     pub buy: Option<Vec<u32>>,
     /// Orders about as good, the closest first.
     pub others: Vec<Vec<u32>>,
+    /// Boots that took the place of others, the rest of the order standing.
+    pub swapped: Option<u32>,
     /// To be handed back with the next question of the match.
     pub previous: Option<LastPlan>,
     /// Worked out for the question, and not only the usual or the last one.

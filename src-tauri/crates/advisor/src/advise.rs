@@ -55,6 +55,8 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
     let Decision {
         mut found,
         kept,
+        settled,
+        swapped,
         weighed,
         begun,
     } = match &request.previous {
@@ -62,12 +64,14 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
         None => Decision {
             found: search(&ctx, &mut eval, &shape, &request.situation, None),
             kept: false,
+            settled: false,
+            swapped: None,
             weighed: Open::Everything,
             begun: Vec::new(),
         },
     };
     // A recommendation that stays keeps its last places, and a sketch never gets to them.
-    if !(kept || ctx.rough) {
+    if !(settled || ctx.rough) {
         let shape = Shape::new(catalog, &ctx.player, request);
         late(&ctx, &mut eval, &shape, &request.situation, &mut found);
     }
@@ -93,9 +97,11 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
         runner_up: found
             .runner_up
             .map(|(order, value)| (order, found.value - value)),
+        also: found.also,
         order: found.order,
         shop,
         kept,
+        swapped,
         previous,
         calls: eval.calls(),
     }

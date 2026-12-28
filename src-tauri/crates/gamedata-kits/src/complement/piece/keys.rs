@@ -55,6 +55,13 @@ macro_rules! keys {
                 seconds: Num,
                 takes: &'static [Gain],
             },
+            /// The same, brought by another key and only once that one is learned.
+            WeakenWith {
+                slot: Slot,
+                with: Slot,
+                seconds: Num,
+                takes: &'static [Gain],
+            },
             SpendsCharges {
                 slot: Slot,
                 gained_by: &'static [Trigger],

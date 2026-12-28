@@ -27,6 +27,27 @@ pub(crate) fn order_key(catalog: &Catalog, order: &[u32]) -> Vec<(u32, u32)> {
 
 pub(crate) type Valued = (Vec<u32>, f64);
 
+/// How far behind `value` a path still is as good as it.
+fn tie(value: f64, idle: f64) -> f64 {
+    ((value - idle) * TIE_SHARE).max(TIE_SECONDS)
+}
+
+/// The paths as good as the chosen one, best first, with boots in time like any other that is told.
+pub(crate) fn tied<'v>(
+    catalog: &Catalog,
+    shape: &Shape,
+    valued: &'v [Valued],
+    chosen: &Valued,
+    idle: f64,
+) -> Vec<&'v Valued> {
+    let least = chosen.1 - tie(chosen.1, idle);
+    let told =
+        |v: &&Valued| v.1 >= least && shape.shod(catalog, &v.0) && shape.placed(catalog, &v.0);
+    let mut close: Vec<&Valued> = valued.iter().filter(told).collect();
+    close.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    close
+}
+
 fn choose<'a>(
     catalog: &Catalog,
     list: &[&'a Valued],
@@ -34,8 +55,10 @@ fn choose<'a>(
     preferred: Option<&[u32]>,
 ) -> Option<&'a Valued> {
     let top = list.iter().map(|v| v.1).max_by(f64::total_cmp)?;
-    let tie = ((top - idle) * TIE_SHARE).max(TIE_SECONDS);
-    let close = || list.iter().copied().filter(|v| v.1 >= top - tie);
+    let close = || {
+        let least = top - tie(top, idle);
+        list.iter().copied().filter(move |v| v.1 >= least)
+    };
     close()
         .find(|v| preferred == Some(v.0.as_slice()))
         .or_else(|| close().min_by_key(|v| order_key(catalog, &v.0)))
