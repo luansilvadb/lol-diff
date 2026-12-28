@@ -9,4 +9,5 @@ pub(crate) struct PastDeath {
     pub casts: bool,
     pub attacks: bool,
     pub hits: Vec<Hit>,
+    pub attack_speed: Option<f64>,
 }

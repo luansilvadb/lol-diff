@@ -90,6 +90,7 @@ fn a_bond_holds_neither_to_one_past_its_death() {
         casts: false,
         attacks: true,
         hits: flat(100.0),
+        attack_speed: None,
     };
     let mut ally = melee(1.0e6, 100.0, 1.0);
     ally.effects.push(Effect::Rule(past));

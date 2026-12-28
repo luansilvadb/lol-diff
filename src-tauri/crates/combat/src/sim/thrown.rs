@@ -28,8 +28,8 @@ pub(crate) fn onto<L: Ledger>(
             times,
         });
     }
-    if parcel.shatters {
-        let left = 1.0 - times.at_most(1.0);
+    if parcel.shatters > 0.0 {
+        let left = 1.0 - parcel.shatters * times.at_most(1.0);
         let state = &mut step.board.state[to];
         state.shields.keep(left);
         state.wards.keep(left);

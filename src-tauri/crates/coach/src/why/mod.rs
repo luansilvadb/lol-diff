@@ -15,6 +15,7 @@ use fighters::Sheets;
 use serde::{Deserialize, Serialize};
 
 pub use gains::{gains, Gain};
+pub use look::is_long;
 
 use crate::book::Book;
 use crate::effort::Effort;

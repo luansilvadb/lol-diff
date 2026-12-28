@@ -24,6 +24,12 @@ fn rank_at(level: u8, ranks: usize) -> usize {
     (learned + ranks.saturating_sub(3)).clamp(1, ranks.max(1))
 }
 
+/// The value of each of the ultimate's ranks at each champion level, level 1 first; none without one.
+pub fn over_levels(ranked: &[f64], ranks: usize) -> Vec<f64> {
+    let at = |level: u8| ranked.get(rank_at(level, ranks) - 1).or(ranked.last()).copied();
+    (1..=20).filter_map(at).collect()
+}
+
 /// A value that grows with the ultimate's rank, over the champion's level instead.
 pub fn by_level(formula: Formula) -> Formula {
     let mut whole = Formula::default();

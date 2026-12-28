@@ -3,6 +3,7 @@ use gamedata::kit::Circumstance::Among;
 use gamedata::kit::ControlKind::{Root, Slow};
 use gamedata::kit::HitKind::{Heal, Magic, Physical};
 use gamedata::kit::Slot::Q;
+use gamedata::kit::Target;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, IfCondition};
 
@@ -97,7 +98,9 @@ pub const PIECES: &[Piece] = &[
         seconds: Of("ApheliosGravitumQ", "SlowDuration"),
     }),
     Piece::EveryNth { counted: &[Attack], every: Said(5), hits: &[], per_stack: &[], controls: &[("P", Slow)] },
-    // The blast, then an attack of the weapon in hand on everyone it caught.
+    // The blast, then an attack of the weapon in hand on everyone it caught. It goes no farther than
+    // the first champion it meets and explodes there, on all around.
+    Piece::Fix(Fix::LandsOn(&["R"], Target::Area)),
     Piece::Fix(Fix::PlusAttack("R", "MaxDamage")),
     // What each weapon adds to it: a fifth of each, whichever is in hand.
     Piece::Fix(Fix::When("R", "CalibrumRMarkBonusDamage", Always)),

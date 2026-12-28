@@ -4,7 +4,7 @@ mod common;
 
 use combat::{
     Against, Bonus, Condition, Counted, Crowd, DamageType, Effect, Event, Filter, Formula,
-    NthBeside, Rule, SecondAttack, Stacks,
+    NthBeside, Rule, SecondAttack, Stacks, Strike,
 };
 use common::coverage::{all_matter, attacks_and_casts, duel, kite, mine, pairs, Proof};
 use common::dummy::{flat, instant_bolt};
@@ -12,7 +12,7 @@ use common::dummy::{flat, instant_bolt};
 fn catalogue() -> Vec<(String, Effect)> {
     let every = attacks_and_casts();
     variants!(Effect:
-        OnHit => Effect::OnHit { kind: DamageType::True, damage: Formula::flat(40.0) },
+        OnHit => Effect::OnHit(Strike::new(DamageType::True, Formula::flat(40.0))),
         AfterCast => Effect::AfterCast { hits: flat(200.0), cooldown: 2.0, crowd: Crowd::default() },
         OnCooldown => Effect::OnCooldown { counted: every, cooldown: 3.0, hits: flat(200.0) },
         EveryNth => Effect::EveryNth {

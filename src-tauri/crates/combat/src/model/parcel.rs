@@ -39,8 +39,8 @@ pub(crate) struct Parcel {
     pub pull: Option<Box<Amount>>,
     pub push: Option<Box<Amount>>,
     pub isolates: f64,
-    /// Destroys shields.
-    pub shatters: bool,
+    /// Share of the shields destroyed.
+    pub shatters: f64,
     /// Whom its heal and shields are shared with, and how many times one use puts it.
     pub shared: Option<(Shared, f64)>,
 }
@@ -58,7 +58,7 @@ impl Parcel {
         let guards = !self.guards.is_empty() || self.clear_deferred;
         let thrown = self.pull.is_some() || self.push.is_some();
         let moves = self.retreat.is_some() || thrown || self.isolates > 0.0;
-        !(nothing && touches && rest) || moves || guards || self.shatters
+        !(nothing && touches && rest) || moves || guards || self.shatters > 0.0
     }
 
     /// Whether all it does is lift controls.

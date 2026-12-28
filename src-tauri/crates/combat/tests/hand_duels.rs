@@ -8,7 +8,7 @@
 
 mod common;
 
-use combat::{Bonus, DamageType, Effect, Fighter, Formula};
+use combat::{Bonus, DamageType, Effect, Fighter, Formula, Strike};
 use common::by_hand::between;
 use common::dummy::{dealt, gunner, near, versus};
 use common::{melee, ranged};
@@ -72,10 +72,10 @@ fn percent_penetration_then_lethality() {
 fn magic_resist_divides_magic_damage() {
     // My attacks deal 150 magic on hit against 50 magic resist: 150 * 100 / 150 = 100 per second.
     let mut mine = ranged(1500.0, 0.0, 1.0, 1000.0);
-    mine.effects = vec![Effect::OnHit {
-        kind: DamageType::Magic,
-        damage: Formula::flat(150.0),
-    }];
+    mine.effects = vec![Effect::OnHit(Strike::new(
+        DamageType::Magic,
+        Formula::flat(150.0),
+    ))];
     let mut resistant = shooter(1000.0);
     resistant.stats.magic_resist = 50.0;
     expect(mine, resistant, 15.0 - 10.0, won(2.0 / 3.0));

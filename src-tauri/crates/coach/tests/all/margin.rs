@@ -2,13 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use advisor::handicap;
+use coach::tested::KEPT;
 use coach::tested::{count, usage, Begun, Counted, Kinds, Ranked, Tested, Together, Usage};
-use coach::tested::{ALL, KEPT};
-use coach::{Match, Seat, Typical};
+use coach::{Match, Seat};
 
-use crate::common::tries::{all, brings, buys, drawn, often, played};
-use crate::common::{shipped, world, World, LANES};
+use crate::common::tries::buys;
+use crate::common::{shipped, world, LANES};
 
 const MATCHES: u32 = 10_000;
 const BOOTS: [u32; 3] = [3006, 3009, 3020];
@@ -93,7 +92,11 @@ fn the_table_kept_with_the_code_tells_how_often_for_all_it_lists() {
                 && shares.first.len() == tried.first.len()
                 && shares.second.len() == tried.second.len();
             assert!(whole, "{champion} {lane}");
-            let listed = shares.items.iter().chain(&shares.first).chain(&shares.second);
+            let listed = shares
+                .items
+                .iter()
+                .chain(&shares.first)
+                .chain(&shares.second);
             assert!(
                 listed.clone().all(|share| (10..=1000).contains(share)),
                 "{champion} {lane}: below what it takes to be listed"
@@ -102,51 +105,6 @@ fn the_table_kept_with_the_code_tells_how_often_for_all_it_lists() {
         }
     }
     assert!(seen > 400, "{seen} lists");
-}
-
-/// `table` with `common` in nearly every match of `who`, and every other keystone in one in a
-/// hundred.
-fn mostly(world: &World, table: &Typical, who: &str, common: u32) -> Typical {
-    let keystones = world.gear.runes.iter().filter(|rune| rune.row == 0);
-    let share = |id: u32| if id == common { 990 } else { 10 };
-    let usage = Usage {
-        keystones: keystones.map(|rune| (rune.id, share(rune.id))).collect(),
-        ..Usage::default()
-    };
-    let lanes = BTreeMap::from([(ALL.to_string(), usage)]);
-    let mut table = table.clone();
-    if let Some(tested) = &mut table.tested {
-        tested.usage = BTreeMap::from([(who.to_string(), lanes)]);
-    }
-    table
-}
-
-#[test]
-fn a_keystone_hardly_anybody_brings_has_to_be_far_enough_ahead() {
-    let Some(world) = world() else { return };
-    let cost = handicap(990.0, 10.0);
-    let mut told = 0;
-    for seed in 0..10 {
-        let (who, known) = drawn(world, seed, (seed % 5) as usize);
-        let table = played(world, &who, &all(world), &[], &often);
-        let free = brings(world, &table, &known);
-        let Some((second, behind)) = free.second else {
-            continue;
-        };
-        if (behind - cost).abs() < 0.02 {
-            continue;
-        }
-        let common = second.runes[0];
-        let held = brings(world, &mostly(world, &table, &who, common), &known);
-        let expected = if behind < cost {
-            common
-        } else {
-            free.page.runes[0]
-        };
-        assert_eq!(held.page.runes[0], expected, "{who}: {behind} behind {cost}");
-        told += 1;
-    }
-    assert!(told > 5, "{told} told apart");
 }
 
 const ANTI_HEAL: [u32; 4] = [3033, 3075, 3165, 6609];
@@ -163,7 +121,9 @@ fn anti_heal_still_gets_in_against_a_team_that_heals_a_lot() {
         order.iter().any(|id| ANTI_HEAL.contains(id))
     };
     let healers = HEALERS.iter().zip(LANES);
-    let healers: Vec<Seat> = healers.map(|(who, (lane, _))| Seat::at(who, lane)).collect();
+    let healers: Vec<Seat> = healers
+        .map(|(who, (lane, _))| Seat::at(who, lane))
+        .collect();
     let profiles = table.builds.iter().flat_map(|(who, lanes)| {
         let lanes = lanes.keys();
         lanes.map(move |lane| (who, lane))

@@ -2,10 +2,11 @@
 //! health a key takes of its own caster by the second, which what it gives back counts.
 
 use combat::{
-    simulate_explained, Ability, Aim, DamageType, Delivery, Formula, GivesBack, Packet, PacketEffect, Scene, Source,
+    simulate_explained, Ability, Aim, DamageType, Delivery, Fighter, Formula, GivesBack, Packet, PacketEffect, Scene,
+    Source,
 };
 
-use super::common::{body, bolt, dummy::dummy};
+use super::common::{body, bolt, dummy::dummy, dummy::near, dummy::turret};
 
 /// Damage one with `key` alone deals to a dummy, the health it gets for itself meanwhile and the
 /// uses it makes of the key.
@@ -60,7 +61,46 @@ fn what_a_key_drains_of_its_own_caster_is_damage_it_gives_back() {
     };
     let drain = Delivery::OverTime { seconds: 0.5 };
     let (whole, capped) = (given(0.0, drain), given(20.0, drain));
-    assert!(whole > 300.0 && capped > 0.0 && capped < 0.5 * whole, "{whole} {capped}");
+    // The cap is for the damage taken: what the key drains of its caster comes back beside it.
+    assert!(whole > 300.0 && (capped - whole).abs() < 1.0, "{whole} {capped}");
     // A price paid at the press is no damage taken.
     assert_eq!(given(0.0, Delivery::Instant), 0.0);
+}
+
+/// Health got back in front of `foe` by a body whose first key keeps `most` of the damage taken at
+/// most and drains `drained` of its caster over half a second, with `others` pressed beside it.
+fn given_back(most: f64, drained: f64, foe: Fighter, others: &[Ability]) -> f64 {
+    let mut key = bolt(DamageType::Magic, 100.0, 12.0, 10_000.0);
+    key.cast_time = 0.0;
+    key.gives_back = Some(GivesBack { seconds: 1.0, first: 1.0, first_seconds: 1.0, share: 1.0, most, back: 1.0 });
+    key.packets.push(price(drained, Delivery::OverTime { seconds: 0.5 }));
+    let mut mine = body(20_000.0);
+    mine.abilities = [std::slice::from_ref(&key), others].concat();
+    let (_, parts) = match simulate_explained(Scene::TeamFight, &[mine], &[foe]) {
+        Ok(found) => found,
+        Err(error) => panic!("{error}"),
+    };
+    let own = parts.iter().filter(|part| part.mine && part.fighter == 0 && part.source == Source::Sustain);
+    own.map(|part| part.aid).sum()
+}
+
+fn price(health: f64, delivery: Delivery) -> Packet {
+    let effect = PacketEffect::Damage(DamageType::True);
+    Packet { effect, amount: Formula::flat(health), delivery, aim: Aim::Caster, crit: false }
+}
+
+#[test]
+fn only_what_its_own_key_drains_comes_back_on_top_of_the_cap() {
+    let alone = given_back(20.0, 500.0, dummy(), &[]);
+    assert!(alone > 300.0, "{alone}");
+    near(given_back(20.0, 1000.0, dummy(), &[]), 2.0 * alone, 1.0);
+    // Another key pays 300 at the press, in the same second: that is not this one's to give back.
+    let mut other = bolt(DamageType::Magic, 100.0, 12.0, 10_000.0);
+    other.cast_time = 0.0;
+    other.packets.push(price(300.0, Delivery::Instant));
+    near(given_back(20.0, 500.0, dummy(), &[other]), alone, 1.0);
+    // Hit by 100 a second, it keeps of that up to its cap, and the price comes back beside it.
+    let (hurt, taken) = (given_back(20.0, 500.0, turret(), &[]), given_back(20.0, 0.0, turret(), &[]));
+    assert!(taken > 0.0 && taken < given_back(0.0, 0.0, turret(), &[]), "{taken}");
+    near(hurt, taken + alone, 1.0);
 }

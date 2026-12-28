@@ -5,10 +5,11 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Slot, Stat, StatRef, Timing, Trigg
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{allies, beside, blows, boost, changed, control, cooldown, heals, kept, milestone, pierce, theft, whom};
+use super::{allies, beside, blows, boost, changed, control, cooldown, heals, kept, milestone, odds, pierce, theft, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
+use crate::left_out::{LeftOut, Why};
 use crate::words;
 
 pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: &Way, out: &mut combat::Ability) {
@@ -95,8 +96,13 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             let alone = PacketEffect::Isolate { seconds: number(ctx, seconds, rank) };
             out.packets.push(boost::packet(alone, combat::Formula::default(), Aim::Enemy));
         }
-        M::Shatters { .. } => {
-            out.packets.push(boost::packet(PacketEffect::Shatter, combat::Formula::default(), Aim::Enemy));
+        M::Shatters { needs, .. } => {
+            let share = needs.map_or(1.0, odds::often);
+            if share < 1.0 {
+                ctx.note(|| LeftOut::new(from.clone(), "how often Shatter", Why::Guessed, share));
+            }
+            let effect = PacketEffect::Shatter { share };
+            out.packets.push(boost::packet(effect, combat::Formula::default(), Aim::Enemy));
         }
         M::BlocksFirst { seconds, .. } => {
             let state = PacketEffect::State { kind: StateKind::SpellShield, seconds: number(ctx, seconds, rank) };
@@ -145,7 +151,7 @@ fn key_of(mechanic: &Mechanic) -> Option<Slot> {
         | M::Cleanse { slot, .. }
         | M::EnemyStasis { slot, .. }
         | M::Isolates { slot, .. }
-        | M::Shatters { slot }
+        | M::Shatters { slot, .. }
         | M::BlocksFirst { slot, .. }
         | M::SpendsCharges { slot, .. }
         | M::Hijack { slot, .. }

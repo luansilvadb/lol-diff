@@ -39,6 +39,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::HitNeeds("Q", "EmpDamage", FURY)),
     Piece::Fix(Fix::HitNeeds("Q", "EmpChampHealing", FURY)),
     Piece::Fix(Fix::HitNeeds("W", "EmpTotalDamage", FURY)),
+    // With fury the three strikes destroy the target's shields first.
+    Piece::Shatters { slot: W, needs: Some(FURY) },
     // With fury the stun is longer, not one more.
     Piece::Fix(Fix::DropControl("W", Stun)),
     Piece::Fix(Fix::AddControl("W", Stun, Of("W", "StunDuration"))),

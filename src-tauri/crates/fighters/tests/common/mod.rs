@@ -139,7 +139,7 @@ pub fn on_hits(fighter: &Fighter) -> [f64; 3] {
         .effects
         .iter()
         .filter_map(|effect| match effect {
-            Effect::OnHit { kind, damage } => Some(Strike { kind: *kind, damage: damage.clone(), crit: false }),
+            Effect::OnHit(hit) => Some(hit.clone()),
             _ => None,
         })
         .collect();

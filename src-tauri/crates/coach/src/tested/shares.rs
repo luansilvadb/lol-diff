@@ -45,9 +45,8 @@ fn of_items(table: &Tested, counted: &Counted, out: &mut ByLane<Usage>, kinds: K
             continue;
         };
         let (matches, items, runes, spells, first, second) = of;
-        let times = |all: &BTreeMap<u32, u32>, id: &u32| {
-            share(all.get(id).copied().unwrap_or(0), *matches)
-        };
+        let times =
+            |all: &BTreeMap<u32, u32>, id: &u32| share(all.get(id).copied().unwrap_or(0), *matches);
         let listed = |ids: &[u32], all: &BTreeMap<u32, u32>| {
             ids.iter().map(|id| times(all, id)).collect::<Vec<u32>>()
         };

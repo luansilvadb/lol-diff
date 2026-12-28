@@ -13,6 +13,7 @@ pub const PIECES: &[Piece] = &[
         casts: false,
         attacks: false,
         hits: &[Take("P", "PassiveDamage")],
+        attack_speed: None,
     },
     Piece::Fix(Fix::NoCast(&["W"])),
     // The ooze slows for as long as the target stays on it.

@@ -6,6 +6,7 @@ use super::constants::{LEASH, MAX_UNITS};
 use super::ledger::Ledger;
 use super::memory::Burning;
 use super::roster::Roster;
+use super::smooth::Bounds;
 use super::spread::spread;
 use super::step::Step;
 use crate::model::unit::Unit;
@@ -58,15 +59,24 @@ pub(crate) fn able(unit: &Unit, share: f64) -> (f64, f64) {
     past.map_or((1.0, 1.0), |past| (kept(past.casts), kept(past.attacks)))
 }
 
-/// What goes with its attacks only past death, `counts` of them on each enemy.
-pub(crate) fn blows<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64]) {
+/// Attacks a second of one that does `rate` alive, with `share` of the fights past its death.
+pub(crate) fn pace(unit: &Unit, share: f64, rate: f64) -> f64 {
+    let past = unit.offense.past_death.as_ref().filter(|past| past.attacks);
+    let fixed = past.and_then(|past| past.attack_speed);
+    fixed.map_or(rate, |fixed| rate + (fixed - rate) * share.clamp(0.0, 1.0))
+}
+
+/// What goes with its attacks only past death, `counts` of them on each enemy, at `rate` a second.
+pub(crate) fn blows<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64], rate: f64) {
     let roster = step.roster;
     let Some(past) = &roster.units[i].offense.past_death else {
         return;
     };
     let share = step.board.haunt[i].uses;
     if past.attacks && share > 0.0 {
-        let on = std::array::from_fn(|k| counts.get(k).copied().unwrap_or(0.0) * share);
+        // The part of these attacks made past death: more than `share` where they are quicker then.
+        let part = past.attack_speed.map_or(share, |fixed| fixed * share / rate.at_least(1.0e-9));
+        let on = std::array::from_fn(|k| counts.get(k).copied().unwrap_or(0.0) * part.at_most(1.0));
         let by = Source::Effect(usize::from(past.source));
         step.volley(i, &past.hits, &on, Blow::ATTACK, by);
     }

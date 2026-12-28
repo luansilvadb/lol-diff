@@ -6,18 +6,30 @@ use std::collections::BTreeMap;
 use crate::catalog::{Catalog, Kind};
 use crate::timeline::Owned;
 
-/// Seconds of fighting a minute the simulator may be wrong by: one number for every choice there is.
-/// Nothing is discounted yet: 0.06 passed the measures, but the discounts of a long path of rare
-/// items can add up to more than it brings, and then nothing at all is recommended.
-pub const MARGIN: f64 = 0.0;
+/// Seconds of fighting a minute the simulator may be wrong by, where exactly one of a kind is
+/// taken: the rune page, the order of the abilities, the spells and the starting item.
+pub const MARGIN: f64 = 0.06;
+
+/// The same for items and boots. Nothing yet: a path takes many of them, the discounts of a rare
+/// one can add up to more than it brings, and then a question comes back with nothing to buy.
+pub const ITEM_MARGIN: f64 = 0.0;
 
 /// The seconds a minute that a choice has to be ahead by when it was made `times` and the most
 /// made one in its place `most`, both counted in the same matches.
 pub fn handicap(most: f64, times: f64) -> f64 {
+    behind(MARGIN, most, times)
+}
+
+/// The same of an item or a pair of boots.
+pub fn item_handicap(most: f64, times: f64) -> f64 {
+    behind(ITEM_MARGIN, most, times)
+}
+
+fn behind(margin: f64, most: f64, times: f64) -> f64 {
     if times <= 0.0 || most <= times {
         return 0.0;
     }
-    MARGIN * (most / times).ln()
+    margin * (most / times).ln()
 }
 
 /// What the items of a path have to be ahead by. Empty where nothing is known of how often they are
@@ -34,7 +46,9 @@ impl Handicap {
     fn at(&self, place: usize, id: u32) -> f64 {
         let last = self.places.len() - 1;
         let listed = self.places.get(place.min(last));
-        listed.and_then(|listed| listed.get(&id)).map_or(0.0, |&x| x)
+        listed
+            .and_then(|listed| listed.get(&id))
+            .map_or(0.0, |&x| x)
     }
 
     /// Of one item or pair of boots, bought after the finished items of `held`.

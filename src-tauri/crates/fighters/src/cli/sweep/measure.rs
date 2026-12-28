@@ -137,7 +137,7 @@ pub fn combo(fighter: &Fighter) -> f64 {
     let crits = 1.0 + s.crit_chance * (s.crit_damage - 1.0);
     let attack = (s.base_attack_damage + s.bonus_attack_damage) * crits;
     let on_hit = fighter.effects.iter().map(|effect| match effect {
-        Effect::OnHit { damage, .. } => worth(damage, s, &body()).max(0.0),
+        Effect::OnHit(hit) => worth(&hit.damage, s, &body()).max(0.0) * if hit.crit { crits } else { 1.0 },
         _ => 0.0,
     });
     attack + on_hit.sum::<f64>() + fighter.abilities.iter().map(|ability| once(ability, s)).sum::<f64>()

@@ -83,11 +83,11 @@ impl<'a> Adding<'a> {
 }
 
 /// A critical strike is the damage it adds to the average attack; `share` is how much of the
-/// critical multiplier it has.
+/// whole critical strike a forced one deals: 80% of one that does twice an attack is 160% of it.
 fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
     let size = share.typical(&Live::default(), 0);
     let attack = stats.base_attack_damage + stats.bonus_attack_damage;
-    let (chance, extra) = (stats.crit_chance, stats.crit_damage - 1.0);
+    let chance = stats.crit_chance;
     let strike = |kind: DamageType, per_point: f64, crit: f64| Hit {
         crit,
         kind: kind as usize,
@@ -98,7 +98,7 @@ fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
         },
     };
     // A cut takes off the whole of a forced strike, of which this hit is only what it adds.
-    let forced = size * extra;
+    let forced = (size * stats.crit_damage - 1.0).max(0.0);
     let cut = if forced > 0.0 { 1.0 + 1.0 / forced } else { 0.0 };
     let mut hits = vec![strike(DamageType::Physical, forced * (1.0 - chance), cut)];
     if true_bonus > 0.0 {

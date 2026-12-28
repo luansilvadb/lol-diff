@@ -69,9 +69,10 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             }
             banks
         }
-        Piece::PastDeath { seconds, casts, attacks, hits } => {
+        Piece::PastDeath { seconds, casts, attacks, hits, attack_speed } => {
             let seconds = sheet.number(seconds)?;
-            Mechanic::PastDeath { seconds, casts, attacks, hits: standing(sheet, taken, hits)? }
+            let attack_speed = attack_speed.map(|speed| sheet.number(speed)).transpose()?;
+            Mechanic::PastDeath { seconds, casts, attacks, hits: standing(sheet, taken, hits)?, attack_speed }
         }
         other => super::carry::build(sheet, other)?,
     })

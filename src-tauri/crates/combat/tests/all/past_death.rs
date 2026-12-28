@@ -28,6 +28,7 @@ fn past(casts: bool, attacks: bool, hits: f64) -> Effect {
         casts,
         attacks,
         hits: if hits > 0.0 { flat(hits) } else { Vec::new() },
+        attack_speed: None,
     })
 }
 
@@ -55,6 +56,21 @@ fn it_keeps_only_what_it_says() {
     fists.stats.base_attack_damage = 60.0;
     fists.stats.attack_speed = 1.0;
     let more = dealt(with(fists.clone(), past(false, true, 40.0))) - dealt(fists);
+    assert!(more > 250.0, "only {more:.0} more");
+}
+
+#[test]
+fn a_pace_fixed_past_death_takes_the_place_of_its_own() {
+    let mut fists = frail();
+    fists.abilities.clear();
+    fists.stats.base_attack_damage = 60.0;
+    fists.stats.attack_speed = 0.5;
+    let fixed = |attack_speed| {
+        let past = Rule::PastDeath { seconds: 5.0, casts: false, attacks: true, hits: flat(40.0), attack_speed };
+        dealt(with(fists.clone(), Effect::Rule(past)))
+    };
+    // Five seconds at 1.75 a second are some nine attacks, against two or three at its own pace.
+    let more = fixed(Some(1.75)) - fixed(None);
     assert!(more > 250.0, "only {more:.0} more");
 }
 

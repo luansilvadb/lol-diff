@@ -9,19 +9,21 @@ use super::reasons::{leaning, reasons, Team};
 use crate::{Db, TextKey};
 
 /// Of the items of an order and of those about as good, each with its reasons in words, the one
-/// that weighs most first.
+/// that weighs most first; and those of the order that only a longer match than usual gets to.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Whys(Vec<(Why, Vec<TextKey>)>);
+pub struct Whys(Vec<(Why, Vec<TextKey>)>, Vec<u32>);
 
 impl Whys {
     pub fn of(&self, id: u32) -> &[TextKey] {
         self.0.iter().find(|(why, _)| why.item == id).map_or(&[], |(_, reasons)| reasons)
     }
 
-    /// The numbers behind them, of those `items` there is something to say of.
+    /// The numbers behind them, of those `items` there is something to say of: of one that only a
+    /// long match gets to, that alone.
     pub fn numbers(&self, items: &[u32]) -> Vec<Why> {
         let of = |id: &u32| self.0.iter().find(|(why, _)| why.item == *id).map(|(why, _)| why.clone());
-        items.iter().filter_map(of).collect()
+        let late = |id: &u32| self.1.contains(id).then(|| Why { item: *id, long: true, ..Why::default() });
+        items.iter().filter_map(|id| of(id).or_else(|| late(id))).collect()
     }
 }
 
@@ -37,6 +39,9 @@ impl Plan {
             found => Some(found.unwrap_or_default()),
         };
         let mut all = ask(&self.order, &self.order)?;
+        // With something told of the order, what is not is past the end of an ordinary match.
+        let told = |id: &u32| all.iter().any(|why| why.item == *id);
+        let beyond = self.order.iter().copied().filter(|id| !all.is_empty() && !told(id)).collect();
         // Each of the others is told in the first order that has it.
         let mut left = self.alternatives(db);
         for order in &self.others {
@@ -52,6 +57,6 @@ impl Plan {
             let reasons = reasons(&team, book, &leaning, &why);
             (why, reasons)
         });
-        Some(Plan { why: Whys(told.collect()), reasoned: true, ..self })
+        Some(Plan { why: Whys(told.collect(), beyond), reasoned: true, ..self })
     }
 }

@@ -62,8 +62,8 @@ pub enum PacketEffect {
         abilities: u16,
         share: bool,
     },
-    /// The empowered attacks (`Delivery::NextAttacks`) strike critically for `amount` of the
-    /// critical multiplier; one that would anyway also deals `true_bonus` of it as true damage.
+    /// The empowered attacks (`Delivery::NextAttacks`) strike critically for `amount` of what a
+    /// critical strike deals; one that would anyway also deals `true_bonus` of it as true damage.
     Crit {
         true_bonus: f64,
     },
@@ -78,8 +78,11 @@ pub enum PacketEffect {
     Isolate {
         seconds: f64,
     },
-    /// Destroys the shields of whom it lands on; `amount` is not read.
-    Shatter,
+    /// Destroys that share of the shields of whom it lands on, one for a blow that always does: less
+    /// is what does it in part of its uses. `amount` is not read.
+    Shatter {
+        share: f64,
+    },
     /// Drops the damage `Effect::Defer` still has to deal; `amount` is not read.
     ClearDeferred,
     /// Leaves `tag` on whom it lands on for `seconds`, for whatever reads it: the same fighter or

@@ -62,7 +62,7 @@ impl Hostile {
             Pull,
             Push,
             Isolate { seconds },
-            Shatter,
+            Shatter { share: 1.0 },
             Mana,
             Refund {
                 abilities: self.mask(),

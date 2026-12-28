@@ -14,8 +14,9 @@ const HOLD_WORTH: f64 = 150.0;
 const TARGET_HEALTH: f64 = 2000.0;
 const WOUNDED: f64 = 0.4;
 
-/// The teams with every `Theft::Hijack` filled in, when someone has one.
-pub(crate) fn taken(sides: [&[Fighter]; 2]) -> Option<[Vec<Fighter>; 2]> {
+/// The teams with every `Theft::Hijack` filled in, when someone has one: what a fight is run with,
+/// and so what whoever reads its parts back has to read them off.
+pub fn taken(sides: [&[Fighter]; 2]) -> Option<[Vec<Fighter>; 2]> {
     let hijacks = |fighter: &Fighter| {
         fighter
             .abilities

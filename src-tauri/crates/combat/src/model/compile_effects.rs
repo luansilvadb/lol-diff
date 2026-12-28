@@ -4,11 +4,11 @@
 use super::defense::Defense;
 use super::lower::Against;
 use super::offense::{Offense, PastDeath, Proc, Shred, Stack};
-use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use super::sanitize_words::{bonus, condition};
 use super::{compile_counted, compile_defense, compile_extras, compile_swap};
 use crate::input::{Effect, Rule};
+use crate::rules::pace::MAX_ATTACK_SPEED;
 
 pub(crate) fn lower(
     effect: &Effect,
@@ -17,14 +17,15 @@ pub(crate) fn lower(
     offense: &mut Offense,
     defense: &mut Defense,
 ) {
-    let one = |kind: &crate::input::DamageType, damage| Hit {
-        kind: *kind as usize,
-        amount: ctx.amount(damage),
-        crit: 0.0,
-    };
     let every = |seconds: f64| 1.0 / number(seconds, 0.25, 1.0e4);
     match effect {
-        Effect::OnHit { kind, damage } => offense.on_hit.push((source, one(kind, damage))),
+        Effect::OnHit(strike) => {
+            let added = ctx
+                .hits(std::slice::from_ref(strike))
+                .into_iter()
+                .map(|hit| (source, hit));
+            offense.on_hit.extend(added);
+        }
         Effect::AttackIs { hits } => {
             let replaced = ctx.hits(hits).into_iter().map(|hit| (source, hit));
             offense.attack_is.extend(replaced);
@@ -124,6 +125,7 @@ pub(crate) fn lower(
             casts,
             attacks,
             hits,
+            attack_speed,
         }) => {
             offense.past_death = Some(PastDeath {
                 source,
@@ -131,6 +133,7 @@ pub(crate) fn lower(
                 casts: *casts,
                 attacks: *attacks,
                 hits: ctx.hits(hits),
+                attack_speed: attack_speed.map(|speed| number(speed, 0.0, MAX_ATTACK_SPEED)),
             });
         }
         // Applied to the allies before compiling them (`aura`).

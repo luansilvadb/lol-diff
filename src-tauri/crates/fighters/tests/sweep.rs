@@ -78,10 +78,7 @@ fn no_amount_multiplies_two_things_that_move() {
         }
         for effect in &fighter.effects {
             let hits: &[combat::Strike] = match effect {
-                Effect::OnHit { damage, .. } => {
-                    assert!(fine(damage), "{id}: {damage:?}");
-                    &[]
-                }
+                Effect::OnHit(hit) => std::slice::from_ref(hit),
                 Effect::EveryNth { hits, .. } | Effect::Mark { hits, .. } | Effect::AfterCast { hits, .. } => hits,
                 _ => &[],
             };

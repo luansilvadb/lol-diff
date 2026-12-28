@@ -1,9 +1,11 @@
-//! The rarer a choice, the further ahead it has to be: where the fights hardly tell two apart,
-//! what more players made wins, and a clear lead wins whatever they made.
+//! The rarer a choice, the further ahead it has to be, where one of a kind is taken. Of items
+//! nothing is asked: the path still holds against them what it is given, here by hand.
 
 use std::collections::BTreeMap;
 
-use advisor::{advise, handicap, Advice, Catalog, Handicap, Owned, Request};
+use advisor::{
+    advise, handicap, item_handicap, Advice, Catalog, Handicap, Owned, Request, ITEM_MARGIN, MARGIN,
+};
 
 use crate::common::*;
 
@@ -18,13 +20,22 @@ fn shelf() -> Catalog {
     ])
 }
 
-/// Item 2 is made first by one in fifty of those who make item 1 first.
-fn rarely() -> Handicap {
-    let cost = handicap(500.0, 10.0);
+/// What item 2 has to prove in the paths given by hand.
+const COST: f64 = 0.25;
+
+fn held(cost: f64) -> Handicap {
     Handicap {
-        places: [BTreeMap::from([(2, cost)]), BTreeMap::new(), BTreeMap::new()],
+        places: [
+            BTreeMap::from([(2, cost)]),
+            BTreeMap::new(),
+            BTreeMap::new(),
+        ],
         ..Handicap::default()
     }
+}
+
+fn rarely() -> Handicap {
+    held(COST)
 }
 
 fn asked(handicap: Handicap) -> Request {
@@ -43,23 +54,36 @@ fn told(second: f64, request: &Request) -> Advice {
 
 /// Ahead of item 1 by half of what item 2 has to prove.
 fn even() -> f64 {
-    20.0 + handicap(500.0, 10.0) / 2.0
+    20.0 + COST / 2.0
 }
 
 const CLEAR: f64 = 60.0;
 
 #[test]
-#[ignore = "the margin is still 0, see margin.rs"]
-fn what_is_as_common_as_the_most_common_has_nothing_to_prove() {
-    assert_eq!(handicap(500.0, 500.0), 0.0);
+fn a_choice_made_once_in_fifty_has_to_be_the_margin_times_ln_50_ahead() {
+    assert_eq!(MARGIN, 0.06);
+    // ln 50 = 3.912023, ln 5 = 1.609438.
+    assert!((handicap(500.0, 10.0) - 0.234_721).abs() < 1e-6);
+    assert!((handicap(500.0, 100.0) - 0.096_566).abs() < 1e-6);
+    assert_eq!(
+        handicap(500.0, 500.0),
+        0.0,
+        "as common as the most common one"
+    );
     assert_eq!(handicap(500.0, 0.0), 0.0, "nothing is known of it");
-    let [some, few] = [handicap(500.0, 100.0), handicap(500.0, 10.0)];
-    assert!(0.0 < some && some < few, "{some} {few}");
 }
 
 #[test]
-#[ignore = "the margin is still 0, see margin.rs"]
-fn in_a_near_tie_the_more_tried_one_is_bought_first() {
+fn an_item_has_nothing_to_prove_however_rare_it_is() {
+    assert_eq!(ITEM_MARGIN, 0.0);
+    let cost = item_handicap(1000.0, 1.0);
+    assert_eq!(cost, 0.0);
+    let order = told(even(), &asked(held(cost))).order;
+    assert_eq!(order[0], 2, "the fights alone say which comes first");
+}
+
+#[test]
+fn in_a_near_tie_a_path_holds_what_it_is_given_against_an_item() {
     let by_the_fights = told(even(), &asked(Handicap::default())).order;
     assert_eq!(by_the_fights[0], 2);
     assert_eq!(told(even(), &asked(rarely())).order[..2], [1, 2]);
@@ -85,7 +109,12 @@ fn what_is_told_of_a_path_is_what_the_fights_say_of_it() {
     let free = told(CLEAR, &asked(Handicap::default()));
     let held = told(CLEAR, &asked(rarely()));
     assert_eq!(held.order, free.order);
-    assert!((held.gain - free.gain).abs() < 1e-9, "{} {}", held.gain, free.gain);
+    assert!(
+        (held.gain - free.gain).abs() < 1e-9,
+        "{} {}",
+        held.gain,
+        free.gain
+    );
 }
 
 #[test]

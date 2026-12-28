@@ -66,7 +66,7 @@ pub(super) fn effect(one: &mut Effect, channel: Channel) {
 /// Every hit an effect deals.
 fn strikes(one: &mut Effect, mut change: impl FnMut(&mut Strike)) {
     match one {
-        Effect::OnHit { damage, .. } => formula(damage),
+        Effect::OnHit(hit) => formula(&mut hit.damage),
         Effect::AfterCast { hits, .. }
         | Effect::OnCooldown { hits, .. }
         | Effect::Mark { hits, .. }

@@ -71,5 +71,5 @@ pub use skills::{advise_skills_with, skills_behind, try_advise_skills, SkillAdvi
 pub use typical::{
     generate, generate_from, Build, Change, Extra, Made, Making, Progress, Tied, Typical, ROUNDS,
 };
-pub use why::{gains, why, why_all, ByScene, Gain, Why};
+pub use why::{gains, is_long, why, why_all, ByScene, Gain, Why};
 pub use worth::{worth, StatWorth, Worth};

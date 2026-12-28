@@ -112,6 +112,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         form,
         ranks,
         cooldown,
+        cooldown_share_by_level: Vec::new(),
         cost: if passive { Vec::new() } else { cost },
         resource: if passive { Default::default() } else { resource },
         health_cost: if passive { None } else { health_cost::health_cost(&ctx, cost_text) },

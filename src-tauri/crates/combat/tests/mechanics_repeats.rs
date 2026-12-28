@@ -5,7 +5,7 @@ mod common;
 
 use combat::{
     simulate_tuned, Ability, Aim, Bonus, Counted, DamageType, Effect, Event, Fighter, Formula,
-    NthBeside, PacketEffect, Rule, Scene, Shape,
+    NthBeside, PacketEffect, Rule, Scene, Shape, Strike,
 };
 use common::dummy::{all_of, crowd, dealt, dummy, endless, flat, gunner, near, packet, turret, with};
 
@@ -78,10 +78,7 @@ fn weighted_repeated_casts_count_each_enemy_and_neighbors() {
 }
 
 fn on_hit(damage: f64) -> Effect {
-    Effect::OnHit {
-        kind: DamageType::True,
-        damage: Formula::flat(damage),
-    }
+    Effect::OnHit(Strike::new(DamageType::True, Formula::flat(damage)))
 }
 
 fn again(share: f64) -> Effect {

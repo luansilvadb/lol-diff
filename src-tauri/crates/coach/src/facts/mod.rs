@@ -21,7 +21,7 @@ mod shares;
 pub use compare::{compare, Comparison, Group};
 pub use deadly::deadly;
 pub(crate) use deadly::deadly_by;
-pub use deeds::Deeds;
+pub use deeds::{damage_kinds, Deeds};
 pub(crate) use moment::margins;
 pub(crate) use own::{own, Own};
 pub use pace::{pace, LanePace, Pace};

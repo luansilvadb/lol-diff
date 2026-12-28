@@ -2,7 +2,7 @@
 
 mod common;
 
-use combat::{Counted, Effect};
+use combat::{Counted, Effect, Strike};
 use common::dummy::{dealt, flat, gunner, near, turret, with};
 
 #[test]
@@ -121,10 +121,10 @@ fn units_strike_at_their_own_pace_and_carry_part_of_the_on_hit() {
     let quick = dealt(&with(turret(), proxy(0.5, 0.0)));
     near(quick, 3000.0 + 1200.0, 1.0e-6);
     // One attack a second carries 20 more; each of the units' two carries half of that.
-    let poison = Effect::OnHit {
-        kind: combat::DamageType::True,
-        damage: combat::Formula::flat(20.0),
-    };
+    let poison = Effect::OnHit(Strike::new(
+        combat::DamageType::True,
+        combat::Formula::flat(20.0),
+    ));
     let carrying = with(with(turret(), poison), proxy(0.0, 0.5));
     near(dealt(&carrying), 3000.0 + 600.0 + 600.0 + 600.0, 1.0e-6);
 }

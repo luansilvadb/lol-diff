@@ -13,7 +13,16 @@ pub const PIECES: &[Piece] = &[
     // Only once dead. His health then runs out by itself in seven seconds, or in about five with
     // somebody hitting him, and all he can do is attack.
     Piece::Fix(Fix::When("P", "PercentMaxHP", Always)),
-    Piece::PastDeath { seconds: Said(5), casts: false, attacks: true, hits: &[Take("P", "PercentMaxHP")] },
+    // "Attacks extremely fast" is all the tooltip says and no record holds the figure: the wiki's data
+    // of the passive fixes it at 1.75, whatever raises or slows attack speed.
+    // <https://wiki.leagueoflegends.com/en-us/Template:Data_Sion/Glory_in_Death>
+    Piece::PastDeath {
+        seconds: Said(5),
+        casts: false,
+        attacks: true,
+        hits: &[Take("P", "PercentMaxHP")],
+        attack_speed: Some(Hundredths(175)),
+    },
     // Thrown up and held at once: the hold is the longer one. The slow is a moment's.
     Piece::Fix(Fix::DropControl("Q", KnockUp)),
     Piece::Fix(Fix::Lasts("Q", Slow, Hundredths(25))),

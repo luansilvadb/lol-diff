@@ -85,6 +85,7 @@ macro_rules! keys {
             },
             Shatters {
                 slot: Slot,
+                needs: Option<Circumstance>,
             },
             Extends {
                 slot: Slot,

@@ -2,6 +2,7 @@
 //! better. The next item is held harder than the rest: once a part of it is bought, to the end.
 
 mod head;
+mod other;
 
 use crate::catalog::Kind;
 use crate::changes::{opened, Open};
@@ -12,6 +13,7 @@ use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
 use head::{headed, is_same_next, lead};
+use other::{repaired, second};
 
 /// Right after a purchase the path stays put for this long, in minutes.
 const COOLDOWN: f64 = 20.0 / 60.0;
@@ -88,8 +90,10 @@ pub(crate) fn decide(
     // The next item stays while nothing may change it, whatever was finished in the meantime.
     let now = if just_bought { Open::Nothing } else { open };
     let lead = lead(ctx, &fitting, now, reached);
-    let adjusted = shape.agreed(ctx.catalog, &fitting, lead.len());
-    let preferred = (!adjusted.is_empty()).then_some(adjusted.as_slice());
+    let agreed = shape.agreed(ctx.catalog, &fitting, lead.len());
+    let whole = agreed.len() == fitting.len();
+    let (adjusted, holds) = repaired(ctx, eval, &shape, situation, &fitting, agreed);
+    let preferred = holds.then_some(adjusted.as_slice());
     let worth = |eval: &mut Evaluator| {
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));
         found.first().copied().unwrap_or(0.0)
@@ -105,7 +109,7 @@ pub(crate) fn decide(
         let idle = idle(ctx, eval);
         return Decision {
             found: keep(value, idle, None),
-            kept: true,
+            kept: whole,
             weighed: Open::Nothing,
             begun,
         };
@@ -120,7 +124,7 @@ pub(crate) fn decide(
     }
     let changed = Decision {
         kept: false,
-        weighed: if preferred.is_some() {
+        weighed: if whole && preferred.is_some() {
             open
         } else {
             Open::Everything
@@ -141,12 +145,13 @@ pub(crate) fn decide(
         return changed;
     }
     // What was found instead is still worth telling: it is about as good.
-    let other = (found.order != adjusted).then(|| (found.order.clone(), found.value));
-    let other = other.or_else(|| found.runner_up.clone());
+    let instead = Some((found.order.clone(), found.value));
+    let others = [instead, found.runner_up.clone()];
+    let other = second(ctx, eval, &shape, situation, &adjusted, others);
     Decision {
         found: keep(old, found.idle, other),
-        kept: true,
-        weighed: open,
+        kept: whole,
+        weighed: if whole { open } else { Open::Everything },
         begun,
     }
 }

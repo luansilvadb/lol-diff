@@ -151,7 +151,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             boosts: gained(sheet, gains, None)?,
         },
         Piece::Isolates { slot, seconds } => Mechanic::Isolates { slot, seconds: sheet.formula(seconds.0, seconds.1)? },
-        Piece::Shatters { slot } => Mechanic::Shatters { slot },
+        Piece::Shatters { slot, needs } => Mechanic::Shatters { slot, needs },
         Piece::EnemyStasis { slot, seconds } => {
             Mechanic::EnemyStasis { slot, seconds: sheet.formula(seconds.0, seconds.1)? }
         }

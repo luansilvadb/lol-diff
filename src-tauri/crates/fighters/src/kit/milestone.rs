@@ -82,7 +82,7 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic) -> Vec<Effect> {
     }
     if slot.is_none() {
         let strikes = hits::strikes(ctx, hits, 1, 1.0);
-        out.extend(strikes.into_iter().map(|strike| Effect::OnHit { kind: strike.kind, damage: strike.damage }));
+        out.extend(strikes.into_iter().map(Effect::OnHit));
         let for_good = boosts.iter().filter_map(|raised| boost::timed(ctx, "passive", raised, 1, guess::WHOLE_FIGHT));
         let packets = for_good.filter(|p| p.aim == Aim::Caster && matches!(p.effect, PacketEffect::Boost { .. }));
         out.extend(hits::whenever(combat::Event::Start, 0.0, packets.collect()));

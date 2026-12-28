@@ -38,7 +38,7 @@ fn turn(ability: &mut Ability, wanted: DamageType) {
 fn rewrite(effect: &mut Effect, wanted: DamageType) {
     let all = |hits: &mut Vec<Strike>| hits.iter_mut().for_each(|h| h.kind = wanted);
     match effect {
-        Effect::OnHit { kind, .. } | Effect::Reflect { kind, .. } => *kind = wanted,
+        Effect::OnHit(Strike { kind, .. }) | Effect::Reflect { kind, .. } => *kind = wanted,
         Effect::AfterCast { hits, .. }
         | Effect::OnCooldown { hits, .. }
         | Effect::Mark { hits, .. }

@@ -41,7 +41,7 @@ pub use explain::{appraise, explain, follow, follow_far, Explanation, Row};
 pub use hold::needed;
 pub use judge::{paired, Held, HeldItem, Judge, Scene};
 pub use lane::Lane;
-pub use margin::{handicap, Handicap, MARGIN};
+pub use margin::{handicap, item_handicap, Handicap, ITEM_MARGIN, MARGIN};
 pub use next::Shop;
 pub use request::{Advice, Previous, Request};
 pub use search::{Apart, Places};

@@ -157,7 +157,7 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
                 if let Some(kind) = words::damage(hit.kind) {
                     let per_stack = number(ctx, &hit.formula, rank::of_hit(ctx.who, hit, rank)) * hit.count;
                     let damage = combat::Formula { per_stack, ..Default::default() };
-                    out.push(Effect::OnHit { kind, damage });
+                    out.push(Effect::OnHit(combat::Strike { kind, damage, crit: hits::crits(hit) }));
                 }
             }
             out

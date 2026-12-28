@@ -3,7 +3,7 @@
 
 mod common;
 
-use combat::{Condition, DamageType, Effect, Fighter, Filter, Formula, RampBy, Rule};
+use combat::{Condition, DamageType, Effect, Fighter, Filter, Formula, RampBy, Rule, Strike};
 use common::body;
 use common::dummy::{dealt, dummy, gunner, near, turret, versus, with};
 
@@ -59,10 +59,7 @@ fn empowering_raises_only_the_damage_it_names() {
 fn on_hits_apply_again_and_a_flat_block_takes_off_each_attack() {
     let hitting = with(
         turret(),
-        Effect::OnHit {
-            kind: DamageType::True,
-            damage: Formula::flat(50.0),
-        },
+        Effect::OnHit(Strike::new(DamageType::True, Formula::flat(50.0))),
     );
     near(gain(&hitting, Rule::OnHitAgain { share: 0.5 }), 750.0, 20.0);
     let blocking = |flat, at_most| {

@@ -19,10 +19,7 @@ impl Hostile {
         let (applied, spent) = (counted, self.counted());
         let kind = self.kind();
         let some = [
-            OnHit {
-                kind,
-                damage: amount.clone(),
-            },
+            OnHit(Strike::new(kind, amount.clone())),
             AfterCast {
                 hits: hits.clone(),
                 cooldown,

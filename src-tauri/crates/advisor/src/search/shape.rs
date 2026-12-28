@@ -10,6 +10,7 @@ use crate::timeline::Player;
 /// A path never plans more items than this, whatever the inventory could hold.
 const MOST_ITEMS: usize = 6;
 
+#[derive(Clone)]
 pub(crate) struct Shape {
     /// How every path begins.
     pub lead: Vec<u32>,

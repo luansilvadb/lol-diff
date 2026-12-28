@@ -107,7 +107,7 @@ fn dealt(ctx: &Ctx, piece: &Piece, does: &Does, hit: &Hit, free: bool, wait: f64
     };
     let lasting = matches!(hit.timing, Timing::Every { .. } | Timing::Over(_));
     match piece.trigger {
-        Trigger::Attack if free && !lasting => Some(vec![Effect::OnHit { kind, damage: strike(1.0).damage }]),
+        Trigger::Attack if free && !lasting => Some(vec![Effect::OnHit(strike(1.0))]),
         Trigger::AttackAfterCast { .. } => {
             Some(vec![Effect::AfterCast { hits: vec![strike(1.0)], cooldown: wait, crowd: Default::default() }])
         }

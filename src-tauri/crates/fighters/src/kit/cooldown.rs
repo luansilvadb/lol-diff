@@ -21,7 +21,7 @@ pub(super) fn at(list: &[f64], rank: u8) -> Option<f64> {
 /// What the key's own sheet says of it.
 pub(super) fn own(ctx: &Ctx, key: &Key, way: &Way, out: &mut combat::Ability) {
     let (sheet, rank) = (key.sheet, key.rank);
-    let own = wait(sheet, rank);
+    let own = wait(sheet, rank) * at(&sheet.cooldown_share_by_level, ctx.who.level).unwrap_or(1.0);
     out.cooldown = own;
     if stays_on(sheet, rank, way) {
         // The seconds before it may be switched again are no pace: it burns on, and one use of it is

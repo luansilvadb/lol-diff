@@ -136,6 +136,9 @@ fn a_shield_that_is_shattered_absorbs_nothing_more() {
     };
     let whole = absorbed(PacketEffect::Damage(DamageType::True));
     near(whole, 2000.0, 1.0);
-    let left = absorbed(PacketEffect::Shatter);
+    let left = absorbed(PacketEffect::Shatter { share: 1.0 });
     assert!(left < 1000.0, "{left}");
+    // One that does it in some of its uses leaves more of the shield in place.
+    let some = absorbed(PacketEffect::Shatter { share: 0.25 });
+    assert!(some > 1.2 * left && some < whole, "{some} between {left} and {whole}");
 }

@@ -82,6 +82,9 @@ macro_rules! life {
                 attacks: bool,
                 #[serde(default, skip_serializing_if = "Vec::is_empty")]
                 hits: Vec<Hit>,
+                /// Attacks a second it then does, where its kit fixes it.
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                attack_speed: Option<f64>,
             },
         }
     };

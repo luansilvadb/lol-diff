@@ -21,10 +21,7 @@ pub fn effect(rng: &mut Rng) -> Effect {
             seconds: 2.0,
             cooldown: 0.0,
         },
-        0 => Effect::OnHit {
-            kind: kind(rng),
-            damage: Formula::flat(rng.range(10.0, 60.0)),
-        },
+        0 => Effect::OnHit(Strike::new(kind(rng), Formula::flat(rng.range(10.0, 60.0)))),
         1 => Effect::AfterCast {
             hits: vec![Strike::new(kind(rng), formula(rng))],
             cooldown: 2.0,

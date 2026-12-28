@@ -17,10 +17,10 @@ fn every_field_of_a_channel_and_a_recast_matters() {
     let mut base = duel();
     base.0[0] = common::dummy::with(
         bruiser(),
-        combat::Effect::OnHit {
-            kind: combat::DamageType::True,
-            damage: combat::Formula::flat(60.0),
-        },
+        combat::Effect::OnHit(combat::Strike::new(
+            combat::DamageType::True,
+            combat::Formula::flat(60.0),
+        )),
     );
     base.0[0].abilities[0] = instant_bolt(20.0, 8.0);
     base.0[0].abilities[0].channel = Some(Channel {

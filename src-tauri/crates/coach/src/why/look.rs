@@ -5,6 +5,7 @@ use std::sync::Arc;
 use advisor::{
     follow, follow_far, scene_weights, Held, HeldItem, Scene, Timeline, SECONDS_PER_SPEED,
 };
+use fighters::Sheets;
 
 use crate::advise::{opening, Question};
 use crate::book::Book;
@@ -13,6 +14,7 @@ use crate::judge::{counted, Fight, MatchJudge, Stage};
 use crate::known::Match;
 use crate::parallel;
 use crate::problem::Problem;
+use crate::typical::Typical;
 
 /// Minutes after it is ready at which an item is looked at: about halfway to the next one.
 const SETTLED: f64 = 5.0;
@@ -72,6 +74,25 @@ pub(super) fn looked<'b>(
     let far = later.then(|| follow_far(catalog, &asked.request, config, order));
     let looks = looks(&asked, (&near, far.as_ref()), items, effort);
     Ok((asked, looks))
+}
+
+/// Whether only a match longer than usual gets to `item`: what `Why::long` will say of it, known
+/// before any fight is run.
+pub fn is_long(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    order: &[u32],
+    item: u32,
+) -> bool {
+    let (book, effort) = (Book::new(sheets, typical), Effort::default());
+    let Some(asked) = opening(&book, known, effort.how(), effort.lineups) else {
+        return false;
+    };
+    let (catalog, config) = (&book.catalog, &effort.planner);
+    let gets = |path: Timeline| path.completions().iter().any(|&(done, _)| done == item);
+    !gets(follow(catalog, &asked.request, config, order))
+        && gets(follow_far(catalog, &asked.request, config, order))
 }
 
 fn looks<'b>(

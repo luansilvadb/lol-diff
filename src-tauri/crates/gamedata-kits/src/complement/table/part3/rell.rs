@@ -24,7 +24,7 @@ pub const PIECES: &[Piece] = &[
         boosts_of: Some("P"),
         gains: &[],
     },
-    Piece::Shatters { slot: Q },
+    Piece::Shatters { slot: Q, needs: None },
     Piece::Fix(Fix::Explained("Q", "shield")),
     Piece::Fix(Fix::DropBoost("W", AttackSpeed)),
     Piece::Fix(Fix::DropBoost("W", AttackRange)),

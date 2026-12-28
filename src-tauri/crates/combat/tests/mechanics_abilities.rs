@@ -2,7 +2,9 @@
 
 mod common;
 
-use combat::{Channel, Control, ControlKind, DamageType, Delivery, Effect, Formula, Recast, Slow};
+use combat::{
+    Channel, Control, ControlKind, DamageType, Delivery, Effect, Formula, Recast, Slow, Strike,
+};
 use common::dummy::{dealt, dummy, gunner, instant_bolt, near, turret, versus, with};
 use common::hurt;
 
@@ -45,10 +47,7 @@ fn a_channel_fires_its_shots_and_may_replace_attacks() {
 
 #[test]
 fn abilities_apply_their_share_of_on_hit_effects() {
-    let on_hit = Effect::OnHit {
-        kind: DamageType::True,
-        damage: Formula::flat(50.0),
-    };
+    let on_hit = Effect::OnHit(Strike::new(DamageType::True, Formula::flat(50.0)));
     let mut mine = with(gunner(5.0), on_hit);
     let without = dealt(&mine);
     mine.abilities[0].on_hit = 0.5;

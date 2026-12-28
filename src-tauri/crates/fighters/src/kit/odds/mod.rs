@@ -13,7 +13,7 @@ use crate::left_out::{LeftOut, Why};
 use parts::{joined, plain, share};
 
 /// How often each kind of thing happens, or how much of the way to its best it goes.
-fn often(on: On) -> f64 {
+pub(super) fn often(on: On) -> f64 {
     match on {
         On::Wall => guess::AGAINST_A_WALL,
         On::ChosenWall => guess::AGAINST_A_CHOSEN_WALL,

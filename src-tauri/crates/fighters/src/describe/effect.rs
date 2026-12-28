@@ -1,11 +1,11 @@
 use combat::{Counted, Crowd, Effect};
 
-use super::amount::{formula, short, strikes};
+use super::amount::{short, strikes};
 use super::cast::{ability, held};
 
 pub(super) fn effect(of: &Effect) -> String {
     match of {
-        Effect::OnHit { kind, damage } => format!("on-hit {kind:?} [{}]", formula(damage)),
+        Effect::OnHit(hit) => format!("on-hit {}", strikes(std::slice::from_ref(hit))),
         Effect::AfterCast { hits, cooldown, crowd } => {
             format!("attack after a cast, every {} s: {}{}", short(*cooldown), strikes(hits), with(crowd))
         }

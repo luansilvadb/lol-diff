@@ -79,7 +79,7 @@ impl Giving<'_> {
             PacketEffect::Isolate { seconds } => {
                 parcel.isolates = parcel.isolates.max(lasting(seconds));
             }
-            PacketEffect::Shatter => parcel.shatters = true,
+            PacketEffect::Shatter { share } => parcel.shatters = parcel.shatters.max(number(share, 0.0, 1.0)),
             PacketEffect::ClearDeferred => parcel.clear_deferred = true,
             PacketEffect::Tag { tag, seconds } => {
                 self.modifier(parcel, ModStat::Tag(tag), amount, seconds, 1.0);

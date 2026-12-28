@@ -4,6 +4,7 @@ use super::blow::{kept, Blow};
 use super::deliver::{gifts, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
+use super::gray;
 use super::harm::{hold, sent};
 use super::ledger::Ledger;
 use super::memory::Burning;
@@ -53,7 +54,9 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
         if let Some((shared, before)) = &held {
             hold(step, i, *shared, before, &dose.on);
         }
+        let owed = step.inbox[i].cost;
         gifts(step, i, &cast.payload.over, cast.pick, by, dose);
+        gray::charged(step, i, c, owed);
     }
 }
 

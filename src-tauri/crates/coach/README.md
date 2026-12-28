@@ -114,8 +114,9 @@ on paper, by effects the simulator takes to be perfect, and nothing anybody play
   for the search, for the second best start and for the table of usual builds alike.
 - **Boots**: the table names the pairs that were not tried. Those that no shop sells go by the pair they
   come from, and the basic one is everybody's.
-- Past that line, **the rarer a choice, the further ahead it has to be** (below). Shares are what
-  count: twice as many matches of the same things give the same table, and so the same answer.
+- Past that line, of what only one is taken of, **the rarer, the further ahead it has to be** (below).
+  Shares are what count: twice as many matches of the same things give the same table, and so the same
+  answer.
 - A **new item**, in fewer than 3,000 matches of all champions together or in no list at all, is only
   for a champion that has each of its stats on at least 4 of the finished items tried with it.
 - A champion that is not in the table chooses freely, and so does everybody without a table.
@@ -432,13 +433,15 @@ makes does not win by a hair. What a choice is worth, to whoever picks, is what 
 
     margin x ln(how often the most common one there was made / how often this one was)
 
-`margin` is one number for the whole engine (`advisor::MARGIN`), in seconds of fighting a minute, as the
-fights are told. It is 0 for now, so nothing is discounted yet. It is asked of the finished items (at the first and the second place by the shares of
-that place), boots, the keystone, the spells, the shards, the two abilities finished first and the
-starting item. In a near tie the most tried wins; a lead over that team wins whatever people do. What
-somebody already bought or began is not asked about, and nothing that is told (`gain`) has the discount
-in it. The shares are kept in `tested.json` (`usage`, in thousandths), by the same lane rule as the
-lists; a table without them holds nothing against anything. The minor runes are not discounted.
+`margin` is in seconds of fighting a minute, as the fights are told, and there are two of them. Where
+exactly one of a kind is taken it is 0.06 (`advisor::MARGIN`): the keystone, the spells and the shards
+of the rune page, the two abilities finished first and the starting item. On finished items and boots it
+is 0 (`advisor::ITEM_MARGIN`), for now: a path takes many of them, the discounts of a rare one can add up
+to more than it brings, and then a question came back with nothing to buy. In a near tie the most tried
+wins; a lead over that team wins whatever people do. What somebody already brought is not asked about,
+and nothing that is told (`gain`) has the discount in it. The shares are kept in `tested.json` (`usage`,
+in thousandths), by the same lane rule as the lists; a table without them holds nothing against anything.
+The minor runes are not discounted.
 
 ## Runes, shards and spells (`perks`)
 

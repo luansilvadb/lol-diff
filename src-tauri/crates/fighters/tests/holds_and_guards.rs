@@ -111,7 +111,7 @@ fn two_go_where_nobody_else_gets_to() {
 #[test]
 fn some_break_shields() {
     for (champion, key) in [("Blitzcrank", R), ("Rell", Q)] {
-        assert!(does(&made(champion).abilities[key], PacketEffect::Shatter).is_some(), "{champion}");
+        assert!(does(&made(champion).abilities[key], PacketEffect::Shatter { share: 1.0 }).is_some(), "{champion}");
     }
 }
 

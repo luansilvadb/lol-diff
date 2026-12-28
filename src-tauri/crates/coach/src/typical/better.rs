@@ -29,8 +29,7 @@ impl Trial<'_, '_> {
         let (nothing, before) = (value(&[]), value(old));
         // Held against the sum over all of those moments, as each choice is against one of them.
         let catalog = &self.judge.book.catalog;
-        let doubt =
-            |order: &[u32]| self.handicap.path(catalog, &[], order) * READY.len() as f64;
+        let doubt = |order: &[u32]| self.handicap.path(catalog, &[], order) * READY.len() as f64;
         let ahead = value(new) - doubt(new) - (before - doubt(old));
         ahead / (before - nothing).max(f64::MIN_POSITIVE)
     }

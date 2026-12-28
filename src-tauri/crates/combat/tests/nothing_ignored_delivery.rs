@@ -116,7 +116,7 @@ fn settings() -> Vec<(String, Setting)> {
         Pull => set(PacketEffect::Pull, 500.0, Aim::Enemy, chase),
         Push => set(PacketEffect::Push, 500.0, Aim::Enemy, kite()),
         Isolate => set(PacketEffect::Isolate { seconds: 5.0 }, 0.0, Aim::Enemy, team()),
-        Shatter => set(PacketEffect::Shatter, 0.0, Aim::Enemy, shielding),
+        Shatter => set(PacketEffect::Shatter { share: 1.0 }, 0.0, Aim::Enemy, shielding),
         ClearDeferred => set(PacketEffect::ClearDeferred, 0.0, me, deferring),
     )
 }

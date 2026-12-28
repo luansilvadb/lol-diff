@@ -1,7 +1,7 @@
 //! Two forms to take for good partway through a match, whose keys and passive take the place of
 //! the first ones. Which of the two goes with what the champion is building.
 
-use combat::{Aim, BoostStat, Effect, Event, PacketEffect};
+use combat::{Effect, Event, Heals, Rule};
 use gamedata::kit::{Ability, Factor, Formula, HitKind, Kit, Mechanic, Slot, Stat};
 
 use super::mechanics::{of_what_was_dealt, PASSIVE};
@@ -48,18 +48,17 @@ pub(super) fn passive(ctx: &Ctx, kit: &Kit) -> Vec<Effect> {
         ctx.note(|| LeftOut::new(PASSIVE, format!("in form {other}"), Why::OtherForm, 0.0));
     }
     let Some(sheet) = taken(ctx, kit, Slot::P) else { return Vec::new() };
+    // Spell damage alone: what the attacks deal gives nothing back.
+    let healing = sheet.hits.iter().filter(|hit| hit.kind == HitKind::Heal && of_what_was_dealt(&hit.formula));
+    let share: f64 = healing.map(|hit| dealt_share(ctx, &hit.formula)).sum();
+    let heals = (share > 0.0).then_some(Effect::Rule(Rule::Heals(Heals::Abilities { share })));
     let mut packets = Vec::new();
-    for hit in sheet.hits.iter().filter(|hit| hit.kind == HitKind::Heal && of_what_was_dealt(&hit.formula)) {
-        let heals = PacketEffect::Boost { stat: BoostStat::Omnivamp, seconds: guess::WHOLE_FIGHT };
-        let share = combat::Formula::flat(dealt_share(ctx, &hit.formula));
-        packets.push(boost::packet(heals, share, Aim::Caster));
-    }
     for raised in sheet.boosts.iter().filter(|raised| !raised.conditional) {
         let seconds = boost::seconds(ctx, raised.duration.as_ref(), 1, guess::WHOLE_FIGHT);
         packets.extend(boost::timed(ctx, "passive", raised, 1, seconds));
     }
     let opening = Event::Cast(ctx.who.casts.own());
-    hits::whenever(opening, guess::WHOLE_FIGHT, packets).into_iter().collect()
+    heals.into_iter().chain(hits::whenever(opening, guess::WHOLE_FIGHT, packets)).collect()
 }
 
 /// The share of the damage dealt that `formula` gives back.

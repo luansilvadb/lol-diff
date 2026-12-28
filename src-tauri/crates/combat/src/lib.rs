@@ -14,6 +14,7 @@ mod simulate;
 mod tuning;
 
 pub use explain::simulate_explained;
+pub use model::hijack::taken as with_stolen;
 pub use input::{
     Ability, Against, Aim, AllyPick, Bonus, BoostStat, Channel, Channeled, Condition, Control,
     ControlKind, Counted, Crowd, DamageType, Delivery, Effect, Event, Fighter, Filter, Formula,

@@ -1,7 +1,7 @@
 //! Forms taken for good, stronger versions of a key, what is done after dying and ultimates that
 //! are not one's own, as the simulator gets them.
 
-use combat::{Aim, BoostStat, ControlKind, DamageType, Stat, Delivery, Effect, Event, Fighter, PacketEffect, Rule, Shape, Theft};
+use combat::{Aim, BoostStat, ControlKind, DamageType, Stat, Delivery, Effect, Event, Fighter, Heals, PacketEffect, Rule, Shape, Theft};
 use super::common::{fighter, person, triggered};
 
 fn made(champion: &str, items: &[&str]) -> Fighter {
@@ -10,13 +10,18 @@ fn made(champion: &str, items: &[&str]) -> Fighter {
 
 #[test]
 fn kayn_takes_the_form_his_build_asks_for() {
-    let heals = |made: Fighter| {
-        let packets = triggered(&made).flat_map(|(.., does)| &does.packets);
-        let omnivamp = |effect| matches!(effect, PacketEffect::Boost { stat: BoostStat::Omnivamp, .. });
-        packets.map(|packet| packet.effect).any(omnivamp)
+    // Rhaast heals by what his abilities deal, and by that alone: omnivamp would pay for attacks too.
+    let heals = |made: &Fighter| {
+        made.effects.iter().any(|effect| matches!(effect, Effect::Rule(Rule::Heals(Heals::Abilities { .. }))))
     };
-    assert!(heals(made("Kayn", &["Warmog's Armor"])));
-    assert!(!heals(made("Kayn", &["Youmuu's Ghostblade"])));
+    let omnivamp = |made: &Fighter| {
+        let packets = triggered(made).flat_map(|(.., does)| &does.packets);
+        packets.map(|packet| packet.effect).any(|effect| matches!(effect, PacketEffect::Boost { stat: BoostStat::Omnivamp, .. }))
+    };
+    let rhaast = made("Kayn", &["Warmog's Armor"]);
+    assert!(heals(&rhaast) && !omnivamp(&rhaast));
+    let assassin = made("Kayn", &["Youmuu's Ghostblade"]);
+    assert!(!heals(&assassin) && !omnivamp(&assassin));
 }
 
 #[test]
@@ -25,6 +30,9 @@ fn renekton_s_fury_strengthens_part_of_his_uses() {
     let stun = w.controls.iter().find(|control| control.kind == ControlKind::Stun).expect("a stun");
     // 0.75 seconds plain and 1.5 with Fury.
     assert!(stun.seconds > 0.75 && stun.seconds < 1.5, "{}", stun.seconds);
+    // Fury also destroys the shields: in the same one use in three.
+    let fury = PacketEffect::Shatter { share: 1.0 / 3.0 };
+    assert!(w.packets.iter().any(|packet| packet.effect == fury), "{:?}", w.packets);
 }
 
 /// The keys whose uses set off damage that then waits for its cooldown.

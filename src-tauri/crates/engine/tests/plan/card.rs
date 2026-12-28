@@ -142,3 +142,31 @@ fn every_item_of_a_build_is_answered_and_the_last_ones_as_of_a_long_match() {
     assert_eq!((long.first(), long.last()), (Some(&false), Some(&true)), "{long:?}");
     assert!(long.windows(2).all(|two| two[0] <= two[1]), "{long:?}");
 }
+
+#[test]
+fn whether_an_item_is_only_for_a_long_match_is_said_at_once_and_stays() {
+    let names = ["Trinity Force", "Black Cleaver", "Sterak's Gage", "Death's Dance", "Eclipse"];
+    let order = names.map(|name| id(db(), name)).to_vec();
+    let book = db().book().unwrap();
+    let long: Vec<bool> = order
+        .iter()
+        .map(|&item| {
+            // Against nobody known, where "an ordinary match" is what the card would say instead.
+            let asked = WhyRequest { question: ItemQuestion { me: question().me, ..ItemQuestion::default() },
+                order: order.clone(), item: Some(item) };
+            let quick = card(db(), book, &asked, &[]).long;
+            assert_eq!(quick, whole_card(db(), book, &asked, &effort()).unwrap().long, "{item}");
+            quick
+        })
+        .collect();
+    assert_eq!((long.first(), long.last()), (Some(&false), Some(&true)), "{long:?}");
+    // What a recommendation worked out knows of it without another look.
+    let mine = ItemQuestion { me: question().me, ..ItemQuestion::default() };
+    let begun = plan::usual(db(), book, &mine);
+    let told = Plan { order: order.clone(), ..begun }.explained(db(), book, &effort()).unwrap();
+    let known: Vec<bool> = order.iter().map(|&item| told.why.numbers(&[item]).iter().any(|why| why.long)).collect();
+    assert_eq!(known, long);
+    // Of the whole build nothing of the kind is said.
+    let build = WhyRequest { question: question(), order, item: None };
+    assert!(!card(db(), book, &build, &[]).long);
+}

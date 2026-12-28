@@ -23,7 +23,7 @@ pub(super) fn on_attacks(ctx: &Ctx, kit: &Kit, slot: Slot, dealt: &[&Hit], rank:
         if hit.on_attack {
             vec![each_attack(strikes(1.0))]
         } else {
-            on_hit(ctx, strikes(1.0 / times))
+            on_hit(strikes(1.0 / times))
         }
     };
     let mut out: Vec<Effect> = dealt.iter().flat_map(once).collect();

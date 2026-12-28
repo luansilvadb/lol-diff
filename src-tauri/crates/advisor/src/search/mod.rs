@@ -20,7 +20,7 @@ mod timing;
 
 pub use apart::Apart;
 pub(crate) use context::Context;
-pub(crate) use late::{late, FAR};
+pub(crate) use late::{differs, late, FAR};
 pub use places::Places;
 pub(crate) use shape::Shape;
 

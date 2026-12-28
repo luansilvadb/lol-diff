@@ -98,7 +98,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         let by = Source::Effect(usize::from(magazine.source));
         step.volley(i, &magazine.last, &last, Blow::ATTACK, by);
     }
-    haunt::blows(step, i, &counts);
+    haunt::blows(step, i, &counts, rate);
     empowered(step, i, events);
     extras::while_ready(step, i, &counts);
     mark(step, i, &counts);
@@ -123,12 +123,13 @@ pub(crate) fn rate<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
         stats.attack_speed_ratio,
         step.view[i].bonus.attack_speed,
     );
-    match &unit.offense.magazine {
+    let rate = match &unit.offense.magazine {
         Some(magazine) => {
             magazine.shots / (magazine.shots / rate.at_least(1.0e-9) + magazine.reload)
         }
         None => rate,
-    }
+    };
+    haunt::pace(unit, step.board.haunt[i].uses, rate)
 }
 
 /// Seconds a cast holds up the attacks for. The time to the next one goes on running meanwhile, and

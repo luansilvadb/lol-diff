@@ -149,7 +149,9 @@ pub(crate) fn land<L: Ledger>(
         );
     }
     if payload.over_seconds > 0.0 {
+        let owed = step.inbox[i].cost;
         gifts(step, i, &payload.over, cast.pick, by, ticked);
+        super::gray::charged(step, i, c, owed);
     }
 }
 

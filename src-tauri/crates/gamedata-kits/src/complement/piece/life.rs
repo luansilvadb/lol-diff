@@ -91,6 +91,7 @@ macro_rules! life {
                 casts: bool,
                 attacks: bool,
                 hits: &'static [Take],
+                attack_speed: Option<Num>,
             },
         }
     };

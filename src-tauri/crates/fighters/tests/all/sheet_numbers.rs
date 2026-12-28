@@ -1,7 +1,7 @@
 //! Speeds, ranges and ranks the sheets take from the game's files, and what the fighter does with them.
 
 use super::common::{at_11, close, fighter, key, person, read_kits};
-use combat::{BoostStat, Delivery, Effect, Fighter, PacketEffect};
+use combat::{BoostStat, Delivery, Effect, Fighter, PacketEffect, Rule, Shape};
 use fighters::Person;
 use gamedata::kit::{Mechanic, Slot};
 
@@ -91,4 +91,28 @@ fn what_is_left_burning_lasts_as_long_as_the_fight() {
         |packet: &combat::Packet| matches!(packet.delivery, Delivery::OverTime { seconds } if seconds == 60.0);
     let drains = &swain.abilities[R].packets;
     assert!(drains.iter().filter(|packet| lasting(packet)).count() >= 2, "{drains:?}");
+}
+
+#[test]
+fn an_ultimate_that_ranks_by_itself_waits_less_at_each_rank_and_bursts_around() {
+    // Of his keys the ultimate is the one that waits longest.
+    let r = |level| {
+        let keys = fighter(&person("Aphelios", level), &[]).abilities;
+        keys.into_iter().max_by(|one, other| one.cooldown.total_cmp(&other.cooldown)).expect("he has keys")
+    };
+    let (first, second, third) = (r(6), r(11), r(16));
+    // 120, 110 and 100 seconds.
+    close(second.cooldown / first.cooldown, 110.0 / 120.0);
+    close(third.cooldown / first.cooldown, 100.0 / 120.0);
+    // It explodes on the first champion it meets: more are caught than a line through them would.
+    assert!(matches!(first.shape, Shape::Area { targets } if targets > 2.0), "{:?}", first.shape);
+}
+
+#[test]
+fn sion_attacks_far_faster_once_dead() {
+    let fixed = fighter(&person("Sion", 16), &[]).effects.iter().find_map(|effect| match effect {
+        Effect::Rule(Rule::PastDeath { attack_speed, .. }) => *attack_speed,
+        _ => None,
+    });
+    assert_eq!(fixed, Some(1.75));
 }

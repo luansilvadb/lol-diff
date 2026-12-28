@@ -3,10 +3,8 @@ use super::*;
 /// once a fight has a `cooldown` (seconds, haste in it) for how often it is there; 0 is always.
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Effect {
-    OnHit {
-        kind: DamageType,
-        damage: Formula,
-    },
+    /// Damage with every attack and every other application of on-hit effects.
+    OnHit(Strike),
     /// The next basic attack after a cast deals extra, at most once every `cooldown` seconds.
     AfterCast {
         hits: Vec<Strike>,

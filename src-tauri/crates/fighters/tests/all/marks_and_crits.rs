@@ -51,3 +51,17 @@ fn the_evolved_w_of_kaisa_leaves_three_marks() {
     close(most(&[]), 2.0);
     close(most(&["Nashor's Tooth", "Rabadon's Deathcap"]), 3.0);
 }
+
+#[test]
+fn what_comes_with_each_attack_of_corki_keeps_its_critical_strikes_apart() {
+    let made = fighter(&at_11("Corki"), &["Infinity Edge"]);
+    let carried = made.effects.iter().find_map(|effect| match effect {
+        Effect::OnHit(hit) => Some(hit),
+        _ => None,
+    });
+    let hit = carried.expect("magic with each attack");
+    // A fifth of attack damage, which strikes as the attack does: the average is the simulator's to
+    // work in, or a cut on critical strikes would find nothing to take.
+    assert!(hit.crit && made.stats.crit_chance > 0.0);
+    close(on(&made, &hit.damage), 0.2 * (made.stats.base_attack_damage + made.stats.bonus_attack_damage));
+}

@@ -55,6 +55,8 @@ pub enum Rule {
         casts: bool,
         attacks: bool,
         hits: Vec<Strike>,
+        /// Attacks a second it then does, whatever it did alive and whatever changes that.
+        attack_speed: Option<f64>,
     },
     Heals(Heals),
     /// The count of these events that sets every n-th off, on whomever it is, is `already` that far

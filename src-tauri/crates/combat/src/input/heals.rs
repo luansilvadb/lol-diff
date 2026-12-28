@@ -22,7 +22,8 @@ pub enum Heals {
 
 /// For `seconds` after the cast, `first` of the damage taken in the first `first_seconds` and
 /// `share` of the rest is kept, `most` at most (0 for no limit); at the end `back` of what was kept
-/// comes back as health.
+/// comes back as health. What the key itself costs over time is kept at the same shares, beside
+/// `most`.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub struct GivesBack {
     pub seconds: f64,

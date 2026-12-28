@@ -9,7 +9,13 @@ use Num::{Hundredths, Of, Said, Width};
 
 pub const PIECES: &[Piece] = &[
     // He goes on casting, for nothing, once he is dead.
-    Piece::PastDeath { seconds: Of("P", "PassiveDuration"), casts: true, attacks: false, hits: &[] },
+    Piece::PastDeath {
+        seconds: Of("P", "PassiveDuration"),
+        casts: true,
+        attacks: false,
+        hits: &[],
+        attack_speed: None,
+    },
     // Twice as much on a target with no one beside it.
     Piece::Fix(Fix::When("Q", "QDamage", Always)),
     Piece::Fix(Fix::OnlyMore { at: "Q", of: "QSingleTargetDamage", over: "QDamage" }),

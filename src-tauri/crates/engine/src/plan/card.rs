@@ -3,7 +3,7 @@
 //! what that changes is what it counts for.
 
 use advisor::paired;
-use coach::{gains, why_all, Effort, Gain, Why};
+use coach::{gains, is_long, why_all, Effort, Gain, Why};
 
 use super::answer::pending;
 use super::book::Book;
@@ -98,7 +98,15 @@ fn drawn(db: &Db, book: &Book, request: &WhyRequest, items: &[u32], all: &[Why],
 pub fn card(db: &Db, book: &Book, request: &WhyRequest, known: &[Why]) -> WhyCard {
     let asked = asked(db, book, request);
     let known: Vec<Why> = known.iter().filter(|why| asked.items.contains(&why.item)).cloned().collect();
-    drawn(db, book, request, &asked.items, &known, &[])
+    let mut card = drawn(db, book, request, &asked.items, &known, &[]);
+    // Said at once, or the card would change its words under the reader once the fights are in.
+    // The recommendation knows it, unless nothing of the item was worked out yet.
+    let unknown = |item: &u32| asked.order.contains(item) && !known.iter().any(|why| why.item == *item);
+    if let Some(item) = request.item.filter(unknown) {
+        let question = ItemQuestion { previous: None, ..request.question.clone() };
+        card.long = is_long(&book.sheets, &book.typical, &question.known(book), &asked.order, item);
+    }
+    card
 }
 
 /// The whole card. None when it was called off.

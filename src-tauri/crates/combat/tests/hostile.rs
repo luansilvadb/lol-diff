@@ -8,7 +8,7 @@ use std::time::Instant;
 use combat::{
     simulate, simulate_explained, simulate_steady, simulate_tuned, simulate_with_steps, Ability,
     Channel, Counted, DamageType, Effect, Event, Fighter, Formula, Outcome, Scene, SimError,
-    Tuning, MAX_CASTS,
+    Strike, Tuning, MAX_CASTS,
 };
 use common::dummy::{dealt, near, turret, with};
 use common::hostile::Hostile;
@@ -123,10 +123,7 @@ fn what_goes_off_by_itself_may_come_after_the_last_key() {
         }),
         ..some
     };
-    let hit = Effect::OnHit {
-        kind: DamageType::True,
-        damage: Formula::flat(50.0),
-    };
+    let hit = Effect::OnHit(Strike::new(DamageType::True, Formula::flat(50.0)));
     let plain = with(turret(), hit);
     for does in [resetting, spinning] {
         let effect = Effect::Triggered {

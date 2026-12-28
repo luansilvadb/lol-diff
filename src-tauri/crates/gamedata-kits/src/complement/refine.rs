@@ -54,6 +54,12 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
                 hit.formula = by_level(cut(std::mem::take(&mut hit.formula), ranks));
             }
             found.ranks = 1;
+            // The wait falls with the rank too.
+            let first = found.cooldown.first().copied().filter(|wait| *wait > 0.0);
+            let shares: Vec<f64> = first.map_or_else(Vec::new, |first| found.cooldown.iter().map(|w| w / first).collect());
+            if shares.iter().any(|share| (share - 1.0).abs() > 1.0e-9) {
+                found.cooldown_share_by_level = super::tune::over_levels(&shares, ranks);
+            }
             found.cooldown.truncate(1);
         }
         Fix::HealthBecomes { at, to, per } => {

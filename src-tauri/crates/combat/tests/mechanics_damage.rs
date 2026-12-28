@@ -147,11 +147,13 @@ fn a_cut_on_critical_strikes_takes_from_the_whole_of_a_forced_one() {
         delivery: Delivery::NextAttacks { attacks: 3.0 },
         ..packet(PacketEffect::Crit { true_bonus: 0.0 }, 0.8, Aim::Enemy)
     }];
-    // Nine of the attacks are forced, at 180 that the cut leaves 126 of.
-    near(into_a_cut(&mine) - into_a_cut(&turret()), 9.0 * 26.0, 1.0);
-    // Half of them would be critical anyway, for 140 where a plain one averages 120.
+    // Nine of the attacks are forced, at 160 (80% of the 200 of a critical one) that the cut leaves
+    // 112 of.
+    near(into_a_cut(&mine) - into_a_cut(&turret()), 9.0 * 12.0, 1.0);
+    // Half of them would be critical anyway: 140 then and 112 the other times, against the 120 that
+    // a plain one averages.
     mine.stats.crit_chance = 0.5;
     let mut plain = turret();
     plain.stats.crit_chance = 0.5;
-    near(into_a_cut(&mine) - into_a_cut(&plain), 9.0 * 13.0, 1.0);
+    near(into_a_cut(&mine) - into_a_cut(&plain), 9.0 * 6.0, 1.0);
 }

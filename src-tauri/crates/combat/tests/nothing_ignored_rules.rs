@@ -4,7 +4,7 @@ mod common;
 
 use combat::{
     Against, Control, ControlKind, Counted, Crowd, DamageType, Effect, Fighter, Filter, Formula,
-    Rule,
+    Rule, Strike,
 };
 use common::coverage::{
     all_matter, attacks_and_casts, duel, in_cast, kite, mine, pairs, Case, Proof,
@@ -72,12 +72,10 @@ fn given(name: &str, base: &Case, rule: Rule) -> Proof {
 #[test]
 fn every_rule_matters() {
     let on_hitting = prepared(|f| {
-        f.effects.push(Effect::OnHit {
-            kind: DamageType::True,
-            damage: Formula::flat(60.0),
-        })
+        f.effects.push(Effect::OnHit(Strike::new(DamageType::True, Formula::flat(60.0))))
     });
-    let again = Rule::PastDeath { seconds: 5.0, casts: true, attacks: true, hits: common::dummy::flat(100.0) };
+    let hits = common::dummy::flat(100.0);
+    let again = Rule::PastDeath { seconds: 5.0, casts: true, attacks: true, hits, attack_speed: None };
     let dying = || {
         let mut case = duel();
         case.0[0].current_health = Some(900.0);

@@ -108,7 +108,7 @@ fn attacks(effects: &[Effect], own: &Stats, foe: &Stats) -> f64 {
     let crits = 1.0 + own.crit_chance * (own.crit_damage - 1.0);
     let blow = (own.base_attack_damage + own.bonus_attack_damage) * crits;
     let carried = effects.iter().map(|effect| match effect {
-        Effect::OnHit { damage, .. } => worth(damage, own, foe).max(0.0),
+        Effect::OnHit(hit) => worth(&hit.damage, own, foe).max(0.0) * if hit.crit { crits } else { 1.0 },
         Effect::EveryNth { counted, every, hits, .. } if counted.attacks => {
             struck(hits, own, foe) / f64::from((*every).max(1))
         }

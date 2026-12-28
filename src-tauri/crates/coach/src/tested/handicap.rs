@@ -1,11 +1,16 @@
 //! What each choice has to be ahead by for being rarer than the most made one in its place. What
 //! is new, what a part in the bag asks for and what nothing was counted of has nothing to prove.
 
-use advisor::{handicap, Handicap, Kind};
+use advisor::{handicap, item_handicap, Handicap, Kind};
 
 use super::outset;
 use super::usage::{told, Shares, Usage};
 use super::Allowed;
+
+/// The share of the most made one.
+fn most(shares: &Shares) -> f64 {
+    f64::from(shares.values().copied().max().unwrap_or(0))
+}
 
 /// The share of each of `ids`, where there is one for each.
 fn listed(ids: &[u32], shares: &[u32]) -> Shares {
@@ -40,18 +45,22 @@ impl<'a> Allowed<'a> {
     }
 
     fn among(&self, shares: &Shares, id: u32) -> f64 {
-        let most = shares.values().copied().max().unwrap_or(0);
-        handicap(f64::from(most), self.share(shares, id))
+        handicap(most(shares), self.share(shares, id))
     }
 
-    /// What those of `ids` cost among `shares`.
-    fn costs(&self, shares: &Shares, ids: impl Iterator<Item = u32>) -> impl Iterator<Item = (u32, f64)> {
+    /// What those of `ids`, items or boots, cost among `shares`.
+    fn costs(
+        &self,
+        shares: &Shares,
+        ids: impl Iterator<Item = u32>,
+    ) -> impl Iterator<Item = (u32, f64)> {
         let free = |id: u32| {
             let new = self.known.is_some_and(|(table, _)| table.new.contains(&id));
             new || self.begun.contains(&id)
         };
         let all = ids.filter(move |&id| !free(id));
-        let costs: Vec<(u32, f64)> = all.map(|id| (id, self.among(shares, id))).collect();
+        let cost = |id: u32| (id, item_handicap(most(shares), self.share(shares, id)));
+        let costs: Vec<(u32, f64)> = all.map(cost).collect();
         costs.into_iter()
     }
 

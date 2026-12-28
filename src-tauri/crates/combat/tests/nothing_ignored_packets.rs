@@ -47,10 +47,12 @@ fn chase() -> Case {
     case.0[0].abilities[0].cooldown = 4.0;
     case.0[0].abilities[0].mana_cost = 0.0;
     // Something that reads ability power and meets magic resistance.
-    case.0[0].effects.push(combat::Effect::OnHit {
-        kind: DamageType::Magic,
-        damage: Formula::flat(30.0).plus(combat::Stat::AbilityPower, combat::Scope::Total, 0.3),
-    });
+    case.0[0]
+        .effects
+        .push(combat::Effect::OnHit(combat::Strike::new(
+            DamageType::Magic,
+            Formula::flat(30.0).plus(combat::Stat::AbilityPower, combat::Scope::Total, 0.3),
+        )));
     case
 }
 

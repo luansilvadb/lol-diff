@@ -5,7 +5,7 @@ use gamedata::kit::{Hit, HitKind, Kit, Mechanic, Slot, Target};
 
 use super::{death, PASSIVE};
 use crate::context::{ordinary, Ctx};
-use crate::formula::{number, scaled};
+use crate::formula::number;
 use crate::guess;
 use crate::kit::{changed, control, cooldown, extends, heals, hits};
 use crate::left_out::{LeftOut, Why};
@@ -59,7 +59,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
         }
         Mechanic::BuildsUp { seconds, least, most } => builds_up(ctx, *seconds, least, most, rank),
         Mechanic::InForm { form: None, hits: dealt, controls, .. } => {
-            let mut out = on_hit(ctx, hits::strikes(ctx, dealt, rank, changed::share(kit)));
+            let mut out = on_hit(hits::strikes(ctx, dealt, rank, changed::share(kit)));
             let held = control::held(ctx, PASSIVE, controls, rank);
             out.extend(held.slows.iter().map(|s| Effect::SlowOnHit { share: s.share, seconds: s.seconds }));
             out
@@ -114,9 +114,8 @@ fn split(part: f64, kind: HitKind) -> Vec<Strike> {
     vec![strike(combat::DamageType::Physical, 1.0 - part), strike(other, part)]
 }
 
-pub(crate) fn on_hit(ctx: &Ctx, strikes: Vec<Strike>) -> Vec<Effect> {
-    let effect = |strike: Strike| Effect::OnHit { kind: strike.kind, damage: with_crits(ctx, strike) };
-    strikes.into_iter().map(effect).collect()
+pub(crate) fn on_hit(strikes: Vec<Strike>) -> Vec<Effect> {
+    strikes.into_iter().map(Effect::OnHit).collect()
 }
 
 /// Attacks that hurt more the longer the wait since the last one: at the fighter's own pace.
@@ -125,16 +124,7 @@ fn builds_up(ctx: &Ctx, seconds: f64, least: &[Hit], most: &[Hit], rank: u8) -> 
     let grown = (wait / seconds.max(0.1)).min(1.0);
     let mut out = Vec::new();
     for (hit, share) in least.iter().map(|h| (h, 1.0 - grown)).chain(most.iter().map(|h| (h, grown))) {
-        out.extend(on_hit(ctx, hits::strikes(ctx, std::slice::from_ref(hit), rank, share)));
+        out.extend(on_hit(hits::strikes(ctx, std::slice::from_ref(hit), rank, share)));
     }
     out
-}
-
-/// The average critical part of an attack, for hits that have to carry it by themselves.
-fn with_crits(ctx: &Ctx, strike: Strike) -> combat::Formula {
-    if !strike.crit {
-        return strike.damage;
-    }
-    let stats = ctx.stats();
-    scaled(strike.damage, 1.0 + stats.crit_chance * (stats.crit_damage - 1.0))
 }

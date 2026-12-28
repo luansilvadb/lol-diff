@@ -28,6 +28,10 @@ pub struct Ability {
     pub ranks: u8,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cooldown: Vec<f64>,
+    /// The share of `cooldown` left at each champion level, level 1 first, where the wait follows the
+    /// level and no rank of the key says it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cooldown_share_by_level: Vec<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cost: Vec<f64>,
     pub resource: Resource,

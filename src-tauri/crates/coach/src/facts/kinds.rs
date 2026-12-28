@@ -2,7 +2,7 @@
 //! but not of which kind: that is read off the part itself. One that deals several kinds is split
 //! evenly between them, which is rough, and seldom needed.
 
-use combat::{Ability, DamageType, Effect, Fighter, Packet, PacketEffect, Source, Strike};
+use combat::{Ability, DamageType, Effect, Fighter, Packet, PacketEffect, Rule, Source, Strike};
 
 const PHYSICAL: [f64; 3] = [1.0, 0.0, 0.0];
 
@@ -43,7 +43,9 @@ fn of_strikes(lists: &[&[Strike]]) -> [f64; 3] {
 
 fn of_effect(effect: &Effect) -> [f64; 3] {
     match effect {
-        Effect::OnHit { kind, .. } | Effect::Reflect { kind, .. } => even([*kind].into_iter()),
+        Effect::OnHit(combat::Strike { kind, .. }) | Effect::Reflect { kind, .. } => {
+            even([*kind].into_iter())
+        }
         Effect::AfterCast { hits, .. }
         | Effect::OnCooldown { hits, .. }
         | Effect::Mark { hits, .. }
@@ -66,6 +68,7 @@ fn of_effect(effect: &Effect) -> [f64; 3] {
             ..
         } => of_strikes(&[while_held, first, each]),
         Effect::Triggered { does, .. } => of_ability(does),
+        Effect::Rule(Rule::PastDeath { hits, .. }) => of_strikes(&[hits]),
         _ => PHYSICAL,
     }
 }

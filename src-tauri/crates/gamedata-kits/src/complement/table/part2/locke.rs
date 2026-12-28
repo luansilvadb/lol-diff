@@ -35,8 +35,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("Q", "mechanic")),
     // Only the speed he runs with decays.
     Piece::Fix(Fix::BoostLasts("W", AttackSpeed, Of("W", "BaseDuration"))),
-    // What he stores of the damage taken comes back when the soul goes out. The health it costs is
-    // damage of his own, under the cap as the game's text reads; the wiki adds it on top of the cap.
+    // What he stores of the damage taken comes back when the soul goes out, up to the cap, and the
+    // health the key itself cost comes back on top of it.
     // <https://wiki.leagueoflegends.com/en-us/Locke>
     Piece::Fix(Fix::Drop("W", "DamageRestoreAmount")),
     Piece::GivesBack {

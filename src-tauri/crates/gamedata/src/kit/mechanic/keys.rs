@@ -72,8 +72,12 @@ macro_rules! keys {
             EnemyStasis { slot: Slot, seconds: Formula },
             /// For `seconds` the champion and the enemy `slot` lands on reach nobody else, nor anyone them.
             Isolates { slot: Slot, seconds: Formula },
-            /// `slot` destroys the shields of whoever it lands on.
-            Shatters { slot: Slot },
+            /// `slot` destroys the shields of whoever it lands on, in the uses that have what it needs.
+            Shatters {
+                slot: Slot,
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                needs: Option<Circumstance>,
+            },
             /// Each of `on` leaves at least `seconds` of what `slot` gives still to run.
             Extends {
                 slot: Slot,

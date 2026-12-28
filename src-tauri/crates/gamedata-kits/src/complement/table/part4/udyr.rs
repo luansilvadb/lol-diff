@@ -1,4 +1,4 @@
-use gamedata::kit::BoostStat::AttackSpeed;
+use gamedata::kit::BoostStat::{AttackSpeed, LifeSteal};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::{Heal, Physical};
 use gamedata::kit::Leaning::{Attack, Health, Magic};
@@ -49,7 +49,9 @@ pub const PIECES: &[Piece] = &[
         slot: W,
         cooldown: ("P", "UltCD"),
         hits: &[Take("W", "RecastShield"), Take("W", "RecastHeal"), Take("W", BITTEN)],
-        gains: &[],
+        // The awakened attacks steal twice as much for as long as the key lasts: the key already
+        // gives the plain share, so this is only what is past it.
+        gains: &[Gain { at: "W", stat: LifeSteal, value: "LifeSteal*100", less: None }],
     },
     // For as long as the storm is on them.
     Piece::Fix(Fix::Lasts("R", Slow, Of("R", "BuffDuration"))),
