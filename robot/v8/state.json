@@ -1,6 +1,6 @@
 {
   "fingerprint": {
-    "builder": "b60d8396db190ff9c716e2f4ab6c6700e2e3c85f",
+    "builder": "493e89e78ede90ca8ecbbf46c2a196799e3fc6f6",
     "version": "16.24.1",
     "sources": {
       "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
@@ -16,14 +16,14 @@
       "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"3538f2c13b8ce5edcccda99aaa17e4dd5d99ece45a30961feacd270a7203fcfd\""
     }
   },
-  "checkedAt": 1798436662,
+  "checkedAt": 1798439308,
   "outage": null,
   "held": null,
   "suspended": null,
   "pinned": false,
   "rolledBack": [],
   "table": {
-    "madeFrom": "67c51163d02b865e3046e859b5d3fa0cde8141ec7bc9653ab6930a9fdf47d8bc",
+    "madeFrom": "eda7ced02f5a7bef04ed9880778c3e86ddcc9ce2f221b7508bf8c24ac5954d39",
     "file": {
       "path": "typical.json",
       "sha256": "33a5fe3e139c9add9b68faca2df8837987ab567b1097a7ced8c116ba67a00294",
@@ -33,23 +33,34 @@
   "warnedAt": {},
   "sheetsTold": [
     "champion Belveth: missing R: true damage: not in the sheet",
-    "champion Caitlyn: lost Q: no longer counts: area",
-    "champion Ekko: lost W: no longer counts: hit Shield",
+    "champion Ekko: uncounted W: a stun: only behind a condition the fight does not count",
     "champion Kayn: left-out E: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
     "champion Kayn: left-out P: in form Rhaast: left out of the fight (OtherForm)",
+    "champion Kayn: left-out R: in form Rhaast: left out of the fight (OtherForm)",
     "champion Kayn: left-out R: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
+    "champion Kayn: left-out W: in form Rhaast: left out of the fight (OtherForm)",
     "champion Kayn: left-out W: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
-    "champion Naafiri: lost R: no longer counts: a shield, effect Shield",
+    "champion Kayn: missing E: cooldown given back: not in the sheet of the ShadowAssassin form",
+    "champion Kayn: missing P: magic damage: not in the sheet of the ShadowAssassin form",
+    "champion Kayn: missing P: physical damage: not in the sheet of the Rhaast form",
+    "champion Naafiri: missing R: a shield: not in the sheet",
+    "champion Naafiri: missing R: being untargetable: not in the sheet",
+    "champion Nidalee: missing W: cooldown given back: not in the sheet of the Pounce form",
     "champion Nidalee: uncounted W: magic damage: only behind a condition the fight does not count",
-    "champion Orianna: lost Q: no longer counts: area",
+    "champion Rell: left-out W: FlatMoveSpeed: left out of the fight (Conditional)",
     "champion Rell: uncounted W: move speed: only behind a condition the fight does not count",
     "champion Rengar: lost W: no longer counts: hit Heal",
-    "champion Sejuani: lost R: no longer counts: area",
+    "champion Sejuani: left-out R: Slow: left out of the fight (Conditional)",
     "champion Udyr: left-out P: Awakens: Q, another is awakened: left out of the fight (NoWord)",
     "champion Udyr: left-out P: Awakens: W, another is awakened: left out of the fight (NoWord)",
-    "champion Udyr: lost P: no longer counts: hit Magic, magic damage",
-    "champion Vi: lost W: no longer counts: attack speed, boost AttackSpeed",
+    "champion Udyr: missing P: cooldown given back: not in the sheet",
+    "champion Udyr: unread P: refund UltCDReduction*100: the words do not say what gives it back, or to which ability",
+    "champion Vi: missing W: attack speed: not in the sheet",
+    "champion Vi: missing W: cooldown given back: not in the sheet",
+    "champion Vi: missing W: physical damage: not in the sheet",
     "champion Viego: lost R: no longer counts: area",
-    "champion XinZhao: lost R: no longer counts: boost DamageReduction, damage reduction, more damage"
+    "champion XinZhao: left-out R: KnockBack: left out of the fight (Conditional)",
+    "champion XinZhao: missing R: being invulnerable or in stasis: not in the sheet",
+    "champion XinZhao: uncounted R: a knock up, knock back or pull: only behind a condition the fight does not count"
   ]
 }
