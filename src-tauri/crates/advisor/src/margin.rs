@@ -1,7 +1,7 @@
 //! What a choice has to prove for being rare. The fights are the proof and how often players make
 //! each choice is what is believed before them: the rarer one has to be ahead by more.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::catalog::{Catalog, Kind};
 use crate::timeline::Owned;
@@ -40,6 +40,8 @@ pub struct Handicap {
     /// all the places after it.
     pub places: [BTreeMap<u32, f64>; 3],
     pub boots: BTreeMap<u32, f64>,
+    /// What answers the enemies: it has nothing to prove for being rare, and no tie gives it up.
+    pub answers: BTreeSet<u32>,
 }
 
 impl Handicap {

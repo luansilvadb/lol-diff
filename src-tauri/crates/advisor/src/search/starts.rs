@@ -54,7 +54,7 @@ fn hastened(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>> {
 
 /// The chosen path, or the same with its finished boots sooner when that is worth more. The basic
 /// pair takes a place of its own and may leave them last, past those where small changes are tried,
-/// and a tie goes to whatever starts cheapest: neither asks when to finish them.
+/// and a tie asks how cheap or how used a path is: neither asks when to finish them.
 pub(super) fn sooner_boots(
     ctx: &Context,
     eval: &mut Evaluator,

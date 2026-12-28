@@ -2,11 +2,16 @@
 //! is new, what a part in the bag asks for, what answers the enemies (`answers.rs`) and what nothing
 //! was counted of has nothing to prove.
 
+use std::collections::BTreeSet;
+
 use advisor::{handicap, item_handicap, Handicap, Kind};
 
 use super::outset;
 use super::usage::{told, Shares, Usage};
 use super::Allowed;
+
+#[cfg(test)]
+mod tests;
 
 /// The share of the most made one.
 fn most(shares: &Shares) -> f64 {
@@ -67,6 +72,13 @@ impl<'a> Allowed<'a> {
         costs.into_iter()
     }
 
+    /// Every item and pair of boots that answers what the enemies have.
+    fn answering(&self) -> BTreeSet<u32> {
+        let all = self.book.items.iter();
+        let answering = all.filter(|sheet| self.threats.answers(sheet));
+        answering.map(|sheet| sheet.id).collect()
+    }
+
     /// Of items and boots, for whoever plans a path.
     pub(crate) fn handicap(&self) -> Handicap {
         let Some((_, tried)) = self.known else {
@@ -89,6 +101,7 @@ impl<'a> Allowed<'a> {
         Handicap {
             places: shares.map(|shares| self.costs(&shares, items.iter().copied()).collect()),
             boots: self.costs(&boots, worn.into_iter()).collect(),
+            answers: self.answering(),
         }
     }
 

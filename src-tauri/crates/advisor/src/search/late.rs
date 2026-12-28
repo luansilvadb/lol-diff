@@ -109,7 +109,6 @@ fn filled(
 }
 
 /// Fills again the places of `found` and of its second path that the minutes valued do not reach.
-/// A second path that is not another one before and after that is none.
 pub(crate) fn late(
     ctx: &Context,
     eval: &mut Evaluator,
@@ -117,13 +116,20 @@ pub(crate) fn late(
     situation: &Situation,
     found: &mut Found,
 ) {
-    refill(
-        ctx,
-        eval,
-        shape,
-        situation,
-        (&mut found.order, &mut found.value),
-    );
+    let path = (&mut found.order, &mut found.value);
+    refill(ctx, eval, shape, situation, path);
+    second(ctx, eval, shape, situation, found);
+}
+
+/// `late` for the second path of `found`. One that is not another path than the first, before and
+/// after that, is none.
+pub(super) fn second(
+    ctx: &Context,
+    eval: &mut Evaluator,
+    shape: &Shape,
+    situation: &Situation,
+    found: &mut Found,
+) {
     let main = &found.order;
     let second = found.runner_up.take();
     let second = second.filter(|(order, _)| differs(ctx, order, main));
@@ -134,7 +140,7 @@ pub(crate) fn late(
 }
 
 /// `late` for one path and what it is worth.
-fn refill(
+pub(super) fn refill(
     ctx: &Context,
     eval: &mut Evaluator,
     shape: &Shape,

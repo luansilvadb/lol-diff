@@ -1,7 +1,7 @@
 //! What else is searched for beside the path that was told: the rest of it where something no
 //! longer goes, and another path to tell with it.
 
-use crate::search::{differs, late, search, Context, Found, Shape};
+use crate::search::{differs, finish, late, search, Context, Found, Shape};
 use crate::stage::Situation;
 use crate::value::memo::Evaluator;
 
@@ -30,9 +30,11 @@ pub(super) fn repaired(
     }
     let from_there = shape.clone().led_by(held);
     // Nothing is preferred: the path with the hole is shorter, and would win by tying.
-    let path = search(ctx, eval, &from_there, situation, None).order;
-    let holds = !path.is_empty();
-    (path, holds)
+    let mut found = search(ctx, eval, &from_there, situation, None);
+    // What is found here is held from now on: the most used of a tie is chosen now or never.
+    finish(ctx, eval, &from_there, situation, &mut found, !ctx.rough);
+    let holds = !found.order.is_empty();
+    (found.order, holds)
 }
 
 /// The boots of `before` that `after` has others in the place of. What else differs says that more
@@ -66,6 +68,7 @@ pub(super) fn second(
             idle: 0.0,
             runner_up: None,
             close: Vec::new(),
+            rival: None,
         };
         // A sketch never gets to the last places.
         if !ctx.rough {

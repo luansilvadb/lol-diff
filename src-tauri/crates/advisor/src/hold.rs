@@ -12,7 +12,8 @@ use crate::search::{completed, idle, search, Context, Found, Shape};
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
-use head::{headed, is_same_next, lead};
+pub(crate) use head::is_same_next;
+use head::{headed, lead};
 use other::{repaired, second, swapped};
 
 /// Right after a purchase the path stays put for this long, in minutes.
@@ -116,6 +117,7 @@ pub(crate) fn decide(
         idle,
         runner_up,
         close,
+        rival: None,
     };
     if preferred.is_some() && (just_bought || open == Open::Nothing) {
         let value = worth(eval);
@@ -131,6 +133,10 @@ pub(crate) fn decide(
     }
     let shape = shape.led_by(lead);
     let mut found = search(ctx, eval, &shape, situation, preferred);
+    // The next item weighed below is that of the cheapest: the most used one has to share it.
+    let next = &found.order;
+    let same_next = |path: &[u32]| is_same_next(ctx.catalog, path, next);
+    found.rival = found.rival.take().filter(|(path, _)| same_next(&path.0));
     let same = is_same_next(ctx.catalog, &found.order, &adjusted);
     if same {
         // Or the list of the same item would lose what it had of the others.

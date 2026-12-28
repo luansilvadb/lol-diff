@@ -4,7 +4,7 @@ use crate::changes::{is_stray, Open};
 use crate::hold::{self, Decision};
 use crate::next::shop;
 use crate::request::{Advice, Previous, Request};
-use crate::search::{alternatives, late, search, Context, Shape};
+use crate::search::{alternatives, finish, search, Context, Shape};
 use crate::stage::Situation;
 use crate::timeline::Opening;
 use crate::value::memo::Evaluator;
@@ -71,10 +71,10 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
         },
     };
     // A recommendation that stays keeps its last places, and a sketch never gets to them.
-    if !(settled || ctx.rough) {
-        let shape = Shape::new(catalog, &ctx.player, request);
-        late(&ctx, &mut eval, &shape, &request.situation, &mut found);
-    }
+    let filled = !(settled || ctx.rough);
+    let fresh = Shape::new(catalog, &ctx.player, request);
+    let situation = &request.situation;
+    finish(&ctx, &mut eval, &fresh, situation, &mut found, filled);
     let second = found.runner_up.as_ref().map(|(order, _)| order.as_slice());
     let shown = [found.order.as_slice(), second.unwrap_or_default()];
     let also = alternatives(&ctx, &shown, &found.close);

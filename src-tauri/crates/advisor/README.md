@@ -37,10 +37,11 @@ go in the same build. Every path keeps to both, starting from what is held; what
 4. **Steady**: first items that tie are compared in the usual match, with less and more gold, and
    where `Judge::elsewhere` says the enemies may be. The last recommendation wins a tie.
 
-Of the paths that begin with that item and tie, the last recommendation is told, or else the most used
-one (`search/used.rs`): what each item has to prove at its place, as far as all of them get in the match.
-Where they are used about alike, or nothing was counted, the one that starts cheapest. A tie never puts
-the boots off.
+Of the paths that begin with that item and tie, the last recommendation is told, or else the one that
+starts cheapest or the most used one (`search/used.rs`): what each item has to prove at its place, as far
+as all of them get in the match. Both are finished by the same steps, and the most used one is only told
+when, finished, it gives up nothing: the fights within 1% of the other's, its boots no later by the clock,
+and every item that answers the enemies.
 
 It aims at 2,200 questions (`Config::budget`). `coach/README.md` tells what that loses against a much
 larger search, how long it takes, and how often the first item changes with a little more gold.

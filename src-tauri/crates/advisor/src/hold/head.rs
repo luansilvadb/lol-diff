@@ -16,7 +16,7 @@ pub(super) fn next_item(catalog: &Catalog, order: &[u32]) -> Option<usize> {
 }
 
 /// Whether both paths go for the same next item.
-pub(super) fn is_same_next(catalog: &Catalog, order: &[u32], other: &[u32]) -> bool {
+pub(crate) fn is_same_next(catalog: &Catalog, order: &[u32], other: &[u32]) -> bool {
     let next = |order: &[u32]| order.get(next_item(catalog, order)?).copied();
     next(order) == next(other)
 }
@@ -49,8 +49,9 @@ pub(super) fn headed(
     shape: &Shape,
     situation: &Situation,
     head: &[u32],
-    found: Found,
+    mut found: Found,
 ) -> Found {
+    found.rival = found.rival.filter(|(path, _)| path.0.starts_with(head));
     if found.order.starts_with(head) {
         return found;
     }

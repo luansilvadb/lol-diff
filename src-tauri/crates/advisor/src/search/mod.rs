@@ -25,6 +25,7 @@ pub(crate) use context::Context;
 pub(crate) use late::{alternatives, completed, differs, late, FAR};
 pub use places::Places;
 pub(crate) use shape::Shape;
+pub(crate) use used::finish;
 
 use crate::stage::Situation;
 use crate::value::memo::Evaluator;
@@ -38,6 +39,9 @@ pub(crate) struct Found {
     /// The paths as good as `order`, best first: what there is to tell of them is only known once
     /// the answer stands.
     pub close: Vec<Vec<u32>>,
+    /// The most used path as good as `order`, where it is another one. Which of the two is told is
+    /// only known once both are finished (`finish`).
+    pub rival: Option<pick::Told>,
 }
 
 /// The value of keeping the inventory as it is.
@@ -62,6 +66,7 @@ pub(crate) fn search(
         idle,
         runner_up: None,
         close: Vec::new(),
+        rival: None,
     };
     if shape.length() == 0 {
         return nothing;
@@ -89,8 +94,11 @@ pub(crate) fn search(
         settle::settle(ctx, eval, (shape, &pool), found, idle)
     };
     match pick::pick(ctx, shape, (&valued, first), idle, preferred) {
-        (Some(chosen), runner_up) => {
+        (Some((chosen, runner_up)), rival) => {
             let chosen = starts::sooner_boots(ctx, eval, shape, chosen);
+            let rival =
+                rival.map(|(path, second)| (starts::sooner_boots(ctx, eval, shape, path), second));
+            let rival = rival.filter(|(path, _)| path.0 != chosen.0);
             let close = pick::tied(ctx, shape, &valued, &chosen, idle);
             let close = close.into_iter().map(|tied| tied.0.clone()).collect();
             Found {
@@ -99,6 +107,7 @@ pub(crate) fn search(
                 idle,
                 runner_up,
                 close,
+                rival,
             }
         }
         (None, _) => nothing,
