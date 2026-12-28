@@ -17,7 +17,12 @@ pub(super) fn repaired(
     agreed: Vec<u32>,
 ) -> (Vec<u32>, bool) {
     let whole = agreed.len() == fitting.len();
-    let same = agreed.iter().zip(fitting).take_while(|(a, b)| a == b);
+    // A pair swapped for another is no hole: what comes after it still stands.
+    let boots = |id: u32| ctx.catalog.is_boots(id);
+    let same = agreed
+        .iter()
+        .zip(fitting)
+        .take_while(|&(&a, &b)| a == b || boots(a) && boots(b));
     let held: Vec<u32> = same.map(|(&id, _)| id).collect();
     if whole || held.is_empty() {
         let holds = whole && !agreed.is_empty();

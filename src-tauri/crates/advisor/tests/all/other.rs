@@ -88,3 +88,74 @@ fn a_second_path_has_its_last_places_filled_by_the_fights() {
         assert!(other.contains(&8), "{other:?} {:?}", advice.order);
     }
 }
+
+/// The paths before and after a purchase that item 4 and one of the two pairs no longer go with,
+/// each pair worth `worn`.
+fn swapped(price: u32, worn: f64) -> (Vec<u32>, Vec<u32>) {
+    const STRAY: u32 = 6;
+    let mut sheets = vec![boots(3001), boots(3002)];
+    sheets.extend((1..=8).map(|id| item(id, price)));
+    let shelf = catalog(sheets);
+    let judge = |seventh: f64| {
+        let items = [(1, 30.0), (2, 28.0), (3, 12.0), (4, 10.0), (7, seventh)];
+        sum(&[items.as_slice(), &[(3001, worn), (3002, worn)]].concat())
+    };
+    let before = advise(&shelf, &judge(1.0), &request(0.0, 500.0, 1.0), &config());
+    let mut asked = later(&before);
+    asked.apart = Apart([(4, STRAY), (STRAY, 3001)].into_iter().collect());
+    asked.player.owned = vec![Owned {
+        id: STRAY,
+        since: 5.0,
+    }];
+    // Item 7 is a hair ahead of the next one, which is not enough to change one's mind.
+    let after = advise(&shelf, &judge(30.3), &asked, &config());
+    (before.order, after.order)
+}
+
+#[test]
+fn boots_swapped_at_the_start_of_a_path_open_no_hole() {
+    let (before, after) = swapped(PRICE, 40.0);
+    assert_eq!(before, [3001, 1, 2, 3, 4, 7]);
+    assert_eq!(after, [3002, 1, 2, 7, 3]);
+}
+
+#[test]
+fn what_still_goes_after_swapped_boots_stays_in_its_place() {
+    // Cheap enough for the fourth place to count in the minutes valued.
+    let (before, after) = swapped(2600, 6.0);
+    assert_eq!(before, [1, 2, 3001, 3, 4, 7]);
+    assert_eq!(after, [1, 2, 3002, 3, 7]);
+}
+
+#[test]
+fn a_path_that_lost_an_item_is_not_told_as_kept() {
+    const STRAY: u32 = 6;
+    let shelf = catalog((1..=8).map(|id| item(id, PRICE)).collect());
+    // Item 8 pays only past the minutes valued: only the filling of the last places takes it, and
+    // what is told as kept is not filled again.
+    let judge = By(|held: &Held, _, minute: f64| {
+        let own = [30.0, 28.0, 12.0, 10.0];
+        let ids = held.items().iter().map(|one| one.id as usize);
+        let sum: f64 = ids.filter_map(|id| own.get(id - 1)).sum();
+        let late = minute > 31.0 && held.has(8);
+        sum + if late { 9.0 } else { 0.0 }
+    });
+    let apart = Apart([(4, STRAY)].into_iter().collect());
+    let mut asked = request(0.0, 500.0, 1.0);
+    asked.apart = apart.clone();
+    let before = advise(&shelf, &judge, &asked, &config());
+    assert_eq!(before.order, [1, 2, 3, 4, 8]);
+    // Just bought, when nothing is searched; and later, when a search finds nothing better.
+    for last_purchase in [Some(6.0), None] {
+        let mut asked = later(&before);
+        asked.apart = apart.clone();
+        asked.last_purchase = last_purchase;
+        asked.player.owned = vec![Owned {
+            id: STRAY,
+            since: 6.0,
+        }];
+        let after = advise(&shelf, &judge, &asked, &config());
+        assert_eq!(after.order, [1, 2, 3, 8], "{last_purchase:?}");
+        assert!(!after.kept, "{last_purchase:?}");
+    }
+}
