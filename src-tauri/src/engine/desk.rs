@@ -161,7 +161,7 @@ impl Desk {
             if let Some(plan) = known.as_ref().filter(|plan| enough(plan, wanted)) {
                 return plan.clone();
             }
-            let last = memory.last().cloned();
+            let last = memory.before(&question).cloned();
             let brought = last.clone().or_else(|| state.plans.near(&question).cloned());
             let begun = unweighed(over.db, over.book, &question).after(brought.as_ref());
             if wanted == Progress::Quick {

@@ -5,8 +5,9 @@
 use std::collections::HashMap;
 
 use super::answer::Plan;
+use super::bags::Bags;
 use super::book::Book;
-use super::question::SeenItem;
+use super::question::{ItemQuestion, SeenItem};
 use super::shelf::{held, is_boots, is_free_pair};
 use crate::screens::MatchRequest;
 use crate::Db;
@@ -33,6 +34,7 @@ pub struct MatchMemory {
     last_purchase: Option<f64>,
     latest: Option<MatchRequest>,
     last: Option<Plan>,
+    bags: Bags,
     // The answer to the latest question, when the engine failed at it.
     failure: Option<Plan>,
 }
@@ -119,6 +121,11 @@ impl MatchMemory {
         self.last.as_ref()
     }
 
+    /// What `question` goes on from: what was told when the bag was as it is, or else the last.
+    pub fn before(&self, question: &ItemQuestion) -> Option<&Plan> {
+        self.bags.of(question).or(self.last.as_ref())
+    }
+
     /// The newest that was asked about it.
     pub fn latest(&self) -> Option<&MatchRequest> {
         self.latest.as_ref()
@@ -143,9 +150,10 @@ impl MatchMemory {
             self.failure = Some(plan);
             return;
         }
-        if let Some(last) = &self.last {
-            plan.follow(db, last);
+        if let Some(earlier) = self.before(&plan.question) {
+            plan.follow(db, earlier);
         }
+        self.bags.keep(&plan);
         self.last = Some(plan);
     }
 }

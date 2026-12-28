@@ -137,7 +137,7 @@ pub fn match_question(db: &Db, request: &MatchRequest, memory: &MatchMemory) -> 
     if db.book().is_some_and(|book| waits_for_boots(db, book, &seat, *minute)) {
         seat.takedowns = takedowns(me);
     }
-    ItemQuestion {
+    let mut question = ItemQuestion {
         minute: *minute,
         allies: allies.collect(),
         enemies: enemies.collect(),
@@ -146,7 +146,9 @@ pub fn match_question(db: &Db, request: &MatchRequest, memory: &MatchMemory) -> 
         towers_down: request.towers_down.map(|towers| towers.max(0.0) as u32),
         in_base: me.dead || last_purchase.is_some_and(|at| (0.0..IN_BASE_MINUTES).contains(&(minute - at))),
         last_purchase,
-        previous: memory.last().and_then(|plan| plan.previous.clone()),
+        previous: None,
     }
-    .ordered()
+    .ordered();
+    question.previous = memory.before(&question).and_then(|plan| plan.previous.clone());
+    question
 }

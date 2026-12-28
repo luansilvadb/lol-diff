@@ -2,9 +2,10 @@
 
 use engine::plan::{match_question, usual, ItemQuestion, LastPlan, MatchMemory, Plan, SeenItem};
 use engine::screens::MatchRequest;
+use serde_json::{json, Value};
 
 use crate::common::{id, parse};
-use crate::world::{db, playing};
+use crate::world::{db, db_of_a_group, effort, playing};
 
 fn follow(memory: &mut MatchMemory, request: &MatchRequest) -> ItemQuestion {
     let db = db();
@@ -96,4 +97,52 @@ fn a_request_older_than_the_last_brings_no_news() {
     let late = follow(&mut memory, &playing(9.9, 700.0, &[]));
     assert_eq!((since(&late).len(), late.last_purchase), (1, None));
     assert_eq!(memory.latest().map(|request| request.minute), Some(10.0));
+}
+
+// The ten of a match where it was seen: the bottom lane keeps the pair in a place of its own.
+fn bottom(minute: f64, items: &[u32]) -> MatchRequest {
+    let seat = |(position, champion): (&str, &str)| json!({ "championId": champion, "name": champion, "position": position, "items": [], "level": 11 });
+    let mut allies: Vec<Value> = [("TOP", "Volibear"), ("JUNGLE", "Sejuani"), ("MIDDLE", "Corki"), ("SUPPORT", "Malphite")].map(seat).into();
+    allies.push(json!({ "championId": "Jinx", "name": "me", "position": "BOTTOM", "items": items, "level": 11 }));
+    let enemies = [("TOP", "Maokai"), ("JUNGLE", "Teemo"), ("MIDDLE", "Galio"), ("BOTTOM", "Tristana"), ("SUPPORT", "Rakan")].map(seat);
+    parse(json!({
+        "me": { "championId": "Jinx", "name": "me", "position": "BOTTOM", "items": items, "level": 11, "gold": 3400,
+            "hiddenBoots": { "id": 3006, "finished": true } },
+        "allies": allies, "enemies": enemies, "buildGold": 3400, "minute": minute,
+    }))
+}
+
+#[test]
+fn what_is_bought_and_given_back_leaves_the_recommendation_as_it_was() {
+    const HELD: [u32; 2] = [6672, 3085];
+    const PATH: [u32; 4] = [3033, 6676, 3031, 3072];
+    // The two that the game lets nobody hold together.
+    let db = &db_of_a_group(&[3033, 3036]);
+    let book = db.book().unwrap();
+    let mut minute = 14.0;
+    let mut answer = |memory: &mut MatchMemory, items: &[u32]| {
+        minute += 0.05;
+        memory.follow(db, book, &bottom(minute, items));
+        let asked = match_question(db, &bottom(minute, items), memory);
+        let plan = Plan::advise(db, book, &asked, &effort());
+        memory.remember(db, plan.clone());
+        plan
+    };
+    let mut memory = MatchMemory::default();
+    let mut first = answer(&mut memory, &HELD);
+    // The path of that match, in place of what the made up sheets would have it be.
+    first.previous.as_mut().unwrap().order = PATH.to_vec();
+    memory.remember(db, first);
+    let and = |more: u32| [HELD.as_slice(), &[more]].concat();
+    for (more, left) in [(3036, [6676, 3031, 3072]), (3072, [3033, 6676, 3031]), (3046, [3033, 6676, 3031])] {
+        assert_eq!(answer(&mut memory, &and(more)).order, left, "{more} bought");
+        assert_eq!(answer(&mut memory, &HELD).order, PATH, "{more} given back");
+    }
+    // A bag nobody was told of has its place filled after what was told.
+    let sold = answer(&mut memory, &HELD[..1]).order;
+    assert_eq!((sold.len(), &sold[..4]), (5, PATH.as_slice()), "{sold:?}");
+    // Another instead of the next, sold, and then the one recommended.
+    answer(&mut memory, &and(3036));
+    assert_eq!(answer(&mut memory, &HELD).order, PATH);
+    assert_eq!(answer(&mut memory, &and(3033)).order, [6676, 3031, 3072]);
 }

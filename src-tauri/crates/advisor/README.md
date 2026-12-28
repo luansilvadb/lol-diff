@@ -48,6 +48,11 @@ back in `Previous::buy` and is bought again from the start, so it is kept in an 
 it is used up by the rest of it (`next/list.rs`). What it already goes to stays at the head of the path,
 whatever a search finds after that (`hold/head.rs`).
 
+A held path is never shorter than the bag has room for: what a sale or a purchase given back leaves
+open is filled by the fights, after what was told (`search/late/room.rs`). Which path goes with which
+bag is for whoever asks to remember: the app hands back the one it was told for it (`engine`,
+`plan/bags.rs`).
+
 ## What no fight shows (`value/scale.rs`)
 
 A gold is worth 0.0016 s of fighting a minute, `worth_of(gold)`. A point of move speed outside fights

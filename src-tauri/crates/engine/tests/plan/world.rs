@@ -73,10 +73,14 @@ fn with_typical(typical: &Value) -> Db {
 }
 
 fn with_sheets(typical: &Value, kits: &Value) -> Db {
+    with_gear(typical, kits, &runes(gear(&read("items.json"))))
+}
+
+fn with_gear(typical: &Value, kits: &Value, gear: &Value) -> Db {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/db");
     let db = Db::read(|file| match file {
         "kits.json" => Some(kits.to_string()),
-        "gear.json" => Some(runes(gear(&read("items.json"))).to_string()),
+        "gear.json" => Some(gear.to_string()),
         "typical.json" => Some(typical.to_string()),
         file => fs::read_to_string(dir.join(file)).ok(),
     });
@@ -100,6 +104,17 @@ fn of_ways(choices: &[&[u32]]) -> Value {
     let mut typical = typical(&plain());
     typical["tested"] = json!({ "choices": { "Garen": { "TOP": [choices, []] } } });
     typical
+}
+
+/// The same where only one of `group` may be held, as the made up sheets say of boots alone.
+pub fn db_of_a_group(group: &[u32]) -> Db {
+    let mut gear = runes(gear(&read("items.json")));
+    for item in gear["items"].as_array_mut().unwrap() {
+        if group.iter().any(|&id| item["id"] == id) {
+            item["limits"] = json!([{ "group": "made up", "max": 1 }]);
+        }
+    }
+    with_gear(&typical(&plain()), &kits(&read("champions.json")), &gear)
 }
 
 /// `db_of_ways` where Garen has an E that hits far harder, and takes far more of his ability power,

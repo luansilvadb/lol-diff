@@ -8,7 +8,7 @@ use crate::catalog::Kind;
 use crate::changes::{opened, Open};
 use crate::next::{left_to_buy, reached};
 use crate::request::{Previous, Request};
-use crate::search::{idle, search, Context, Found, Shape};
+use crate::search::{completed, idle, search, Context, Found, Shape};
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::value::scale::worth_of;
@@ -97,9 +97,14 @@ pub(crate) fn decide(
     let lead = lead(ctx, &fitting, now, reached);
     let agreed = shape.agreed(ctx.catalog, &fitting, lead.len());
     let whole = agreed.len() == fitting.len();
-    let (adjusted, holds) = repaired(ctx, eval, &shape, situation, &fitting, agreed);
+    let (mut adjusted, holds) = repaired(ctx, eval, &shape, situation, &fitting, agreed);
     let same_as_told = adjusted == fitting;
     let swapped = swapped(ctx, &fitting, &adjusted);
+    // Or what was sold or given back would leave the path a place short for good. Nothing of what
+    // was told is another for one more after it.
+    if holds {
+        adjusted = completed(ctx, eval, &shape, situation, adjusted);
+    }
     let preferred = holds.then_some(adjusted.as_slice());
     let worth = |eval: &mut Evaluator| {
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));
@@ -130,7 +135,7 @@ pub(crate) fn decide(
     if same {
         // Or the list of the same item would lose what it had of the others.
         let head = adjusted.get(..reached).unwrap_or(&adjusted);
-        found = headed(ctx, eval, &shape, head, found);
+        found = headed(ctx, eval, &shape, situation, head, found);
     }
     let changed = Decision {
         kept: false,

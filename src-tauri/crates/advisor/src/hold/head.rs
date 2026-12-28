@@ -3,7 +3,8 @@
 
 use crate::catalog::Kind;
 use crate::changes::Open;
-use crate::search::{Context, Found, Shape};
+use crate::search::{completed, Context, Found, Shape};
+use crate::stage::Situation;
 use crate::timeline::Bag;
 use crate::value::memo::Evaluator;
 use crate::Catalog;
@@ -46,6 +47,7 @@ pub(super) fn headed(
     ctx: &Context,
     eval: &mut Evaluator,
     shape: &Shape,
+    situation: &Situation,
     head: &[u32],
     found: Found,
 ) -> Found {
@@ -59,6 +61,7 @@ pub(super) fn headed(
         }
     }
     let order = shape.agreed(ctx.catalog, &order, head.len());
+    let order = completed(ctx, eval, shape, situation, order);
     let value = ctx.exact(eval, std::slice::from_ref(&order));
     Found {
         value: value.first().copied().unwrap_or(0.0),

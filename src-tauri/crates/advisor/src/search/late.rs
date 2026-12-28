@@ -3,6 +3,7 @@
 //! the other, by what adds most to what will be held by then, in the fights of that time.
 
 mod best;
+mod room;
 
 use super::context::Context;
 use super::shape::Shape;
@@ -12,6 +13,7 @@ use crate::stage::Situation;
 use crate::timeline::{Bag, Opening};
 use crate::value::memo::Evaluator;
 use best::best;
+pub(crate) use room::completed;
 
 /// How far past now a path is followed to know when its last places come.
 pub(crate) const FAR: f64 = 60.0;
