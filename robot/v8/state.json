@@ -1,6 +1,6 @@
 {
   "fingerprint": {
-    "builder": "724ef6fc634cffe4c21cceca2421b674d6df87cb",
+    "builder": "b60d8396db190ff9c716e2f4ab6c6700e2e3c85f",
     "version": "16.24.1",
     "sources": {
       "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
@@ -16,32 +16,39 @@
       "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"3538f2c13b8ce5edcccda99aaa17e4dd5d99ece45a30961feacd270a7203fcfd\""
     }
   },
-  "checkedAt": 1798415551,
+  "checkedAt": 1798436662,
   "outage": null,
   "held": null,
   "suspended": null,
   "pinned": false,
   "rolledBack": [],
   "table": {
-    "madeFrom": "a597dedd150ce595ef8e3b8035dc681ce8b820e7047a522e4f88c6d6a2d63b67",
+    "madeFrom": "67c51163d02b865e3046e859b5d3fa0cde8141ec7bc9653ab6930a9fdf47d8bc",
     "file": {
       "path": "typical.json",
-      "sha256": "920cfef57d2e30d2fcd2ccb2abd067fc788b766e7472f8da6eaf8f05ca9096dd",
-      "size": 308337
+      "sha256": "33a5fe3e139c9add9b68faca2df8837987ab567b1097a7ced8c116ba67a00294",
+      "size": 458120
     }
   },
   "warnedAt": {},
   "sheetsTold": [
-    "champion Briar: left-out R: Fear: left out of the fight (Conditional)",
+    "champion Belveth: missing R: true damage: not in the sheet",
     "champion Caitlyn: lost Q: no longer counts: area",
-    "champion LeeSin: left-out R: KnockUp: left out of the fight (Conditional)",
+    "champion Ekko: lost W: no longer counts: hit Shield",
+    "champion Kayn: left-out E: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
+    "champion Kayn: left-out P: in form Rhaast: left out of the fight (OtherForm)",
+    "champion Kayn: left-out R: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
+    "champion Kayn: left-out W: nothing a fight can use: the key of the form taken is in its place: left out of the fight (OtherForm)",
     "champion Naafiri: lost R: no longer counts: a shield, effect Shield",
-    "champion Naafiri: missing R: a shield: not in the sheet",
-    "champion Nunu: unread R: ceiling: only the most it can do is said; counted as that",
+    "champion Nidalee: uncounted W: magic damage: only behind a condition the fight does not count",
     "champion Orianna: lost Q: no longer counts: area",
+    "champion Rell: uncounted W: move speed: only behind a condition the fight does not count",
+    "champion Rengar: lost W: no longer counts: hit Heal",
     "champion Sejuani: lost R: no longer counts: area",
+    "champion Udyr: left-out P: Awakens: Q, another is awakened: left out of the fight (NoWord)",
+    "champion Udyr: left-out P: Awakens: W, another is awakened: left out of the fight (NoWord)",
+    "champion Udyr: lost P: no longer counts: hit Magic, magic damage",
     "champion Vi: lost W: no longer counts: attack speed, boost AttackSpeed",
-    "champion Vi: missing W: attack speed: not in the sheet",
     "champion Viego: lost R: no longer counts: area",
     "champion XinZhao: lost R: no longer counts: boost DamageReduction, damage reduction, more damage"
   ]
