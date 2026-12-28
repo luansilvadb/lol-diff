@@ -21,6 +21,8 @@ pub const EXIT_SOURCES_DOWN: u8 = 4;
 pub const EXIT_SHEETS: u8 = 5;
 /// How a proof that did not run is told from what one found, among what was already told.
 const UNPROVED: &str = "unproved ";
+/// The same for a sheet that jumped with our code.
+const JUMPED: &str = "jumped ";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Outcome {
@@ -74,6 +76,8 @@ pub struct Report {
     /// Sheets the proof failed: the published one stayed, or the new one goes out as under study.
     pub kept: Vec<String>,
     pub studied: Vec<String>,
+    /// Sheets that say much more or less by our code alone: they held nothing back.
+    pub jumped: Vec<String>,
     pub newly_unread: Vec<String>,
     /// Something of the proof nobody was told of yet.
     pub sheet_news: bool,
@@ -93,7 +97,17 @@ impl Report {
         self.studied = reviewed.studied.clone();
         self.newly_unread = reviewed.unread.clone();
         self.sheet_news = !reviewed.problems.is_subset(told);
-        told.clone_from(&reviewed.problems);
+        told.retain(|known| known.starts_with(JUMPED));
+        told.extend(reviewed.problems.iter().cloned());
+    }
+
+    /// Takes the sheets that jumped with our code, each told once like the proof's problems.
+    pub fn sheets_jumped(&mut self, jumps: Vec<String>, told: &mut BTreeSet<String>) {
+        let now: BTreeSet<String> = jumps.iter().map(|jump| format!("{JUMPED}{}", without_numbers(jump))).collect();
+        self.sheet_news |= !now.is_subset(told);
+        told.retain(|known| !known.starts_with(JUMPED));
+        told.extend(now);
+        self.jumped = jumps;
     }
 
     /// The proof did not run, for `why`. Each cause is news once, and again once a proof has run

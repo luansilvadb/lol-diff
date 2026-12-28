@@ -35,6 +35,8 @@ pub fn approve(env: &Env) -> Result<Report> {
         declared_items: build.declared_items.as_deref(),
         published: published.as_ref().map(|p| &p.db),
         engine: &engine,
+        // Only the hard rules stop an approval, and they do not ask.
+        same_reading: true,
     };
     let verdict = judge(&db, &context);
     if !verdict.hard.is_empty() {

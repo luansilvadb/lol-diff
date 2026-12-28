@@ -1,6 +1,7 @@
 //! The combat sheets (kits.json and gear.json). A record without one does not hold a database;
 //! too many of them do, and so does a sheet that lost much of what the published one said.
 
+mod jumps;
 mod measure;
 mod notes;
 
@@ -13,7 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Database, Reasons};
-use crate::limits::{MAX_SHEETS_MISSING, MAX_SHEET_RATIO};
+use crate::limits::MAX_SHEETS_MISSING;
 
 pub use notes::{notes, SheetNotes};
 
@@ -55,32 +56,6 @@ fn missing(db: &Database, reasons: &mut Reasons) {
     too_many("item", items.collect(), db.items.len(), reasons);
 }
 
-// From nothing there is no ratio: an ability that gains numbers was read better than before.
-fn jumped(from: f64, to: f64) -> bool {
-    from > 0.0 && (to > from * MAX_SHEET_RATIO || to < from / MAX_SHEET_RATIO)
-}
-
-// A champion without a sheet is for `missing`: here both have one, and they are told apart.
-fn champions(published: &Database, db: &Database, reasons: &mut Reasons) {
-    for champion in &db.champions {
-        let id = &champion.id;
-        let (Some(before), Some(after)) = (kit(published, id), kit(db, id)) else { continue };
-        if measure::deals_damage(before) && !measure::deals_damage(after) {
-            let case = format!("{id} dealt damage and now deals none");
-            reasons.add(codes::DAMAGE_LOST, format!("champion {id}"), case);
-            continue;
-        }
-        let now = measure::abilities(after);
-        for (ability, was) in measure::abilities(before) {
-            let is = now.get(&ability).copied().unwrap_or_default();
-            if jumped(was.hits, is.hits) || jumped(was.damage, is.damage) {
-                let case = format!("{id} {ability}: {was} -> {is}");
-                reasons.add(codes::SHEET_JUMP, format!("champion {id} {ability}"), case);
-            }
-        }
-    }
-}
-
 fn pieces(sheet: &Value) -> usize {
     sheet.get("pieces").and_then(Value::as_array).map_or(0, Vec::len)
 }
@@ -113,14 +88,21 @@ pub(crate) fn would_hold(published: &Database, champions: &[Champion], items: &[
         typical: Value::Null,
     };
     let mut reasons = Reasons::default();
-    check(Some(published), &db, &mut reasons);
+    // Asked of sheets still without their memory, which count as read by the same code.
+    check(Some(published), &db, true, &mut reasons);
     !reasons.is_empty()
 }
 
-pub(super) fn check(published: Option<&Database>, db: &Database, reasons: &mut Reasons) {
+/// What jumped by our code alone holds nothing and comes back, to be told.
+pub(super) fn check(
+    published: Option<&Database>,
+    db: &Database,
+    same_reading: bool,
+    reasons: &mut Reasons,
+) -> Vec<String> {
     missing(db, reasons);
-    if let Some(published) = published {
-        champions(published, db, reasons);
-        items(published, db, reasons);
-    }
+    let Some(published) = published else { return Vec::new() };
+    let told = jumps::check(published, db, same_reading, reasons);
+    items(published, db, reasons);
+    told
 }

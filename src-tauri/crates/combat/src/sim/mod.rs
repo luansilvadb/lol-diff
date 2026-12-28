@@ -87,6 +87,7 @@ mod status;
 mod statuses;
 mod step;
 mod stored;
+mod sure;
 mod swap;
 mod tags;
 mod tally;

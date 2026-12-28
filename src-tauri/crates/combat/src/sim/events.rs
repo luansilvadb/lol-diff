@@ -1,6 +1,6 @@
 use super::constants::{MAX_CASTS, MAX_SIDE};
+use super::sure::{surest, Blows};
 use crate::input::Counted;
-use crate::model::cast::Cast;
 use crate::model::slots::Slots;
 
 /// What one fighter did during the step, which its counting effects react to.
@@ -22,6 +22,10 @@ pub(crate) struct Events {
     pub casts: [[f64; MAX_SIDE]; MAX_CASTS],
     /// How much of those landed on each enemy carrying the tag that ability looks for.
     pub bearing: [[f64; MAX_SIDE]; MAX_CASTS],
+    /// How surely one blow of each ability got to each enemy, and one of the on-hit effects it
+    /// applied, which need not go where it does.
+    pub sure: [[f64; MAX_SIDE]; MAX_CASTS],
+    pub sure_on_hit: [[f64; MAX_SIDE]; MAX_CASTS],
     /// Those that do something to whom they land on, by enemy, and each once however many it got.
     pub hits: [f64; MAX_SIDE],
     pub hitting: f64,
@@ -45,21 +49,25 @@ impl Events {
             self.casts[c] = [0.0; MAX_SIDE];
             self.struck[c] = [0.0; MAX_SIDE];
             self.bearing[c] = [0.0; MAX_SIDE];
+            self.sure[c] = [0.0; MAX_SIDE];
+            self.sure_on_hit[c] = [0.0; MAX_SIDE];
             self.used[c] = 0.0;
         }
     }
 
-    /// `times` casts of slot `c`, `on[k]` landing on enemy `k` each time.
-    pub fn cast(&mut self, c: usize, times: f64, on: &[f64; MAX_SIDE]) {
+    /// `times` casts of slot `c`, `on[k]` landing on enemy `k` each time, over the blows it took.
+    pub fn cast(&mut self, c: usize, times: f64, (on, blows): Blows) {
         self.wrote.add(c);
+        surest(&mut self.sure[c], (on, blows));
         for (landed, hit) in self.casts[c].iter_mut().zip(on) {
             *landed += hit * times;
         }
     }
 
-    /// Hits of the on-hit effects that slot `c` applied.
-    pub fn strike(&mut self, c: usize, hits: &[f64; MAX_SIDE]) {
+    /// Hits of the on-hit effects that slot `c` applied with its blows.
+    pub fn strike(&mut self, c: usize, hits: &[f64; MAX_SIDE], blows: Blows) {
         self.wrote.add(c);
+        surest(&mut self.sure_on_hit[c], blows);
         for (struck, hits) in self.struck[c].iter_mut().zip(hits) {
             *struck += hits;
         }
@@ -88,33 +96,6 @@ impl Events {
             }
         }
         on
-    }
-
-    /// How surely one use of what `counted` names, an attack or a cast, gets to each enemy: the
-    /// most that any of them does. `again` are the on-hit effects applied once more that set it
-    /// off too: units may leave no attack of the holder's, and they are all there is to go by.
-    pub fn reached(
-        &self,
-        counted: Counted,
-        again: &[f64; MAX_SIDE],
-        casts: &[Cast],
-    ) -> [f64; MAX_SIDE] {
-        let mut most = [0.0; MAX_SIDE];
-        if counted.attacks {
-            let blows: [f64; MAX_SIDE] = std::array::from_fn(|k| self.attacks[k] + again[k]);
-            // All of them make one use, or a blow that applies twice would reach two enemies.
-            surest(&mut most, &blows, 0.0);
-        }
-        for c in self.wrote.each() {
-            if counted.abilities & (1 << c) != 0 {
-                surest(&mut most, &self.casts[c], self.used[c]);
-            } else if counted.attacks {
-                // Applying them more than once a use gets it to nobody else.
-                let share = casts[c].channel.map_or(casts[c].on_hit, |channel| channel.on_hit);
-                surest(&mut most, &self.struck[c], self.used[c] * share.max(1.0));
-            }
-        }
-        most
     }
 
     /// The same where a use of some abilities counts for as many as `times` says.
@@ -169,17 +150,6 @@ impl Events {
             }
         }
         sum
-    }
-}
-
-/// What one use splits among several adds up to one of it; what it gets to on each is its own.
-fn surest(most: &mut [f64; MAX_SIDE], landed: &[f64; MAX_SIDE], uses: f64) {
-    let total: f64 = landed.iter().sum();
-    let one = if uses > 0.0 { total.min(uses) } else { total };
-    if one > 0.0 {
-        for (most, hits) in most.iter_mut().zip(landed) {
-            *most = most.max((hits / one).min(1.0));
-        }
     }
 }
 

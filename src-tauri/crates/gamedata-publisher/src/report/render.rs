@@ -70,6 +70,7 @@ fn sections(report: &Report) -> Vec<(String, Vec<String>)> {
     all.push(("Held because".to_string(), reasons));
     all.push(("Sheets under study".to_string(), report.studied.clone()));
     all.push(("Sheets kept as published".to_string(), report.kept.clone()));
+    all.push(("Sheets that jumped with our code, the game's data as it was".to_string(), report.jumped.clone()));
     all.push(("Newly not understood by the reading".to_string(), report.newly_unread.clone()));
     all.push(("New champions".to_string(), report.new_champions.clone()));
     all.push(("New items".to_string(), report.new_items.clone()));

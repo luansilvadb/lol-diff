@@ -12,8 +12,8 @@ use super::triggers::{aimed, fire, let_through};
 use crate::input::Event;
 use crate::model::cast::{Cast, Trigger};
 
-/// What one slot would do on each enemy, how much of that it would pay for, and how surely one
-/// use of what set it off got to each.
+/// What one slot would do on each enemy, how much of that it would pay for, and how surely what
+/// set it off got to each.
 #[derive(Clone, Copy, Default)]
 struct Wants {
     slot: usize,
@@ -84,10 +84,7 @@ fn of<L: Ledger>(
     // What the holder's own conditions and reach leave of each.
     let left = allowed / times;
     let (hits, cover) = match landed {
-        Some(landed) => {
-            let casts = &step.roster.units[i].casts;
-            (landed, reached(trigger.event, (events, casts), &landed))
-        }
+        Some(landed) => (landed, reached(trigger.event, events, &landed)),
         None => {
             let one = aimed(step, i, c, None);
             (one.map(|share| share * times), one)
@@ -103,17 +100,13 @@ fn of<L: Ledger>(
     Wants { slot: c, uses, paid, cover }
 }
 
-/// How surely one use of what `landed` got to each enemy. Where the event counts no uses, it is one
+/// How surely what `landed` got to each enemy. Where the event names no source of blows, it is one
 /// split among whom it landed on.
-fn reached(
-    event: Event,
-    (events, casts): (&Events, &[Cast]),
-    landed: &[f64; MAX_SIDE],
-) -> [f64; MAX_SIDE] {
+fn reached(event: Event, events: &Events, landed: &[f64; MAX_SIDE]) -> [f64; MAX_SIDE] {
     match event {
-        Event::Counted(counted) => events.reached(counted, &events.again, casts),
+        Event::Counted(counted) => events.reached(counted, &events.again),
         // What lands once leaves those applied once more out, as `landed_once` does.
-        Event::Landed(counted) => events.reached(counted, &[0.0; MAX_SIDE], casts),
+        Event::Landed(counted) => events.reached(counted, &[0.0; MAX_SIDE]),
         _ => {
             let total: f64 = landed.iter().sum();
             landed.map(|hit| if total > 0.0 { hit / total } else { 0.0 })

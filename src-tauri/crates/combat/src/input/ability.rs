@@ -60,8 +60,8 @@ pub struct Ability {
     /// and any of them going off keeps them all waiting.
     pub waits_with: Option<u32>,
     /// For what goes off by itself: each enemy has a cooldown of its own. What one attacker splits
-    /// among several still goes off once in all; it takes an area, or the next one turned to after
-    /// a fall, to get it on more.
+    /// among several still goes off once in all, however many blows or shots that takes; it takes
+    /// an area, or the next one turned to after a fall, to get it on more.
     pub per_target: bool,
     /// Whether an enemy may cast a copy of it, or it is the cast of one.
     pub theft: Theft,

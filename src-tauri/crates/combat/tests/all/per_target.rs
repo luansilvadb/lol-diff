@@ -13,7 +13,7 @@ fn setter(seconds: f64, per_target: bool) -> Fighter {
     set_off(mine, Counted::ATTACKS, seconds, per_target)
 }
 
-fn set_off(mut mine: Fighter, on: Counted, seconds: f64, per_target: bool) -> Fighter {
+pub(super) fn set_off(mut mine: Fighter, on: Counted, seconds: f64, per_target: bool) -> Fighter {
     let mut does = instant_bolt(100.0, seconds);
     (does.range, does.per_target) = (5000.0, per_target);
     let on = Event::Counted(on);
@@ -75,7 +75,7 @@ fn on_a_lone_enemy_a_cooldown_of_each_target_is_the_holder_s() {
 }
 
 /// One unit with nothing of its own to deal, its blows carrying the on-hit effects.
-fn with_unit(mut mine: Fighter, replaces_attacks: bool) -> Fighter {
+pub(super) fn with_unit(mut mine: Fighter, replaces_attacks: bool) -> Fighter {
     mine.effects.push(Effect::Proxy {
         ability: None,
         max: 1,

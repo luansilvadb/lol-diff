@@ -46,7 +46,7 @@ pub(crate) fn release<L: Ledger>(
 
     events.used[c] += uses * cast.casts;
     events.cast_count += uses * cast.casts;
-    events.cast(c, cast.casts, &on);
+    events.cast(c, cast.casts, (&on, uses));
     // What only helps its caster finds enemies too, and does not hit them.
     if cast.on_hit > 0.0 || cast.payload.lands {
         for (hits, hit) in events.hits.iter_mut().zip(on) {
@@ -127,7 +127,7 @@ pub(crate) fn land<L: Ledger>(
     if cast.on_hit > 0.0 {
         let blows = cast.on_hit_at.map_or(on, |at| reach(step, i, at, &on));
         let hits = on_hit::apply(step, i, &blows, cast.on_hit, blow);
-        on_hit::note(step, (i, c), events, hits);
+        on_hit::note(step, (i, c), events, hits, (&blows, uses));
     }
     let dealt = drained(step, i, cast) - before;
     if let Some((shared, before)) = &held {

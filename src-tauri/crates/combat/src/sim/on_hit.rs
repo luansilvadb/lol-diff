@@ -6,6 +6,7 @@ use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::ledger::Ledger;
 use super::step::Step;
+use super::sure::Blows;
 use crate::outcome::Source;
 
 /// Applies `share` of the on-hit effects of `i`, `on[k]` times on enemy `k`. Returns the hits.
@@ -28,17 +29,18 @@ pub(crate) fn apply<L: Ledger>(
     on.map(|times| times * share.max(1.0))
 }
 
-/// Notes `hits` of slot `c`. What goes off by itself does so once the counting is over, so its
+/// Notes `hits` of slot `c`, applied by `blows` of it. What goes off by itself does so once the counting is over, so its
 /// hits count in the next step.
 pub(crate) fn note<L: Ledger>(
     step: &mut Step<L>,
     (i, c): (usize, usize),
     events: Option<&mut Events>,
     hits: [f64; MAX_SIDE],
+    blows: Blows,
 ) {
     let slot = match events {
         Some(events) if step.roster.units[i].casts[c].trigger.is_none() => {
-            return events.strike(c, &hits);
+            return events.strike(c, &hits, blows);
         }
         Some(events) => &mut events.alone,
         None => &mut step.board.memory[i].struck,

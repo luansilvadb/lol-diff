@@ -18,11 +18,11 @@ pub(super) fn first(db: &Database) -> Verdict {
     let mut reasons = Reasons::default();
     zeroed::check(None, db, &mut reasons);
     // Says how much of the database is there, which needs nothing to compare with.
-    sheets::check(None, db, &mut reasons);
+    sheets::check(None, db, true, &mut reasons);
     Verdict { problems: reasons.problems(), change: reasons.finish(), ..Verdict::default() }
 }
 
-pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport) -> Verdict {
+pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport, same_reading: bool) -> Verdict {
     let mut reasons = Reasons::default();
     let ids: HashSet<u32> = db.items.iter().map(|item| item.id).collect();
     let removed: Vec<_> = published.items.iter().filter(|item| !ids.contains(&item.id)).collect();
@@ -44,7 +44,7 @@ pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport
     }
     coverage::check(published, db, &mut reasons);
     zeroed::check(Some(published), db, &mut reasons);
-    sheets::check(Some(published), db, &mut reasons);
+    let code_jumps = sheets::check(Some(published), db, same_reading, &mut reasons);
     if let Some(same) = engine.same_percent {
         let changed = 1.0 - same / 100.0;
         if changed > MAX_BUILDS_CHANGED {
@@ -62,5 +62,6 @@ pub(super) fn compare(published: &Database, db: &Database, engine: &EngineReport
         new_items: db.items.iter().filter(|i| !items.contains(&i.id)).map(|i| i.name_en.clone()).collect(),
         numbers,
         sheets: Default::default(),
+        code_jumps,
     }
 }

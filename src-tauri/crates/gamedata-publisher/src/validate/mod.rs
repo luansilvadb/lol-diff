@@ -42,6 +42,8 @@ pub struct Context<'a> {
     pub declared_items: Option<&'a [u32]>,
     pub published: Option<&'a Database>,
     pub engine: &'a EngineReport,
+    /// The code that read the published sheets read the candidate's; false also when not known.
+    pub same_reading: bool,
 }
 
 #[derive(Debug, Default)]
@@ -54,6 +56,8 @@ pub struct Verdict {
     pub new_items: Vec<String>,
     pub numbers: Vec<NumberChange>,
     pub sheets: SheetNotes,
+    /// Sheets that jumped by our code alone: they hold nothing, and are told.
+    pub code_jumps: Vec<String>,
 }
 
 // The enemy is only the circumstance it failed in, and an item id in the reason one of many.
@@ -82,7 +86,7 @@ pub fn judge(db: &Database, context: &Context) -> Verdict {
         hard.add(codes::ENGINE_FAILED, subject(failure), describe(failure));
     }
     let mut verdict = match context.published {
-        Some(published) => changes::compare(published, db, context.engine),
+        Some(published) => changes::compare(published, db, context.engine, context.same_reading),
         None => changes::first(db),
     };
     verdict.sheets = sheets::notes(db);

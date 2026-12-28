@@ -37,6 +37,8 @@ pub struct Candidate {
     pub icons: IconCount,
     /// What the proof of the sheets did, or why it did not run.
     pub reviewed: std::result::Result<Reviewed, String>,
+    /// As `Proving::same_reading`.
+    pub same_reading: bool,
 }
 
 /// What the new sheets are proved against.
@@ -148,5 +150,6 @@ pub fn build(
         declared_items: report.declared_items,
         icons: IconCount { total, downloaded, reused },
         reviewed,
+        same_reading: proving.same_reading,
     })))
 }

@@ -57,8 +57,10 @@ pub(super) fn evaluate(
         declared_items: Some(&candidate.declared_items),
         published: published.as_ref().map(|p| &p.db),
         engine: &engine,
+        same_reading: candidate.same_reading,
     };
     let verdict = judge(&db, &context);
+    report.sheets_jumped(verdict.code_jumps, &mut state.sheets_told);
     report.new_champions = verdict.new_champions;
     report.new_items = verdict.new_items;
     report.numbers = verdict.numbers;

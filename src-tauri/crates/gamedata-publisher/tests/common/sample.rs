@@ -36,7 +36,16 @@ impl Sample {
     }
 
     pub fn judge(&self, candidate: &Database, published: Option<&Database>, engine: &EngineReport) -> Verdict {
-        let context = Context { folder: &self.folder, declared_items: Some(&[9000]), published, engine };
+        let context =
+            Context { folder: &self.folder, declared_items: Some(&[9000]), published, engine, same_reading: true };
+        judge(candidate, &context)
+    }
+
+    /// The verdict when the code that read the published sheets is not the one that read these.
+    pub fn judge_new_code(&self, candidate: &Database, published: &Database) -> Verdict {
+        let (folder, engine) = (&self.folder, &EngineReport::default());
+        let published = Some(published);
+        let context = Context { folder, declared_items: Some(&[9000]), published, engine, same_reading: false };
         judge(candidate, &context)
     }
 

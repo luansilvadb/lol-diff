@@ -104,9 +104,9 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
             let hits = on_hit::apply(step, i, &on, channel.on_hit, blow);
             // Only the keys have a place in `casts`.
             if cast.trigger.is_none() {
-                events.cast(c, channel.on_hit, &on);
+                events.cast(c, channel.on_hit, (&on, shots));
             }
-            on_hit::note(step, (i, c), Some(&mut *events), hits);
+            on_hit::note(step, (i, c), Some(&mut *events), hits, (&on, shots));
         }
         mark(step, i, &on);
         if channel.replaces_attacks {

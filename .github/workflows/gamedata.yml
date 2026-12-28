@@ -17,7 +17,8 @@
 #
 # A run fails when new data is held (run it again with `approve` to publish it), when the sources
 # have been unreachable for a day, or, once for each problem and after publishing, when the proof of
-# the combat sheets finds one that lacks something or cannot run at all.
+# the combat sheets finds one that lacks something or cannot run at all, or when a sheet says much
+# more or less only because our code changed (the game's data as it was).
 name: Game data
 
 on:
@@ -227,7 +228,7 @@ jobs:
         run: |
           case "$CODE" in
             3) echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it." ;;
-            5) echo "::error title=Game data sheets::A combat sheet lacks something (under study, or kept as it was), or their proof did not run and the sheets were not checked. The proof never holds data back. The summary of the publish job says which it is, and why." ;;
+            5) echo "::error title=Game data sheets::A combat sheet lacks something (under study, or kept as it was), jumped with our code, or their proof did not run and the sheets were not checked. None of this holds data back. The summary of the publish job says which it is, and why." ;;
             *) echo "::error title=Game data sources::The sources or icons have been unavailable for a day." ;;
           esac
           exit 1

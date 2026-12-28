@@ -70,35 +70,62 @@ fn is_damage(kind: HitKind) -> bool {
     matches!(kind, HitKind::Physical | HitKind::Magic | HitKind::True)
 }
 
-fn measure(ability: &Value) -> Measure {
-    let rank = ability.get("ranks").and_then(Value::as_u64).and_then(|rank| u8::try_from(rank).ok()).unwrap_or(1);
+// What one hit adds in a plain fight; None for what is not damage that always lands.
+fn landing(hit: &Value, rank: u8) -> Option<Measure> {
     let value = |formula: &Formula| formula.value(rank, LEVEL, &figure);
-    let hits = ability.get("hits").and_then(Value::as_array).into_iter().flatten();
-    let plain = hits
-        .filter_map(|hit| Landing::deserialize(hit).ok())
-        .filter(|hit| is_damage(hit.kind) && hit.when == When::Always);
-    plain.fold(Measure::default(), |total, hit| {
-        let ticks = match &hit.timing {
-            Timing::Every { interval, seconds: Some(seconds) } if *interval > 0.0 => {
-                (value(seconds) / interval).max(1.0)
-            }
-            _ => 1.0,
-        };
-        let times = hit.count * ticks;
-        Measure { hits: total.hits + times, damage: total.damage + value(&hit.formula) * times }
+    let hit = Landing::deserialize(hit).ok().filter(|hit| is_damage(hit.kind) && hit.when == When::Always)?;
+    let ticks = match &hit.timing {
+        Timing::Every { interval, seconds: Some(seconds) } if *interval > 0.0 => (value(seconds) / interval).max(1.0),
+        _ => 1.0,
+    };
+    let times = hit.count * ticks;
+    Some(Measure { hits: times, damage: value(&hit.formula) * times })
+}
+
+// What the hits of `holder` (an ability or a piece) add up to.
+fn measure(holder: &Value, rank: u8) -> Measure {
+    let hits = holder.get("hits").and_then(Value::as_array).into_iter().flatten();
+    hits.filter_map(|hit| landing(hit, rank)).fold(Measure::default(), |total, hit| Measure {
+        hits: total.hits + hit.hits,
+        damage: total.damage + hit.damage,
     })
+}
+
+/// All the damage written anywhere in a sheet, at the last rank: the same wherever a hit moves to.
+pub(super) fn everywhere(sheet: &Value) -> f64 {
+    let own = landing(sheet, u8::MAX).map_or(0.0, |hit| hit.damage);
+    let under: f64 = match sheet {
+        Value::Object(map) => map.values().map(everywhere).sum(),
+        Value::Array(list) => list.iter().map(everywhere).sum(),
+        _ => 0.0,
+    };
+    own + under
+}
+
+fn add(all: &mut BTreeMap<String, Measure>, name: String, found: Measure) {
+    let total = all.entry(name).or_default();
+    total.hits += found.hits;
+    total.damage += found.damage;
 }
 
 /// Each ability of a champion's sheet by its key and form ("Q", "R Spider").
 pub(super) fn abilities(kit: &Value) -> BTreeMap<String, Measure> {
-    let mut all: BTreeMap<String, Measure> = BTreeMap::new();
+    let mut all = BTreeMap::new();
     for ability in kit.get("abilities").and_then(Value::as_array).into_iter().flatten() {
         let text = |field| ability.get(field).and_then(Value::as_str);
         let name = [text("slot"), text("form")].into_iter().flatten().collect::<Vec<_>>().join(" ");
-        let found = measure(ability);
-        let total = all.entry(name).or_default();
-        total.hits += found.hits;
-        total.damage += found.damage;
+        let rank = ability.get("ranks").and_then(Value::as_u64).and_then(|rank| u8::try_from(rank).ok()).unwrap_or(1);
+        add(&mut all, name, measure(ability, rank));
+    }
+    all
+}
+
+/// The same with what only lands while the stacks are full, which is the passive's.
+pub(super) fn with_full_stacks(kit: &Value) -> BTreeMap<String, Measure> {
+    let mut all = abilities(kit);
+    let pieces = kit.get("mechanics").and_then(Value::as_array).into_iter().flatten();
+    for piece in pieces.filter_map(|piece| piece.get("AtMaxStacks")) {
+        add(&mut all, "P".to_string(), measure(piece, 1));
     }
     all
 }
