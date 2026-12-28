@@ -146,9 +146,8 @@ fn the_app_is_tested_with_what_coach_progress_makes_of_each_case() {
         std::fs::write(&kept, &made).expect("written");
     }
     let kept = std::fs::read_to_string(&kept).unwrap_or_default();
-    assert_eq!(
-        made.trim_end(),
-        kept.trim_end(),
-        "run with UPDATE_PROGRESS=1"
-    );
+    // The content, not the text: in the whole workspace `serde_json` writes keys in another order.
+    let made: Value = serde_json::from_str(&made).expect("the command writes JSON");
+    let kept: Value = serde_json::from_str(&kept).unwrap_or_default();
+    assert_eq!(made, kept, "run with UPDATE_PROGRESS=1");
 }
