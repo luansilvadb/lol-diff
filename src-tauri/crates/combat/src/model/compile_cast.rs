@@ -84,7 +84,7 @@ pub(crate) fn lower(
         on_hit: number(ability.on_hit, 0.0, 10.0),
         resets_attack: ability.resets_attack,
         life_steal: share(ability.life_steal),
-        gives_back: ability.gives_back.map(kept),
+        gives_back: ability.gives_back.map(|raw| kept(raw, ctx)),
         channel: ability.channel.map(channel),
         needs: ability.needs,
         shot: walkable(ability).then(|| {

@@ -6,7 +6,8 @@ use combat::{
     Source,
 };
 
-use super::common::{body, bolt, dummy::dummy, dummy::near, dummy::turret};
+use super::common::dummy::{all_of, dummy, instant_bolt, near, stretch, turret};
+use super::common::{body, bolt};
 
 /// Damage one with `key` alone deals to a dummy, the health it gets for itself meanwhile and the
 /// uses it makes of the key.
@@ -103,4 +104,33 @@ fn only_what_its_own_key_drains_comes_back_on_top_of_the_cap() {
     let (hurt, taken) = (given_back(20.0, 500.0, turret(), &[]), given_back(20.0, 0.0, turret(), &[]));
     assert!(taken > 0.0 && taken < given_back(0.0, 0.0, turret(), &[]), "{taken}");
     near(hurt, taken + alone, 1.0);
+}
+
+/// Like a reduction of damage, what keeps a share of it runs out by the clock: in a large fight the
+/// time it covers is as much shorter as the cooldown that brings it back.
+#[test]
+fn the_window_that_keeps_damage_runs_out_by_the_clock() {
+    let given = |foes: usize| {
+        let mut mine = body(1.0e5);
+        mine.current_health = Some(5.0e4);
+        // One use in the whole fight, and all that hurts is one enemy's 400 a second.
+        let mut key = instant_bolt(1.0, 1000.0);
+        key.gives_back = Some(GivesBack {
+            seconds: 6.0,
+            first: 1.0,
+            first_seconds: 0.0,
+            share: 1.0,
+            most: 0.0,
+            back: 1.0,
+        });
+        mine.abilities = vec![key];
+        let mut foe = turret();
+        foe.stats.base_attack_damage = 400.0;
+        foe.stats.health = 1.0e6;
+        let mut theirs = vec![foe];
+        theirs.resize(foes, dummy());
+        all_of(&[mine], &theirs).mine[0].damage_prevented
+    };
+    near(given(1), 2400.0, 100.0);
+    near(given(5), 2400.0 / stretch(6.0), 100.0);
 }

@@ -11,7 +11,7 @@ use serde_json::Value;
 use super::atoms::Atoms;
 use super::champion::carried as of_key;
 use super::gear::{carried as of_effects, named, said};
-use super::{delivered, prove, wording, Base, Code, Finding, Kind};
+use super::{delivered, elsewhere, prove, wording, Base, Code, Finding, Kind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fate {
@@ -124,7 +124,8 @@ fn lost(compared: &Compared, kind: Kind, id: &str, before: &Value) -> Vec<Findin
         let now = after.get(&at).map(counted).unwrap_or_default();
         let words = |base: &Base| said(base, kind, id, &at);
         let (old, new) = (words(compared.published), words(compared.candidate));
-        let gone = before.difference(&now).filter(|what| !wording::taken_back(what, &old, &new));
+        let misread = |what: &str| elsewhere::never_an_area(compared.candidate, id, &at, what);
+        let gone = before.difference(&now).filter(|what| !wording::taken_back(what, &old, &new) && !misread(what));
         let gone: Vec<String> = gone.cloned().collect();
         if !gone.is_empty() {
             let what = format!("no longer counts: {}", gone.join(", "));

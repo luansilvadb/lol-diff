@@ -21,9 +21,22 @@ pub fn at_the_first(text: &str) -> bool {
     !before.contains("damage") && !spreads(&text)
 }
 
+/// Whether the words send what it does at whoever is nearest: shot by shot, one at a time, whatever
+/// direction the records take it in ("fires through the nearest enemy" goes on past it).
+pub fn at_the_nearest(text: &str) -> bool {
+    regex!(r"(?i)\b(?:firing|fires|shoots)\b[^.]{0,30}\bat the (?:nearest|closest) (?:visible )?enemy\b").is_match(text)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::at_the_first;
+    use super::{at_the_first, at_the_nearest};
+
+    #[test]
+    fn shots_at_the_nearest_reach_one_and_what_goes_through_it_does_not() {
+        assert!(at_the_nearest("Swings around it, repeatedly firing at the nearest enemy."));
+        assert!(!at_the_nearest("Fires spikes through the nearest enemy, dealing damage to all enemies hit."));
+        assert!(!at_the_nearest("Rapidly attacking the three nearest enemy champions."));
+    }
 
     #[test]
     fn a_hook_stops_and_a_spear_goes_on() {

@@ -29,6 +29,7 @@ mod subject;
 mod timing;
 mod tokens;
 mod totals;
+mod unmarked;
 mod untagged;
 mod when;
 mod whom;
@@ -41,6 +42,7 @@ use gamedata::kit::{
 use lazy_regex::regex;
 
 pub use tokens::{read as tokenize, Tooltip};
+pub use unmarked::to_the_unmarked;
 pub use whom::{helps, lands_after};
 
 use crate::formula::{self, Context};

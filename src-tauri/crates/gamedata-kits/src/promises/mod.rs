@@ -91,6 +91,15 @@ fn plain(sentence: &str) -> String {
     said.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
 }
 
+// What only looks like a promise. "Heals for 25% of physical damage dealt": the damage a share is
+// taken of is dealt by other words. "Packmates become Untargetable": a bare plural that opens its
+// clause is something else's doing, unlike "Elise and her Spiderlings become".
+fn without_look_alikes(sentence: &str) -> String {
+    let base = regex!(r"\bof (?:the |all )?(?:physical|magic|true) damage (?:dealt|taken)\b");
+    let others = regex!(r"(^|[,;:] )(?:the )?[a-z]+s (?:become|are) untargetable\b");
+    others.replace_all(&base.replace_all(sentence, "of damage"), "${1}").into_owned()
+}
+
 /// Every promise of `words`, each with the first sentence that makes it. Tags, if any, are read
 /// through: a champion's tooltip and an item's plain text are the same to this.
 pub fn promises(words: &str) -> Vec<(Promise, String)> {
@@ -98,11 +107,12 @@ pub fn promises(words: &str) -> Vec<(Promise, String)> {
     let mut found: Vec<(Promise, String)> = Vec::new();
     for sentence in tokenize(words).sentences {
         let plain = plain(&sentence.text);
+        let read = without_look_alikes(&plain);
         for (promise, says, unless) in &rules {
-            let taken_back = unless.is_some_and(|unless| unless.is_match(&plain));
-            let alone = rules::needs(*promise).is_some_and(|beside| !beside.is_match(&plain));
+            let taken_back = unless.is_some_and(|unless| unless.is_match(&read));
+            let alone = rules::needs(*promise).is_some_and(|beside| !beside.is_match(&read));
             let known = found.iter().any(|(known, _)| known == promise);
-            if says.is_match(&plain) && !taken_back && !alone && !known {
+            if says.is_match(&read) && !taken_back && !alone && !known {
                 found.push((*promise, plain.clone()));
             }
         }

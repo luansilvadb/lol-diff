@@ -8,9 +8,11 @@ use gamedata_kits::{promises, Promise};
 use serde_json::Value;
 
 use super::atoms::{self, Atom, Atoms};
-use super::{claims, delivered, doubts, pieces, Base, Code, Finding};
+use super::elsewhere::Asked;
+use super::{claims, delivered, doubts, elsewhere, pieces, Base, Code, Finding};
 
-const KEYS: [(&str, Slot); 5] = [("P", Slot::P), ("Q", Slot::Q), ("W", Slot::W), ("E", Slot::E), ("R", Slot::R)];
+pub(super) const KEYS: [(&str, Slot); 5] =
+    [("P", Slot::P), ("Q", Slot::Q), ("W", Slot::W), ("E", Slot::E), ("R", Slot::R)];
 
 fn text<'a>(value: &'a Value, field: &str) -> Option<&'a str> {
     value.get(field).and_then(Value::as_str)
@@ -21,27 +23,19 @@ pub(super) fn of_key<'a>(kit: &'a Value, key: &'a str) -> impl Iterator<Item = &
     all.filter(move |ability| text(ability, "slot") == Some(key))
 }
 
-// A second cast is often written as a hit that lands twice, or as a second hit of damage.
-fn several(ability: &Value) -> bool {
-    let hits = || ability.get("hits").and_then(Value::as_array).into_iter().flatten();
-    let twice = hits().filter_map(|hit| hit.get("count")?.as_f64()).any(|count| count > 1.0);
-    let damage = |hit: &&Value| matches!(text(hit, "kind"), Some("Physical" | "Magic" | "True"));
-    twice || hits().filter(damage).filter(|hit| text(hit, "when") == Some("Always")).count() > 1
-}
-
 // The abilities `wanted` of one key and its mechanics, which name no form.
 fn gathered(kit: &Value, key: &str, wanted: impl Fn(&Value) -> bool) -> Atoms {
     let mut found = Atoms::new();
-    for ability in of_key(kit, key).filter(|ability| wanted(ability)) {
+    let abilities: Vec<&Value> = of_key(kit, key).filter(|ability| wanted(ability)).collect();
+    for ability in &abilities {
         atoms::walk(&atoms::settled(ability), &mut found);
-        if several(ability) {
-            found.insert(Atom { what: "several".into(), counted: true });
-        }
     }
+    let pieces = pieces::mechanics(kit, key);
+    found.extend(elsewhere::several(key, &abilities, &pieces).map(|what| Atom { what, counted: true }));
     if of_key(kit, key).count() > 1 {
         found.insert(Atom { what: "form".into(), counted: true });
     }
-    for (name, body) in pieces::mechanics(kit, key) {
+    for (name, body) in pieces {
         found.insert(Atom { what: format!("mechanic {name}"), counted: true });
         atoms::walk(body, &mut found);
         let told = pieces::does(name, body).into_iter().flatten();
@@ -61,18 +55,24 @@ fn short(sentence: &str) -> String {
 
 // The words against the sheet, one promise at a time; `of` names the form they speak of, and what
 // only one of the `others` keeps is left in doubt.
-fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, others: &[Atoms], out: &mut Vec<Finding>) {
-    for (promise, sentence) in said {
-        let Some(present) = delivered::broken(*promise, atoms) else { continue };
-        let name = delivered::name(*promise);
+fn promised(asked: &Asked, of: &str, words: &str, atoms: &Atoms, others: &[Atoms], out: &mut Vec<Finding>) {
+    let lacking = promises(words).into_iter().filter_map(|(promise, sentence)| {
+        delivered::broken(promise, atoms).map(|present| (promise, sentence, present))
+    });
+    let past = elsewhere::past_takedown(asked, words).map(|sentence| (Promise::Refund, sentence, false));
+    for (promise, sentence, present) in lacking.chain(past) {
+        if elsewhere::answers(asked, promise, &sentence, atoms) {
+            continue;
+        }
+        let name = delivered::name(promise);
         let (code, what) = if present {
             (Code::Uncounted, format!("{name}: only behind a condition the fight does not count{of}"))
         } else {
-            (Code::Missing, format!("{name}: not in the sheet{of} (\"{}\")", short(sentence)))
+            (Code::Missing, format!("{name}: not in the sheet{of} (\"{}\")", short(&sentence)))
         };
-        let finding = Finding::new(code, key, what);
-        let finding = if present { finding } else { finding.weighed(delivered::telling(*promise)) };
-        let doubt = others.iter().any(|other| delivered::broken(*promise, other).is_none());
+        let finding = Finding::new(code, asked.key, what);
+        let finding = if present { finding } else { finding.weighed(delivered::telling(promise)) };
+        let doubt = others.iter().any(|other| delivered::broken(promise, other).is_none());
         out.push(if doubt { finding.weighed(false) } else { finding });
     }
 }
@@ -93,11 +93,12 @@ fn empowered(kit: &Value, key: &str) -> Option<Atoms> {
 
 // The words of one key, each part of them against the sheet of whom it speaks of.
 fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Atoms, out: &mut Vec<Finding>) {
+    let asked = |form| Asked { base, id, kit, key, form };
     let said = claims::words(base, id, slot, kit, key);
     for (form, words) in &said {
         // The short text speaks of the key as a whole.
         let Some(form) = *form else {
-            promised(key, "", &promises(words), atoms, &[], out);
+            promised(&asked(None), "", words, atoms, &[], out);
             continue;
         };
         for stretch in claims::stretches(&said, kit, key, form, words) {
@@ -107,7 +108,7 @@ fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Ato
             let mut others: Vec<Atoms> = stretch.maybe.iter().map(|one| sheet(Some(one))).collect();
             let inside = form.is_none() && stretch.of.is_some();
             others.extend(inside.then(|| empowered(kit, key)).flatten());
-            promised(key, &of, &promises(&stretch.words), &sheet(stretch.of), &others, out);
+            promised(&asked(stretch.of), &of, &stretch.words, &sheet(stretch.of), &others, out);
         }
     }
 }
@@ -132,7 +133,7 @@ fn key_of(left: &LeftOut) -> &str {
     }
 }
 
-fn left_out(base: &Base, id: &str) -> BTreeMap<String, Vec<Finding>> {
+fn left_out(base: &Base, id: &str, kit: &Value) -> BTreeMap<String, Vec<Finding>> {
     let mut all: BTreeMap<String, Vec<Finding>> = BTreeMap::new();
     let Some(fighter) = base.fighter(id) else { return all };
     // What the reading gave up on is told from the sheet itself, and a team is there for allies.
@@ -141,7 +142,8 @@ fn left_out(base: &Base, id: &str) -> BTreeMap<String, Vec<Finding>> {
     for left in fighter.left_out().iter().filter(|left| missing(left.why) && !left.other_build) {
         let key = key_of(left).to_string();
         let what = format!("{}: left out of the fight ({:?})", left.what, left.why);
-        all.entry(key.clone()).or_default().push(Finding::new(Code::LeftOut, key, what));
+        let answered = left.why == Why::Conditional && elsewhere::counted_beside(kit, &key, &left.what);
+        all.entry(key.clone()).or_default().push(Finding::new(Code::LeftOut, key, what).weighed(!answered));
     }
     all
 }
@@ -168,7 +170,7 @@ pub fn champion(base: &Base, id: &str) -> Vec<Finding> {
     let Some(kit) = base.kit(id) else {
         return vec![Finding::new(Code::Vanished, "all", "no combat sheet")];
     };
-    let mut left = left_out(base, id);
+    let mut left = left_out(base, id, kit);
     let mut out = Vec::new();
     for (key, slot) in KEYS {
         let atoms = carried(kit, key);

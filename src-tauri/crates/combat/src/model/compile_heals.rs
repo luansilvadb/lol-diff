@@ -44,11 +44,13 @@ pub(crate) fn lower(heals: &Heals, ctx: &Against, mending: &mut Mending) {
     }
 }
 
-pub(crate) fn kept(raw: GivesBack) -> GivesBack {
+/// The window runs out by the clock, as the cooldown that brings it back does: left as written, in
+/// a large fight it would cover that many times more of the damage.
+pub(crate) fn kept(raw: GivesBack, ctx: &Against) -> GivesBack {
     GivesBack {
-        seconds: number(raw.seconds, 0.25, 60.0),
+        seconds: ctx.felt(number(raw.seconds, 0.25, 60.0)),
         first: share(raw.first),
-        first_seconds: number(raw.first_seconds, 0.0, 60.0),
+        first_seconds: ctx.felt(number(raw.first_seconds, 0.0, 60.0)),
         share: share(raw.share),
         most: positive(raw.most),
         back: share(raw.back),

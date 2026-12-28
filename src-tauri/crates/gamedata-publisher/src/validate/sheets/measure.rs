@@ -70,36 +70,51 @@ fn is_damage(kind: HitKind) -> bool {
     matches!(kind, HitKind::Physical | HitKind::Magic | HitKind::True)
 }
 
-// What one hit adds in a plain fight; None for what is not damage that always lands.
-fn landing(hit: &Value, rank: u8) -> Option<Measure> {
+// What one hit adds and when; None for what is not damage.
+pub(super) fn landing(hit: &Value, rank: u8) -> Option<(When, Measure)> {
     let value = |formula: &Formula| formula.value(rank, LEVEL, &figure);
-    let hit = Landing::deserialize(hit).ok().filter(|hit| is_damage(hit.kind) && hit.when == When::Always)?;
+    let hit = Landing::deserialize(hit).ok().filter(|hit| is_damage(hit.kind))?;
     let ticks = match &hit.timing {
         Timing::Every { interval, seconds: Some(seconds) } if *interval > 0.0 => (value(seconds) / interval).max(1.0),
         _ => 1.0,
     };
     let times = hit.count * ticks;
-    Some(Measure { hits: times, damage: value(&hit.formula) * times })
+    Some((hit.when, Measure { hits: times, damage: value(&hit.formula) * times }))
 }
 
-// What the hits of `holder` (an ability or a piece) add up to.
+#[derive(Deserialize)]
+struct Again {
+    of: HitKind,
+    kind: HitKind,
+    share: Formula,
+}
+
+// The share of other damage that `piece` deals on top of it. A share `of` no damage only turns part
+// of a hit into another kind, and adds none.
+pub(super) fn dealt_again(piece: &Value) -> Option<f64> {
+    let again = Again::deserialize(piece).ok().filter(|again| is_damage(again.of) && is_damage(again.kind))?;
+    Some(again.share.value(u8::MAX, LEVEL, &figure))
+}
+
+// What the hits of `holder` (an ability or a piece) add up to in a plain fight.
 fn measure(holder: &Value, rank: u8) -> Measure {
     let hits = holder.get("hits").and_then(Value::as_array).into_iter().flatten();
-    hits.filter_map(|hit| landing(hit, rank)).fold(Measure::default(), |total, hit| Measure {
+    let always = hits.filter_map(|hit| landing(hit, rank)).filter(|(when, _)| *when == When::Always);
+    always.fold(Measure::default(), |total, (_, hit)| Measure {
         hits: total.hits + hit.hits,
         damage: total.damage + hit.damage,
     })
 }
 
-/// All the damage written anywhere in a sheet, at the last rank: the same wherever a hit moves to.
-pub(super) fn everywhere(sheet: &Value) -> f64 {
-    let own = landing(sheet, u8::MAX).map_or(0.0, |hit| hit.damage);
-    let under: f64 = match sheet {
-        Value::Object(map) => map.values().map(everywhere).sum(),
-        Value::Array(list) => list.iter().map(everywhere).sum(),
-        _ => 0.0,
-    };
-    own + under
+// The entries of one of the lists of a sheet.
+pub(super) fn listed<'a>(kit: &'a Value, list: &str) -> impl Iterator<Item = &'a Value> {
+    kit.get(list).and_then(Value::as_array).into_iter().flatten()
+}
+
+// An ability by its key and form ("Q", "R Spider").
+pub(super) fn name(ability: &Value) -> String {
+    let text = |field| ability.get(field).and_then(Value::as_str);
+    [text("slot"), text("form")].into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
 
 fn add(all: &mut BTreeMap<String, Measure>, name: String, found: Measure) {
@@ -108,14 +123,12 @@ fn add(all: &mut BTreeMap<String, Measure>, name: String, found: Measure) {
     total.damage += found.damage;
 }
 
-/// Each ability of a champion's sheet by its key and form ("Q", "R Spider").
+/// Each ability of a champion's sheet, by its name.
 pub(super) fn abilities(kit: &Value) -> BTreeMap<String, Measure> {
     let mut all = BTreeMap::new();
-    for ability in kit.get("abilities").and_then(Value::as_array).into_iter().flatten() {
-        let text = |field| ability.get(field).and_then(Value::as_str);
-        let name = [text("slot"), text("form")].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    for ability in listed(kit, "abilities") {
         let rank = ability.get("ranks").and_then(Value::as_u64).and_then(|rank| u8::try_from(rank).ok()).unwrap_or(1);
-        add(&mut all, name, measure(ability, rank));
+        add(&mut all, name(ability), measure(ability, rank));
     }
     all
 }
@@ -123,22 +136,8 @@ pub(super) fn abilities(kit: &Value) -> BTreeMap<String, Measure> {
 /// The same with what only lands while the stacks are full, which is the passive's.
 pub(super) fn with_full_stacks(kit: &Value) -> BTreeMap<String, Measure> {
     let mut all = abilities(kit);
-    let pieces = kit.get("mechanics").and_then(Value::as_array).into_iter().flatten();
-    for piece in pieces.filter_map(|piece| piece.get("AtMaxStacks")) {
+    for piece in listed(kit, "mechanics").filter_map(|piece| piece.get("AtMaxStacks")) {
         add(&mut all, "P".to_string(), measure(piece, 1));
     }
     all
-}
-
-/// Whether anything in the sheet deals damage, in an ability or in a mechanic of any kind.
-pub(super) fn deals_damage(sheet: &Value) -> bool {
-    match sheet {
-        Value::Object(map) => {
-            let kind = map.get("kind").and_then(Value::as_str);
-            let hit = matches!(kind, Some("Physical" | "Magic" | "True")) && map.contains_key("formula");
-            hit || map.values().any(deals_damage)
-        }
-        Value::Array(list) => list.iter().any(deals_damage),
-        _ => false,
-    }
 }

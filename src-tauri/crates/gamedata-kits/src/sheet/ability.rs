@@ -104,6 +104,8 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);
     // Still dodged as the line it is, but it reaches nobody else.
     let target = if aimed && stops::at_the_first(&plain) { Target::Single } else { target };
+    // Nor do shots that each take whoever is nearest.
+    let target = if target == Target::Line && stops::at_the_nearest(&plain) { Target::Single } else { target };
     let range = leap::own_reach(&plain, dash).or(range);
     let words = text::tokenize(&text);
     let helps = text::helps(spell, slot, target, &words, &hits, &effects.states);

@@ -10,6 +10,7 @@
 //! - `stretches`: the default text of a key, cut where it turns to another form
 //! - `aside`: the words a `utility` entry answers for
 //! - `wording`: a promise kept in another shape, and one the game took out of the words
+//! - `elsewhere`: what another key, form or piece of the same champion answers for
 //! - `doubts`: what the reading is unsure of, told and listed when new
 //! - `review`: the robot's step, which amends a database before it is written (`write`)
 //! - `carry`: what takes its place in a round whose proof did not run
@@ -26,6 +27,7 @@ mod claims;
 mod compare;
 mod delivered;
 mod doubts;
+mod elsewhere;
 mod gear;
 mod memory;
 mod pieces;

@@ -86,7 +86,8 @@ fn one(
     let value = formula::shown(ctx, marker.name).ok()?;
     let percent = value.percent || after.trim_start().starts_with('%');
     // Only a kill says it so for every fight: the other such texts hang on a place or a thing picked up.
-    let new_wait = seconds && regex!(r"\bcooldown of this (?:ability|spell) to\s+$").is_match(&before);
+    let new_wait = seconds
+        && regex!(r"\b(?:cooldown of this (?:ability|spell)|this (?:ability|spell)'s cooldown) to\s+$").is_match(&before);
     let new_wait = new_wait && trigger(&whole, slot) == Some(Trigger::Takedown);
     if !(seconds && by || new_wait || percent && (by || part)) {
         return None;

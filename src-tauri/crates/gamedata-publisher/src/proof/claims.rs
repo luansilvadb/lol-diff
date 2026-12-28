@@ -30,7 +30,7 @@ pub(super) fn of_effect(effects: &[(String, String)], held: &BTreeMap<String, At
 /// The form the words speak of, the default one being `Some(None)`; None is the key as a whole.
 pub(super) type Form<'a> = Option<Option<&'a str>>;
 
-fn short_text<'a>(base: &'a Base, id: &str, slot: Slot) -> Option<&'a String> {
+pub(super) fn short_text<'a>(base: &'a Base, id: &str, slot: Slot) -> Option<&'a String> {
     let texts = base.parts.english.champions.get(id)?;
     match slot {
         Slot::P => Some(&texts.passive.description),

@@ -1,13 +1,15 @@
-//! The champions whose sheet says much more or much less than the published one did. A jump holds
-//! the database, unless the game's data for that champion is as it was and only our code moved: what
-//! we changed on purpose has passed our tests, so it goes out and is told.
+//! The champions whose sheet says much more or much less than the published one did, in what a
+//! plain fight adds up or in all the damage written. A jump holds the database, unless the game's
+//! data for that champion is as it was and only our code moved: what we changed on purpose has
+//! passed our tests, so it goes out and is told.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use gamedata::cdn::codes;
 use serde_json::Value;
 
 use super::measure::{self, Measure};
+use super::written::{written, Written};
 use super::{kit, Database, Reasons};
 use crate::limits::MAX_SHEET_RATIO;
 
@@ -42,19 +44,72 @@ fn same_data(before: &Value, after: &Value) -> bool {
     record(before).is_some_and(|was| record(after) == Some(was))
 }
 
-type Read = (Measure, Measure);
-
-fn read(all: &(BTreeMap<String, Measure>, BTreeMap<String, Measure>), ability: &str) -> Read {
-    let of = |map: &BTreeMap<String, Measure>| map.get(ability).copied().unwrap_or_default();
-    (of(&all.0), of(&all.1))
+// Read as zero, or wiped out.
+fn gone(was: f64, is: f64) -> bool {
+    was > 0.0 && is == 0.0
 }
 
-// The abilities of a champion that jumped from one sheet to the other.
-fn moved(before: &Value, after: &Value) -> Vec<(String, Read, Read)> {
-    let both = |sheet| (measure::abilities(sheet), measure::with_full_stacks(sheet));
-    let (was, is) = (both(before), both(after));
-    let all = was.1.keys().map(|ability| (ability.clone(), read(&was, ability), read(&is, ability)));
-    all.filter(|(_, was, is)| jumped(*was, *is)).collect()
+// All of an ability's damage far apart, or what it deals again; or what its hits, or its mechanics,
+// wrote of it gone and at least half of that nowhere in the other: a zero that the other half would
+// hide. Where most of it shows there, it only moved.
+fn written_jumped(was: Written, is: Written) -> bool {
+    let fell = was.all() - is.all();
+    let lost = |was: f64, is: f64| gone(was, is) && fell >= was / 2.0;
+    far(was.all(), is.all()) || far(was.again, is.again) || lost(was.own, is.own) || lost(was.mechanics, is.mechanics)
+}
+
+fn entry<T: Copy + Default>(all: &BTreeMap<String, T>, ability: &str) -> T {
+    all.get(ability).copied().unwrap_or_default()
+}
+
+struct Jump {
+    ability: String,
+    said: String,
+    silenced: bool,
+}
+
+struct Sheet {
+    hit: BTreeMap<String, Measure>,
+    full: BTreeMap<String, Measure>,
+    written: BTreeMap<String, Written>,
+}
+
+impl Sheet {
+    fn of(kit: &Value) -> Self {
+        let (hit, full) = (measure::abilities(kit), measure::with_full_stacks(kit));
+        Self { hit, full, written: written(kit) }
+    }
+
+    fn damage(&self) -> f64 {
+        self.written.values().map(|ability| ability.all()).sum()
+    }
+
+    fn again(&self) -> f64 {
+        self.written.values().map(|ability| ability.again).sum()
+    }
+}
+
+// `kept`: the champion writes as much damage as before, so what left one ability only moved.
+fn jump(was: &Sheet, is: &Sheet, ability: &str, kept: bool) -> Option<Jump> {
+    let plain = |sheet: &Sheet| (entry(&sheet.hit, ability), entry(&sheet.full, ability));
+    let (before, after) = (plain(was), plain(is));
+    let (all_before, all_after) = (entry(&was.written, ability), entry(&is.written, ability));
+    let metered = jumped(before, after);
+    let written = !kept && written_jumped(all_before, all_after);
+    if !metered && !written {
+        return None;
+    }
+    let said = if metered {
+        format!("{} -> {}", before.1, after.1)
+    } else if !close(all_before.again, all_after.again) {
+        format!("{} of other damage dealt again -> {}", all_before.again, all_after.again)
+    } else {
+        format!("{:.0} damage written -> {:.0}", all_before.all(), all_after.all())
+    };
+    // Zero or not: what is added here needs no common unit.
+    let nothing = gone(all_before.all() + all_before.again, all_after.all() + all_after.again);
+    let silenced = gone(before.1.damage, after.1.damage) || (written && nothing);
+    Some(Jump { ability: ability.to_string(), said, silenced })
 }
 
 /// Holds the champions that jumped; what jumped by our own code alone comes back, to be told.
@@ -65,18 +120,20 @@ pub(super) fn check(published: &Database, db: &Database, same_reading: bool, rea
         let id = &champion.id;
         // A champion without a sheet is for `missing`: here both have one, and they are told apart.
         let (Some(before), Some(after)) = (kit(published, id), kit(db, id)) else { continue };
-        if measure::deals_damage(before) && !measure::deals_damage(after) {
+        let code_alone = !same_reading && same_data(before, after);
+        let (was, is) = (Sheet::of(before), Sheet::of(after));
+        if gone(was.damage(), is.damage()) {
             let case = format!("{id} dealt damage and now deals none");
             reasons.add(codes::DAMAGE_LOST, format!("champion {id}"), case);
             continue;
         }
-        let code_alone = !same_reading && same_data(before, after);
-        // Damage the meter does not count by its key, such as a piece's, is still in the sheet.
-        let kept = close(measure::everywhere(before), measure::everywhere(after));
-        for (ability, was, is) in moved(before, after) {
-            let case = format!("{id} {ability}: {} -> {}", was.1, is.1);
+        // Damage that only changed place, in an ability or a piece, is still in the sheet.
+        let kept = close(was.damage(), is.damage()) && close(was.again(), is.again());
+        let names: BTreeSet<&String> = was.full.keys().chain(was.written.keys()).collect();
+        for Jump { ability, said, silenced } in names.into_iter().filter_map(|name| jump(&was, &is, name, kept)) {
+            let case = format!("{id} {ability}: {said}");
             // A mistake of ours may just as well silence an ability: that still holds.
-            if code_alone && (kept || !(was.1.damage > 0.0 && is.1.damage == 0.0)) {
+            if code_alone && (kept || !silenced) {
                 ours.push(case);
             } else {
                 reasons.add(codes::SHEET_JUMP, format!("champion {id} {ability}"), case);

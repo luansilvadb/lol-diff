@@ -4,6 +4,7 @@
 mod jumps;
 mod measure;
 mod notes;
+mod written;
 
 use std::collections::HashMap;
 
