@@ -60,6 +60,13 @@ impl Mods {
         self.active.iter().map(held)
     }
 
+    /// How much more of one that piles up `times` more of `size` leaves a fighter with: what had
+    /// run out left nothing behind.
+    pub fn filled(&self, (who, id): (usize, usize), (size, times): (f64, f64)) -> f64 {
+        let held = self.held[who * self.many + id];
+        piled(held, (size, times)) - live(held)
+    }
+
     /// Puts `times` of one of `size` on a fighter during a step of `dt`.
     pub fn put(&mut self, (who, id): (usize, usize), of: &Mod, (size, times): (f64, f64), dt: f64) {
         let at = who * self.many + id;
@@ -73,10 +80,12 @@ impl Mods {
             self.anyone[id] = (refreshed(left, of.seconds, times, dt), who);
         }
         let (mut more, mut room) = (0.0, 0.0);
-        if of.whole {
-            let part = size * times.min(1.0);
+        // The health that bonus health fills stays, so a part of a use gives that part of it, as of
+        // what lasts longer than the fight: all of it for that part of the time would fill it all,
+        // and the rest of the use would fill it again.
+        if of.whole || of.stat == ModStat::Stat(BoostStat::Health) {
             held.0 = of.seconds;
-            held.1 = (had.1 + part).clamp(size.min(0.0), size.max(0.0));
+            held.1 = piled(had, (size, times));
             (more, room) = (held.1 - had.1, size - held.1);
         } else {
             held.0 = refreshed(had.0, of.seconds, times, dt);
@@ -121,4 +130,19 @@ impl Mods {
         self.active
             .retain(|&(who, id)| held[who * many + id].0 != 0.0);
     }
+}
+
+/// What one with these seconds left and this size is worth now: nothing once it has run out.
+fn live((left, size): (f64, f64)) -> f64 {
+    if left > 0.0 {
+        size
+    } else {
+        0.0
+    }
+}
+
+/// A part of one of `size` on top of what is in force, up to all of it.
+fn piled(held: (f64, f64), (size, times): (f64, f64)) -> f64 {
+    let part = size * times.min(1.0);
+    (live(held) + part).clamp(size.min(0.0), size.max(0.0))
 }

@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::follow::{excesses, loss, Account, Decision, Kind, Sided, Told};
+use coach::follow::{excesses, loss, Account, Compared, Decision, Kind, Sided, Told};
 use common::decided::{decisions, told, World, OTHER, USUAL};
 
 const MATCHES: usize = 8000;
@@ -136,7 +136,8 @@ fn an_item_of_which_the_engine_says_too_much_is_named() {
     };
     let all = decisions(GREEDY, MATCHES, 8);
     // Said to be worth two seconds more, each of ten matches, and it wins none.
-    let found = excesses(&told(&all, |_, _| OTHER, 2.0), 10.0, 200, kinds);
+    let said = told(&all, |_, _| OTHER, 2.0);
+    let found = excesses(Compared::items(&said, &said), 10.0, 200, kinds);
     let [most, least] = [0, 1].map(|at| &found.things[at]);
     assert_eq!((most.id, least.id), (OTHER, USUAL));
     assert!(
@@ -153,7 +154,8 @@ fn an_item_of_which_the_engine_says_too_much_is_named() {
     );
     // Where it wins what the engine says, nothing is out of place.
     let all = decisions(BETTER, MATCHES, 9);
-    let right = excesses(&told(&all, |_, _| OTHER, 2.0), 10.0, 200, kinds);
+    let said = told(&all, |_, _| OTHER, 2.0);
+    let right = excesses(Compared::items(&said, &said), 10.0, 200, kinds);
     assert!(
         right.things.iter().all(|one| one.over.abs() < 3.0),
         "{right:?}"

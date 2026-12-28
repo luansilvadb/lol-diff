@@ -1,7 +1,9 @@
 //! What `coach follow` says of items and runes apart, what it leaves unsaid, how long it goes on
 //! asking, and what one champion measured again leaves in place.
 
-use coach::follow::{excesses, merged, worth_asking, Brought, Kind, Report, Told, BEFORE};
+use coach::follow::{
+    excesses, merged, worth_asking, Brought, Compared, Kind, Report, Told, BEFORE,
+};
 use coach::progress::summed;
 use gamedata::{ProgressReading, Verdict};
 use serde_json::{json, Value};
@@ -22,7 +24,7 @@ fn report(items: &[Told], mut keystones: Vec<Told>) -> Value {
     };
     let when = ("2026-01-31".to_string(), "16.24".to_string());
     let plain = |_: u32| vec![Kind::Plain];
-    let report = Report::new(when, items, &brought, (&plain, &plain));
+    let report = Report::new(when, (items, items), &brought, (&plain, &plain));
     serde_json::to_value(report).expect("a report is JSON")
 }
 
@@ -91,7 +93,7 @@ fn plain_numbers_have_their_own_line_among_the_kinds() {
         greedy: 10.0,
     };
     let all = told(&decisions(greedy, 8000, 8), |_, _| OTHER, 2.0);
-    let found = excesses(&all, 10.0, 200, kinds);
+    let found = excesses(Compared::items(&all, &all), 10.0, 200, kinds);
     let plain = found.kinds.iter().find(|one| one.kinds == [Kind::Plain]);
     let plain = plain.expect("there is a line for them");
     assert!((plain.said - 2.0).abs() < 0.01, "{plain:?}");
@@ -103,7 +105,9 @@ fn what_was_never_valued_is_not_said_to_be_worth_nothing() {
     let mut all = better(2000);
     all.iter_mut()
         .for_each(|one| one.worth.retain(|(id, _)| *id != OTHER));
-    let found = excesses(&all, 10.0, 200, |_| vec![Kind::Plain]);
+    let found = excesses(Compared::items(&all, &all), 10.0, 200, |_| {
+        vec![Kind::Plain]
+    });
     assert!(found.things.iter().all(|one| one.id != OTHER), "{found:?}");
 }
 

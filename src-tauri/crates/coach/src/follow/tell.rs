@@ -51,23 +51,15 @@ impl<'a> Teller<'a> {
         mine - theirs
     }
 
-    /// `one` with what most people make there and what the engine said. None where it said nothing.
-    pub fn told(
-        &mut self,
-        (one, usual): (&Decision, u32),
-        class: Class,
-        made: &Made,
-        said: &Weighed,
-    ) -> Option<Told> {
-        let (lane, step) = (one.lane(), one.slot);
+    /// `one` as it was played, with nothing of the engine yet.
+    pub fn bought(&mut self, one: &Decision, class: Class, made: &Made) -> Told {
         let half = hidden(one.key(), self.seed);
-        let best = said.best?;
-        let share = made.share(lane, step, half, one.pick);
+        let share = made.share(one.lane(), one.slot, half, one.pick);
         let me = one.mine();
         let taken = |of: fn(&[u32; 3]) -> f64| of(&one.until) + of(&one.after);
-        Some(Told {
+        Told {
             game: self.game(one.key()),
-            spot: Spot::new(&me.champion, lane, step, class),
+            spot: Spot::new(&me.champion, one.lane(), one.slot, class),
             tier: one.tier.clone(),
             hidden: half,
             equal: [
@@ -87,10 +79,25 @@ impl<'a> Teller<'a> {
                 f64::from(*kills) + f64::from(*assists) - f64::from(*deaths)
             })),
             pick: one.pick,
+            ..Told::default()
+        }
+    }
+
+    /// `one` with what most people make there and what the engine said. None where it said nothing.
+    pub fn told(
+        &mut self,
+        (one, usual): (&Decision, u32),
+        class: Class,
+        made: &Made,
+        said: &Weighed,
+    ) -> Option<Told> {
+        let best = said.best?;
+        Some(Told {
             best,
             usual,
-            times: made.times(step, best),
+            times: made.times(one.slot, best),
             worth: said.close.clone(),
+            ..self.bought(one, class, made)
         })
     }
 

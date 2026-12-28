@@ -27,7 +27,7 @@ use super::standing::standing;
 use super::step::Step;
 use super::tally::Tally;
 use super::view::{look, View};
-use super::{apart, contact, guard, sides, statuses, waits};
+use super::{apart, at_line, contact, guard, sides, statuses, waits};
 
 /// Share of the fights below which what still happens in them is left out.
 const NEGLIGIBLE: f64 = 1.0e-4;
@@ -99,6 +99,7 @@ pub(crate) fn run<L: Ledger>(
             dash: [[0.0; MAX_SIDE]; MAX_UNITS],
             undying: std::array::from_fn(|i| view[i].undying),
             shrugged: [0.0; MAX_UNITS],
+            heading: None,
             under_fire,
             ledger: &mut *ledger,
             dt,
@@ -110,6 +111,7 @@ pub(crate) fn run<L: Ledger>(
         hand_out(&mut step);
         let mut tally = Tally::default();
         guard::spare(&mut step, &mut tally);
+        at_line::run(&mut step, &mut events);
         leech(&step, &mut tally);
         let excess = [0, 1].map(|side| settle(&mut step, side, &mut tally));
         statuses::granted(&mut step);

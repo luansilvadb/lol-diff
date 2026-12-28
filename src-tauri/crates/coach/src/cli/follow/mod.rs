@@ -106,11 +106,11 @@ pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
     }
     let strength = strength()?;
     let mut teller = Teller::new(&strength, asked.seed);
-    let items = asking::purchases(folder, &asked, known, &mut teller)?;
+    let [items, every] = asking::purchases(folder, &asked, known, &mut teller)?;
     let brought = bringing::brought(folder, &asked, known, &mut teller)?;
     let [of_item, of_rune] = kinds(&data);
     let when = (day::today(), patch.clone());
-    let mut report = Report::new(when, &items, &brought, (&of_item, &of_rune));
+    let mut report = Report::new(when, (&items, &every), &brought, (&of_item, &of_rune));
     report.agreement = whole_of(&patch, &engine);
     report.engine = engine;
     show::report(&report, &Names::new(&data.sheets)?);

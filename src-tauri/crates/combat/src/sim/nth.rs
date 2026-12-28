@@ -112,7 +112,10 @@ pub(crate) fn count<L: Ledger>(
     if let Some(trigger) = clock.filter(|trigger| !trigger.uncapped) {
         // Nothing adds up while it is on cooldown.
         let clock = &casts[trigger.clock];
-        ready = step.board.memory[i].casts[trigger.clock].refill.at_hand();
+        // One that each enemy keeps holds its hits back by the pause on each, below.
+        if !trigger.per_target {
+            ready = step.board.memory[i].casts[trigger.clock].refill.at_hand();
+        }
         let back = 1.0 / roster.regained(clock.recharge, clock.stored);
         needed.rest = needed.rest.max(back.min(NEVER));
     }

@@ -1,5 +1,6 @@
 use super::constants::{MAX_CASTS, MAX_SIDE};
 use crate::input::Counted;
+use crate::model::cast::Cast;
 use crate::model::slots::Slots;
 
 /// What one fighter did during the step, which its counting effects react to.
@@ -89,6 +90,33 @@ impl Events {
         on
     }
 
+    /// How surely one use of what `counted` names, an attack or a cast, gets to each enemy: the
+    /// most that any of them does. `again` are the on-hit effects applied once more that set it
+    /// off too: units may leave no attack of the holder's, and they are all there is to go by.
+    pub fn reached(
+        &self,
+        counted: Counted,
+        again: &[f64; MAX_SIDE],
+        casts: &[Cast],
+    ) -> [f64; MAX_SIDE] {
+        let mut most = [0.0; MAX_SIDE];
+        if counted.attacks {
+            let blows: [f64; MAX_SIDE] = std::array::from_fn(|k| self.attacks[k] + again[k]);
+            // All of them make one use, or a blow that applies twice would reach two enemies.
+            surest(&mut most, &blows, 0.0);
+        }
+        for c in self.wrote.each() {
+            if counted.abilities & (1 << c) != 0 {
+                surest(&mut most, &self.casts[c], self.used[c]);
+            } else if counted.attacks {
+                // Applying them more than once a use gets it to nobody else.
+                let share = casts[c].channel.map_or(casts[c].on_hit, |channel| channel.on_hit);
+                surest(&mut most, &self.struck[c], self.used[c] * share.max(1.0));
+            }
+        }
+        most
+    }
+
     /// The same where a use of some abilities counts for as many as `times` says.
     #[inline]
     pub fn counting(&self, counted: Counted, times: &[(u8, f64)]) -> [f64; MAX_SIDE] {
@@ -141,6 +169,17 @@ impl Events {
             }
         }
         sum
+    }
+}
+
+/// What one use splits among several adds up to one of it; what it gets to on each is its own.
+fn surest(most: &mut [f64; MAX_SIDE], landed: &[f64; MAX_SIDE], uses: f64) {
+    let total: f64 = landed.iter().sum();
+    let one = if uses > 0.0 { total.min(uses) } else { total };
+    if one > 0.0 {
+        for (most, hits) in most.iter_mut().zip(landed) {
+            *most = most.max((hits / one).min(1.0));
+        }
     }
 }
 

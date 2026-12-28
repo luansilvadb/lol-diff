@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::account::{Figure, Sided};
+use super::compared::Compared;
 use super::excess::{excesses, Excesses};
 use super::kinds::Kind;
 use super::lane::{of_lane, OfLane};
@@ -121,10 +122,11 @@ fn lanes(all: &[Told]) -> BTreeMap<&str, Vec<usize>> {
 }
 
 impl Report {
-    /// `kinds` tells the kinds of effect of an item and of a rune.
+    /// `items` are the purchases the engine was asked about and `every` one there is, which only
+    /// tells the matches won by each item. `kinds` tells the kinds of effect of an item and of a rune.
     pub fn new(
         (at, patch): (String, String),
-        items: &[Told],
+        (items, every): (&[Told], &[Told]),
         brought: &Brought,
         kinds: (KindsOf, KindsOf),
     ) -> Report {
@@ -154,12 +156,13 @@ impl Report {
                 .known
                 .then(|| (tier.to_string(), Said::from(of.wins)))
         };
-        let side = |all: &[Told], sided: &Sided| Side::new(all, sided, kinds.1);
+        let side = |all: &[Told], sided: &Sided| Side::new(Compared::brought(all), sided, kinds.1);
         let of = |all: &[Told]| side(all, &Sided::new(all, whole));
         let games: BTreeSet<u32> = items.iter().map(|one| one.game).collect();
-        let bought = Side::new(items, &sided, kinds.0);
+        let bought = Side::new(Compared::items(items, every), &sided, kinds.0);
         let keystones = side(&brought.keystones, &keyed);
-        let lesser = excesses(&brought.lesser, keystones.excess.rate, LEAST, kinds.1);
+        let lesser = Compared::brought(&brought.lesser);
+        let lesser = excesses(lesser, keystones.excess.rate, LEAST, kinds.1);
         Report {
             at,
             patch,

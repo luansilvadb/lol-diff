@@ -15,14 +15,15 @@ use crate::words;
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     match mechanic {
         Mechanic::OnCooldown { counted, cooldown, hits: dealt, controls } => {
-            let wait = shortened(ctx, kit, number(ctx, cooldown, rank));
-            on_cooldown(ctx, kit, counted, (wait, 1), dealt, controls, rank)
+            let own = number(ctx, cooldown, rank);
+            let waits = (shortened(ctx, kit, own), 1, on_each(kit, own, rank));
+            on_cooldown(ctx, kit, counted, waits, dealt, controls, rank)
         }
         Mechanic::EachOnCooldown { count, counted, cooldown, hits: dealt } => {
             // Each comes back on its own while the others do, and they are spread around the champion:
             // one is there as often as all of them together come back, and not all of them at once.
             let each = number(ctx, cooldown, rank) / f64::from((*count).max(1));
-            on_cooldown(ctx, kit, counted, (each, 1), dealt, &[], rank)
+            on_cooldown(ctx, kit, counted, (each, 1, false), dealt, &[], rank)
         }
         Mechanic::AfterCast { hits: dealt, controls, .. } => {
             let crowd = control::held(ctx, PASSIVE, controls, rank).crowd();
@@ -57,7 +58,7 @@ fn on_cooldown(
     ctx: &Ctx,
     kit: &Kit,
     counted: &[Trigger],
-    (cooldown, charges): (f64, u8),
+    (cooldown, charges, per_target): (f64, u8, bool),
     dealt: &[Hit],
     controls: &[gamedata::kit::Control],
     rank: u8,
@@ -65,7 +66,7 @@ fn on_cooldown(
     let events = words::counted(&ctx.who.casts, counted);
     let held = control::held(ctx, PASSIVE, controls, rank);
     let simple = charges <= 1 && held.is_empty() && dealt.iter().all(|hit| words::damage(hit.kind).is_some());
-    if simple && events != combat::Counted::default() {
+    if simple && !per_target && events != combat::Counted::default() {
         return vec![Effect::OnCooldown { counted: events, cooldown, hits: hits::strikes(ctx, dealt, rank, 1.0) }];
     }
     let way = hits::Way { rank, ..Default::default() };
@@ -74,10 +75,16 @@ fn on_cooldown(
         .map(|(hit, share)| (hit.source.as_str(), hits::packet(ctx, hit, &way, share)))
         .collect();
     let packets = whom::sent(ctx, kit, None, packets);
-    let mut does = Ability { cooldown, charges, packets, range: guess::FAR, ..Default::default() };
+    let mut does = Ability { cooldown, charges, packets, per_target, range: guess::FAR, ..Default::default() };
     held.join(&mut does);
     let when = Vec::new();
     vec![Effect::Triggered { on: event(ctx, counted), when, does: Box::new(does) }]
+}
+
+/// Whether the passive's `seconds` are the wait it keeps for each enemy.
+fn on_each(kit: &Kit, seconds: f64, rank: u8) -> bool {
+    let passive = kit.abilities.iter().filter(|a| a.slot == Slot::P);
+    passive.filter_map(|a| cooldown::at(&a.target_cooldown, rank)).any(|each| each == seconds)
 }
 
 /// The moment that sets something off, where it is not only for what hits an enemy.

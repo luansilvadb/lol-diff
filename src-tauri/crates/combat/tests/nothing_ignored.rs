@@ -191,6 +191,7 @@ fn every_field_of_an_ability_matters() {
         needs => ability("needs", &base, |a| a.needs = Some(Tag::Poisoned)),
         theft => common::coverage::stolen(&base),
         waits_with => mine("waits with", &twins, |f| wait_with(&mut f.effects[1], 7)),
+        per_target => common::coverage::apart(),
         shared => ability("shared", &guarded, |a| a.shared = Some(Shared {
             group: 1,
             seconds: 5.0,

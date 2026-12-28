@@ -13,6 +13,7 @@ mod marks_and_crits;
 mod official_states;
 mod only_after;
 mod only_sometimes;
+mod per_champion;
 mod resources;
 mod set_off;
 mod set_off_counts;

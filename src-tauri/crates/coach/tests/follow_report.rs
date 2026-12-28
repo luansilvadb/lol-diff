@@ -67,7 +67,7 @@ fn sides() -> (Vec<Told>, Brought) {
 fn report(items: &[Told], brought: &Brought) -> Report {
     let when = ("2026-01-31".to_string(), "16.24".to_string());
     let plain = |_: u32| vec![Kind::Plain];
-    Report::new(when, items, brought, (&plain, &plain))
+    Report::new(when, (items, items), brought, (&plain, &plain))
 }
 
 #[test]

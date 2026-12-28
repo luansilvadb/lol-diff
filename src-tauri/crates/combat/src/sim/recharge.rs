@@ -1,7 +1,9 @@
 //! What waits for one recharge: a piece by itself, or several that share it. Each takes of it only
 //! what it would work on, so one that does nothing where the others do leaves them all of it.
 
+use super::at_line;
 use super::constants::{MAX_CASTS, MAX_SIDE, MAX_TRIGGERED};
+use super::each;
 use super::events::Events;
 use super::ledger::Ledger;
 use super::seek;
@@ -16,17 +18,23 @@ pub(crate) fn share<L: Ledger>(step: &mut Step<L>, i: usize, clock: usize, event
     let roster = step.roster;
     let casts = &roster.units[i].casts;
     let cast = &casts[clock];
+    if step.board.memory[i].casts[clock].each.is_some() {
+        each::share(step, i, clock, events);
+        return;
+    }
     let regained = roster.regained(cast.recharge, cast.stored);
-    step.board.memory[i].casts[clock]
-        .refill
-        .pass(regained * step.dt);
+    // Time goes by once a step, however many times it is looked at.
+    if step.heading.is_none() {
+        let refill = &mut step.board.memory[i].casts[clock].refill;
+        refill.pass(regained * step.dt);
+    }
     let mut waiting = [(0, None, 0.0, 0.0); MAX_CASTS + MAX_TRIGGERED];
     let (mut count, mut wanted, mut mana) = (0, 0.0, 0.0);
     for (c, cast) in casts.iter().enumerate() {
         let Some(trigger) = cast
             .trigger
             .as_ref()
-            .filter(|t| !t.uncapped && t.clock == clock)
+            .filter(|t| !t.uncapped && t.clock == clock && at_line::turn(step, t))
         else {
             continue;
         };

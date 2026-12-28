@@ -94,6 +94,22 @@ pub fn in_cast(name: &str, base: &Case, given: Packet) -> Proof {
     (name.to_string(), without, with)
 }
 
+/// What attacks and casts that get both of two enemies set off, once in all or once on each.
+pub fn apart() -> Proof {
+    let mut shared = pairs();
+    // Blows split between the two are one blow on whichever is being hit.
+    shared.0[0].abilities[0].shape = combat::Shape::Everyone;
+    let mut does = super::dummy::instant_bolt(150.0, 1000.0);
+    does.range = 5000.0;
+    let on = combat::Event::Counted(Counted::ANY);
+    shared.0[0].effects.push(Effect::Triggered { on, when: Vec::new(), does: Box::new(does) });
+    mine("per target", &shared, |f| {
+        if let Some(Effect::Triggered { does, .. }) = f.effects.last_mut() {
+            does.per_target = true;
+        }
+    })
+}
+
 /// The first ability as a copy of the enemy's, against it as itself.
 pub fn stolen(base: &Case) -> Proof {
     let mut offered = base.clone();

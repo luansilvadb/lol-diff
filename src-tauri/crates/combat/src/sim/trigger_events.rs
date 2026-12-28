@@ -70,7 +70,8 @@ pub(crate) fn happened<L: Ledger>(
         Event::Shielded => (state.felt.shielded, None),
         Event::Takedown => (step.board.fallen[1 - roster.side(i)], None),
         Event::HealthBelow(line) => {
-            let share = state.standing_share(state.health, unit.stats.health + state.extra);
+            let health = step.heading.unwrap_or(state.health);
+            let share = state.standing_share(health, unit.stats.health + state.extra);
             lasting(ramp(line + 0.025 - share, 0.0, 0.05))
         }
         Event::Energized {

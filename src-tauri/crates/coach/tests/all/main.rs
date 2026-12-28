@@ -6,6 +6,7 @@ mod common;
 mod facts_kinds;
 mod follow_alike;
 mod follow_asking;
+mod follow_excess;
 mod follow_parts;
 mod margin;
 mod margin_choices;

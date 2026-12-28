@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use super::account::{Account, Sided};
+use super::compared::Compared;
 use super::excess::{excesses, Excesses};
 use super::kinds::Kind;
 use super::loss::{loss, Loss};
@@ -66,8 +67,10 @@ pub(super) fn taught(all: &[Told], keep: impl Fn(&Spot) -> bool) -> BTreeMap<usi
 }
 
 impl Side {
-    /// `kinds` tells the kinds of effect of what is taken.
-    pub fn new(all: &[Told], sided: &Sided, kinds: impl Fn(u32) -> Vec<Kind>) -> Side {
+    /// `kinds` tells the kinds of effect of what is taken. All but `excess.wins` is of those the
+    /// engine was asked about, which `sided` is of too.
+    pub fn new(compared: Compared, sided: &Sided, kinds: impl Fn(u32) -> Vec<Kind>) -> Side {
+        let all = compared.asked;
         let half = |hidden: bool| Sided::new(all, |one| one.hidden == hidden).account(|_| true);
         let count = |with: bool| all.iter().filter(|one| one.sided() == Some(with)).count();
         let steps: std::collections::BTreeSet<usize> =
@@ -90,7 +93,7 @@ impl Side {
                 .into_iter()
                 .map(|step| (step, sided.account(|spot| spot.step == step)))
                 .collect(),
-            excess: excesses(all, rate, LEAST, kinds),
+            excess: excesses(compared, rate, LEAST, kinds),
             loss: whole,
             untried: all
                 .iter()

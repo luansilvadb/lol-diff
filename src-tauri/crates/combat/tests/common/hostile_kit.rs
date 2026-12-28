@@ -169,6 +169,7 @@ impl Hostile {
             }),
             needs: self.rng.chance(0.2).then(|| self.tag()),
             waits_with: self.rng.chance(0.3).then_some(1),
+            per_target: self.yes(),
             theft: self.one(&[
                 Theft::None,
                 Theft::Takeable,

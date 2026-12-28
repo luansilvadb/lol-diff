@@ -43,7 +43,7 @@ fn report(items: &[Told], mut keystones: Vec<Told>) -> Value {
     };
     let when = ("2026-01-31".to_string(), "16.24".to_string());
     let plain = |_: u32| vec![Kind::Plain];
-    let report = Report::new(when, items, &brought, (&plain, &plain));
+    let report = Report::new(when, (items, items), &brought, (&plain, &plain));
     serde_json::to_value(report).expect("a report is JSON")
 }
 

@@ -105,6 +105,16 @@ impl Refill {
         self.charge * self.turns
     }
 
+    /// Uses spent that are yet to be back.
+    pub fn coming(&self) -> f64 {
+        self.spent - self.back
+    }
+
+    /// How many times over what is at hand comes back within the step.
+    pub fn turns(&self) -> f64 {
+        self.turns
+    }
+
     /// Takes `uses`, evenly while they were there: to the end of the current step for whatever
     /// waits for more than being back.
     pub fn spend(&mut self, uses: f64) {

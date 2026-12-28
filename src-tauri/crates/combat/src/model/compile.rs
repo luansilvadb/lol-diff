@@ -112,6 +112,7 @@ fn unit(
                     when,
                     uncapped,
                     clock,
+                    per_target: does.per_target && !uncapped,
                 });
                 casts.push(cast);
             }

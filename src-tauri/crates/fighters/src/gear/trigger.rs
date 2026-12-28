@@ -40,10 +40,12 @@ pub(super) fn effects(ctx: &Ctx, pieces: &[&Piece]) -> Vec<Effect> {
         let together = |other: &Piece| {
             (&other.trigger, &other.conditions, &other.cooldown, &other.shared)
                 == (&piece.trigger, &piece.conditions, &piece.cooldown, &piece.shared)
+                && other.per_target == piece.per_target
                 && keep::live(other) == when
         };
         let mut does = Ability {
             cooldown: hasted(ctx, piece, pieces),
+            per_target: piece.per_target,
             range: piece.range.unwrap_or(guess::FAR),
             shared: shared::rule(ctx, pieces.iter().copied().skip(n).filter(|other| together(other))),
             waits_with: shared::wait(piece, pieces),

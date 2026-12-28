@@ -60,6 +60,16 @@ impl Told {
         found.map(|&(_, worth)| worth)
     }
 
+    /// What the engine makes of what was taken.
+    pub fn of_pick(&self) -> Option<f64> {
+        self.worth_of(self.pick)
+    }
+
+    /// The same over what most people take in its place, in this very match.
+    pub fn over_usual(&self) -> Option<f64> {
+        Some(self.of_pick()? - self.worth_of(self.usual)?)
+    }
+
     /// Whether the engine and most people go for different things and this one did as one of them
     /// says: with the engine, or not.
     pub fn sided(&self) -> Option<bool> {

@@ -49,6 +49,9 @@ pub(crate) struct Step<'a, L: Ledger> {
     /// and the damage that landed there meanwhile.
     pub undying: [f64; MAX_UNITS],
     pub shrugged: [f64; MAX_UNITS],
+    /// Once all have acted, the health whoever is looked at is about to be taken to: what waits
+    /// for a health line goes off then, and nothing else.
+    pub heading: Option<f64>,
     /// Whether each side has someone within the enemy's reach: what heals and shields wait for.
     pub under_fire: [f64; 2],
     pub ledger: &'a mut L,

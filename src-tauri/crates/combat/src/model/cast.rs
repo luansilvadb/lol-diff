@@ -122,6 +122,8 @@ pub(crate) struct Trigger {
     pub uncapped: bool,
     /// The slot whose cooldown it waits for: its own, or that of the first it shares one with.
     pub clock: usize,
+    /// Each enemy keeps a cooldown of its own.
+    pub per_target: bool,
 }
 
 /// What a cast waits for before it goes off.

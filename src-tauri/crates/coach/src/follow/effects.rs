@@ -2,51 +2,43 @@
 
 use std::collections::BTreeMap;
 
-use super::account::{level, round, Figure};
-use super::excess::{alone, is, noise, won, Excess};
+use super::account::{round, Figure};
+use super::compared::Decisions;
+use super::excess::{is, noise, won, Excess};
 use super::kinds::{Kind, KINDS};
 use super::told::Told;
-use crate::matches::{regress, Row};
+use crate::matches::regress;
 
-/// The last figure is what the engine says of what was taken.
-const WIDE: usize = KINDS + 1;
+/// The kinds of effect of every thing that was taken.
+type Known = BTreeMap<u32, Vec<Kind>>;
 
 /// The same for the kinds of effect, side by side: most items have more than one.
 pub(super) fn by_kind(
-    every: &[&Told],
+    sides: &[Decisions; 2],
+    said: fn(&Told) -> Option<f64>,
     rate: f64,
     kinds: &dyn Fn(u32) -> Vec<Kind>,
-    group: &dyn Fn(&Told) -> u32,
 ) -> Vec<Excess> {
-    let mut known: BTreeMap<u32, Vec<Kind>> = BTreeMap::new();
-    for one in every {
+    let [asked, every] = sides;
+    let mut known = Known::new();
+    for one in every.all.iter().chain(&asked.all) {
         known.entry(one.pick).or_insert_with(|| kinds(one.pick));
     }
-    let figures = |one: &Told| {
-        let mut out = [0.0; WIDE];
+    let marks = |one: &Told| {
+        let mut out = [0.0; KINDS];
         for kind in &known[&one.pick] {
             out[*kind as usize] = is(*kind != Kind::Plain);
         }
-        out[KINDS] = one.worth_of(one.pick)?;
-        Some((out, won(one)))
+        out
     };
-    let rows = level(every, false, figures, group);
-    let narrow = |worth: bool| -> Vec<Row<KINDS>> {
-        let one = |row: &Row<WIDE>| Row {
-            game: row.game,
-            group: row.group,
-            figures: std::array::from_fn(|at| row.figures[at]),
-            won: if worth { row.figures[KINDS] } else { row.won },
-        };
-        rows.iter().map(one).collect()
-    };
-    let (wins, said) = (regress(&narrow(false)), regress(&narrow(true)));
+    let wins = regress(&every.level(|one| Some((marks(one), won(one)))));
+    let worth = regress(&asked.level(|one| Some((marks(one), said(one)?))));
     let one = |kind: Kind| {
         let has = |one: &&&Told| known[&one.pick].contains(&kind);
-        let there: Vec<&&Told> = every.iter().filter(has).collect();
+        let there: Vec<&&Told> = every.all.iter().filter(has).collect();
         let wins = Figure::told(wins[kind as usize], there.iter().map(|one| one.game));
         let wins = wins.trusted(there.len());
-        let said = said[kind as usize].mean;
+        let said = worth[kind as usize].mean;
         Excess {
             id: 0,
             kinds: vec![kind],
@@ -54,13 +46,14 @@ pub(super) fn by_kind(
             said: round(said),
             over: round(said * rate - wins.mean),
             wins,
+            holds: false,
         }
     };
     let mut out: Vec<Excess> = Kind::ALL[..KINDS - 1]
         .iter()
         .map(|&kind| one(kind))
         .collect();
-    out.push(plain(every, rate, &known, group));
+    out.push(plain(sides, said, rate, &known));
     out.sort_by(|a, b| b.over.total_cmp(&a.over));
     out
 }
@@ -68,19 +61,18 @@ pub(super) fn by_kind(
 /// Things with none of those effects, against all that have one. They are looked at by themselves:
 /// beside the other kinds they would only say the same again.
 fn plain(
-    every: &[&Told],
+    [asked, every]: &[Decisions; 2],
+    said: fn(&Told) -> Option<f64>,
     rate: f64,
-    known: &BTreeMap<u32, Vec<Kind>>,
-    group: &dyn Fn(&Told) -> u32,
+    known: &Known,
 ) -> Excess {
     let is_plain = |one: &Told| known[&one.pick].contains(&Kind::Plain);
-    let figures = |one: &Told| Some(([is(is_plain(one)), one.worth_of(one.pick)?], won(one)));
-    let rows = level(every, false, figures, group);
-    let there: Vec<&&Told> = every.iter().filter(|one| is_plain(one)).collect();
-    let [wins] = regress(&alone(&rows, 0, None));
-    let [said] = regress(&alone(&rows, 0, Some(1)));
+    let mark = |one: &Told| [is(is_plain(one))];
+    let there: Vec<&&Told> = every.all.iter().filter(|one| is_plain(one)).collect();
+    let [wins] = regress(&every.level(|one| Some((mark(one), won(one)))));
+    let [said] = regress(&asked.level(|one| Some((mark(one), said(one)?))));
     let wins = Figure::told(wins, there.iter().map(|one| one.game));
-    let wins = wins.trusted(there.len().min(every.len() - there.len()));
+    let wins = wins.trusted(there.len().min(every.all.len() - there.len()));
     Excess {
         id: 0,
         kinds: vec![Kind::Plain],
@@ -88,6 +80,7 @@ fn plain(
         said: round(said.mean),
         over: round(said.mean * rate - wins.mean),
         wins,
+        holds: false,
     }
 }
 

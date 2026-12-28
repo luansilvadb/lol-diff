@@ -7,20 +7,28 @@ use super::show::{figure, head};
 /// Rows of the longest lists.
 const EXCESSES: usize = 25;
 
-fn excess(title: &str, all: &[&Excess], name: &dyn Fn(&Excess) -> String) {
+/// `answer` is what a row says where it holds; the kinds of effect are not marked.
+fn excess(title: &str, all: &[&Excess], name: &dyn Fn(&Excess) -> String, answer: Option<&str>) {
     if all.is_empty() {
         return;
     }
     println!("\n{title}");
-    head("what | times taken | s a minute, by the engine | matches won more in 100 | too much by");
+    let cells =
+        "what | times taken | s a minute, by the engine | matches won more in 100 | too much by";
+    match answer {
+        Some(_) => head(&format!("{cells} | answer")),
+        None => head(cells),
+    }
     for one in all {
         let wins = figure(&one.wins);
+        let told = answer.map(|answer| if one.holds { answer } else { "no answer" });
         println!(
-            "| {} | {} | {:+.2} | {wins} | {:+.2} |",
+            "| {} | {} | {:+.2} | {wins} | {:+.2} |{}",
             name(one),
             one.taken,
             one.said,
-            one.over
+            one.over,
+            told.map(|told| format!(" {told} |")).unwrap_or_default()
         );
     }
 }
@@ -38,23 +46,15 @@ pub fn excesses(all: &Excesses, name: &dyn Fn(u32) -> String) {
             false => format!("{} ({})", name(one.id), kinds.join(", ")),
         }
     };
-    let things = all.things.iter();
-    let most: Vec<&Excess> = things
-        .clone()
-        .filter(|one| one.over > 0.0)
-        .take(EXCESSES)
-        .collect();
-    let least: Vec<&Excess> = things
-        .rev()
-        .filter(|one| one.over < 0.0)
-        .take(EXCESSES)
-        .collect();
-    excess("Where the engine says too much", &most, &title);
-    excess("Where it says too little", &least, &title);
+    println!("there is an answer only where it holds with all the things looked at counted");
+    let [most, least] = [true, false].map(|too_much| all.listed(too_much, EXCESSES));
+    let too = Some("too much");
+    excess("Where the engine says too much", &most, &title, too);
+    let too = Some("too little");
+    excess("Where it says too little", &least, &title, too);
     let kinds: Vec<&Excess> = all.kinds.iter().filter(|one| one.wins.known).collect();
-    excess("By kind of effect", &kinds, &|one| {
-        one.kinds.first().map_or("", |kind| kind.name()).to_string()
-    });
+    let kind = |one: &Excess| one.kinds.first().map_or("", |kind| kind.name()).to_string();
+    excess("By kind of effect", &kinds, &kind, None);
     match all.by_kind + all.by_thing > 0.0 {
         true => println!(
             "of that, {:.0}% goes with the kind of effect and {:.0}% with each thing",

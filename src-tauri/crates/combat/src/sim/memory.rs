@@ -5,6 +5,7 @@ use super::gather::Gathering;
 use super::gray::Gray;
 use super::late::Late;
 use super::nth::Tries;
+use super::per_target::Each;
 use super::price::Tab;
 use super::refill::Refill;
 use super::rhythm::Rhythm;
@@ -15,6 +16,8 @@ use crate::model::unit::Unit;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CastMemory {
     pub refill: Refill,
+    /// The cooldown each enemy keeps of its own, in place of `refill`, where it does.
+    pub each: Option<Box<Each>>,
     /// The wait from one stored use to the next, where there is one. Kept apart, because few need it.
     pub turn: Option<Box<Refill>>,
     /// Uses a second it comes out at, while there are any, and how many came out in this step.
@@ -146,6 +149,10 @@ impl Memory {
                         cast.stored,
                         cast.wind_up * regained,
                     ),
+                    each: cast.trigger.as_ref().filter(|trigger| trigger.per_target).map(|_| {
+                        let ready = rhythm.ready(cast.recharge, cast.stored);
+                        Box::new(Each::new(ready, cast.stored))
+                    }),
                     turn: (cast.wait > 0.0).then(|| Box::new(Refill::new(1.0, 1.0, 0.0))),
                     // One ready in half of the fights is used there as in any other, so on average
                     // it comes out at half the pace, not in half the time.

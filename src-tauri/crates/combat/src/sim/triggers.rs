@@ -2,6 +2,7 @@
 //! its event the step held, lets as much of it through as its cooldown allows, and delivers its
 //! payload like any cast.
 
+use super::at_line;
 use super::attacking::{held_up, rate};
 use super::constants::MAX_SIDE;
 use super::deliver::reach;
@@ -29,11 +30,11 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         let Some(trigger) = &cast.trigger else {
             continue;
         };
-        if trigger.uncapped {
+        if trigger.uncapped && at_line::turn(step, trigger) {
             let (count, landed) = happened(step, i, c, (cast, trigger), events);
             let uses = let_through(step, i, (cast, trigger), count, landed.is_some());
             fire(step, i, c, trigger, landed, (uses, uses), events);
-        } else if trigger.clock == c {
+        } else if !trigger.uncapped && trigger.clock == c {
             recharge::share(step, i, c, events);
         }
     }

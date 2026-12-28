@@ -116,7 +116,12 @@ fn report(count: usize) -> serde_json::Value {
     let items = told(&decisions(world, count, 1), |_, _| OTHER, 2.0);
     let when = ("2026-01-31".to_string(), "16.24".to_string());
     let plain = |_: u32| vec![Kind::Plain];
-    let report = Report::new(when, &items, &Brought::default(), (&plain, &plain));
+    let report = Report::new(
+        when,
+        (&items, &items),
+        &Brought::default(),
+        (&plain, &plain),
+    );
     serde_json::to_value(report).expect("a report is JSON")
 }
 

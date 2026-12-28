@@ -711,6 +711,17 @@ players, and nothing is said with fewer than 30 people on either side.
 - **Where the engine says too much** holds what each item and rune is worth to it over what others took there
   against the matches it won, and tells how much of that goes with the kind of effect. Seconds are turned into
   matches so that both go equally far from one thing to another: it is an order, not a measure of the engine.
+  - **What it says of an item** is its worth over the usual item *of the same decision*, then held between those
+    who took it and those who took something else: in another match everything may be worth less, and an item
+    bought mostly there would read as a worse one. Runes and spells are still held across matches, as the usual
+    one is often not among those valued (`compared.rs`).
+  - **The matches an item won** are counted in every purchase of the files, not only in those the engine was
+    asked about (`--each`), as counting them asks nothing of it. The margins come out about half as wide. The
+    two sides so weigh champions differently: every champion is asked about alike, and bought as often as played.
+  - **An answer** (*too much*, *too little*) is only given where the two sides differ by more than their doubts
+    once all the things of the table are counted (Benjamini-Hochberg, 1 in 20 of the answers may be chance),
+    with the rate taken as given (`many.rs`). The others say *no answer*; those that hold are listed first and
+    never cut. Kinds of effect are not marked.
   A keystone, or a keystone with a second tree (a page), is worth the best page `pages.rs` finds with it,
   whether or not the engine would tell it; a lesser rune, what that page gains with it in its row, against
   the others of the row taken with the same keystone. Plain numbers are a kind too, against everything that has an effect. What has no value, such as

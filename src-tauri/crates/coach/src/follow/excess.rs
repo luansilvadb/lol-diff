@@ -1,18 +1,20 @@
-//! Where the engine says too much: what each thing people take is worth to the engine over what others
-//! took in its place, against how many more matches it won.
+//! Where the engine says too much: what each thing people take is worth to the engine over what else
+//! there was in the same decision, against how many more matches it won.
+
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::account::{level, round, Figure};
+use super::account::{round, Figure};
+use super::compared::{Compared, Decisions};
 use super::effects::{by_kind, parted};
 use super::kinds::Kind;
-use super::told::{spots, Told};
+use super::many::mark;
+use super::told::Told;
 use crate::matches::{regress, Row};
 
 /// Things looked at together, so that everything held equal is only worked out once for all.
 const TOGETHER: usize = 15;
-/// The last figure is what the engine says of what was taken.
-const WIDE: usize = TOGETHER + 1;
 
 /// An item, a rune or a kind of effect.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -20,14 +22,18 @@ pub struct Excess {
     /// 0 for a kind of effect.
     pub id: u32,
     pub kinds: Vec<Kind>,
-    /// Times it was taken.
+    /// Times it was taken, among those the matches won are counted in.
     pub taken: usize,
-    /// Seconds a minute it is worth over what others took there, by the engine.
+    /// Seconds a minute the engine makes of it over what others took there (`Compared`).
     pub said: f64,
     /// Matches won in a hundred over those others.
     pub wins: Figure,
     /// How many more matches the engine makes of it than there were.
     pub over: f64,
+    /// Whether `over` is still more than chance once all the things are counted: where not, nothing
+    /// is answered of this one. Kinds of effect are not marked.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub holds: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -51,17 +57,13 @@ pub(super) fn is(yes: bool) -> f64 {
     f64::from(u8::from(yes))
 }
 
-/// One figure of `rows` against the outcome, or against another figure.
-pub(super) fn alone<const N: usize>(
-    rows: &[Row<N>],
-    at: usize,
-    other: Option<usize>,
-) -> Vec<Row<1>> {
+/// One figure of `rows` against the outcome.
+fn alone<const N: usize>(rows: &[Row<N>], at: usize) -> Vec<Row<1>> {
     let one = |row: &Row<N>| Row {
         game: row.game,
         group: row.group,
         figures: [row.figures[at]],
-        won: other.map_or(row.won, |other| row.figures[other]),
+        won: row.won,
     };
     rows.iter().map(one).collect()
 }
@@ -98,58 +100,71 @@ pub(super) fn noise(one: &Excess) -> f64 {
     (one.wins.margin / 1.96).powi(2)
 }
 
-/// `excesses` of what is taken at least `least` times. `kinds` tells those of a thing, and `rate` how many
-/// matches in a hundred a second is taken for at the least.
+/// How often each thing was taken.
+fn times(all: &Decisions) -> BTreeMap<u32, usize> {
+    let mut out = BTreeMap::new();
+    for one in &all.all {
+        *out.entry(one.pick).or_default() += 1;
+    }
+    out
+}
+
+/// Each of `listed` with what the engine says of it, the doubt of that, and the matches it won.
+fn things(
+    [asked, every]: &[Decisions; 2],
+    said: fn(&Told) -> Option<f64>,
+    listed: &[u32],
+    kinds: &dyn Fn(u32) -> Vec<Kind>,
+) -> (Vec<Excess>, Vec<f64>) {
+    let bought = times(every);
+    let (mut out, mut doubts) = (Vec::new(), Vec::new());
+    for some in listed.chunks(TOGETHER) {
+        let marks = |one: &Told| {
+            let mut out = [0.0; TOGETHER];
+            let each = out.iter_mut().zip(some);
+            each.for_each(|(out, id)| *out = is(one.pick == *id));
+            out
+        };
+        let wins = every.level(|one| Some((marks(one), won(one))));
+        let worth = asked.level(|one| Some((marks(one), said(one)?)));
+        for (at, &id) in some.iter().enumerate() {
+            let [said] = regress(&alone(&worth, at));
+            doubts.push(said.doubt);
+            out.push(Excess {
+                id,
+                kinds: kinds(id),
+                taken: bought.get(&id).copied().unwrap_or(0),
+                said: round(said.mean),
+                wins: Figure::of(&alone(&wins, at)),
+                ..Excess::default()
+            });
+        }
+    }
+    (out, doubts)
+}
+
+/// `excesses` of what was asked about at least `least` times. `kinds` tells those of a thing, and
+/// `rate` how many matches in a hundred a second is taken for at the least.
 pub fn excesses(
-    all: &[Told],
+    compared: Compared,
     rate: f64,
     least: usize,
     kinds: impl Fn(u32) -> Vec<Kind>,
 ) -> Excesses {
-    let numbers = spots(all);
-    let every: Vec<&Told> = all.iter().collect();
-    let group = |one: &Told| numbers[&one.spot];
+    let sides = compared.sides();
     // What the engine never valued cannot be said too much or too little of: it would come out as 0.
-    let valued = all.iter().filter(|one| one.worth_of(one.pick).is_some());
-    let mut ids: Vec<u32> = valued.map(|one| one.pick).collect();
-    ids.sort_unstable();
-    let taken: Vec<(u32, usize)> = ids
-        .chunk_by(|a, b| a == b)
-        .map(|run| (run[0], run.len()))
-        .collect();
-    let taken: Vec<(u32, usize)> = taken
+    let listed: Vec<u32> = times(&sides[0])
         .into_iter()
-        .filter(|(_, times)| *times >= least)
+        .filter(|&(_, times)| times >= least)
+        .map(|(id, _)| id)
         .collect();
-    let mut things = Vec::new();
-    for some in taken.chunks(TOGETHER) {
-        let figures = |one: &Told| {
-            let mut out = [0.0; WIDE];
-            out.iter_mut()
-                .zip(some)
-                .for_each(|(out, (id, _))| *out = is(one.pick == *id));
-            out[TOGETHER] = one.worth_of(one.pick)?;
-            Some((out, won(one)))
-        };
-        let rows = level(&every, false, figures, group);
-        for (at, &(id, taken)) in some.iter().enumerate() {
-            let wins = Figure::of(&alone(&rows, at, None));
-            let [said] = regress(&alone(&rows, at, Some(TOGETHER)));
-            things.push(Excess {
-                id,
-                kinds: kinds(id),
-                taken,
-                said: round(said.mean),
-                over: 0.0,
-                wins,
-            });
-        }
-    }
+    let (mut things, doubts) = things(&sides, compared.said, &listed, &kinds);
     let rate = rate.max(spread(&things));
     let over = |one: &mut Excess| one.over = round(one.said * rate - one.wins.mean);
     things.iter_mut().for_each(over);
+    mark(&mut things, &doubts, rate);
     things.sort_by(|a, b| b.over.total_cmp(&a.over).then(a.id.cmp(&b.id)));
-    let of_kinds = by_kind(&every, rate, &kinds, &group);
+    let of_kinds = by_kind(&sides, compared.said, rate, &kinds);
     let (by_kind, by_thing) = parted(&things, &of_kinds);
     Excesses {
         rate: round(rate),
