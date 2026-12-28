@@ -32,8 +32,9 @@ const fn farmed(rate: Rate, slot: Slot, per_minute: f64, each: f64, usual: [(f64
 const CHAMPIONS: [Rate; 24] = [
     // Aurelion Sol: 95 and 215. Two for each full second of his breath on a champion, one for each
     // second of one in his E, five for each one his R hits, and one for each troop that dies in his E.
-    // Measured (16.24, 750 in lane): 8.5 troops and 948 damage to champions a minute. Estimated: some
-    // 4.5 a minute come of champions, so the other 3.5 of his E, three troops in eight of his.
+    // Measured (16.24, 750 in lane): 948 damage to champions a minute, and 7.2 troops a minute over
+    // the match, 7.6 from minute 2 to 25. Estimated: some 4.5 a minute come of champions, so the other
+    // 3.5 of his E, from 43 to 45% of his troops.
     farmed(rate("Stardust", 8.0, 3.0), Slot::E, 3.5, 1.08, [(10.4, 12.0), (16.0, 16.0)]),
     // Bard: 25 and 52.
     rate("Chimes", 1.8, 1.0),
@@ -60,9 +61,10 @@ const CHAMPIONS: [Rate; 24] = [
     // Shyvana, three from each champion or epic monster and one from what is large: 50 and 105.
     rate("Scalemail", 3.7, 1.5),
     // Smolder: 115 and 240; the 225 that change his Q come at 28 minutes. One for each champion an
-    // ability hits and one for each kill of his Q. Measured (16.24, 2,426 in lane): 8.2 troops and 993
-    // damage to champions a minute. Estimated: 3 hits a minute (that damage, part of it from attacks,
-    // at 150 to 300 a hit, allows 2 to 5), so 5.3 of his troops die to his Q, two in three.
+    // ability hits and one for each kill of his Q. Measured (16.24, 2,426 in lane): 993 damage to
+    // champions a minute, and 7.6 troops a minute over the match, 7.9 from minute 2 to 25. Estimated:
+    // 3 hits a minute (that damage, part of it from attacks, at 150 to 300 a hit, allows 2 to 5), so
+    // 5.3 of his troops die to his Q, two in three.
     farmed(rate("DragonPractice", 8.3, 1.0), Slot::Q, 5.3, 1.0, [(9.1, 24.0), (15.1, 37.0)]),
     // Thresh: 27 and 57.
     rate("Souls", 2.0, 1.5),
@@ -75,9 +77,10 @@ const CHAMPIONS: [Rate; 24] = [
     // Syndra, half of them from ranking abilities up: 70 and 145, of 120 that count.
     rate("SplintersOfWrath", 5.0, 1.0),
     // Veigar: 130 and 280. One for each champion a spell hits, five for each takedown, one for each
-    // kill of his Q and three for a large one. Measured (16.24, 1,379 in lane): 0.45 takedowns, 8.6
-    // troops and 880 damage to champions a minute. Estimated: 3 hits a minute, so champions give 5.25
-    // and his Q the other 4.75, from half of his troops.
+    // kill of his Q and three for a large one. Measured (16.24, 1,379 in lane): 0.45 takedowns and 880
+    // damage to champions a minute, and 7.2 troops a minute over the match, 7.8 from minute 2 to 25.
+    // Estimated: 3 hits a minute, so champions give 5.25 and his Q the other 4.75, from 52 to 56% of
+    // his troops.
     farmed(rate("PhenomenalEvil", 10.0, 2.0), Slot::Q, 4.75, 1.17, [(10.6, 25.0), (16.2, 25.0)]),
     // Viktor, twenty from each takedown, ten from a siege minion and one from the others: 229 and
     // 484; his keys change at 100, 200 and 300, which is 8, 14 and 20 minutes.

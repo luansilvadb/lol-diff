@@ -43,7 +43,7 @@ impl From<Keys> for (Vec<u32>, Vec<u32>) {
     }
 }
 
-fn add(sum: &mut Of, more: &Of) {
+pub(super) fn add(sum: &mut Of, more: &Of) {
     sum.0 += more.0;
     let all = [&mut sum.1, &mut sum.2, &mut sum.3];
     for (sum, more) in all.into_iter().zip([&more.1, &more.2, &more.3]) {

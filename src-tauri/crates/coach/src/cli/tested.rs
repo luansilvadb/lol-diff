@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use advisor::{Catalog, Kind};
-use coach::tested::{begun, count, ranked, Begun, Counted, Ranked, Tested, Together};
+use coach::tested::{begun, count, ranked, usage, Begun, Counted, Kinds, Ranked, Tested, Together};
 
 use super::load::{data, read, write};
 use super::names::Names;
@@ -24,6 +24,15 @@ pub fn run([file, together, skills, outset]: [&str; 4], output: &str) -> Result<
         skills: ranked(&skills),
         outset: begun(&outset, &[of(Kind::Starter), of(Kind::Jungle)].concat()),
         ..count(&counted, &together, &of(Kind::Finished), &of(Kind::Boots))
+    };
+    let keystones = data.sheets.runes().filter(|rune| rune.row == 0);
+    let kinds = Kinds {
+        keystones: &keystones.map(|rune| rune.id).collect::<Vec<_>>(),
+        boots: &of(Kind::Boots),
+    };
+    let table = Tested {
+        usage: usage(&table, (&counted, &skills, &outset), kinds),
+        ..table
     };
     write(Path::new(output), &table)?;
     let lists = table.champions.values().flat_map(|lanes| lanes.values());

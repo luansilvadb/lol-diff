@@ -45,25 +45,30 @@ impl From<(Vec<u32>, Vec<u32>)> for Outset {
     }
 }
 
+/// The one number three shards are written as.
+pub(super) fn code(three: [u32; 3]) -> u32 {
+    let digits = |id: u32| id.saturating_sub(SHARDS) % DIGITS;
+    three
+        .into_iter()
+        .fold(0, |sum, id| sum * DIGITS + digits(id))
+}
+
 impl From<Outset> for (Vec<u32>, Vec<u32>) {
     fn from(outset: Outset) -> Self {
-        let digits = |id: u32| id.saturating_sub(SHARDS) % DIGITS;
-        let one = |sum: u32, id: u32| sum * DIGITS + digits(id);
-        let shards = outset.shards.into_iter();
-        let shards = shards.map(|three| three.into_iter().fold(0, one));
+        let shards = outset.shards.into_iter().map(code);
         (outset.items, shards.collect())
     }
 }
 
 /// The three shards of `text`, when they are three and ids of shards.
-fn three(text: &str) -> Option<[u32; 3]> {
+pub(super) fn three(text: &str) -> Option<[u32; 3]> {
     let ids = text.split('-').map(|id| id.parse::<u32>().ok());
     let ids: Vec<u32> = ids.collect::<Option<_>>()?;
     let right = ids.iter().all(|id| (SHARDS..SHARDS + DIGITS).contains(id));
     ids.try_into().ok().filter(|_| right)
 }
 
-fn add(sum: &mut Of, more: &Of) {
+pub(super) fn add(sum: &mut Of, more: &Of) {
     sum.0 += more.0;
     for (&id, times) in &more.1 {
         *sum.1.entry(id).or_default() += times;

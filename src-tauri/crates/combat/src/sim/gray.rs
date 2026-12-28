@@ -27,8 +27,8 @@ pub(crate) fn start<L: Ledger>(step: &mut Step<L>, i: usize, c: usize, uses: f64
     gray.age = 0.0;
 }
 
-/// `lost` is the health `i` lost to damage in this step.
-pub(crate) fn keep<L: Ledger>(step: &mut Step<L>, i: usize, lost: f64) {
+/// `lost` is the health `i` lost to damage in this step, and `paid` what its keys took of it.
+pub(crate) fn keep<L: Ledger>(step: &mut Step<L>, i: usize, (lost, paid): (f64, f64)) {
     let unit = &step.roster.units[i];
     for c in unit.lingering.keeping.each() {
         let Some(rule) = unit.casts[c].gives_back else {
@@ -42,7 +42,8 @@ pub(crate) fn keep<L: Ledger>(step: &mut Step<L>, i: usize, lost: f64) {
         // Of this step, the part that still falls in the first seconds counts for the more.
         let early = ((rule.first_seconds - gray.age) / dt).clamp(0.0, 1.0);
         let share = rule.share + (rule.first - rule.share) * early;
-        gray.kept += lost * share * covered(gray.left, dt);
+        let own = if unit.casts[c].drains_itself { paid } else { 0.0 };
+        gray.kept += (lost + own) * share * covered(gray.left, dt);
         if rule.most > 0.0 {
             gray.kept = gray.kept.at_most(rule.most);
         }

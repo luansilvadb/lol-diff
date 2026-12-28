@@ -88,7 +88,8 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
     };
     Advice {
         ready: timeline.completions().to_vec(),
-        gain: found.value - found.idle,
+        // What is told is what the fights say: how rare a choice is only weighs on the choosing.
+        gain: found.value - found.idle + ctx.doubt(&found.order),
         runner_up: found
             .runner_up
             .map(|(order, value)| (order, found.value - value)),

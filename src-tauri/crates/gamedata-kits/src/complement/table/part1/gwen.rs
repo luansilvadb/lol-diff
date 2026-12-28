@@ -24,6 +24,11 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Drop("P", "healcap")),
     Piece::Fix(Fix::Explained("P", "Heal HealingPercent")),
     healed("P", 1),
+    // It is a share of what got past the magic resistance.
+    // <https://wiki.leagueoflegends.com/en-us/Gwen>
+    Piece::Fix(Fix::HealsOffDealt("P")),
+    Piece::Fix(Fix::HealsOffDealt("Q")),
+    Piece::Fix(Fix::HealsOffDealt("R")),
     // Four attacks between two casts: one snip, one more for each stack, and the last.
     Piece::Fix(Fix::Count("Q", "MiniSwipeDamage", Said(5))),
     Piece::Fix(Fix::SplitKind {

@@ -95,6 +95,24 @@ impl<L: Ledger> Step<'_, L> {
         }
     }
 
+    /// `strike`, of damage with critical strikes in it: what the defender cuts off those comes off
+    /// first. `crit` is `Hit::crit`.
+    #[inline]
+    pub fn strike_critical(
+        &mut self,
+        i: usize,
+        k: usize,
+        kind: usize,
+        (raw, crit): (f64, f64),
+        blow: Blow,
+        by: Source,
+    ) {
+        let j = self.aim[i].first + k;
+        let off = raw * crit * (1.0 - self.roster.units[j].defense.take_crit);
+        self.strike(i, k, kind, raw - off, blow, by);
+        self.inbox[j].blocked += off;
+    }
+
     /// What multiplies the damage of one ability of `i` alone. The same for every hit of it.
     fn empowered(&self, i: usize, by: Source) -> f64 {
         let Source::Ability(index) = by else {
@@ -127,7 +145,7 @@ impl<L: Ledger> Step<'_, L> {
                 if times > 0.0 {
                     let missing = self.view[first + k].missing;
                     let raw = hit.amount.on(user, first + k, missing) * times * empowered;
-                    self.strike(i, k, hit.kind, raw, blow, by);
+                    self.strike_critical(i, k, hit.kind, (raw, hit.crit), blow, by);
                 }
             }
         }

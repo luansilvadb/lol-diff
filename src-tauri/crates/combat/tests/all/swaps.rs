@@ -2,7 +2,7 @@
 //! an enemy with company, the first one for the rest. Each by hand on turrets and bodies.
 
 use crate::common::dummy::{all_of, crowd, dummy, flat, near, turret, with};
-use combat::{Bonus, Effect, Fighter, SecondAttack, Stacks};
+use combat::{Against, Bonus, Effect, Fighter, SecondAttack, Stacks};
 
 /// Share of the moments an ordinary player has the right one in hand.
 const RIGHT: f64 = 0.8;
@@ -77,4 +77,23 @@ fn with_no_mana_left_the_first_attack_goes_on() {
     (costly.mana, costly.right) = (10.0, 0.0);
     let both = with(mine, Effect::SecondAttack(costly));
     near(dealt(&both, 1), 10.0 * 200.0 + 20.0 * 100.0, 25.0);
+}
+
+#[test]
+fn a_cut_on_critical_strikes_takes_from_the_second_attack_too() {
+    let mut mine = turret();
+    mine.stats.crit_chance = 1.0;
+    let mut sharp = second(150.0, 0.0, 1.5);
+    sharp.hits[0].crit = true;
+    let mine = with(mine, Effect::SecondAttack(sharp));
+    let cut = Effect::Reduce { share: 0.3, against: Against::Criticals };
+    let against = |foe: &Fighter, enemies| {
+        let team = vec![foe.clone(); enemies];
+        all_of(std::slice::from_ref(&mine), &team).mine[0].damage_dealt
+    };
+    let by_hand = SECONDS * (RIGHT * 200.0 + (1.0 - RIGHT) * 300.0);
+    near(against(&dummy(), 1), by_hand, 10.0);
+    near(against(&with(dummy(), cut.clone()), 1), 0.7 * by_hand, 7.0);
+    // Every strike is a critical one, what lands beside the target included.
+    near(against(&with(dummy(), cut), 2), 0.7 * against(&dummy(), 2), 1.0);
 }

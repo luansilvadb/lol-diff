@@ -6,14 +6,13 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Of};
+use Num::Of;
 
 pub const PIECES: &[Piece] = &[
     // The figure is the whole of the dust's six ticks.
     Piece::Fix(Fix::Over("P", "ChampionHealTT", Of("P", "Duration"))),
-    // Each champion burning beyond the first heals 15% as much, which only the wiki says.
-    // <https://wiki.leagueoflegends.com/en-us/Lillia>
-    Piece::Fix(Fix::FurtherHeals("P", Hundredths(15))),
+    // Each champion burning beyond the first heals that much of it, which no text says.
+    Piece::Fix(Fix::FurtherHeals("P", Of("P", "MultiHealMod"))),
     Piece::Fix(Fix::CastTime("W", Of("W", "MaximumCastTime"))),
     Piece::Fix(Fix::When("R", "TotalDamage", Always)),
     // The slow of the drowsiness only deepens from where the files have it begin.

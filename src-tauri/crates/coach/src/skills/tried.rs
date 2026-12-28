@@ -93,6 +93,18 @@ impl Course {
         out
     }
 
+    /// The two basic abilities `order` finishes first and second, by their places.
+    pub(super) fn first_two(&self, order: &[usize]) -> Option<[usize; 2]> {
+        let at = self.finished(order);
+        let step = |key: usize| at.get(key).copied().unwrap_or(usize::MAX);
+        let mut keys: Vec<usize> = (0..R).filter(|&key| step(key) != usize::MAX).collect();
+        keys.sort_by_key(|&key| step(key));
+        match keys[..] {
+            [first, second, ..] => Some([first, second]),
+            _ => None,
+        }
+    }
+
     /// What is left of the first three points, for each way of spending them that begins with
     /// those already spent, in whatever order.
     fn rest_of(&self, starts: &[u32]) -> Vec<Order> {

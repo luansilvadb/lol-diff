@@ -150,7 +150,7 @@ fn damage_taken_after_a_cast_comes_back_up_to_its_limit() {
     assert!((half - 0.5).abs() < 0.02, "{half}");
 }
 
-/// Health paid for a key is a price, not damage taken: it is none of what a key gives back.
+/// Health paid as a key is pressed is a price, not damage taken: none of it comes back.
 #[test]
 fn what_a_key_costs_in_health_is_not_given_back() {
     let given = |foe: Fighter| {

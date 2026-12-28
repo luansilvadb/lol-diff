@@ -2,9 +2,9 @@
 //! picks the one in hand at each moment (`combat`, `SecondAttack`).
 
 use combat::{Bonus, Effect, SecondAttack, Stacks};
-use gamedata::kit::{Hit, Mechanic, Target, Timing};
+use gamedata::kit::{Hit, Mechanic, Timing};
 
-use super::cast::targets;
+use super::beside::others;
 use super::hits;
 use crate::context::Ctx;
 use crate::formula::number;
@@ -38,9 +38,4 @@ pub(super) fn effects(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
         right: guess::SWAPS_RIGHT,
         first: Stacks { per_attack: 1.0, max: f64::from(*max), seconds: *seconds, each, ..Stacks::default() },
     })]
-}
-
-/// How many of the enemies beside the target the second one gets to.
-fn others(over: Target) -> f64 {
-    targets(over).map_or(0.0, |targets| targets - 1.0)
 }

@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use advisor::economy::growth::units_after;
-use advisor::{scene_weights, Apart, Held, HeldItem, Kind, Places, Situation};
+use advisor::{scene_weights, Apart, Handicap, Held, HeldItem, Kind, Places, Situation};
 
 use crate::advise::Question;
 use crate::judge::MatchJudge;
@@ -32,6 +32,8 @@ pub(super) struct Trial<'a, 'b> {
     apart: &'a Apart,
     /// What else was chosen, which all of them have to go with.
     going: &'a [u32],
+    /// What the rarer ones have to be ahead by.
+    pub(super) handicap: &'a Handicap,
     /// No boots are sold until a free pair comes, which is after the first item.
     awaits: bool,
     situation: Situation,
@@ -59,6 +61,7 @@ impl<'a, 'b> Trial<'a, 'b> {
             places: &asked.request.places,
             apart: &asked.request.apart,
             going: &asked.request.going,
+            handicap: &asked.request.handicap,
             awaits: asked.request.player.free_boots.is_some(),
             situation: asked.judge.book.usual(),
             known: RefCell::default(),
@@ -88,7 +91,8 @@ impl<'a, 'b> Trial<'a, 'b> {
         let mut all: Vec<(f64, u32)> = list
             .iter()
             .map(|&id| {
-                let more = self.value(&[held, &[id]].concat(), minute) - base;
+                let doubt = self.handicap.of(catalog, held, id);
+                let more = self.value(&[held, &[id]].concat(), minute) - base - doubt;
                 (more / catalog.price(id).max(1.0), id)
             })
             .collect();

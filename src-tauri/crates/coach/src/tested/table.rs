@@ -9,6 +9,7 @@ use super::choices::Choices;
 use super::keys::Keys;
 use super::lanes::ByLane;
 use super::outset::Outset;
+use super::usage::Usage;
 use crate::typical::lane_name;
 
 /// The name all the lanes of a champion go by together.
@@ -144,6 +145,10 @@ pub struct Tested {
     pub skills: ByLane<Keys>,
     /// What to begin a match with, by the same names and as empty in an older one.
     pub outset: ByLane<Outset>,
+    /// How often each of these was tried, by the same names. Empty in an older one, which holds
+    /// nothing against the rarer of two.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub usage: ByLane<Usage>,
 }
 
 fn here<'t, T>(all: &'t ByLane<T>, champion: &str, lane: Lane) -> Option<&'t T> {

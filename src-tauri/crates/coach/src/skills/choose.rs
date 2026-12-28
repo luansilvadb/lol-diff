@@ -20,6 +20,15 @@ const PLAIN: f64 = worth_of(50.0);
 pub(crate) struct Ordered {
     pub keys: Vec<usize>,
     pub value: f64,
+    /// What it has to be ahead by for how rare the two abilities it finishes are.
+    pub doubt: f64,
+}
+
+impl Ordered {
+    /// What it is chosen by.
+    pub fn score(&self) -> f64 {
+        self.value - self.doubt
+    }
 }
 
 pub(crate) fn letters(keys: &[usize]) -> String {
@@ -40,11 +49,11 @@ pub(crate) struct Weighed {
 }
 
 impl Weighed {
-    /// What a plain order is worth.
+    /// What a plain order is chosen by.
     pub fn of(&self, order: &str) -> Option<f64> {
         let mut all = self.plain.iter();
         all.find(|one| letters(&one.keys) == order)
-            .map(|one| one.value)
+            .map(Ordered::score)
     }
 }
 
@@ -68,7 +77,11 @@ fn best_of_all(course: &Course, states: &[BTreeSet<Ranks>], answers: &Answers) -
                 let value = own + rest.value;
                 if best.as_ref().is_none_or(|best| value > best.value) {
                     let keys = [&[key], rest.keys.as_slice()].concat();
-                    best = Some(Ordered { keys, value });
+                    best = Some(Ordered {
+                        keys,
+                        value,
+                        doubt: 0.0,
+                    });
                 }
             }
             now.insert(ranks, best.unwrap_or_default());
@@ -115,6 +128,7 @@ pub(crate) fn choose(
         .map(|keys| Ordered {
             value: answers.sum(course, &keys),
             keys,
+            doubt: 0.0,
         })
         .collect();
     // A stable sort: equal ones stay in the order of their keys.
@@ -122,6 +136,11 @@ pub(crate) fn choose(
     let worst = valued.last().map_or(0.0, |last| last.value);
     if let Some(tried) = tried {
         valued.retain(|one| tried.contains(&one.keys));
+        for one in &mut valued {
+            let pair = course.first_two(&one.keys);
+            one.doubt = pair.map_or(0.0, |pair| allowed.abilities_cost(pair));
+        }
+        valued.sort_by(|a, b| b.score().total_cmp(&a.score()));
     }
     let mut best = valued.first().cloned().unwrap_or_default();
     let mixed = states.map(|states| best_of_all(course, &states, &answers));

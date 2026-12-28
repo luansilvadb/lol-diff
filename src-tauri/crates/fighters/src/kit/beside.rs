@@ -27,7 +27,7 @@ pub(super) fn key_of(mechanic: &Mechanic) -> Option<Slot> {
 }
 
 /// How many of the enemies beside the target it gets to.
-fn others(over: Target) -> f64 {
+pub(super) fn others(over: Target) -> f64 {
     targets(over).map_or(0.0, |targets| targets - 1.0)
 }
 

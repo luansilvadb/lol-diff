@@ -4,7 +4,7 @@ use super::amount::{Amount, Live};
 use super::compile_give::Giving;
 use super::lower::Against;
 use super::modifier::Mod;
-use super::payload::{Bundle, Hit, Kept, Payload, Reach};
+use super::payload::{critical_share, Bundle, Hit, Kept, Payload, Reach};
 use super::sanitize::number;
 use crate::input::{Aim, AllyPick, DamageType, Delivery, Packet, PacketEffect, Stats};
 
@@ -55,6 +55,11 @@ impl<'a> Adding<'a> {
         let mut giving = Giving {
             mods: self.mods,
             times,
+            crit: if packet.crit {
+                critical_share(stats.crit_chance, stats.crit_damage)
+            } else {
+                0.0
+            },
             stretch: self.ctx.stretch,
         };
         if let Some(reach) = reach {
@@ -83,7 +88,8 @@ fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
     let size = share.typical(&Live::default(), 0);
     let attack = stats.base_attack_damage + stats.bonus_attack_damage;
     let (chance, extra) = (stats.crit_chance, stats.crit_damage - 1.0);
-    let strike = |kind: DamageType, per_point: f64| Hit {
+    let strike = |kind: DamageType, per_point: f64, crit: f64| Hit {
+        crit,
         kind: kind as usize,
         amount: Amount {
             base: per_point * attack,
@@ -91,10 +97,13 @@ fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
             ..Amount::default()
         },
     };
-    let mut hits = vec![strike(DamageType::Physical, size * extra * (1.0 - chance))];
+    // A cut takes off the whole of a forced strike, of which this hit is only what it adds.
+    let forced = size * extra;
+    let cut = if forced > 0.0 { 1.0 + 1.0 / forced } else { 0.0 };
+    let mut hits = vec![strike(DamageType::Physical, forced * (1.0 - chance), cut)];
     if true_bonus > 0.0 {
         let landed = true_bonus * chance * stats.crit_damage;
-        hits.push(strike(DamageType::True, landed));
+        hits.push(strike(DamageType::True, landed, 0.0));
     }
     hits
 }
@@ -131,6 +140,7 @@ impl Giving<'_> {
             PacketEffect::Damage(kind) => damage.push(Hit {
                 kind: kind as usize,
                 amount: amount.scaled(self.times),
+                crit: self.crit,
             }),
             effect => self.give(parcel.get_or_insert_default(), effect, amount, -1.0),
         }

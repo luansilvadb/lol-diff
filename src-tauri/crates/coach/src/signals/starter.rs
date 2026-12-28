@@ -41,13 +41,16 @@ pub(crate) fn starter(judge: &MatchJudge, minute: f64, gold: f64) -> Option<u32>
     if minute > STARTED || !owned.is_empty() {
         return None;
     }
+    let allowed = Allowed::to_me(judge);
     let worth = |id: u32| -> f64 {
         let held = Held::new(vec![HeldItem { id, units: 0.0 }]);
         let at = |minute| {
             let weights = scene_weights(judge.me.lane, minute, &judge.book.usual(), minute);
             judge.worth(&held, weights, minute)
         };
-        EARLY.iter().map(|&minute| at(minute)).sum()
+        let fought: f64 = EARLY.iter().map(|&minute| at(minute)).sum();
+        // A sum of two moments: the handicap is in the measure of one.
+        fought - EARLY.len() as f64 * allowed.start_cost(id)
     };
     let all = starters(judge, gold).into_iter().map(|id| (worth(id), id));
     all.max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))

@@ -69,6 +69,8 @@ pub(crate) struct Cast {
     /// Share of the life steal its physical damage applies.
     pub life_steal: f64,
     pub gives_back: Option<GivesBack>,
+    /// It takes health of its caster by the second: damage taken, which it keeps like any other.
+    pub drains_itself: bool,
     pub channel: Option<Channel>,
     pub waits: Waits,
     /// Set for what goes off by itself instead of being cast.

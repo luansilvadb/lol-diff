@@ -19,8 +19,12 @@ pub(super) fn life_steal(sheet: &Ability) -> f64 {
     sheet.life_steal.unwrap_or(by_hits)
 }
 
-/// A heal that reads the target is a share of what was taken from it, after its resistances.
+/// Where the sheet says a heal is a share of what was dealt, and writes it as what was asked of the
+/// target, the resistances cut it as they cut the damage.
 pub(super) fn after_resistances(sheet: &Ability, packets: &mut [Packet]) {
+    if !sheet.heals_off_dealt {
+        return;
+    }
     let Some(kind) = sheet.hits.iter().find_map(|hit| words::damage(hit.kind)) else { return };
     let enemy = ordinary();
     let resist = match kind {

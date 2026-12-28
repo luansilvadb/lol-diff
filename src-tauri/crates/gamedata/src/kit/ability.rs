@@ -82,6 +82,10 @@ pub struct Ability {
     /// What its uses have counted toward something is kept however long ago they were.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub banks: bool,
+    /// Its heals that read the target are a share of what was dealt to it, so what its resistances
+    /// take off the damage they take off the heal too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heals_off_dealt: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<Control>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

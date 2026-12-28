@@ -111,6 +111,7 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
             let hit = Hit {
                 kind: *kind as usize,
                 amount: ctx.amount(damage),
+                crit: 0.0,
             };
             defense.reflect.push((source, hit));
             defense.reflect_anti_heal = defense

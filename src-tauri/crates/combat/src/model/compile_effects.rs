@@ -20,6 +20,7 @@ pub(crate) fn lower(
     let one = |kind: &crate::input::DamageType, damage| Hit {
         kind: *kind as usize,
         amount: ctx.amount(damage),
+        crit: 0.0,
     };
     let every = |seconds: f64| 1.0 / number(seconds, 0.25, 1.0e4);
     match effect {

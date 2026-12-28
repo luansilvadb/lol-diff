@@ -1,7 +1,7 @@
 //! `Formula` to `Amount`, for one user against everyone who could receive it.
 
 use super::amount::Amount;
-use super::payload::Hit;
+use super::payload::{critical_share, Hit};
 use super::sanitize::{coef, number, share};
 use super::stat_value::{value, Value};
 use crate::input::{ControlKind, Crowd, Formula, Scope, Stat, Stats, Strike, Term};
@@ -72,6 +72,7 @@ impl Against<'_> {
     pub fn hits(&self, strikes: &[Strike]) -> Vec<Hit> {
         let stats = self.own();
         let critical = 1.0 + stats.crit_chance * (stats.crit_damage - 1.0);
+        let share = critical_share(stats.crit_chance, stats.crit_damage);
         strikes
             .iter()
             .map(|strike| {
@@ -79,6 +80,7 @@ impl Against<'_> {
                 Hit {
                     kind: strike.kind as usize,
                     amount: self.amount(&strike.damage).scaled(times),
+                    crit: if strike.crit { share } else { 0.0 },
                 }
             })
             .collect()

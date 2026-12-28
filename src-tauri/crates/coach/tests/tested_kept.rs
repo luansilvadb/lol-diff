@@ -35,10 +35,14 @@ fn it_is_small_and_says_how_it_was_counted() {
     );
     // The orders of the abilities and the starts have limits of their own, in `tested_keys_count.rs`
     // and `tested_outset_count.rs`.
+    // How often each was tried is three figures a thing, for some 130 of them in each of 435 lists.
+    let usage = serde_json::to_string(&table.usage).expect("a table is JSON");
+    assert!(usage.len() < 170_000, "{} bytes of how often", usage.len());
     let mut alone = Tested {
         choices: ByLane::default(),
         skills: ByLane::default(),
         outset: ByLane::default(),
+        usage: ByLane::default(),
         ..table.clone()
     };
     let bought = serde_json::to_string(&alone)

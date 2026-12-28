@@ -63,7 +63,8 @@ fn pages(
     };
     trial.learn(&[before.clone(), bare.clone()]);
     let value = |one: &Loadout| trial.value(one).total();
-    let brings = (value(&before) - value(&bare)).max(0.0);
+    let proven = |one: &Loadout| trial.value(one).proven();
+    let brings = (proven(&before) - proven(&bare)).max(0.0);
     if value(&best) - value(&before) <= bring.noise * brings {
         let kept = value(&before);
         pages.retain(|(page, _)| page.keystone() != before.keystone());
@@ -131,7 +132,7 @@ fn order(
     let kept = before.and_then(|before| {
         let value = found.of(before)?;
         let brings = found.best.value - found.worst;
-        (found.best.value - value <= bring.noise * brings).then(|| before.to_string())
+        (found.best.score() - value <= bring.noise * brings).then(|| before.to_string())
     });
     Some(kept.unwrap_or_else(|| letters(&found.best.keys)))
 }

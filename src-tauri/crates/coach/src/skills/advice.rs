@@ -91,7 +91,7 @@ fn advice(
         gain: best.value - found.worst,
         second: found
             .other
-            .map(|other| (letters(&other.keys), best.value - other.value)),
+            .map(|other| (letters(&other.keys), best.score() - other.score())),
         calls: found.calls,
     })
 }

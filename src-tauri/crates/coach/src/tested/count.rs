@@ -17,7 +17,7 @@ type Of = (u32, Times, Times, Times, Times, Times);
 /// What was counted, each under `champion|LANE`.
 pub type Counted = BTreeMap<String, Of>;
 
-fn add(sum: &mut Of, more: &Of) {
+pub(super) fn add(sum: &mut Of, more: &Of) {
     sum.0 += more.0;
     let all = [&mut sum.1, &mut sum.2, &mut sum.3, &mut sum.4, &mut sum.5];
     let more = [&more.1, &more.2, &more.3, &more.4, &more.5];

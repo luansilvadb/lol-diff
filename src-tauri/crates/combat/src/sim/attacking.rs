@@ -14,6 +14,7 @@ use super::status::{mark, slow};
 use super::step::Step;
 use super::swap::{self, Hands};
 use crate::input::ControlKind;
+use crate::model::payload::critical_share;
 use crate::outcome::Source;
 use crate::rules::pace;
 
@@ -173,26 +174,17 @@ fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
     (off / hit).at_most(*most)
 }
 
-/// The attack damage itself, at the average of its critical strikes, with the defender's cut on
-/// the critical ones. <https://wiki.leagueoflegends.com/en-us/Critical_strike>
+/// The attack damage itself, at the average of its critical strikes. <https://wiki.leagueoflegends.com/en-us/Critical_strike>
 fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
     let (damage, chance, critical) = sheet(step, i);
+    let average = damage * (1.0 - chance + chance * critical);
+    let crit = critical_share(chance, critical);
     let aim = &step.aim[i];
     for (k, &count) in counts.iter().enumerate().take(aim.count) {
         if count <= 0.0 {
             continue;
         }
-        let j = aim.first + k;
-        let cut = step.roster.units[j].defense.take_crit;
-        let expected = 1.0 - chance + chance * critical * cut;
-        step.strike(
-            i,
-            k,
-            0,
-            damage * expected * count,
-            Blow::ATTACK,
-            Source::Attack,
-        );
-        step.inbox[j].blocked += damage * chance * critical * (1.0 - cut) * count;
+        let raw = (average * count, crit);
+        step.strike_critical(i, k, 0, raw, Blow::ATTACK, Source::Attack);
     }
 }

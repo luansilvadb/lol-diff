@@ -2,8 +2,8 @@
 
 mod common;
 
-use combat::{Against, Condition, Effect, Scene};
-use common::dummy::{dealt, dummy, gunner, near, turret, versus, with};
+use combat::{Against, Aim, Condition, Delivery, Effect, Fighter, Packet, PacketEffect, Scene};
+use common::dummy::{caster, dealt, dummy, gunner, near, packet, turret, versus, with};
 use common::{margin, ranged};
 
 #[test]
@@ -120,4 +120,38 @@ fn an_aura_helps_the_allies() {
     let without = margin(Scene::TeamFight, &[turret(), ally.clone()], &enemies);
     let with_aura = margin(Scene::TeamFight, &[with(turret(), aura), ally], &enemies);
     assert!(with_aura > without + 0.41, "{without} -> {with_aura}");
+}
+
+/// What `mine` does to a dummy that takes 30% off critical strikes.
+fn into_a_cut(mine: &Fighter) -> f64 {
+    let cut = Effect::Reduce {
+        share: 0.3,
+        against: Against::Criticals,
+    };
+    versus(mine, &with(dummy(), cut)).mine[0].damage_dealt
+}
+
+#[test]
+fn a_cut_on_critical_strikes_takes_from_an_ability_that_strikes_critically() {
+    let mut mine = gunner(5.0);
+    mine.stats.crit_chance = 0.5;
+    mine.abilities[0].packets[0].crit = true;
+    // 30 attacks and 6 bolts of 100, half of them critical and those 140 instead of 200.
+    near(into_a_cut(&mine), 36.0 * 120.0, 1.0);
+}
+
+#[test]
+fn a_cut_on_critical_strikes_takes_from_the_whole_of_a_forced_one() {
+    let mut mine = caster(10.0, Vec::new());
+    mine.abilities[0].packets = vec![Packet {
+        delivery: Delivery::NextAttacks { attacks: 3.0 },
+        ..packet(PacketEffect::Crit { true_bonus: 0.0 }, 0.8, Aim::Enemy)
+    }];
+    // Nine of the attacks are forced, at 180 that the cut leaves 126 of.
+    near(into_a_cut(&mine) - into_a_cut(&turret()), 9.0 * 26.0, 1.0);
+    // Half of them would be critical anyway, for 140 where a plain one averages 120.
+    mine.stats.crit_chance = 0.5;
+    let mut plain = turret();
+    plain.stats.crit_chance = 0.5;
+    near(into_a_cut(&mine) - into_a_cut(&plain), 9.0 * 13.0, 1.0);
 }

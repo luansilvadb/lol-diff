@@ -17,6 +17,7 @@ impl Allowed<'_> {
         }
         request.apart = self.apart();
         request.going = self.made.clone();
+        request.handicap = self.handicap();
         self.offer(request, &[&cut.kept]);
         let few = request.lets_go(&self.book.catalog);
         if few == 0 {

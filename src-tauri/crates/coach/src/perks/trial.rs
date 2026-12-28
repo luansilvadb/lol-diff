@@ -11,6 +11,7 @@ use super::TELEPORT;
 use crate::future::{Actor, Perks};
 use crate::judge::MatchJudge;
 use crate::parallel;
+use crate::tested::Allowed;
 
 /// Seconds a minute, over the whole match.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -18,11 +19,19 @@ pub(crate) struct Value {
     /// By `Scene::index`.
     pub scenes: [f64; 3],
     pub outside: f64,
+    /// What the page has to be ahead by for how rare it is.
+    pub doubt: f64,
 }
 
 impl Value {
-    pub fn total(&self) -> f64 {
+    /// What the fights and the rest say of it.
+    pub fn proven(&self) -> f64 {
         self.scenes.iter().sum::<f64>() + self.outside
+    }
+
+    /// What it is chosen by.
+    pub fn total(&self) -> f64 {
+        self.proven() - self.doubt
     }
 
     fn add(&mut self, other: &Value) {
@@ -30,6 +39,7 @@ impl Value {
             *sum += more;
         }
         self.outside += other.outside;
+        self.doubt += other.doubt;
     }
 }
 
@@ -46,6 +56,7 @@ struct Stretch {
 pub(crate) struct Trial<'a, 'b> {
     pub judge: &'a MatchJudge<'b>,
     stretches: Vec<Stretch>,
+    allowed: Allowed<'b>,
     threads: usize,
     known: Known,
     /// Questions asked to the judge.
@@ -93,6 +104,7 @@ impl<'a, 'b> Trial<'a, 'b> {
         Trial {
             judge,
             stretches: stretches.collect(),
+            allowed: Allowed::to_me(judge),
             threads,
             known: BTreeMap::new(),
             calls: 0,
@@ -117,9 +129,15 @@ impl<'a, 'b> Trial<'a, 'b> {
         if loadout.spells.contains(&TELEPORT) {
             beyond += stretch.teleport;
         }
+        let allowed = &self.allowed;
+        let keystone = loadout.keystone().map(|id| allowed.keystone_cost(id));
+        let doubt = keystone.unwrap_or(0.0)
+            + allowed.spells_cost(&loadout.spells)
+            + allowed.shards_cost(&loadout.shards);
         Value {
             scenes,
             outside: span.weight * beyond,
+            doubt: span.weight * doubt,
         }
     }
 

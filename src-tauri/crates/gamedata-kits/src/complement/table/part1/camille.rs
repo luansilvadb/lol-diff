@@ -13,6 +13,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::PartlyTrue { at: "Q", value: "EmpoweredBonusDamage", share: "DamageConversionPercentage" }),
     Piece::Fix(Fix::Drop("W", "OuterConeHealingRatio")),
     Piece::Fix(Fix::Drain("W", "OuterEdgeTooltip")),
+    // She gets back what got past the armor. <https://wiki.leagueoflegends.com/en-us/Camille>
+    Piece::Fix(Fix::HealsOffDealt("W")),
     Piece::Fix(Fix::Instantly("W", "OuterEdgeTooltip")),
     Piece::Fix(Fix::Explained("W", "healing")),
     // Only for the leap; the time read is the trap's.

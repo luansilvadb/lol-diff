@@ -3,6 +3,7 @@
 use crate::catalog::Catalog;
 use crate::config::Config;
 use crate::economy::income::projected_gold;
+use crate::margin::Handicap;
 use crate::parallel;
 use crate::request::Request;
 use crate::timeline::{visit_times, Opening, Player, Timeline, FIRST_WAIT};
@@ -23,6 +24,8 @@ pub(crate) struct Context<'a> {
     /// The path is only asked for to know about what is held when: which of two first items as good
     /// as each other leads does not matter.
     pub rough: bool,
+    /// What the rarer choices have to be ahead by.
+    pub handicap: Handicap,
     /// Minute of the first trip to base.
     pub first_visit: f64,
     pub visits: Vec<f64>,
@@ -66,6 +69,7 @@ impl<'a> Context<'a> {
             clock,
             config: *config,
             rough: false,
+            handicap: request.handicap.clone(),
             first_visit,
             visits,
             money,
@@ -85,6 +89,7 @@ impl<'a> Context<'a> {
             clock: self.clock.clone(),
             config: self.config,
             rough: self.rough,
+            handicap: self.handicap.clone(),
             first_visit: self.first_visit,
             visits: self.visits.clone(),
         }
@@ -145,7 +150,17 @@ impl<'a> Context<'a> {
         let timelines = parallel::map(threads, orders, |&(order, opening)| {
             self.paced(order, opening)
         });
-        timelines.iter().map(|t| self.weigh(eval, t)).collect()
+        let weighed = timelines.iter().zip(orders).map(|(timeline, (order, _))| {
+            let mut profile = self.weigh(eval, timeline);
+            profile.bonus -= self.doubt(order);
+            profile
+        });
+        weighed.collect()
+    }
+
+    /// What `order` has to be ahead by for how rare what is in it is.
+    pub fn doubt(&self, order: &[u32]) -> f64 {
+        self.handicap.path(self.catalog, &self.player.owned, order)
     }
 
     /// The full value of several orders.

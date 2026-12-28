@@ -28,7 +28,9 @@ pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tal
     step.board.nursed[side] = 0.0;
     for j in team.clone() {
         absorb::through(step, side, j, tally, &mut through);
-        gray::keep(step, j, through[j].min(step.board.state[j].health));
+        let health = step.board.state[j].health;
+        let paid = step.inbox[j].cost.min(health);
+        gray::keep(step, j, (through[j].min(health), paid));
         mend(step, j, through[j], tally, &mut reached[j]);
         let state = &mut step.board.state[j];
         state.mana = (state.mana + step.inbox[j].mana).min(roster.units[j].stats.mana);

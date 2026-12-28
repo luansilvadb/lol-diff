@@ -1,6 +1,8 @@
 //! What may be recommended to a champion in a lane. What somebody already has is not asked about:
 //! the rule is only for what is told from here on.
 
+use std::collections::BTreeMap;
+
 use advisor::{Kind, Lane, Places};
 use gamedata::gear::GearStat;
 
@@ -9,9 +11,11 @@ use super::choices::Choices;
 use super::keys::Keys;
 use super::outset::Outset;
 use super::table::{Tested, Tried};
+use super::usage::Usage;
 use crate::book::Book;
 use crate::judge::MatchJudge;
 use crate::known::Match;
+use crate::typical::lane_name;
 
 /// So many of the finished items already tried have to give each stat of a new one: a new crit
 /// item is for who builds crit, whatever the fights say of it on anybody else.
@@ -28,7 +32,10 @@ pub(crate) struct Allowed<'a> {
     /// What was chosen that is no item, as `choices` names it, the keystone first.
     pub(super) made: Vec<u32>,
     /// What a part that somebody has bought lets in as the next one, wherever it was tried.
-    begun: Vec<u32>,
+    pub(super) begun: Vec<u32>,
+    /// How often what was tried with the champion was, and where it is played.
+    pub(super) usage: Option<&'a BTreeMap<String, Usage>>,
+    pub(super) lane: &'static str,
 }
 
 impl<'a> Allowed<'a> {
@@ -43,6 +50,8 @@ impl<'a> Allowed<'a> {
             choices: table.and_then(|table| table.choices(champion, lane)),
             made: Vec::new(),
             begun: Vec::new(),
+            usage: table.and_then(|table| table.usage.get(champion)),
+            lane: lane_name(lane),
         }
     }
 

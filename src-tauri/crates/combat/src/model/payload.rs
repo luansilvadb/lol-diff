@@ -10,6 +10,13 @@ use crate::input::{ControlKind, StateKind};
 pub(crate) struct Hit {
     pub kind: usize,
     pub amount: Amount,
+    /// How many times `amount` a cut on critical strikes would take off it, were the cut whole.
+    pub crit: f64,
+}
+
+/// `Hit::crit` of an average that has the critical strikes in it.
+pub(crate) fn critical_share(chance: f64, multiplier: f64) -> f64 {
+    chance * multiplier / (1.0 - chance + chance * multiplier)
 }
 
 #[derive(Clone, Debug, Default)]

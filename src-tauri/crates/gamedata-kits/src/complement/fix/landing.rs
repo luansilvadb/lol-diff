@@ -70,8 +70,8 @@ macro_rules! landing {
             LifeSteal(At, Num),
             /// What each further target adds to a heal that lasts while something burns, as a share.
             FurtherHeals(At, Num),
-            /// What it costs in health comes back with it.
-            NoHealthCost(At),
+            /// The heal written as a share of the target is that share of what landed on it.
+            HealsOffDealt(At),
         }
     };
 }

@@ -90,7 +90,7 @@ pub(crate) fn prune(ctx: &Context, eval: &mut Evaluator, shape: &Shape, s: &Situ
     let worth: BTreeMap<u32, f64> = all
         .iter()
         .zip(&solo)
-        .map(|(&id, v)| (id, v - base))
+        .map(|(&id, v)| (id, v - base - ctx.doubt(&[id])))
         .collect();
     let gain = |id: &u32| worth.get(id).copied().unwrap_or(0.0);
     let owned = Bag::from_owned(ctx.catalog, &ctx.player.owned).ids();

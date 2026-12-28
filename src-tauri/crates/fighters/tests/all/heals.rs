@@ -93,20 +93,21 @@ fn a_blow_in_place_of_an_attack_heals_by_the_attack_too() {
     assert!(dealt > 0.2 && plain > 0.0 && plain < dealt, "{bite:?}");
 }
 
+/// Camille gets back what got past the armor; Trundle what his text asks of the target's health.
 #[test]
-fn a_heal_that_reads_the_target_loses_what_its_resistances_do() {
-    // Trundle takes a share of the health and gets back what he took, not what he asked for.
-    let trundle = of("Trundle");
-    let ultimate = &trundle.abilities[3];
-    let asked = ultimate.packets.iter().find_map(|packet| match packet.effect {
-        PacketEffect::Damage(_) => packet.amount.terms.iter().find(|term| term.target),
-        _ => None,
-    });
-    let got = heal(ultimate).amount.terms.iter().find(|term| term.target);
-    let (Some(asked), Some(got)) = (asked, got) else {
-        panic!("{ultimate:?}")
-    };
-    assert!(got.coef < 0.8 * asked.coef && got.coef > 0.4 * asked.coef);
+fn only_a_heal_off_the_damage_dealt_loses_what_resistances_take() {
+    for (champion, key, share) in [("Camille", 1, 100.0 / 180.0), ("Trundle", 3, 1.0)] {
+        let ability = &of(champion).abilities[key];
+        let asked = ability.packets.iter().find_map(|packet| match packet.effect {
+            PacketEffect::Damage(_) => packet.amount.terms.iter().find(|term| term.target),
+            _ => None,
+        });
+        let got = heal(ability).amount.terms.iter().find(|term| term.target);
+        let (Some(asked), Some(got)) = (asked, got) else {
+            panic!("{ability:?}")
+        };
+        close(got.coef, share * asked.coef);
+    }
 }
 
 #[test]

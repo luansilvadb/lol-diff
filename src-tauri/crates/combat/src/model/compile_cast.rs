@@ -126,6 +126,8 @@ pub(crate) fn lower(
         sure: false,
     });
     follow(&mut cast.payload, cast.on_hit > 0.0);
+    // Health drained by the second is damage taken; a price paid at the press is not.
+    cast.drains_itself = cast.payload.over.own.as_ref().is_some_and(|own| !own.costs.is_empty());
     cast.on_hit_at = apart(&cast.payload.now);
     cast.aid = aid(&cast);
     cast.drains = drains(&cast.payload);

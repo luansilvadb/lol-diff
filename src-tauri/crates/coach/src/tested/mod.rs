@@ -16,13 +16,16 @@ mod begun;
 mod choices;
 mod count;
 mod going;
+mod handicap;
 mod keys;
 mod lanes;
 mod mixed;
 mod offered;
 mod outset;
 mod pairs;
+mod shares;
 mod table;
+mod usage;
 
 pub(crate) use allowed::Allowed;
 pub use choices::{first_ability, keystone, Choices};
@@ -32,7 +35,9 @@ pub use keys::{ranked, Keys, Ranked};
 pub use lanes::ByLane;
 pub use outset::{begun, Begun, Outset};
 pub use pairs::Together;
+pub use shares::{usage, Kinds};
 pub use table::{Enough, Tested, Tried, ALL};
+pub use usage::{Shares, Usage};
 
 /// The table kept with the code, as it goes into the database (`gamedata::TESTED_FILE`).
 pub const KEPT: &str = include_str!("../../data/tested.json");

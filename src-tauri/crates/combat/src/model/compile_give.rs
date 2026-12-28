@@ -11,6 +11,8 @@ use crate::sim::constants::HORIZON;
 pub(crate) struct Giving<'a> {
     pub mods: &'a mut Vec<Mod>,
     pub times: f64,
+    /// `Hit::crit` of the damage it puts on enemies.
+    pub crit: f64,
     /// Seconds that go by for each one spent fighting: what is given runs out by the clock, but for
     /// what takes damage off, which is for someone being hit there and then.
     pub stretch: f64,
@@ -26,6 +28,7 @@ impl Giving<'_> {
             PacketEffect::Damage(kind) => parcel.costs.push(Hit {
                 kind: kind as usize,
                 amount: amount.scaled(times),
+                crit: 0.0,
             }),
             PacketEffect::Heal => add(&mut parcel.heal, amount.scaled(times)),
             PacketEffect::Shield {

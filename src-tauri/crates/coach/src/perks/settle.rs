@@ -150,7 +150,7 @@ fn told(sheets: &Sheets, chosen: &Weighed) -> PerkAdvice {
     let blind = |rune: &&gamedata::gear::RuneSheet| best.runes.contains(&rune.id) && unseen(rune);
     PerkAdvice {
         page: page(sheets, &best),
-        gain: value.total() - nothing.total(),
+        gain: value.proven() - nothing.proven(),
         parts: [lane, encounters, teams, value.outside - nothing.outside],
         second: second.map(|(other, worth)| (page(sheets, other), value.total() - worth)),
         unseen: sheets.runes().filter(blind).map(|rune| rune.id).collect(),

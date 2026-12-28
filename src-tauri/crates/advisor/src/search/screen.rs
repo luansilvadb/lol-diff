@@ -152,6 +152,7 @@ pub(crate) fn screen(
             profile.bonus += point.weight * rate * (money - spent).clamp(0.0, TAIL_GOLD);
         }
     }
+    profile.bonus -= ctx.doubt(order);
     let last = stages.ready.last().copied().unwrap_or(ctx.player.minute);
     (profile, last)
 }

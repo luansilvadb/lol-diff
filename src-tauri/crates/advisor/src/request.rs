@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::margin::Handicap;
 use crate::next::Shop;
 use crate::search::{Apart, Places};
 use crate::stage::Situation;
@@ -22,6 +23,8 @@ pub struct Request {
     /// What else the build has to go with, what matters most first: ids of `apart` that are no
     /// item, as whoever asks names what was chosen besides items.
     pub going: Vec<u32>,
+    /// How far ahead the rarer choices have to be.
+    pub handicap: Handicap,
     /// `Advice::previous` of the last answer, handed back as it came.
     pub previous: Option<Previous>,
     /// Minute of my last purchase.

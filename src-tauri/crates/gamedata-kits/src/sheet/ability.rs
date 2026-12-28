@@ -134,6 +134,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         helps,
         either: false,
         banks: false,
+        heals_off_dealt: false,
         controls,
         boosts,
         states: effects.states,

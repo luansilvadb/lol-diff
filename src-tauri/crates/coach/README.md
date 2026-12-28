@@ -114,8 +114,8 @@ on paper, by effects the simulator takes to be perfect, and nothing anybody play
   for the search, for the second best start and for the table of usual builds alike.
 - **Boots**: the table names the pairs that were not tried. Those that no shop sells go by the pair they
   come from, and the basic one is everybody's.
-- Past that line, how often something is played says nothing: twice as many matches of the same
-  things give the same table, and so the same answer.
+- Past that line, **the rarer a choice, the further ahead it has to be** (below). Shares are what
+  count: twice as many matches of the same things give the same table, and so the same answer.
 - A **new item**, in fewer than 3,000 matches of all champions together or in no list at all, is only
   for a champion that has each of its stats on at least 4 of the finished items tried with it.
 - A champion that is not in the table chooses freely, and so does everybody without a table.
@@ -424,6 +424,21 @@ minute is not fought.
   me, and an item with 45% of its price or more in such stats is left out. Boots always stay.
 - **Situation**: towers, gold lead, and the lead of each enemy we know.
 - **Starting item**: chosen here, because `advisor` never weighs starting items.
+
+### The rarer, the further ahead it has to be (`tested/handicap.rs`, `advisor`, `margin.rs`)
+
+A fight told by the simulator is only right about two times in three, so a choice that hardly anybody
+makes does not win by a hair. What a choice is worth, to whoever picks, is what the fights say minus
+
+    margin x ln(how often the most common one there was made / how often this one was)
+
+`margin` is one number for the whole engine (`advisor::MARGIN`), in seconds of fighting a minute, as the
+fights are told. It is 0 for now, so nothing is discounted yet. It is asked of the finished items (at the first and the second place by the shares of
+that place), boots, the keystone, the spells, the shards, the two abilities finished first and the
+starting item. In a near tie the most tried wins; a lead over that team wins whatever people do. What
+somebody already bought or began is not asked about, and nothing that is told (`gain`) has the discount
+in it. The shares are kept in `tested.json` (`usage`, in thousandths), by the same lane rule as the
+lists; a table without them holds nothing against anything. The minor runes are not discounted.
 
 ## Runes, shards and spells (`perks`)
 
@@ -774,6 +789,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `perks/depth.rs` | minutes the match is cut at; keystones improved; pages valued whole | 3.5, 8, 14, 21; 2 (3 for the table); 14 |
 | `perks/improve.rs` | changes in a place looked at again in the second pass | 3 |
 | `perks/advice.rs` | times page and path are chosen for each other; questions for that path | 2; 1200 |
+| `advisor`, `margin.rs` | seconds a minute a choice has to lead by for each e times fewer players | 0 (off) |
 | `perks/outside.rs` | how often I am the one who strikes first | half |
 | `perks/teleport.rs` | part of a fight left on arriving; units walked back, side and middle | half; 10,000 and 8,100 |
 | `skills/choose.rs`, `ask.rs` | what a less plain order has to win; minutes looked ahead | 50 gold; 30 |
