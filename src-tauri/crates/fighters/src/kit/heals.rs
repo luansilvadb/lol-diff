@@ -82,7 +82,10 @@ pub(super) fn while_burning(
     rank: u8,
 ) -> Option<Effect> {
     let (burns, applied) = burn;
-    let (Timing::Over(heals), Timing::Over(lasts)) = (&hit.timing, &burns.timing) else { return None };
+    // A shield that takes its time is none of it.
+    let (HitKind::Heal, Timing::Over(heals), Timing::Over(lasts)) = (hit.kind, &hit.timing, &burns.timing) else {
+        return None;
+    };
     let over = number(ctx, heals, rank).max(0.25);
     let each = scaled(super::hits::amount(ctx, hit, rank), 1.0 / over);
     let further = sheet.heal_further.unwrap_or(0.0);

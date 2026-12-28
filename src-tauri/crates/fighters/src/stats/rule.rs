@@ -32,11 +32,13 @@ pub(crate) struct CritRule {
     /// What each whole point of chance (100%) past the first gives.
     pub excess_attack_damage: f64,
     pub excess_life_steal: f64,
+    /// See `combat::Stats::even_crits`.
+    pub even: bool,
 }
 
 impl Default for CritRule {
     fn default() -> Self {
-        Self { chance: 1.0, damage: 1.0, excess_attack_damage: 0.0, excess_life_steal: 0.0 }
+        Self { chance: 1.0, damage: 1.0, excess_attack_damage: 0.0, excess_life_steal: 0.0, even: false }
     }
 }
 

@@ -18,4 +18,4 @@ mod paths;
 pub use content::{content_listing, META_FILE};
 pub use index::{Held, HeldReason, Index};
 pub use manifest::{FileEntry, Manifest};
-pub use paths::{check_path, file_name, file_path, format_dir, index_path, manifest_path, ContractError};
+pub use paths::{check_path, file_name, file_path, format_dir, in_format, index_path, manifest_path, ContractError};

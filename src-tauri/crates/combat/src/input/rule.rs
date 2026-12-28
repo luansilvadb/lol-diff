@@ -14,6 +14,8 @@ pub enum Rule {
         per_bonus: f64,
         at_most: f64,
     },
+    /// For `seconds` after a cast of `by`, casts of those in `quieted` control nobody.
+    Quiet { by: u8, quieted: u16, seconds: f64 },
     /// Deals `share` more of one kind of damage.
     Empower { share: f64, of: Filter },
     /// The on-hit effects apply again, at this share of their strength.

@@ -42,6 +42,11 @@ pub fn format_dir() -> String {
     format!("v{SCHEMA}")
 }
 
+/// `path`, one of this format's, as the site names it under `format`.
+pub fn in_format(path: &str, format: u32) -> String {
+    path.replacen(&format_dir(), &format!("v{format}"), 1)
+}
+
 pub fn index_path() -> String {
     format!("{}/index.json", format_dir())
 }

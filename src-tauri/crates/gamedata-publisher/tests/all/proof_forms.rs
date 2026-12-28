@@ -93,19 +93,47 @@ fn the_text_of_a_key_with_one_form_is_read_whole() {
 #[test]
 fn a_label_that_is_no_name_of_a_form_heads_none() {
     let healing: &[(&str, &[&str])] = &[("SpiderQ", &["Magic", "Heal"])];
-    for label in ["<recast>Recast:</recast>", "Max Stacks:"] {
+    let marked = ["Max Stacks:", "Upgraded:", "Persistent Aura:", "Burn:"];
+    let marked = marked.map(|label| format!("<keywordMajor>{label}</keywordMajor>"));
+    for label in ["<recast>Recast:</recast>", "Max Stacks:"].into_iter().chain(marked.iter().map(String::as_str)) {
         let words = format!("{ELISE}<br><br>{label} Heals Probe.");
         assert_eq!(lacking(&words, &["Magic"], healing), told(true, "healing: not in the sheet"), "{label}");
     }
 }
 
-// The next basic ability does the conditional part of its default entry: the other form is there.
+// The next basic ability does the conditional part of its default entry: only what is written in
+// that part may stand for the other form.
 #[test]
 fn what_empower_plays_from_the_default_entry_is_no_certain_loss() {
     let words = "Probe bites, dealing magic damage.<br><br><keywordMajor>Max Ferocity:</keywordMajor> Heals Probe.";
-    let ferocity: &[(&str, &[&str])] = &[("EEmp", &[])];
-    let empower = json!([{ "Empower": { "counted": [{ "Cast": "Q" }], "every": 4 } }]);
     let lost = "healing: not in the sheet of the EEmp form";
-    assert_eq!(lacking(words, &["Magic", "Heal"], ferocity), told(true, lost));
-    assert_eq!(lacking_with(empower, words, &["Magic", "Heal"], ferocity), told(false, lost));
+    let empowered = |own: &[(&str, &str)], empower: bool| {
+        let piece = json!({ "Empower": { "counted": [{ "Cast": "Q" }], "every": 4 } });
+        let mut world = World::new();
+        world.kits["probe"]["mechanics"] = empower.then_some(piece).into_iter().collect();
+        world.english.champions.get_mut("Probe").unwrap().spells[0].description = "Probe moves.".to_string();
+        let hits = own.iter().map(|(kind, when)| {
+            let mut one = hit(kind);
+            one["when"] = json!(when);
+            one
+        });
+        let q = world.q("probe");
+        q["controls"] = json!([]);
+        q["hits"] = hits.collect();
+        let mut other = q.clone();
+        other["form"] = json!("EEmp");
+        other["hits"] = json!([]);
+        world.kits["probe"]["abilities"].as_array_mut().unwrap().push(other);
+        world.words.insert("probe".to_string(), vec![Said { slot: Slot::Q, form: None, words: words.to_string() }]);
+        let found = prove(&world.base(), Kind::Champion, "Probe").into_iter();
+        let healing = found.filter(|f| f.code == Code::Missing && f.what.starts_with("healing"));
+        healing.map(|f| (f.sure, f.what.split(" (\"").next().unwrap_or_default().to_string())).collect::<Vec<_>>()
+    };
+    let (plain, conditional) = (("Magic", "Always"), ("Heal", "IfCondition"));
+    assert_eq!(empowered(&[plain, ("Heal", "Always"), conditional], false), told(true, lost));
+    assert_eq!(empowered(&[plain, conditional], true), told(false, lost));
+    // The part that stood for the other form is gone: nothing excuses it.
+    assert_eq!(empowered(&[plain, ("Heal", "Always")], true), told(true, lost));
+    // The plain part is gone and the conditional one is still there.
+    assert_eq!(empowered(&[conditional], true), told(false, lost));
 }

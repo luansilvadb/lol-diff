@@ -1,6 +1,6 @@
 use gamedata::kit::BoostStat::FlatMoveSpeed;
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Slot::R;
+use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Stat::MissingHealth;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, IfCondition};
@@ -60,7 +60,20 @@ pub const PIECES: &[Piece] = &[
         kind: None,
     }),
     Piece::Fix(Fix::PerAttack("EliseSpiderE", "PBonusIncrease")),
-    Piece::Fix(Fix::When("EliseSpiderE", "PBonusIncrease", IfCondition)),
+    // "Upon descending": the key that gives the bonus is the one that brings her down on the enemy,
+    // so it needs no other one before it.
+    Piece::Fix(Fix::When("EliseSpiderE", "PBonusIncrease", Always)),
+    // It lasts so long only: with no time on it the attacks would keep it for the whole fight.
+    Piece::During {
+        slot: E,
+        seconds: Some(Of("EliseSpiderE", "BuffDuration")),
+        on: &[],
+        hits: &[],
+        controls: &[],
+        gains: &[],
+        states: &[],
+        cooldown_less: None,
+    },
     // The whole brood as one, for there are more of them with each rank. Their own record has them
     // bite 0.665 times a second, about once with their levels and the W on half of the time. They
     // have little health and stand beside the target: seven in ten live through an average fight.

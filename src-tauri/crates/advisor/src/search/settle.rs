@@ -65,7 +65,7 @@ pub(super) fn settle(
         }
     }
     let kept = match (best(ctx, &seen, Some(first)), best(ctx, &seen, None)) {
-        (Some(mine), Some(top)) if mine.1 < top.1 - TIE * (top.1 - idle) => {
+        (Some(mine), Some(top)) if mine.1 < top.1 - TIE * ctx.gain(&top.0, top.1, idle) => {
             first_item(ctx.catalog, &top.0)
         }
         _ => first,

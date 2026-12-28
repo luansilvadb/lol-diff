@@ -12,6 +12,7 @@
 //! for a champion nobody had played by then, anything goes.
 
 mod allowed;
+mod answers;
 mod begun;
 mod choices;
 mod count;

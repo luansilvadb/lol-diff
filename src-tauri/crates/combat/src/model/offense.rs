@@ -5,6 +5,7 @@ use super::lower::Snare;
 use super::payload::Hit;
 use crate::input::{BoostStat, Condition, Counted};
 pub(crate) use super::past_death::PastDeath;
+pub(crate) use super::stack::Stack;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offense {
@@ -169,6 +170,12 @@ pub(crate) enum Extra {
         seconds: f64,
         hits: Vec<Hit>,
     },
+    /// While it lasts, the casts in `quieted` control nobody.
+    Quiet {
+        by: u8,
+        quieted: u16,
+        seconds: f64,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -182,19 +189,3 @@ pub(crate) struct Magazine {
 /// The stats that something raises, and by how much. Not a whole `Bonus`: most raise one or two of
 /// the twenty-three there are, and every step goes through them.
 pub(crate) type Gains = Vec<(BoostStat, f64)>;
-
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Stack {
-    pub per_attack: f64,
-    pub per_hit: f64,
-    pub per_cast: f64,
-    pub abilities: u16,
-    pub per_second: f64,
-    pub max: f64,
-    /// 0 for those that never go.
-    pub seconds: f64,
-    pub each: Gains,
-    pub at_max: Gains,
-    /// The first attack's own: the second one neither builds it nor has what it gives.
-    pub of_first: bool,
-}

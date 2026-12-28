@@ -10,6 +10,7 @@ use super::smooth::{covered, ramp};
 use super::step::Step;
 use crate::input::{Against, Condition, Event, Hitters};
 use crate::model::cast::{Cast, Trigger};
+use crate::model::slots::named;
 
 /// Damage worth this share of health a second counts as being hurt.
 const HURT: f64 = 0.01;
@@ -43,8 +44,7 @@ pub(crate) fn happened<L: Ledger>(
         Event::Landed(counted) => landing(events.landed_once(counted)),
         Event::Cast(mask) => {
             let cast = |(c, used): (usize, &f64)| {
-                let named = c < 16 && mask & (1 << c) != 0;
-                if named {
+                if named(mask, c) {
                     *used
                 } else {
                     0.0
@@ -134,7 +134,8 @@ pub(crate) fn happened<L: Ledger>(
     }
 }
 
-/// Leaves of what lands on each enemy what its target conditions let through.
+/// A condition about the target is asked of each enemy by itself, since one use can work on some of
+/// those it reaches and not on the others.
 pub(crate) fn on_target<L: Ledger>(
     step: &Step<L>,
     i: usize,

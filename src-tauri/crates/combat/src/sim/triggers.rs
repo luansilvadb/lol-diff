@@ -3,12 +3,12 @@
 //! payload like any cast.
 
 use super::attacking::{held_up, rate};
-use super::coef::holds;
 use super::constants::MAX_SIDE;
 use super::deliver::reach;
 use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
+use super::raise::holds_of;
 use super::recharge;
 use super::release::deliver;
 use super::seek;
@@ -18,6 +18,7 @@ use super::trigger_events::{happened, of_target, on_target, seen_by};
 use crate::input::{Condition, Event};
 use crate::model::cast::{Cast, Trigger};
 use crate::model::payload::Reach;
+use crate::outcome::Source;
 
 pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     if step.board.state[i].health <= 0.0 {
@@ -85,7 +86,7 @@ pub(crate) fn let_through<L: Ledger>(
 ) -> f64 {
     let state = &step.board.state[i];
     // What goes off on its own needs its holder up.
-    let mut gate = own_gate(step, i, trigger) * state.up;
+    let mut gate = own_gate(step, i, (trigger, cast.by)) * state.up;
     // What is aimed at enemies with none of them in reach is kept, not thrown away.
     if cast.payload.lands && !landed {
         gate *= step.aim[i].open(cast.range + step.view[i].range);
@@ -98,7 +99,11 @@ pub(crate) fn let_through<L: Ledger>(
 }
 
 /// The part of the conditions that does not depend on whom it lands on.
-fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
+fn own_gate<L: Ledger>(step: &Step<L>, i: usize, (trigger, by): (&Trigger, Source)) -> f64 {
+    let source = match by {
+        Source::Effect(at) => at,
+        _ => usize::MAX,
+    };
     let targeted = |when: &&Condition| !of_target(**when);
     let mut gate = 1.0;
     if trigger.when.is_empty() {
@@ -107,7 +112,7 @@ fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
     if let Some(j) = step.roster.foes(i).next() {
         let seen = seen_by(step, i, j, 0);
         for when in trigger.when.iter().filter(targeted) {
-            gate *= holds(*when, &seen);
+            gate *= holds_of(*when, source, &seen);
         }
     }
     gate

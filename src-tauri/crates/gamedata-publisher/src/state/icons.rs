@@ -20,8 +20,11 @@ pub fn stored_icon(sha256: &str) -> FileEntry {
 }
 
 impl IconCache {
+    /// A new format starts with the icons of the one before: they are the same pictures.
     pub fn load(site: &Site, warnings: &mut Vec<String>) -> Result<Self> {
-        Ok(Self(files::read_memory(&site.robot(FILE), warnings)?.unwrap_or_default()))
+        let own = site.robot(FILE);
+        let path = if own.is_file() { own } else { site.former().robot(FILE) };
+        Ok(Self(files::read_memory(&path, warnings)?.unwrap_or_default()))
     }
 
     pub fn save(&self, site: &Site) -> Result<()> {

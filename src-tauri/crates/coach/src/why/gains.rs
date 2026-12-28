@@ -31,7 +31,7 @@ pub fn gains(
     effort: &Effort,
 ) -> Result<Vec<Gain>, Problem> {
     let book = Book::new(sheets, typical);
-    let (asked, looks) = looked(&book, known, order, items, effort)?;
+    let (asked, looks, _) = looked(&book, known, &[(order, items)], effort)?;
     let bouts: Vec<(&Look, &Held, Scene)> = looks
         .iter()
         .flat_map(|look| [(look, &look.held), (look, &look.without)])

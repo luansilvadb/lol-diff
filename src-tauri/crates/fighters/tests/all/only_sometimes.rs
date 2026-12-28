@@ -1,8 +1,10 @@
 //! What a key only does against a wall, on its best spot, from afar or after another key: worth a
 //! part of itself, never nothing and never all of it, and the ordinary blow the rest of the times.
 
-use combat::{Ability, BoostStat, ControlKind as Held, PacketEffect, StateKind};
-use crate::common::{at_11, cast, close, flat, key, on, plain, pressed, read_gear, read_kits, sheets, target};
+use combat::{Ability, Aim, BoostStat, Condition, ControlKind as Held, PacketEffect, StateKind};
+use crate::common::{
+    at_11, cast, close, fighter, flat, key, on, plain, pressed, read_gear, read_kits, sheets, target, triggered,
+};
 use fighters::{prepare, Person, Sheets};
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::{Circumstance, ControlKind, Depends, Hit, Slot, When, SHRED};
@@ -179,4 +181,17 @@ fn a_part_that_needs_two_things_needs_both() {
     let slash = plain(hit("Qiyana", Q, "VanillaDamage", When::Always), 5);
     let more = plain(hit("Qiyana", Q, "TremorDamage", When::IfCondition), 5);
     close(flat(&qiyana), slash + more / 3.0 * 0.5);
+}
+
+#[test]
+fn the_bonus_against_a_lone_enemy_lands_on_one_and_only_while_it_is_alone() {
+    // "Increased to X if it hits only a single enemy": the line itself deals the ordinary blow only.
+    let q = key("Mordekaiser", Q);
+    let [ordinary] = q.hits.as_slice() else { panic!("{:?}", q.hits) };
+    assert!(ordinary.source == "QDamage" && ordinary.when == When::Always);
+    let made = fighter(&at_11("Mordekaiser"), &[]);
+    let lone = triggered(&made).find(|(_, when, _)| matches!(when[..], [Condition::TargetAlone(_)]));
+    let (.., does) = lone.expect("what a lone target takes on top");
+    let [more] = does.packets.as_slice() else { panic!("{:?}", does.packets) };
+    assert!(more.aim == Aim::Enemy && on(&made, &more.amount) > 0.0);
 }

@@ -9,6 +9,7 @@ use super::smooth::{covered, outlasting, refreshed};
 use super::status::mark;
 use super::step::Step;
 use crate::model::offense::Extra;
+use crate::model::slots::named;
 use crate::outcome::Source;
 use crate::rules::pace;
 
@@ -134,6 +135,10 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
                 }
                 mark(step, i, &on);
             }
+            Extra::Quiet { by, seconds, .. } => {
+                let left = refreshed(held, *seconds, used(events, *by), step.dt);
+                step.board.memory[i].extras[e] = (left - step.dt).max(0.0);
+            }
             Extra::Echo {
                 source,
                 ability,
@@ -155,4 +160,14 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
             }
         }
     }
+}
+
+/// Share of the step in which cast `c` of `i` controls nobody.
+pub(crate) fn quieted<L: Ledger>(step: &Step<L>, i: usize, c: usize) -> f64 {
+    let extras = step.roster.units[i].offense.extras.iter();
+    let mine = extras.zip(&step.board.memory[i].extras).filter_map(|(extra, &left)| match extra {
+        Extra::Quiet { quieted, .. } if named(*quieted, c) => Some(covered(left, step.dt)),
+        _ => None,
+    });
+    mine.fold(0.0, f64::max)
 }

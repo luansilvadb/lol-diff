@@ -1,6 +1,6 @@
 //! Cooldown given back: by how much, to which ability and what does it.
 
-use gamedata::kit::{CooldownRefund, Refund, Refunded, Slot, Trigger, Unresolved};
+use gamedata::kit::{CooldownRefund, Formula, Refund, Refunded, Slot, Trigger, Unresolved};
 use lazy_regex::regex;
 
 use super::tokens::{Sentence, Tooltip};
@@ -59,7 +59,20 @@ fn target(whole: &str) -> Option<Refunded> {
     })
 }
 
-fn one(ctx: &Context, sentence: &Sentence, marker: &Marker, slot: Slot) -> Option<Result<CooldownRefund, String>> {
+/// What is given back when the words name the wait that is left instead of what goes.
+fn down_to(waits: &[f64], left: &Formula) -> Option<Formula> {
+    let left = algebra::by_rank(left)?.first().copied()?;
+    let gone = waits.iter().map(|wait| (wait - left).max(0.0)).collect();
+    (!waits.is_empty()).then(|| algebra::per_rank(gone))
+}
+
+fn one(
+    ctx: &Context,
+    sentence: &Sentence,
+    marker: &Marker,
+    slot: Slot,
+    waits: &[f64],
+) -> Option<Result<CooldownRefund, String>> {
     let before = lower(sentence, 0..marker.range.start);
     let after = lower(sentence, marker.range.end..sentence.text.len());
     let whole = lower(sentence, 0..sentence.text.len());
@@ -72,7 +85,10 @@ fn one(ctx: &Context, sentence: &Sentence, marker: &Marker, slot: Slot) -> Optio
     }
     let value = formula::shown(ctx, marker.name).ok()?;
     let percent = value.percent || after.trim_start().starts_with('%');
-    if !(seconds && by || percent && (by || part)) {
+    // Only a kill says it so for every fight: the other such texts hang on a place or a thing picked up.
+    let new_wait = seconds && regex!(r"\bcooldown of this (?:ability|spell) to\s+$").is_match(&before);
+    let new_wait = new_wait && trigger(&whole, slot) == Some(Trigger::Takedown);
+    if !(seconds && by || new_wait || percent && (by || part)) {
         return None;
     }
     let (Some(on), Some(what)) = (trigger(&whole, slot), target(&whole)) else {
@@ -80,12 +96,13 @@ fn one(ctx: &Context, sentence: &Sentence, marker: &Marker, slot: Slot) -> Optio
     };
     let (seconds, share) = match percent {
         true => (None, Some(algebra::scale(value.formula, 0.01))),
+        false if new_wait => (Some(down_to(waits, &value.formula)?), None),
         false => (Some(value.formula), None),
     };
     Some(Ok(CooldownRefund { on, refund: Refund { what, seconds, share } }))
 }
 
-pub fn read(ctx: &Context, tooltip: &Tooltip, slot: Slot) -> (Vec<CooldownRefund>, Vec<Unresolved>) {
+pub fn read(ctx: &Context, tooltip: &Tooltip, slot: Slot, waits: &[f64]) -> (Vec<CooldownRefund>, Vec<Unresolved>) {
     let (mut refunds, mut unresolved) = (Vec::<CooldownRefund>::new(), Vec::new());
     for sentence in tooltip.sentences.iter().filter(|s| !s.upgraded) {
         let whole = lower(sentence, 0..sentence.text.len());
@@ -98,7 +115,7 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, slot: Slot) -> (Vec<CooldownRefund
             refunds.push(CooldownRefund { on: Trigger::Takedown, refund });
         }
         for marker in markers(sentence) {
-            match one(ctx, sentence, &marker, slot) {
+            match one(ctx, sentence, &marker, slot, waits) {
                 Some(Ok(found))
                     if found.refund.seconds.iter().chain(&found.refund.share).all(|f| f.terms.is_empty()) => {}
                 Some(Ok(found)) if !refunds.iter().any(|r| r.on == found.on && r.refund.what == found.refund.what) => {
@@ -131,9 +148,27 @@ mod tests {
         let family = [records.spell("X/Q").expect("a spell")];
         let ctx = Context { records, family: &family, ranks: 1 };
         let words = tokenize("Takedowns refund @Share*100@% of this spell's cooldown.");
-        let (found, unsaid) = read(&ctx, &words, Slot::Q);
+        let (found, unsaid) = read(&ctx, &words, Slot::Q, &[]);
         assert!(unsaid.is_empty(), "{unsaid:?}");
         let [only] = found.as_slice() else { panic!("{found:?}") };
         assert_eq!((only.on, only.refund.what), (Trigger::Takedown, Refunded::Itself));
+    }
+
+    #[test]
+    fn a_kill_that_leaves_a_wait_of_so_long_gives_back_the_rest_of_it() {
+        let values = json!([{ "name": "Left", "values": [1.0, 1.0, 1.0] }]);
+        let file = json!({
+            "Characters/X/CharacterRecords/Root": {},
+            "X/W": { "__type": "SpellObject", "mSpell": { "DataValues": values } },
+        });
+        let records = Records::read("x", &file).expect("a root");
+        let family = [records.spell("X/W").expect("a spell")];
+        let ctx = Context { records, family: &family, ranks: 2 };
+        let words = tokenize("If this Attack kills, it reduces the cooldown of this Ability to @Left@ second.");
+        let (found, unsaid) = read(&ctx, &words, Slot::W, &[7.0, 6.0]);
+        assert!(unsaid.is_empty(), "{unsaid:?}");
+        let [only] = found.as_slice() else { panic!("{found:?}") };
+        assert_eq!((only.on, only.refund.what), (Trigger::Takedown, Refunded::Itself));
+        assert_eq!(only.refund.seconds.as_ref().and_then(algebra::by_rank), Some(vec![6.0, 5.0]));
     }
 }

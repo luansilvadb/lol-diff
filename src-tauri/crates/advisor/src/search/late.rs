@@ -5,7 +5,6 @@
 mod best;
 
 use super::context::Context;
-use super::pick::Valued;
 use super::shape::Shape;
 use super::{steady, Found};
 use crate::catalog::Kind;
@@ -48,11 +47,12 @@ pub(crate) fn differs(ctx: &Context, order: &[u32], kept: &[u32]) -> bool {
 
 /// What each of `tied` has that nothing told before it does, as far as the match gets along it:
 /// the rest of a path says nothing. Only what is new is kept, so that whoever asks why not
-/// something else is told all there is as good, and nothing twice.
-pub(crate) fn alternatives(ctx: &Context, told: &[&[u32]], tied: &[&Valued]) -> Vec<Vec<u32>> {
+/// something else is told all there is as good, and nothing twice. `told` is what the answer shows,
+/// with its last places filled: what a search had there is gone by then.
+pub(crate) fn alternatives(ctx: &Context, told: &[&[u32]], tied: &[Vec<u32>]) -> Vec<Vec<u32>> {
     let mut seen: Vec<u32> = told.concat();
     let mut out = Vec::new();
-    for (order, _) in tied.iter().copied() {
+    for order in tied {
         let reached = order.get(..stays(ctx, order)).unwrap_or(order);
         let news = |id: &u32| !seen.contains(id) && ctx.catalog.kind(*id) != Some(Kind::BasicBoots);
         if reached.iter().any(news) {

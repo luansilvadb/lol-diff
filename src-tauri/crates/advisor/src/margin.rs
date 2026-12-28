@@ -10,9 +10,9 @@ use crate::timeline::Owned;
 /// taken: the rune page, the order of the abilities, the spells and the starting item.
 pub const MARGIN: f64 = 0.06;
 
-/// The same for items and boots. Nothing yet: a path takes many of them, the discounts of a rare
-/// one can add up to more than it brings, and then a question comes back with nothing to buy.
-pub const ITEM_MARGIN: f64 = 0.0;
+/// The same for items and boots. A path takes many of them and their discounts add up, so there
+/// they only tell one path from another: whether anything is bought is asked of the fights alone.
+pub const ITEM_MARGIN: f64 = 0.06;
 
 /// The seconds a minute that a choice has to be ahead by when it was made `times` and the most
 /// made one in its place `most`, both counted in the same matches.
@@ -61,14 +61,38 @@ impl Handicap {
         }
     }
 
-    /// Of all of `order`, bought by who already has `owned`: what is held is never asked about.
-    pub fn path(&self, catalog: &Catalog, owned: &[Owned], order: &[u32]) -> f64 {
-        let mut held: Vec<u32> = owned.iter().map(|one| one.id).collect();
-        let mut sum = 0.0;
-        for &id in order {
-            sum += self.of(catalog, &held, id);
-            held.push(id);
+    /// The least `id` has to be ahead by at the next place or any after it: for whoever does not
+    /// know yet which of them it will take.
+    pub fn least(&self, catalog: &Catalog, held: &[u32], id: u32) -> f64 {
+        if catalog.kind(id) != Some(Kind::Finished) {
+            return self.of(catalog, held, id);
         }
-        sum
+        let taken = held.iter().filter_map(|&id| catalog.bought_as(id)).count();
+        let left = taken.min(self.places.len() - 1)..self.places.len();
+        let each = left.map(|place| self.at(place, id));
+        each.fold(f64::INFINITY, f64::min)
+    }
+
+    /// Each of `order` with what it has to be ahead by, bought by who already has `owned`: what is
+    /// held is never asked about.
+    pub(crate) fn each(
+        &self,
+        catalog: &Catalog,
+        owned: &[Owned],
+        order: &[u32],
+    ) -> Vec<(u32, f64)> {
+        let mut held: Vec<u32> = owned.iter().map(|one| one.id).collect();
+        let costs = order.iter().map(|&id| {
+            let cost = self.of(catalog, &held, id);
+            held.push(id);
+            (id, cost)
+        });
+        costs.collect()
+    }
+
+    /// Of all of `order` held at once.
+    pub fn path(&self, catalog: &Catalog, owned: &[Owned], order: &[u32]) -> f64 {
+        let each = self.each(catalog, owned, order);
+        each.into_iter().map(|(_, cost)| cost).sum()
     }
 }

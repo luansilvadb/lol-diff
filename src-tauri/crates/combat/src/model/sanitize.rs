@@ -39,6 +39,7 @@ pub(crate) fn stats(raw: &Stats) -> Stats {
         attack_speed_ratio: positive(raw.attack_speed_ratio),
         crit_chance: share(raw.crit_chance),
         crit_damage: number(raw.crit_damage, 1.0, 10.0),
+        even_crits: raw.even_crits,
         ability_haste: positive(raw.ability_haste),
         lethality: positive(raw.lethality),
         armor_pen: share(raw.armor_pen),

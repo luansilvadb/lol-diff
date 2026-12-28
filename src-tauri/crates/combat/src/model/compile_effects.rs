@@ -60,6 +60,7 @@ pub(crate) fn lower(
             max,
             each,
         } => offense.stacks.push(Stack {
+            source,
             per_attack: positive(*per_attack),
             per_cast: positive(*per_cast),
             per_second: positive(*per_second),
@@ -68,6 +69,7 @@ pub(crate) fn lower(
             ..Stack::default()
         }),
         Effect::Stacks(stacks) => offense.stacks.push(Stack {
+            source,
             per_attack: positive(stacks.per_attack),
             per_hit: positive(stacks.per_hit),
             per_cast: positive(stacks.per_cast),

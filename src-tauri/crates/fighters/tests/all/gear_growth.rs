@@ -114,6 +114,16 @@ fn a_volley_sizes_the_zone_by_one_of_its_rockets_or_bolts() {
 }
 
 #[test]
+fn the_damage_that_sizes_the_zone_is_what_the_fighter_pierces_through() {
+    let made = common::fighter(&common::at_11("Ahri"), &["Malignance", "Void Staff"]);
+    let (pen, flat) = (made.stats.magic_pen, made.stats.magic_pen_flat);
+    assert!(pen > 0.0);
+    let past = combat::mitigation::multiplier(50.0 * (1.0 - pen) - flat);
+    let bolt = 125.0 + 0.35 * made.stats.ability_power;
+    common::close(burn_radius(&made), 250.0 + 2.0_f64.powf(bolt * past / 100.0));
+}
+
+#[test]
 fn an_ultimate_without_damage_does_not_make_hatefog() {
     let made = common::fighter(&common::at_11("Soraka"), &["Malignance"]);
     assert!(!made.effects.iter().any(|effect| matches!(effect, Effect::Burn { .. })));

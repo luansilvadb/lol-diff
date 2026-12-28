@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use advisor::{Kind, Lane, Places};
 use gamedata::gear::GearStat;
 
+use super::answers::Threats;
 use super::begun::begun;
 use super::choices::Choices;
 use super::keys::Keys;
@@ -33,6 +34,8 @@ pub(crate) struct Allowed<'a> {
     pub(super) made: Vec<u32>,
     /// What a part that somebody has bought lets in as the next one, wherever it was tried.
     pub(super) begun: Vec<u32>,
+    /// What the enemies have that some items answer.
+    pub(super) threats: Threats,
     /// How often what was tried with the champion was, and where it is played.
     pub(super) usage: Option<&'a BTreeMap<String, Usage>>,
     pub(super) lane: &'static str,
@@ -50,6 +53,7 @@ impl<'a> Allowed<'a> {
             choices: table.and_then(|table| table.choices(champion, lane)),
             made: Vec::new(),
             begun: Vec::new(),
+            threats: Threats::default(),
             usage: table.and_then(|table| table.usage.get(champion)),
             lane: lane_name(lane),
         }
@@ -70,6 +74,7 @@ impl<'a> Allowed<'a> {
             .map(|(_, tried)| begun(&self.book.catalog, tried, known, &goes));
         Allowed {
             begun: begun.unwrap_or_default(),
+            threats: Threats::of(self.book, &known.enemies),
             ..self
         }
     }

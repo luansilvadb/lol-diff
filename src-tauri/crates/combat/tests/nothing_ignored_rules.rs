@@ -65,6 +65,17 @@ fn counting_all() -> Case {
     })
 }
 
+/// One more ability, last in line, that stuns; and the mask of it.
+fn holding() -> (Case, u16) {
+    let case = prepared(|f| {
+        let mut stun = f.abilities[0].clone();
+        stun.controls = vec![Control { kind: ControlKind::Stun, seconds: 2.0 }];
+        f.abilities.push(stun);
+    });
+    let mask = 1 << (case.0[0].abilities.len() - 1);
+    (case, mask)
+}
+
 fn given(name: &str, base: &Case, rule: Rule) -> Proof {
     mine(name, base, |f| f.effects.push(Effect::Rule(rule.clone())))
 }
@@ -81,7 +92,9 @@ fn every_rule_matters() {
         case.0[0].current_health = Some(900.0);
         case
     };
+    let (stunning, stun) = holding();
     let cases = variants!(Rule:
+        Quiet => (Rule::Quiet { by: 0, quieted: stun, seconds: 60.0 }, stunning),
         Haste => (Rule::Haste { abilities: 0b11, haste: 150.0 }, free()),
         Tempo => (Rule::Tempo { abilities: 0b11, per_bonus: 2.0, at_most: 0.6 }, free()),
         Empower => (Rule::Empower { share: 0.3, of: Filter::Attacks }, duel()),

@@ -2,6 +2,7 @@
 
 mod common;
 
+use gamedata::SCHEMA;
 use gamedata_publisher::report::Outcome;
 
 use common::*;
@@ -12,7 +13,7 @@ fn the_first_publication_has_every_file_under_its_hash() {
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.release, report.records), (Outcome::Published, Some(1), Some((10, 40))));
     let index = robot.index();
-    assert_eq!((index.format, index.release, index.patch.as_str(), index.held), (8, 1, "15.1.1", None));
+    assert_eq!((index.format, index.release, index.patch.as_str(), index.held), (SCHEMA, 1, "15.1.1", None));
     assert_eq!(index.published_at, index.checked_at);
     let manifest = robot.manifest(1);
     manifest.check().unwrap();
@@ -32,7 +33,7 @@ fn the_first_publication_has_every_file_under_its_hash() {
 fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     let robot = Robot::new("unchanged");
     robot.check();
-    let before = std::fs::read(robot.folder.join("site/robot/v8/state.json")).unwrap();
+    let before = std::fs::read(robot.site().robot("state.json")).unwrap();
     robot.later(1);
     let report = robot.try_check().unwrap();
     assert_eq!((report.outcome, report.outcome.exit_code(), report.release), (Outcome::Unchanged, 0, Some(1)));
@@ -45,7 +46,7 @@ fn a_run_with_unchanged_sources_neither_builds_nor_downloads() {
     expected.sort();
     assert_eq!(gets, expected);
     assert_eq!(*robot.engine.calls.lock().unwrap(), 1);
-    assert_eq!(std::fs::read(robot.folder.join("site/robot/v8/state.json")).unwrap(), before);
+    assert_eq!(std::fs::read(robot.site().robot("state.json")).unwrap(), before);
 }
 
 #[test]
@@ -86,7 +87,7 @@ fn a_new_patch_adds_only_the_files_that_changed() {
     // gear.json says its patch, and so does the table made from it.
     assert_eq!(new, ["gear.json", "items.json", "meta.json", "typical.json"]);
     // The URLs of the old patch are forgotten, or their list would grow with every patch.
-    let cache = std::fs::read_to_string(robot.folder.join("site/robot/v8/icons.json")).unwrap();
+    let cache = std::fs::read_to_string(robot.site().robot("icons.json")).unwrap();
     assert!(cache.contains("/15.2/") && !cache.contains("/15.1/"));
 }
 

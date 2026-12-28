@@ -1428,6 +1428,7 @@ dependencies = [
  "gamedata",
  "gamedata-builder",
  "gamedata-kits",
+ "lazy-regex",
  "mimalloc",
  "reqwest 0.12.28",
  "serde",

@@ -1,10 +1,12 @@
-//! The rarer a choice, the further ahead it has to be, where one of a kind is taken. Of items
-//! nothing is asked: the path still holds against them what it is given, here by hand.
+//! The rarer a choice, the further ahead it has to be. The discount tells which of two choices, and
+//! never whether anything is bought at all. What a path is given against its items is told here by
+//! hand.
 
 use std::collections::BTreeMap;
 
 use advisor::{
-    advise, handicap, item_handicap, Advice, Catalog, Handicap, Owned, Request, ITEM_MARGIN, MARGIN,
+    advise, appraise, handicap, item_handicap, Advice, Catalog, Handicap, Owned, Request,
+    ITEM_MARGIN, MARGIN,
 };
 
 use crate::common::*;
@@ -74,12 +76,63 @@ fn a_choice_made_once_in_fifty_has_to_be_the_margin_times_ln_50_ahead() {
 }
 
 #[test]
-fn an_item_has_nothing_to_prove_however_rare_it_is() {
-    assert_eq!(ITEM_MARGIN, 0.0);
-    let cost = item_handicap(1000.0, 1.0);
-    assert_eq!(cost, 0.0);
-    let order = told(even(), &asked(held(cost))).order;
-    assert_eq!(order[0], 2, "the fights alone say which comes first");
+fn an_item_has_to_be_ahead_by_its_own_margin() {
+    assert_eq!(ITEM_MARGIN, 0.06);
+    // ln 50 = 3.912023.
+    assert!((item_handicap(500.0, 10.0) - ITEM_MARGIN * 3.912_023).abs() < 1e-6);
+    assert_eq!(item_handicap(500.0, 500.0), 0.0);
+}
+
+#[test]
+fn a_discount_beyond_all_a_path_brings_still_leaves_everything_to_buy() {
+    let every: BTreeMap<u32, f64> = [1, 2, 3].map(|id| (id, 1000.0)).into();
+    let dear = Handicap {
+        places: [every.clone(), every.clone(), every],
+        ..Handicap::default()
+    };
+    let free = told(CLEAR, &asked(Handicap::default()));
+    let held = told(CLEAR, &asked(dear));
+    assert_eq!(held.order.len(), free.order.len(), "{:?}", held.order);
+    assert!(!held.shop.buy.is_empty() || free.shop.buy.is_empty());
+    assert!(held.gain > 0.0, "{}", held.gain);
+}
+
+/// What the discount takes from the path `order`.
+fn cost(order: &[u32], handicap: Handicap) -> f64 {
+    let fights = sum(&[(1, 20.0), (2, 20.0), (3, 5.0)]);
+    let worth = |handicap| {
+        let asked = Request {
+            candidates: Some(vec![1, 2, 3]),
+            handicap,
+            ..request(0.0, 500.0, 1.0)
+        };
+        let orders = [order.to_vec()];
+        appraise(&shelf(), &fights, &asked, &config(), &orders)[0]
+    };
+    worth(Handicap::default()) - worth(handicap)
+}
+
+#[test]
+fn an_item_is_charged_for_the_share_of_the_match_it_is_held_in() {
+    let at = |place: usize, id: u32| {
+        let mut handicap = Handicap::default();
+        handicap.places[place].insert(id, COST);
+        handicap
+    };
+    let first = cost(&[1, 2, 3], at(0, 1));
+    let second = cost(&[1, 2, 3], at(1, 2));
+    assert!(first > 0.0 && first < COST, "{first}");
+    assert!(second > 0.0 && second < first, "{second} {first}");
+    // So dear that the match never gets to it: nothing to prove of what nobody holds.
+    let never = catalog(vec![item(1, 3000), item(2, 60_000)]);
+    let asked = |handicap| Request {
+        handicap,
+        ..request(0.0, 500.0, 1.0)
+    };
+    let fights = sum(&[(1, 20.0), (2, 20.0)]);
+    let orders = [vec![1, 2]];
+    let worth = |handicap| appraise(&never, &fights, &asked(handicap), &config(), &orders)[0];
+    assert_eq!(worth(Handicap::default()), worth(at(1, 2)));
 }
 
 #[test]

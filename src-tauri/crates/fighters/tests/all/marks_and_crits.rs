@@ -1,7 +1,10 @@
 //! What can be a critical strike and what counts twice or three times, as the words of the game put it.
 
-use super::common::{at_11, close, fighter, on};
-use combat::{Ability, Aim, Effect, Fighter, Packet, Rule};
+use super::common::{at_11, close, fighter, on, triggered};
+use combat::{
+    simulate, Ability, Against, Aim, Condition, Counted, Effect, Event, Fighter, Packet, PacketEffect, Rule, Scene,
+    Stats, Tag,
+};
 
 fn dealt(made: &Fighter, ability: &Ability, wanted: impl Fn(&Packet) -> bool) -> f64 {
     ability.packets.iter().filter(|packet| wanted(packet)).map(|packet| on(made, &packet.amount)).sum()
@@ -64,4 +67,48 @@ fn what_comes_with_each_attack_of_corki_keeps_its_critical_strikes_apart() {
     // work in, or a cut on critical strikes would find nothing to take.
     assert!(hit.crit && made.stats.crit_chance > 0.0);
     close(on(&made, &hit.damage), 0.2 * (made.stats.base_attack_damage + made.stats.bonus_attack_damage));
+}
+
+#[test]
+fn the_critical_strikes_of_ashe_are_no_bigger_than_her_other_attacks() {
+    let made = fighter(&at_11("Ashe"), &["Infinity Edge"]);
+    let shot = Fighter { abilities: Vec::new(), ..made };
+    let chance = shot.stats.crit_chance;
+    assert!(chance > 0.0);
+    let dealt = |effects: Vec<Effect>| {
+        let stats = Stats { health: 1.0e6, attack_range: 5000.0, ..Stats::default() };
+        let dummy = Fighter { stats, level: 11, effects, ..Fighter::default() };
+        let mine = std::slice::from_ref(&shot);
+        simulate(Scene::TeamFight, mine, &[dummy]).expect("both sides stand").mine[0].damage_dealt
+    };
+    // "Critical strikes deal no extra damage": what takes 30% off them takes it from as many
+    // attacks as are critical, each the size of any other.
+    let cut = Effect::Reduce { share: 0.3, against: Against::Criticals };
+    close(dealt(vec![cut]) / dealt(Vec::new()), 1.0 - 0.3 * chance);
+    // Nobody else is like it.
+    assert!(!fighter(&at_11("Caitlyn"), &[]).stats.even_crits);
+}
+
+/// What sets off each heal the champion gives by itself, and what has to be so.
+fn heals(champion: &str) -> Vec<(Event, Vec<Condition>)> {
+    let made = fighter(&at_11(champion), &[]);
+    let heals = |does: &Ability| does.packets.iter().any(|packet| packet.effect == PacketEffect::Heal);
+    let healing = triggered(&made).filter(|(_, _, does)| heals(does));
+    healing.map(|(on, when, _)| (*on, when.clone())).collect()
+}
+
+#[test]
+fn the_w_of_volibear_only_heals_from_a_wound_it_already_made() {
+    // The first W on an enemy only wounds: of every two on it, one finds a wound.
+    let w = Counted::ability(1);
+    let given = heals("Volibear");
+    assert!(matches!(given[..], [(Event::Nth { counted, every: 2, .. }, _)] if counted == w), "{given:?}");
+}
+
+#[test]
+fn what_viego_takes_from_a_mark_needs_the_mark_there() {
+    let given = heals("Viego");
+    let marked = |when: &[Condition]| matches!(when, [Condition::Tagged { tag: Tag::Mark(_) }]);
+    let on_attacks = given.iter().filter(|(on, _)| *on == Event::Counted(Counted::ATTACKS));
+    assert!(on_attacks.count() == 1 && given.iter().any(|(_, when)| marked(when)), "{given:?}");
 }

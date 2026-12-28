@@ -1,5 +1,5 @@
-/* Settings: the header with the five tabs and the pieces the tabs share. Each tab has its own
-   sheet (settings-game, settings-widget, settings-app). */
+/* Settings: the header with the five tabs and the pieces the tabs share. What one tab alone uses
+   is in sheets of its own (settings-game, settings-widget, settings-app, progress). */
 .set-screen { display: flex; flex-direction: column; gap: 16px; }
 /* Your game, Widget and Progress fill the window and scroll inside. */
 .set-screen.fill { height: 100%; }

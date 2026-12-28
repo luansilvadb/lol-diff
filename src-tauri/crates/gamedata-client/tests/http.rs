@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use common::server::{serve, Reply};
+use gamedata::cdn::index_path;
 use gamedata_client::{Error, Fetch, HttpFetch, HttpOptions};
 
 fn quick(url: &str) -> HttpFetch {
@@ -30,8 +31,8 @@ fn only_https_or_this_machine_may_be_asked() {
 #[test]
 fn the_address_may_lack_its_last_slash() {
     let server = serve(|_| Reply::ok(b"ok"));
-    quick(&format!("{}lol-diff", server.url)).fetch("v8/index.json", 10).unwrap();
-    assert_eq!(server.asked(), ["lol-diff/v8/index.json"]);
+    quick(&format!("{}lol-diff", server.url)).fetch(&index_path(), 10).unwrap();
+    assert_eq!(server.asked(), [format!("lol-diff/{}", index_path())]);
 }
 
 #[test]

@@ -56,7 +56,7 @@ impl<'a> Adding<'a> {
             mods: self.mods,
             times,
             crit: if packet.crit {
-                critical_share(stats.crit_chance, stats.crit_damage)
+                critical_share(stats.crit_chance, stats.crit_damage, stats.even_crits)
             } else {
                 0.0
             },
@@ -98,7 +98,8 @@ fn critical_hits(stats: &Stats, share: &Amount, true_bonus: f64) -> Vec<Hit> {
         },
     };
     // A cut takes off the whole of a forced strike, of which this hit is only what it adds.
-    let forced = (size * stats.crit_damage - 1.0).max(0.0);
+    // Where a critical strike is no bigger than any attack, forcing one adds nothing.
+    let forced = if stats.even_crits { 0.0 } else { (size * stats.crit_damage - 1.0).max(0.0) };
     let cut = if forced > 0.0 { 1.0 + 1.0 / forced } else { 0.0 };
     let mut hits = vec![strike(DamageType::Physical, forced * (1.0 - chance), cut)];
     if true_bonus > 0.0 {

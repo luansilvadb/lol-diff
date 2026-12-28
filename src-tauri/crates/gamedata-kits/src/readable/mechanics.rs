@@ -105,6 +105,7 @@ fn headline(of: &Mechanic) -> String {
         Mechanic::DealtAgain { share, .. } => text += &format!(" share={}", parts::formula(share)),
         Mechanic::EnemyStasis { seconds, .. }
         | Mechanic::Isolates { seconds, .. }
+        | Mechanic::Quiets { seconds, .. }
         | Mechanic::BlocksFirst { seconds, .. } => text += &format!(" seconds={}", parts::formula(seconds)),
         Mechanic::Extends { seconds, .. } => text += &format!(" seconds={}", parts::formula(seconds)),
         Mechanic::ExecuteUnder { health, .. } => text += &format!(" health={}", parts::formula(health)),

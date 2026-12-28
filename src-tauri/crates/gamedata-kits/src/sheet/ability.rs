@@ -35,7 +35,7 @@ pub fn tooltip(strings: &Strings, spell: Spell) -> (String, Vec<Unresolved>) {
     (String::new(), missing)
 }
 
-fn cooldown(spell: Spell, family: &[Spell], ranks: u8) -> Vec<f64> {
+pub(crate) fn cooldown(spell: Spell, family: &[Spell], ranks: u8) -> Vec<f64> {
     // A data value the script applies is the real cooldown, whatever the record says.
     let faked = numbers::faked_cooldown(family, ranks);
     if faked.is_empty() {
@@ -98,12 +98,13 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     mark_alternatives(&mut boosts);
     let mut controls = effects.controls;
     fades::average(&plain, &mut controls, &mut boosts);
-    text::doubled_when_low(&ctx, &text::tokenize(&text), &mut boosts);
+    let depends = text::doubled_when_low(&text::tokenize(&text), &mut boosts);
     let dash = leap::leap(&ctx, spell, slot, &plain);
     let target = aim::target(spell, &plain, hurts || !controls.is_empty());
     let Aim { range, missile_speed, target, aimed, width } = Aim::new(&family, spell, target);
     // Still dodged as the line it is, but it reaches nobody else.
     let target = if aimed && stops::at_the_first(&plain) { Target::Single } else { target };
+    let range = leap::own_reach(&plain, dash).or(range);
     let words = text::tokenize(&text);
     let helps = text::helps(spell, slot, target, &words, &hits, &effects.states);
     let lands_after = text::lands_after(&ctx, &words, &helps, &effects.states);
@@ -132,7 +133,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         charges,
         dash,
         hits,
-        depends: Vec::new(),
+        depends,
         helps,
         either: false,
         banks: false,

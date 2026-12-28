@@ -179,7 +179,7 @@ fn blocked<L: Ledger>(step: &Step<L>, i: usize, k: usize) -> f64 {
 fn basic<L: Ledger>(step: &mut Step<L>, i: usize, counts: &[f64; MAX_SIDE]) {
     let (damage, chance, critical) = sheet(step, i);
     let average = damage * (1.0 - chance + chance * critical);
-    let crit = critical_share(chance, critical);
+    let crit = critical_share(chance, critical, step.roster.units[i].stats.even_crits);
     let aim = &step.aim[i];
     for (k, &count) in counts.iter().enumerate().take(aim.count) {
         if count <= 0.0 {

@@ -28,9 +28,12 @@ pub(super) fn trips(
     let paths = ctx.valued(eval, &openings);
     let mut trips = Vec::new();
     let mut profiles = Vec::new();
-    for (basket, path) in baskets.iter().zip(paths) {
+    for (basket, mut path) in baskets.iter().zip(paths) {
         let timeline = ctx.timeline(order, Opening::Now(basket));
         let bag = timeline.after_opening().cloned().unwrap_or_default();
+        // The list is bought along the path already chosen: how rare that one is says nothing
+        // about which part of it to buy first.
+        path.doubt = 0.0;
         profiles.push(path);
         profiles.push(next_fights(ctx, eval, &bag));
         trips.push(Trip {

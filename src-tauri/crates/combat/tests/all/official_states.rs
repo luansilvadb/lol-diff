@@ -2,7 +2,7 @@
 //! end, who can reach two that are apart.
 
 use combat::{
-    AllyPick, Channel, Channeled, Control, ControlKind, Counted, Effect, Fighter,
+    Ability, AllyPick, Channel, Channeled, Control, ControlKind, Counted, Effect, Event, Fighter,
     PacketEffect, Rule,
 };
 
@@ -112,4 +112,84 @@ fn two_counts_of_one_key_are_one_use_counted_the_larger_way() {
     };
     near(done(&[2.0, 3.0]), done(&[3.0]), 1.0e-6);
     assert!(done(&[3.0]) > done(&[2.0]) + 100.0);
+}
+
+#[test]
+fn a_key_quieted_after_another_holds_nobody() {
+    let held = |quiet: bool| {
+        let mut fighter = holder(ControlKind::Stun, 2.0, 0.0);
+        let mut other = fighter.abilities[0].clone();
+        other.cooldown = 4.0;
+        fighter.abilities[0].controls.clear();
+        fighter.abilities.push(other);
+        if quiet {
+            fighter = with(fighter, Effect::Rule(Rule::Quiet { by: 0, quieted: 0b10, seconds: 120.0 }));
+        }
+        versus(&fighter, &dummy()).mine[0].control_seconds
+    };
+    // All it holds with in the first cast of the other key, at most, comes before the window opens.
+    assert!(held(false) > 8.0, "{}", held(false));
+    assert!(held(true) <= 2.0, "{}", held(true));
+}
+
+/// What goes off by itself takes the slots after the keys, farther than a mask of keys is wide. The
+/// one that holds here is in slot 17, where 16 bits that wrap around would read the second key.
+#[test]
+fn a_quieted_key_leaves_alone_what_goes_off_by_itself_far_along() {
+    let mut fighter = holder(ControlKind::Stun, 2.0, 0.0);
+    let mut grip = fighter.abilities[0].clone();
+    grip.cooldown = 4.0;
+    fighter.abilities[0].controls.clear();
+    fighter.abilities.push(fighter.abilities[0].clone());
+    let goes_off = |does: Ability| Effect::Triggered {
+        on: Event::Every,
+        when: Vec::new(),
+        does: Box::new(does),
+    };
+    for _ in 2..17 {
+        fighter = with(fighter, goes_off(Ability::default()));
+    }
+    fighter = with(fighter, goes_off(grip));
+    let held = |fighter: &Fighter| versus(fighter, &dummy()).mine[0].control_seconds;
+    let quiet = Rule::Quiet {
+        by: 0,
+        quieted: 0b10,
+        seconds: 120.0,
+    };
+    let (free, quieted) = (
+        held(&fighter),
+        held(&with(fighter.clone(), Effect::Rule(quiet))),
+    );
+    assert!(free > 4.0, "{free}");
+    near(quieted, free, 1.0e-9);
+}
+
+#[test]
+fn a_count_named_for_a_slot_past_the_keys_is_for_none_of_them() {
+    let set_off = Effect::Triggered {
+        on: Event::Every,
+        when: Vec::new(),
+        does: Box::default(),
+    };
+    let third = Effect::EveryNth {
+        counted: Counted::ANY,
+        every: 3,
+        per_target: false,
+        hits: crate::common::dummy::flat(100.0),
+        per_stack: Vec::new(),
+        crowd: combat::Crowd::default(),
+    };
+    let fighter = (0..13).fold(with(gunner(5.0), third), |fighter, _| {
+        with(fighter, set_off.clone())
+    });
+    let counts = Effect::Rule(Rule::CountsTimes {
+        ability: 13,
+        times: 2.0,
+    });
+    let dealt = |fighter: &Fighter| versus(fighter, &dummy()).mine[0].damage_dealt;
+    near(
+        dealt(&with(fighter.clone(), counts)),
+        dealt(&fighter),
+        1.0e-9,
+    );
 }

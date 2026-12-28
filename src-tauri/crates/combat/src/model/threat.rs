@@ -5,6 +5,7 @@ use super::amount::Live;
 use super::cast::Cast;
 use super::offense::Offense;
 use super::payload::Hit;
+use super::slots::named;
 use crate::input::{BoostStat, Event, Stats};
 use crate::rules::pace;
 use crate::sim::rhythm::Rhythm;
@@ -89,10 +90,8 @@ pub(crate) fn by_type(
 fn happens(event: Event, casts: &[Cast], speed: f64) -> f64 {
     let keyed = || casts.iter().take_while(|cast| cast.trigger.is_none());
     let used = |mask: u16| -> f64 {
-        let named = keyed()
-            .enumerate()
-            .filter(|(c, _)| *c < 16 && mask & (1 << c) != 0);
-        named.map(|(_, cast)| cast.recharge * cast.casts).sum()
+        let asked = keyed().enumerate().filter(|(c, _)| named(mask, *c));
+        asked.map(|(_, cast)| cast.recharge * cast.casts).sum()
     };
     let that = |does: &dyn Fn(&Cast) -> bool| -> f64 {
         keyed()

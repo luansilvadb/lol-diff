@@ -32,7 +32,7 @@ pub(super) fn needed(sheet: &Ability) -> Option<Tag> {
     tags(sheet).find(|tag| !is_left(tag))
 }
 
-fn mark(tag: Tag, seconds: f64) -> combat::Packet {
+pub(super) fn mark(tag: Tag, seconds: f64) -> combat::Packet {
     boost::packet(PacketEffect::Tag { tag, seconds }, combat::Formula::default(), combat::Aim::Enemy)
 }
 
@@ -86,7 +86,7 @@ pub(super) fn more(ctx: &Ctx, key: &Key, way: &hits::Way) -> Vec<Effect> {
 }
 
 /// A number for the mark of that name, the same for whoever leaves it and whoever reads it.
-fn numbered(name: &str) -> Tag {
+pub(super) fn numbered(name: &str) -> Tag {
     Tag::Mark(name.bytes().fold(2_166_136_261, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(16_777_619)))
 }
 

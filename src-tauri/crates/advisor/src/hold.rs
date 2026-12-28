@@ -105,15 +105,12 @@ pub(crate) fn decide(
         let found = ctx.exact(eval, std::slice::from_ref(&adjusted));
         found.first().copied().unwrap_or(0.0)
     };
-    let keep = |value: f64, idle: f64, runner_up, mut also: Vec<Vec<u32>>| {
-        also.retain(|order| !adjusted.starts_with(order));
-        Found {
-            order: adjusted.clone(),
-            value,
-            idle,
-            runner_up,
-            also,
-        }
+    let keep = |value: f64, idle: f64, runner_up, close| Found {
+        order: adjusted.clone(),
+        value,
+        idle,
+        runner_up,
+        close,
     };
     if preferred.is_some() && (just_bought || open == Open::Nothing) {
         let value = worth(eval);
@@ -152,7 +149,7 @@ pub(crate) fn decide(
     }
     let old = worth(eval);
     let found = &changed.found;
-    let gain = (found.value - found.idle).max(0.0);
+    let gain = ctx.gain(&found.order, found.value, found.idle);
     let sunk = (invested(ctx, &adjusted) - invested(ctx, &found.order)).max(0.0);
     let share = if same { 0.0 } else { NEXT_SHARE };
     let needed = needed(gain).max(share * gain) + sunk * SUNK_SHARE * gain;
@@ -164,7 +161,7 @@ pub(crate) fn decide(
     let others = [instead, found.runner_up.clone()];
     let other = second(ctx, eval, &shape, situation, &adjusted, others);
     Decision {
-        found: keep(old, found.idle, other, found.also.clone()),
+        found: keep(old, found.idle, other, found.close.clone()),
         kept: same_as_told,
         settled: whole,
         swapped,

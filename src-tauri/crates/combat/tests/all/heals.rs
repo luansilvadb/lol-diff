@@ -198,3 +198,18 @@ fn a_bond_heals_apart_from_the_heals_of_ones_own_damage() {
     assert!(bond > 100.0 && own > 100.0, "{bond} {own}");
     assert!((both - bond - own).abs() < 0.01 * both, "{both} {bond} {own}");
 }
+
+/// Its uses are spread over many steps and fights in parts: each part keeps that part of the limit,
+/// no more, and nothing of it is lost.
+#[test]
+fn part_of_a_use_keeps_that_part_of_the_limit() {
+    let mut key = bolt(DamageType::Magic, 100.0, 6.0, 10_000.0);
+    let kept = GivesBack { seconds: 1.0, first: 1.0, first_seconds: 1.0, share: 1.0, most: 20.0, back: 1.0 };
+    key.gives_back = Some(kept);
+    // It hurts from the first moment on, so that the limit is what holds back.
+    let theirs = [ranged(6000.0, 200.0, 2.0, 5000.0)];
+    let (outcome, parts) = simulate_explained(Scene::TeamFight, &[me(vec![key])], &theirs).expect("both stand");
+    let own = parts.iter().filter(|part| part.mine && part.fighter == 0 && part.source == Source::Sustain);
+    let (healed, casts): (f64, f64) = (own.map(|part| part.aid).sum(), outcome.mine[0].casts);
+    assert!(healed <= 20.2 * casts && healed > 15.0 * casts, "{healed} of {casts} casts");
+}

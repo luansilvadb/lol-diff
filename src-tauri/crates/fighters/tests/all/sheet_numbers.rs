@@ -1,9 +1,9 @@
 //! Speeds, ranges and ranks the sheets take from the game's files, and what the fighter does with them.
 
-use super::common::{at_11, close, fighter, key, person, read_kits};
+use super::common::{at_11, close, fighter, key, on, person, read_gear, read_kits};
 use combat::{BoostStat, Delivery, Effect, Fighter, PacketEffect, Rule, Shape};
-use fighters::Person;
-use gamedata::kit::{Mechanic, Slot};
+use fighters::{prepare, Person, Sheets};
+use gamedata::kit::{BoostStat as Raised, Mechanic, Slot};
 
 const Q: usize = 0;
 const R: usize = 3;
@@ -15,6 +15,45 @@ fn what_flies_has_the_speed_of_what_is_thrown() {
     assert_eq!(key("Malphite", Slot::R).missile_speed, Some(1835.0));
     assert!(key("Maokai", Slot::R).missile_speed.is_some_and(|speed| speed > 350.0));
     assert_eq!(key("Yuumi", Slot::Q).missile_speed, Some(950.0));
+}
+
+#[test]
+fn a_bonus_doubled_while_low_is_there_plain_or_doubled_by_how_often_one_is_low() {
+    let armor = |w| fighter(&Person { ranks: Some([5, w, 3, 2]), ..at_11("Poppy") }, &[]).stats.armor;
+    // 16% of her armor, 32% below 40% health, which half of the fights see.
+    close(armor(1) / armor(0), 1.0 + 0.5 * 0.16 + 0.5 * 0.32);
+}
+
+/// Poppy's W with a second raise like its passive one, written as the reader writes it, and one of
+/// the same stat for some seconds.
+#[test]
+fn only_what_is_doubled_is_weighed_by_how_often_one_is_low() {
+    let (champions, mut kits) = read_kits();
+    let poppy = kits.get_mut("poppy").expect("a sheet of Poppy");
+    let w = poppy.abilities.iter_mut().find(|ability| ability.slot == Slot::W).expect("her W");
+    let armor = |boost: &&gamedata::kit::Boost| boost.stat == Raised::Armor;
+    let twice: Vec<_> = w.boosts.iter().filter(armor).cloned().collect();
+    assert_eq!(twice.len(), 2, "plain and doubled: {twice:?}");
+    w.boosts.extend(twice);
+    let need = w.depends.iter().find(|need| need.what == "Armor").cloned().expect("what the doubled one needs");
+    w.depends.push(need);
+    let hurried = w.boosts.iter().find(|boost| boost.stat == Raised::MoveSpeed).cloned().expect("her hurry");
+    w.boosts.push(gamedata::kit::Boost { stat: Raised::Armor, ..hurried });
+
+    let sheets = Sheets::new(&champions, kits, read_gear());
+    let ranked = |w| {
+        let person = Person { ranks: Some([5, w, 3, 2]), ..at_11("Poppy") };
+        prepare(&sheets, &person).expect("the champion has a sheet").with(&[])
+    };
+    let (without, with) = (ranked(0), ranked(1));
+    close(with.stats.armor / without.stats.armor, 1.0 + 2.0 * (0.5 * 0.16 + 0.5 * 0.32));
+    // Whole: the 0.4 of her hurry, raising armor here.
+    let packets = with.abilities.iter().flat_map(|ability| &ability.packets);
+    let for_a_while = packets.filter_map(|packet| match packet.effect {
+        PacketEffect::Boost { stat: BoostStat::Armor, .. } => Some(on(&with, &packet.amount)),
+        _ => None,
+    });
+    close(for_a_while.sum(), 0.4);
 }
 
 #[test]

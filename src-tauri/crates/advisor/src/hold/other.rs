@@ -65,7 +65,7 @@ pub(super) fn second(
             value,
             idle: 0.0,
             runner_up: None,
-            also: Vec::new(),
+            close: Vec::new(),
         };
         // A sketch never gets to the last places.
         if !ctx.rough {

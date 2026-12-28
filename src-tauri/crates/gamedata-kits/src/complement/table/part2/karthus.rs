@@ -1,11 +1,10 @@
-use gamedata::kit::Slot::{E, Q};
+use gamedata::kit::Slot::E;
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{Hit, Takedown};
-use gamedata::kit::When::Always;
+use gamedata::kit::Trigger::Takedown;
 
-use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece};
 
-use Num::{Hundredths, Of, Said, Width};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // He goes on casting, for nothing, once he is dead.
@@ -16,10 +15,6 @@ pub const PIECES: &[Piece] = &[
         hits: &[],
         attack_speed: None,
     },
-    // Twice as much on a target with no one beside it.
-    Piece::Fix(Fix::When("Q", "QDamage", Always)),
-    Piece::Fix(Fix::OnlyMore { at: "Q", of: "QSingleTargetDamage", over: "QDamage" }),
-    Piece::OnLone { on: &[Hit(Q)], within: Width("Q"), more: &[Take("Q", "QSingleTargetDamage")] },
     Piece::Fix(Fix::NoCast(&["E"])),
     // Channeled for three seconds, in words, before it lands.
     Piece::Fix(Fix::CastTime("R", Said(3))),

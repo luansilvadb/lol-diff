@@ -9,6 +9,26 @@ use crate::game::Spell;
 /// Longer than any dash that is not a ride across the map.
 const FARTHEST: f64 = 6000.0;
 
+/// "If dashing to an ally, the distance of the dash is significantly increased".
+fn farther_to_an_ally(text: &str) -> bool {
+    regex!(r"\bdashing to an ally, the (?:distance|range) of the dash is (?:\w+ )?increased\b").is_match(text)
+}
+
+/// How far a key reaches whose dash is that far only with a friend to go to: its own dash.
+pub fn own_reach(text: &str, leap: Option<Leap>) -> Option<f64> {
+    leap.filter(|_| farther_to_an_ally(&text.to_lowercase())).and_then(|leap| leap.distance)
+}
+
+/// Where the longer one is the friend's, the record's free cast says how far it goes without one.
+fn alone(ctx: &Context) -> Option<f64> {
+    let names = ctx.family.iter().flat_map(|s| s.data_names());
+    let free = names.into_iter().find(|name| {
+        let name = name.to_ascii_lowercase();
+        name.starts_with("freetargetrange") && !name.ends_with("ao")
+    });
+    free.and_then(|name| algebra::by_rank(&ctx.data(name)?)?.first().copied())
+}
+
 fn distance(ctx: &Context, spell: Spell, goes_to_target: bool) -> Option<f64> {
     let names = ctx.family.iter().flat_map(|s| s.data_names());
     let named = names.into_iter().find(|name| {
@@ -58,5 +78,7 @@ pub fn leap(ctx: &Context, spell: Spell, slot: Slot, text: &str) -> Option<Leap>
     let goes =
         blink || regex!(r"\b(?:dashes|dashing|leaps|leaping|lunges|jumps|tumbles|hops|rolls|vaults)\b").is_match(&text);
     let to = to(spell, slot, &text);
-    Some(Leap { distance: distance(ctx, spell, goes && to != LeapTo::Away), blink, to, with: None, barefoot: None })
+    let free = farther_to_an_ally(&text).then(|| alone(ctx)).flatten();
+    let distance = free.or_else(|| distance(ctx, spell, goes && to != LeapTo::Away));
+    Some(Leap { distance, blink, to, with: None, barefoot: None })
 }

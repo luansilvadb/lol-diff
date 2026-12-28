@@ -6,8 +6,9 @@ use fighters::Why;
 use gamedata_kits::promises;
 use serde_json::Value;
 
+use super::aside::{self, Reach};
 use super::atoms::{self, Atom, Atoms};
-use super::{aside, claims, delivered, doubts, wording, Base, Code, Finding, Kind};
+use super::{claims, delivered, doubts, wording, Base, Code, Finding, Kind};
 
 /// The parts of a sheet of gear that carry effects, each entry with the effect's name.
 const PARTS: [&str; 3] = ["pieces", "growth", "utility"];
@@ -84,7 +85,8 @@ fn promised(effects: &[(String, String)], sheet: &Value, out: &mut Vec<Finding>)
         let atoms = claims::of_effect(effects, &held, effect);
         for (promise, _) in promises(text) {
             let Some(present) = delivered::broken(promise, &atoms) else { continue };
-            if aside::answers(promise, &atoms, text) || wording::answers(promise, &atoms, text) {
+            let reach = aside::reach(promise, &atoms, text);
+            if reach == Reach::Elsewhere || wording::answers(promise, &atoms, text) {
                 continue;
             }
             let what = delivered::name(promise);
@@ -94,7 +96,8 @@ fn promised(effects: &[(String, String)], sheet: &Value, out: &mut Vec<Finding>)
                 (Code::Missing, format!("{what}: not in the sheet"))
             };
             let finding = Finding::new(code, effect, what);
-            out.push(if present { finding } else { finding.weighed(delivered::telling(promise)) });
+            let finding = if present { finding } else { finding.weighed(delivered::telling(promise)) };
+            out.push(if reach == Reach::Unclear { finding.weighed(false) } else { finding });
         }
     }
 }

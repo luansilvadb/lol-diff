@@ -31,6 +31,8 @@ pub(crate) const WOVEN: f64 = 0.75;
 pub(crate) const MANA_MISSING: f64 = 0.5;
 /// Something that burns until switched off.
 pub(crate) const TOGGLE_SECONDS: f64 = 2.0;
+/// How far what harms all who are near reaches, where no sheet says: just past melee.
+pub(crate) const AURA: f64 = 375.0;
 /// A wall that stays where it was put stops what comes through it only: with enemies on more than one
 /// side, and free to walk around it, half of what is thrown. What is over within a second goes with
 /// the champion and stops it all.

@@ -37,6 +37,18 @@ fn the_last_places_take_what_completes_the_bag_that_is_there() {
 }
 
 #[test]
+fn a_place_filled_again_holds_a_rare_item_to_what_it_has_to_prove() {
+    // Item 7 is 2 s ahead of the others that could take the third place.
+    let against = |cost: f64| {
+        let mut asked = request(0.0, 500.0, 1.0);
+        asked.handicap.places[2].insert(7, cost);
+        advise(&shelf(), &fights(false), &asked, &config()).order[..3].to_vec()
+    };
+    assert_eq!(against(0.1), [1, 2, 7], "a clear lead beats how rare it is");
+    assert_eq!(against(5.0), [1, 2, 3]);
+}
+
+#[test]
 fn what_fits_in_the_minutes_valued_does_not_change_for_the_last_places() {
     let (alone, together) = (told(false, None), told(true, None));
     assert_eq!(alone.ready.len(), 2, "{:?}", alone.ready);

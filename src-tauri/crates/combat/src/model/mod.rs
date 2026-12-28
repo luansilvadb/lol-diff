@@ -30,6 +30,7 @@ pub(crate) mod payload;
 pub(crate) mod sanitize;
 mod sanitize_words;
 pub(crate) mod slots;
+mod stack;
 mod stat_value;
 mod threat;
 pub(crate) mod unit;

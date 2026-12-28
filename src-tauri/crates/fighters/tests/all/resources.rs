@@ -1,7 +1,7 @@
 //! What mana and energy a champion pays as a key is used again or left on, and what gives them back.
 
 use combat::{Aim, Delivery, Event, Fighter, PacketEffect};
-use crate::common::{at_11, close, each, fighter, read_kits, triggered};
+use crate::common::{at_11, close, each, fighter, given_back, read_kits, triggered};
 use fighters::Person;
 
 const Q: usize = 0;
@@ -122,6 +122,10 @@ fn a_key_that_hits_gives_back_what_its_text_says() {
 fn what_the_words_give_back_reaches_the_fighter() {
     // Fizz's on a kill of its own, Evelynn's on the hit that spends her mark.
     assert_eq!((gives("Fizz").len(), gives("Evelynn").len()), (1, 1));
+    // The same kill leaves 1 s of the 7 of the first rank, on the half of them his own blow makes.
+    let fizz = fighter(&at_11("Fizz"), &[]);
+    let sooner = given_back(&fizz, |on| matches!(on, Event::Takedown));
+    assert_eq!(sooner, [(1 << 1, false, 0.5 * 6.0)]);
     // Syndra's mark takes two ability hits on the same enemy.
     let syndra = fighter(&at_11("Syndra"), &[]);
     assert!(matches!(restore_events(&syndra)[..], [Event::Nth { every: 2, .. }]));

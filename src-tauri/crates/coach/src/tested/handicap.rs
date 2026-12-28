@@ -1,5 +1,6 @@
 //! What each choice has to be ahead by for being rarer than the most made one in its place. What
-//! is new, what a part in the bag asks for and what nothing was counted of has nothing to prove.
+//! is new, what a part in the bag asks for, what answers the enemies (`answers.rs`) and what nothing
+//! was counted of has nothing to prove.
 
 use advisor::{handicap, item_handicap, Handicap, Kind};
 
@@ -56,7 +57,9 @@ impl<'a> Allowed<'a> {
     ) -> impl Iterator<Item = (u32, f64)> {
         let free = |id: u32| {
             let new = self.known.is_some_and(|(table, _)| table.new.contains(&id));
-            new || self.begun.contains(&id)
+            let sheet = self.book.items.iter().find(|sheet| sheet.id == id);
+            let answers = sheet.is_some_and(|sheet| self.threats.answers(sheet));
+            new || self.begun.contains(&id) || answers
         };
         let all = ids.filter(move |&id| !free(id));
         let cost = |id: u32| (id, item_handicap(most(shares), self.share(shares, id)));

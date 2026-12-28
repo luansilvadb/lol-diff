@@ -3,6 +3,7 @@ mod common;
 
 mod ally_effects;
 mod empowered;
+mod form_keys;
 mod gear_growth;
 mod hand_allies;
 mod heals;

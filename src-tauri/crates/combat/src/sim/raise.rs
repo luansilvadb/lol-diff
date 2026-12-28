@@ -1,18 +1,34 @@
 //! What stacks, boosts and cuts in force add to what a fighter is.
 
 use super::board::Board;
+use super::coef::{holds, Seen};
 use super::lasting::pooled;
 use super::mods::Mods;
 use super::roster::Roster;
 use super::smooth::{covered, ramp};
 use super::view::View;
-use crate::input::{Bonus, BoostStat};
+use crate::input::{Bonus, BoostStat, Condition};
 use crate::model::modifier::{apply, ModStat};
-use crate::model::offense::Gains;
+use crate::model::offense::{Gains, Stack};
 
 /// How much stacks filled up to this share count as being at their most.
 fn full(share: f64) -> f64 {
     ramp(share, 0.9, 0.1)
+}
+
+/// `holds` for the effect at `source`. "At full stacks" speaks of those declared last before it:
+/// a champion's own never wait for a rune's, nor an item's for the champion's.
+pub(super) fn holds_of(when: Condition, source: usize, seen: &Seen) -> f64 {
+    let ((roster, board, dt, _), (_, i)) = (seen.on, seen.by);
+    let stacks = &roster.units[i].offense.stacks;
+    let before = |stack: &Stack| usize::from(stack.source) < source;
+    let own = stacks.iter().rposition(before);
+    let Some(k) = own.filter(|_| when == Condition::StacksFull) else {
+        return holds(when, seen);
+    };
+    let stack = &stacks[k];
+    let middle = growing(board.memory[i].stacks[k].0, dt * stack.per_second, stack.max);
+    full(middle / stack.max.max(f64::MIN_POSITIVE))
 }
 
 /// The average of what is at `now` and grows evenly by `more`, or until it is at `most`.
@@ -43,7 +59,10 @@ pub(super) fn raise(view: &mut View, roster: &Roster, board: &Board, i: usize, d
         if stack.max > 0.0 {
             add(bonus, &stack.at_max, full(middle / stack.max));
         }
-        view.stacks += middle;
+        // Damage "per stack" speaks of a count kept for it, not of one that gives stats of its own.
+        if stack.each.is_empty() && stack.at_max.is_empty() {
+            view.stacks += middle;
+        }
         held += middle;
         most += stack.max;
     }

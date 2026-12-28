@@ -4,7 +4,7 @@ use crate::changes::{is_stray, Open};
 use crate::hold::{self, Decision};
 use crate::next::shop;
 use crate::request::{Advice, Previous, Request};
-use crate::search::{late, search, Context, Shape};
+use crate::search::{alternatives, late, search, Context, Shape};
 use crate::stage::Situation;
 use crate::timeline::Opening;
 use crate::value::memo::Evaluator;
@@ -75,6 +75,9 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
         let shape = Shape::new(catalog, &ctx.player, request);
         late(&ctx, &mut eval, &shape, &request.situation, &mut found);
     }
+    let second = found.runner_up.as_ref().map(|(order, _)| order.as_slice());
+    let shown = [found.order.as_slice(), second.unwrap_or_default()];
+    let also = alternatives(&ctx, &shown, &found.close);
     let shop = shop(&ctx, &mut eval, &found.order, &begun);
     let timeline = ctx.timeline(&found.order, Opening::At(ctx.first_visit));
     let previous = Previous {
@@ -97,7 +100,7 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
         runner_up: found
             .runner_up
             .map(|(order, value)| (order, found.value - value)),
-        also: found.also,
+        also,
         order: found.order,
         shop,
         kept,

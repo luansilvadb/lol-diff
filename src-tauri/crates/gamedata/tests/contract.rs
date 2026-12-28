@@ -1,7 +1,7 @@
 //! The contract against its TypeScript counterpart, which the app reads the files with. The types
 //! and the schema are generated from this crate (src/typescript.rs).
 
-use gamedata::{DbMeta, GoldValue, OrderedMap, DATA_LOCALES};
+use gamedata::{DbMeta, GoldValue, OrderedMap, DATA_LOCALES, SCHEMA};
 
 const LOCALES: &str = include_str!("../../../../src/core/data/locales.ts");
 
@@ -17,8 +17,9 @@ fn every_language_has_the_locale_of_the_app() {
 
 #[test]
 fn meta_keeps_the_field_names_and_order_of_the_app() {
-    let text = r#"{"schema":8,"version":"16.24.1","languages":["en"],"builtAt":"x","champions":1,"items":2,"failures":0}"#;
-    let meta: DbMeta = serde_json::from_str(text).unwrap();
+    let rest = r#""version":"16.24.1","languages":["en"],"builtAt":"x","champions":1,"items":2,"failures":0}"#;
+    let text = format!(r#"{{"schema":{SCHEMA},{rest}"#);
+    let meta: DbMeta = serde_json::from_str(&text).unwrap();
     assert_eq!(serde_json::to_string(&meta).unwrap(), text);
 }
 

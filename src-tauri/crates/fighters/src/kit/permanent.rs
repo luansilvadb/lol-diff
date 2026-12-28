@@ -2,7 +2,7 @@
 //! over the match, and its own critical strikes.
 
 use gamedata::gear::GearStat;
-use gamedata::kit::{Ability, Formula, HitKind, Kit, Mechanic, Timing, Trigger, When};
+use gamedata::kit::{Ability, Factor, Formula, HitKind, Kit, Mechanic, Slot, Stat, Timing, Trigger, When};
 
 use super::mechanics::of_what_was_dealt;
 use super::{changed, for_good, keys::Key, rank};
@@ -19,10 +19,22 @@ pub(super) fn crit(kit: &Kit) -> CritRule {
             // The sheet counts each percent of chance.
             excess_attack_damage: excess_to_attack_damage * 100.0,
             excess_life_steal: *excess_to_life_steal,
+            even: false,
         }),
         _ => None,
     });
-    rule.unwrap_or_default()
+    CritRule { even: evens(kit), ..rule.unwrap_or_default() }
+}
+
+/// The passive gives every attack a damage that itself reads the chance to crit, so a critical
+/// strike lands no more than any other attack.
+fn evens(kit: &Kit) -> bool {
+    let reads = |factor: &Factor| matches!(factor, Factor::Stat(of) if of.stat == Stat::CritChance);
+    let mut passive = kit.abilities.iter().filter(|sheet| sheet.slot == Slot::P).flat_map(|sheet| &sheet.hits);
+    passive.any(|hit| {
+        let every = hit.replaces_attack && hit.timing == Timing::PerAttack && hit.when == When::Always;
+        every && hit.formula.terms.iter().any(|term| term.factors.iter().any(reads))
+    })
 }
 
 /// The attack speed the champion never goes past before a fight.

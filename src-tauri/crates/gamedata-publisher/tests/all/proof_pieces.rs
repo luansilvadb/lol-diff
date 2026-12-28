@@ -52,6 +52,21 @@ fn a_heal_given_back_by_a_piece_is_still_a_heal() {
     assert!(told(&World::new(), &unhealed(json!([]))).iter().any(|f| f.code == Code::Lost && f.at == "Q"));
 }
 
+// "Restores health and mana": the piece gives the mana back and says nothing of the health.
+#[test]
+fn mana_given_back_by_a_piece_is_no_heal() {
+    let mana = json!([{ "Restores": { "slot": "Q", "on": ["Takedown"], "amount": hit("Magic")["formula"], "share": 1.0 } }]);
+    let lacking = |mechanics: Value| {
+        let mut world = unhealed(mechanics);
+        world.english.champions.get_mut("Probe").unwrap().spells[0].description = "Restores health and mana.".into();
+        let found = prove(&world.base(), Kind::Champion, "Probe").into_iter().filter(|f| f.code == Code::Missing);
+        found.map(|f| f.what.split(':').next().unwrap_or_default().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(lacking(json!([])), ["healing", "mana or energy given back"]);
+    assert_eq!(lacking(mana.clone()), ["healing"]);
+    assert!(told(&World::new(), &unhealed(mana)).iter().any(|f| f.code == Code::Lost && f.what.contains("healing")));
+}
+
 #[test]
 fn a_blow_ranked_by_a_key_is_that_key_s_wherever_its_piece_hangs() {
     let waits = |blow: Value| {

@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use common::{changed, folder, holds, manifest, names, sample, write, write_base, FakeSite, Files};
 use gamedata::cdn::Manifest;
 use gamedata::SCHEMA;
-use gamedata_client::{Bases, Keeper, Origin};
+use gamedata_client::{Bases, Keeper, Origin, Situation};
 use std::path::Path;
 
 /// A base as an app of the format before installed it.
@@ -38,8 +38,14 @@ fn former_bases_are_dropped_at_the_start_and_the_bundled_one_is_updated() {
     keeper.look(&site);
     assert_eq!(shown(&keeper), Some((1, Origin::Bundled)));
 
-    let next: Files = changed(&sample(), "champions.json", br#"[{"id":"Zed"}]"#);
+    // With the site there, the update from the app before says nothing on screen.
     site.fail_from.store(0, Ordering::SeqCst);
+    site.publish(1, "16.1.1", &sample());
+    keeper.look(&site);
+    assert_eq!((shown(&keeper), keeper.situation()), (Some((1, Origin::Bundled)), Situation::default()));
+    assert!(keeper.unmended().is_none());
+
+    let next: Files = changed(&sample(), "champions.json", br#"[{"id":"Zed"}]"#);
     site.publish(2, "16.2.1", &next);
     keeper.look(&site);
     assert_eq!(shown(&keeper), Some((2, Origin::Installed)));

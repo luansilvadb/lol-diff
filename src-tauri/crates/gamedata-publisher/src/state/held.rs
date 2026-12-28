@@ -58,6 +58,9 @@ pub struct HeldBuild {
     /// Why the proof of the sheets did not run on it, for whoever approves it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unchecked: Option<String>,
+    /// The builder that made it, which has read the published database once it is approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builder: Option<String>,
 }
 
 const FILE: &str = "held.json";

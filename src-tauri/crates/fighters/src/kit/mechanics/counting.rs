@@ -1,7 +1,7 @@
 //! Every so many attacks or abilities, and what builds up one by one.
 
-use combat::{Bonus, Condition, Counted, Effect, Event, Rule, Strike};
-use gamedata::kit::{Hit, Kit, Mechanic, Slot, Trigger, When};
+use combat::{Aim, Bonus, Condition, Counted, Effect, Event, Rule, Strike};
+use gamedata::kit::{Hit, Kit, Mechanic, Slot, Timing, Trigger, When};
 
 use super::counts::{self, stacking};
 use super::{again, event, takedowns, PASSIVE};
@@ -144,9 +144,12 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
             out
         }
         Mechanic::AtMaxStacks { counted, max, seconds, hits: dealt, .. } => {
-            let on = Event::Counted(Counted::ATTACKS);
-            let does = Box::new(attack_with(ctx, dealt, rank));
-            let when = vec![Condition::StacksFull];
+            // What comes by the second does so by itself, around; the rest comes with each attack.
+            let (on, does) = match aura(ctx, dealt, rank) {
+                Some(aura) => (Event::Every, aura),
+                None => (Event::Counted(Counted::ATTACKS), attack_with(ctx, dealt, rank)),
+            };
+            let (does, when) = (Box::new(does), vec![Condition::StacksFull]);
             let stacks = stacking(ctx, counted, f64::from(*max), *seconds, Bonus::default());
             vec![stacks, Effect::Triggered { on, when, does }]
         }
@@ -166,9 +169,22 @@ pub(super) fn stacks(ctx: &Ctx, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
     }
 }
 
+/// Damage with an interval of its own, dealt to whoever is near as long as the stacks are full.
+fn aura(ctx: &Ctx, dealt: &[Hit], rank: u8) -> Option<combat::Ability> {
+    let every = |hit: &Hit| match hit.timing {
+        Timing::Every { interval, .. } => Some(interval),
+        _ => None,
+    };
+    let interval = dealt.iter().map(every).collect::<Option<Vec<_>>>()?.into_iter().reduce(f64::max)?;
+    let mut does = attack_with(ctx, dealt, rank);
+    does.cooldown = interval;
+    does.packets.iter_mut().for_each(|packet| packet.aim = Aim::Around { radius: crate::guess::AURA });
+    Some(does)
+}
+
 fn attack_with(ctx: &Ctx, dealt: &[Hit], rank: u8) -> combat::Ability {
     let way = hits::Way { rank, ..Default::default() };
-    let instant = |hit: &Hit| Hit { timing: gamedata::kit::Timing::Instant, ..hit.clone() };
+    let instant = |hit: &Hit| Hit { timing: Timing::Instant, ..hit.clone() };
     let packets = dealt.iter().map(|hit| hits::packet(ctx, &instant(hit), &way, 1.0)).collect();
     combat::Ability { packets, range: crate::guess::FAR, ..Default::default() }
 }

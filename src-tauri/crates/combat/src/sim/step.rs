@@ -14,6 +14,7 @@ use super::shared::Waiting;
 use super::smooth::Bounds;
 use super::view::View;
 use crate::model::payload::Hit;
+use crate::model::slots::named;
 use crate::outcome::Source;
 
 pub(crate) struct Step<'a, L: Ledger> {
@@ -119,7 +120,7 @@ impl<L: Ledger> Step<'_, L> {
             return 1.0;
         };
         let masks = self.roster.units[i].offense.empower.masks.iter();
-        let own = masks.filter(|(mask, _)| index < 16 && mask & (1 << index) != 0);
+        let own = masks.filter(|(mask, _)| named(*mask, index));
         own.map(|(_, more)| more).product()
     }
 
@@ -172,7 +173,7 @@ impl<L: Ledger> Step<'_, L> {
         let (board, views) = (&*self.board, self.view);
         let seen = super::coef::seen(self.roster, board, views, (i, j), distance, self.dt);
         for (source, share, when) in &unit.offense.amps {
-            let holds = super::coef::holds(*when, &seen);
+            let holds = super::raise::holds_of(*when, usize::from(*source), &seen);
             let part = dealt * share * holds / amp.at_least(1.0e-9);
             own -= part;
             let source = Source::Effect(usize::from(*source));

@@ -20,7 +20,6 @@ fn keeps(promise: Promise) -> (&'static str, &'static [&'static str]) {
                 "boost HealingReceived",
                 "effect Revive",
                 "effect Overheal",
-                "effect Restore",
                 "effect Chain",
                 "mechanic Drain",
                 "mechanic GivesBack",

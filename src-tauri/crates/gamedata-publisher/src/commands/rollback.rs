@@ -39,9 +39,13 @@ pub fn rollback(env: &Env, to: Option<u32>) -> Result<Report> {
     let current = env.site.manifest(index.release)?;
     let digest = release_digest(&env.site, &current.files)?;
     let older = target(env, &state, &current, &digest, to)?;
-    publish(&env.site, &older.patch, &older.files, None, env.timestamp())?;
+    let number = publish(&env.site, &older.patch, &older.files, None, env.timestamp())?;
 
-    let withdrawn = HeldBuild { patch: current.patch.clone(), files: current.files, declared_items: None, unchecked: None };
+    // The new release is the older one over again, read by whoever read that one.
+    let builder = state.readers.get(&current.release).cloned();
+    state.read_by(number, state.readers.get(&older.release).cloned());
+    let (patch, files) = (current.patch.clone(), current.files);
+    let withdrawn = HeldBuild { patch, files, declared_items: None, unchecked: None, builder };
     withdrawn.save(&env.site)?;
     let detail = format!("release {} was withdrawn; back to the data of release {}", current.release, older.release);
     let reasons = vec![HeldReason { code: codes::ROLLED_BACK.into(), detail }];

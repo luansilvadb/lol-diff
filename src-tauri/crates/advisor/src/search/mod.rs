@@ -5,6 +5,7 @@ mod apart;
 mod beam;
 mod complete;
 mod context;
+mod doubt;
 mod late;
 mod moves;
 mod pick;
@@ -20,7 +21,7 @@ mod timing;
 
 pub use apart::Apart;
 pub(crate) use context::Context;
-pub(crate) use late::{differs, late, FAR};
+pub(crate) use late::{alternatives, differs, late, FAR};
 pub use places::Places;
 pub(crate) use shape::Shape;
 
@@ -33,8 +34,9 @@ pub(crate) struct Found {
     /// The value of buying nothing more.
     pub idle: f64,
     pub runner_up: Option<(Vec<u32>, f64)>,
-    /// What else is as good as `order`, beyond the second path.
-    pub also: Vec<Vec<u32>>,
+    /// The paths as good as `order`, best first: what there is to tell of them is only known once
+    /// the answer stands.
+    pub close: Vec<Vec<u32>>,
 }
 
 /// The value of keeping the inventory as it is.
@@ -58,7 +60,7 @@ pub(crate) fn search(
         value: idle,
         idle,
         runner_up: None,
-        also: Vec::new(),
+        close: Vec::new(),
     };
     if shape.length() == 0 {
         return nothing;
@@ -85,20 +87,17 @@ pub(crate) fn search(
     } else {
         settle::settle(ctx, eval, (shape, &pool), found, idle)
     };
-    match pick::pick(ctx.catalog, shape, (&valued, first), idle, preferred) {
+    match pick::pick(ctx, shape, (&valued, first), idle, preferred) {
         (Some(chosen), runner_up) => {
             let chosen = starts::sooner_boots(ctx, eval, shape, chosen);
-            let close = pick::tied(ctx.catalog, shape, &valued, &chosen, idle);
-            let second = runner_up
-                .as_ref()
-                .map_or(&[][..], |(order, _)| order.as_slice());
-            let also = late::alternatives(ctx, &[&chosen.0, second], &close);
+            let close = pick::tied(ctx, shape, &valued, &chosen, idle);
+            let close = close.into_iter().map(|tied| tied.0.clone()).collect();
             Found {
                 order: chosen.0,
                 value: chosen.1,
                 idle,
                 runner_up,
-                also,
+                close,
             }
         }
         (None, _) => nothing,

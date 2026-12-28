@@ -433,15 +433,24 @@ makes does not win by a hair. What a choice is worth, to whoever picks, is what 
 
     margin x ln(how often the most common one there was made / how often this one was)
 
-`margin` is in seconds of fighting a minute, as the fights are told, and there are two of them. Where
-exactly one of a kind is taken it is 0.06 (`advisor::MARGIN`): the keystone, the spells and the shards
-of the rune page, the two abilities finished first and the starting item. On finished items and boots it
-is 0 (`advisor::ITEM_MARGIN`), for now: a path takes many of them, the discounts of a rare one can add up
-to more than it brings, and then a question came back with nothing to buy. In a near tie the most tried
-wins; a lead over that team wins whatever people do. What somebody already brought is not asked about,
-and nothing that is told (`gain`) has the discount in it. The shares are kept in `tested.json` (`usage`,
-in thousandths), by the same lane rule as the lists; a table without them holds nothing against anything.
-The minor runes are not discounted.
+`margin` is in seconds of fighting a minute, as the fights are told: 0.06 where exactly one of a kind is
+taken (`advisor::MARGIN`: the keystone, the spells and the shards of the rune page, the two abilities
+finished first and the starting item), and 0.06 on finished items and boots (`advisor::ITEM_MARGIN`).
+In a near tie the most tried wins; a lead over that wins whatever people do. What somebody already brought
+is not asked about. The shares are kept in `tested.json` (`usage`, in thousandths), by the same lane rule
+as the lists; a table without them holds nothing against anything. The minor runes are not discounted.
+
+A path takes many items, so there the discount only tells one path from another, and never whether
+anything is bought:
+
+- what is measured against buying nothing (a tie, keeping a recommendation, leaving boots out) is taken
+  from what the fights give, with no discount in it;
+- each item is charged, at the place it is bought in, for the share of the match it is held in: what the
+  match never gets to costs nothing;
+- the shop list and what is told (`gain`) have no discount;
+- an item that answers the enemies has nothing to prove where they ask for it (`tested/answers.rs`):
+  wound reduction against healing, magic resistance or armor against four who deal that kind of damage,
+  percentage penetration against two or more tough ones. How often it is made was counted over all teams.
 
 ## Runes, shards and spells (`perks`)
 
@@ -792,7 +801,8 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `perks/depth.rs` | minutes the match is cut at; keystones improved; pages valued whole | 3.5, 8, 14, 21; 2 (3 for the table); 14 |
 | `perks/improve.rs` | changes in a place looked at again in the second pass | 3 |
 | `perks/advice.rs` | times page and path are chosen for each other; questions for that path | 2; 1200 |
-| `advisor`, `margin.rs` | seconds a minute a choice has to lead by for each e times fewer players | 0 (off) |
+| `advisor`, `margin.rs` | seconds a minute a choice has to lead by for each e times fewer players: one of a kind; items and boots | 0.06; 0.06 |
+| `tested/answers.rs` | healing of the enemy team that asks for wound reduction; enemies of one kind of damage; toughness and number of the tough | 6; 4; 3 and 2 |
 | `perks/outside.rs` | how often I am the one who strikes first | half |
 | `perks/teleport.rs` | part of a fight left on arriving; units walked back, side and middle | half; 10,000 and 8,100 |
 | `skills/choose.rs`, `ask.rs` | what a less plain order has to win; minutes looked ahead | 50 gold; 30 |

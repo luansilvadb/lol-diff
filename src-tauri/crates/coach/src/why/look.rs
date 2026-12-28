@@ -58,22 +58,28 @@ fn unbuilt(book: &Book, held: &Held, part: u32) -> Option<Held> {
     Some(Held::new(others.chain([back]).collect()))
 }
 
-/// The match, and those of `items` it gets to when I buy in this `order`.
+/// An order I may buy in, and the items of it asked about.
+pub type Of<'a> = (&'a [u32], &'a [u32]);
+
+/// The match, and of each of `orders` the items it gets to when I buy that way, those of the first
+/// order first and how many they are. Opening the match is slow, so it is opened once for all.
 pub(super) fn looked<'b>(
     book: &'b Book<'b>,
     known: &Match,
-    order: &[u32],
-    items: &[u32],
+    orders: &[Of],
     effort: &Effort,
-) -> Result<(Question<'b>, Vec<Look<'b>>), Problem> {
+) -> Result<(Question<'b>, Vec<Look<'b>>, usize), Problem> {
     let asked = opening(book, known, effort.how(), effort.lineups).ok_or(Problem::NoSheet)?;
     let (catalog, config) = (&book.catalog, &effort.planner);
-    let near = follow(catalog, &asked.request, config, order);
-    let done = |id: &u32| near.completions().iter().any(|(one, _)| one == id);
-    let later = !effort.ordinary && !items.iter().all(done);
-    let far = later.then(|| follow_far(catalog, &asked.request, config, order));
-    let looks = looks(&asked, (&near, far.as_ref()), items, effort);
-    Ok((asked, looks))
+    let each = parallel::map(config.threads, orders, |&(order, items)| {
+        let near = follow(catalog, &asked.request, config, order);
+        let done = |id: &u32| near.completions().iter().any(|(one, _)| one == id);
+        let later = !effort.ordinary && !items.iter().all(done);
+        let far = later.then(|| follow_far(catalog, &asked.request, config, order));
+        looks(&asked, (&near, far.as_ref()), items, effort)
+    });
+    let first = each.first().map_or(0, Vec::len);
+    Ok((asked, each.into_iter().flatten().collect(), first))
 }
 
 /// Whether only a match longer than usual gets to `item`: what `Why::long` will say of it, known

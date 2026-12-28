@@ -84,12 +84,15 @@ fn a_repeat_follows_its_own_first_cast() {
 }
 
 #[test]
-fn a_poison_cuts_healing_only_once_the_potion_is_learned() {
-    let cuts = |ranks| {
+fn a_poison_cuts_healing_only_while_the_potion_is_drunk() {
+    let cut = |ranks| {
         let made = fighter(&Person { ranks: Some(ranks), ..at_11("Singed") }, &[]);
-        made.abilities[0].packets.iter().any(|packet| {
+        let found = made.abilities[0].packets.iter().find(|packet| {
             matches!(packet.effect, PacketEffect::Boost { stat: BoostStat::HealingReceived, seconds } if seconds == 3.0)
-        })
+        });
+        found.map(|packet| on(&made, &packet.amount))
     };
-    assert!(cuts([5, 1, 3, 2]) && !cuts([3, 1, 1, 0]));
+    assert_eq!(cut([3, 1, 1, 0]), None, "not learned");
+    // Its 25 s outlast a fight, and of the 100 s it takes to come back, 60 pass between two fights.
+    close(cut([5, 1, 3, 2]).expect("learned"), 0.4 * 0.6);
 }

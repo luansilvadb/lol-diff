@@ -1,5 +1,6 @@
 //! The data robot: builds the newest database, checks it against the published one and publishes
-//! it as static files. The site folder (the published tree) is also everything it remembers.
+//! it as static files. The site folder (the published tree) is also everything it remembers. A new
+//! format has none of it yet and starts from the folders of the one before, which it only reads.
 //!
 //! - `commands`: check (the scheduled run), approve and rollback
 //! - `candidate`: the build waiting to be judged

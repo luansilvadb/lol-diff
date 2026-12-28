@@ -74,8 +74,8 @@ pub(crate) fn coefs(
             let mut amp = 1.0 + dealt;
             if !unit.offense.amps.is_empty() {
                 let seen = seen(roster, board, views, (i, j), aim.distance[k], dt);
-                for (_, share, when) in &unit.offense.amps {
-                    amp += share * holds(*when, &seen);
+                for (source, share, when) in &unit.offense.amps {
+                    amp += share * super::raise::holds_of(*when, usize::from(*source), &seen);
                 }
             }
             let raised = amp.at_least(0.0) * finishing;
@@ -131,9 +131,9 @@ pub(crate) struct Seen<'a> {
     pub bonus_health: f64,
     pub health_difference: f64,
     /// Where to look for the tags on the target, which few conditions ask for.
-    on: (&'a Roster, &'a Board, f64, usize),
+    pub(super) on: (&'a Roster, &'a Board, f64, usize),
     /// And for who is with the holder.
-    by: (&'a [View; MAX_UNITS], usize),
+    pub(super) by: (&'a [View; MAX_UNITS], usize),
 }
 
 impl Seen<'_> {

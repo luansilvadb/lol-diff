@@ -1,6 +1,19 @@
 //! Which slots of a fighter something is about. A step goes through them many times, and each time
 //! it is only after a few.
 
+use crate::sim::constants::{MAX_CASTS, MAX_TRIGGERED};
+
+// What shifts a mask of abilities by a slot of a key counts on the first, `Slots` on the second.
+const _: () = assert!(MAX_CASTS <= u16::BITS as usize);
+const _: () = assert!(MAX_CASTS + MAX_TRIGGERED <= u64::BITS as usize);
+
+/// Whether `mask`, with a bit for each of `abilities`, names `slot`. The slots run on into what goes
+/// off by itself, farther than a mask is wide, and no bit stands for those past its width.
+#[inline]
+pub(crate) fn named(mask: u16, slot: usize) -> bool {
+    slot < u16::BITS as usize && mask & (1 << slot) != 0
+}
+
 /// One bit a slot: `MAX_CASTS` and `MAX_TRIGGERED` together fit.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Slots(u64);

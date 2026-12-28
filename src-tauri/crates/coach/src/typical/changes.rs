@@ -69,7 +69,9 @@ fn good(book: &Book, build: &Build) -> bool {
     whole && book.catalog.legal(&build.order) && runes
 }
 
-/// The builds `before` has for `entries` that the sheets of `book` still allow.
+/// The builds `before` has for `entries` that the sheets of `book` still allow. They come without
+/// their ties, which are filled in at the end: the rounds are fought against the orders alone, and
+/// a table begun from itself would otherwise see another world than the one it settled in.
 pub(super) fn still_good(
     book: &Book,
     before: &Typical,
@@ -81,7 +83,8 @@ pub(super) fn still_good(
         let still = |build: &&Build| good(book, build) && tried(book, entry, build);
         if let Some(build) = build.filter(still) {
             let lanes = kept.entry(entry.champion.clone()).or_default();
-            lanes.insert(lane_name(entry.lane).to_string(), build.clone());
+            let ties = Vec::new();
+            lanes.insert(lane_name(entry.lane).to_string(), Build { ties, ..build.clone() });
         }
     }
     kept

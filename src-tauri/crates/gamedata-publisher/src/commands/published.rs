@@ -1,8 +1,8 @@
 //! The current release, and how contents are told apart.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use gamedata::cdn::{content_listing, FileEntry, META_FILE};
+use gamedata::cdn::{content_listing, FileEntry, Manifest, META_FILE};
 use gamedata::DbMeta;
 
 use crate::site::Site;
@@ -23,24 +23,46 @@ pub(super) fn release_digest(site: &Site, list: &[FileEntry]) -> Result<String> 
 }
 
 pub(super) struct Published {
+    /// None for the newest release of the format before, which stands in until this one has its
+    /// own: what is new is compared with it and never taken for it.
+    pub release: Option<u32>,
     pub digest: String,
     pub folder: PathBuf,
     pub db: Database,
 }
 
-/// None before the first publication.
-pub(super) fn load(env: &Env) -> Result<Option<Published>> {
-    let Some(index) = env.site.index()? else { return Ok(None) };
-    let manifest = env.site.manifest(index.release)?;
+fn read(env: &Env, manifest: &Manifest, lay_out: impl Fn(&[FileEntry], &Path) -> Result<()>) -> Result<Published> {
     let folder = env.work.join("published");
     files::empty_dir(&folder)?;
     // Comparing needs no icons.
     let data: Vec<FileEntry> = manifest.files.iter().filter(|file| !file.path.starts_with("img/")).cloned().collect();
-    env.site.lay_out(&data, &folder)?;
+    lay_out(&data, &folder)?;
     let mut reasons = Reasons::default();
     let Some(db) = validate::read(&folder, &mut reasons) else {
         let why = reasons.finish().into_iter().map(|reason| reason.detail).collect::<Vec<_>>().join("; ");
-        return Err(Error::Refused(format!("published release {} does not read: {why}", index.release)));
+        return Err(Error::Refused(format!("published release {} does not read: {why}", manifest.release)));
     };
-    Ok(Some(Published { digest: content_digest(&manifest.files, &db.meta), folder, db }))
+    let digest = content_digest(&manifest.files, &db.meta);
+    Ok(Published { release: Some(manifest.release), digest, folder, db })
+}
+
+fn former(env: &Env) -> Result<Option<Published>> {
+    let former = env.site.former();
+    let Some(index) = former.index()? else { return Ok(None) };
+    let manifest = former.manifest(index.release)?;
+    let published = read(env, &manifest, |list, folder| former.lay_out(list, folder))?;
+    Ok(Some(Published { release: None, ..published }))
+}
+
+/// None when there is nothing to compare with: before the first publication of all.
+pub(super) fn load(env: &Env, warnings: &mut Vec<String>) -> Result<Option<Published>> {
+    if let Some(index) = env.site.index()? {
+        let manifest = env.site.manifest(index.release)?;
+        return read(env, &manifest, |list, folder| env.site.lay_out(list, folder)).map(Some);
+    }
+    // A new format may not read what the one before wrote: it goes on without, and says so.
+    Ok(former(env).unwrap_or_else(|error| {
+        warnings.push(format!("the database of the format before does not read, so nothing is compared with it: {error}"));
+        None
+    }))
 }

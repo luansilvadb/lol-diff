@@ -2,7 +2,7 @@
 //! off is put together first; of what is still past that, the slightest goes, then the last ones, and
 //! is told to whoever asks where things came from.
 
-use combat::{Ability, BoostStat, Counted, Effect, Event, Packet, PacketEffect, MAX_CASTS, MAX_TRIGGERED};
+use combat::{Ability, BoostStat, Condition, Counted, Effect, Event, Packet, PacketEffect, MAX_CASTS, MAX_TRIGGERED};
 
 use crate::assemble::Origins;
 use crate::left_out::{LeftOut, Why};
@@ -60,6 +60,11 @@ fn either(one: &Effect, other: &Effect) -> Option<Event> {
 fn join(effects: &mut Vec<Effect>, mut origins: Option<&mut Origins>) {
     let mut n = 0;
     while n < effects.len() {
+        // "Full stacks" means those declared just before whoever asks: what asks stays where it is.
+        if matches!(&effects[n], Effect::Triggered { when, .. } if when.contains(&Condition::StacksFull)) {
+            n += 1;
+            continue;
+        }
         let before = &effects[..n];
         // The moments first: what they set off may then join a third one.
         let moments = before.iter().enumerate().find_map(|(at, one)| Some((at, either(one, &effects[n])?)));
@@ -171,5 +176,16 @@ mod tests {
         assert_eq!((effects.len(), healed(&effects)), (MAX_TRIGGERED, MAX_TRIGGERED as f64));
         let gone: Vec<String> = origins.dropped.iter().map(|left| left.from.clone()).collect();
         assert_eq!(gone, ["0".to_string(), (MAX_TRIGGERED + 1).to_string()]);
+    }
+
+    #[test]
+    fn what_waits_for_full_stacks_is_not_joined_with_anothers() {
+        let mut waiting = gives(Event::Every, 1.0, PacketEffect::Heal, 1.0);
+        if let Effect::Triggered { when, .. } = &mut waiting {
+            when.push(Condition::StacksFull);
+        }
+        let mut effects = vec![waiting.clone(), waiting];
+        join(&mut effects, None);
+        assert_eq!(effects.len(), 2);
     }
 }

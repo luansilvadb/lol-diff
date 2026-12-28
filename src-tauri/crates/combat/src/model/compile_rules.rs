@@ -4,10 +4,12 @@ use super::cast::Cast;
 use super::compile_heals;
 use super::defense::Defense;
 use super::lower::Against;
-use super::offense::{Cycle, Offense};
+use super::offense::{Cycle, Extra, Offense};
 use super::sanitize::{number, share};
+use super::slots::named;
 use crate::input::{Filter, Rule, Stats};
 use crate::rules::pace::MAX_HASTE;
+use crate::sim::constants::MAX_CASTS;
 
 fn reach(distance: f64) -> f64 {
     number(distance, 0.0, 20_000.0)
@@ -22,7 +24,6 @@ pub(crate) fn lower(
     defense: &mut Defense,
     stats: &mut Stats,
 ) {
-    let named = |mask: u16, index: usize| index < 16 && mask & (1 << index) != 0;
     let own = 100.0 + stats.ability_haste.clamp(0.0, MAX_HASTE);
     match rule {
         Rule::Haste { abilities, haste } => {
@@ -33,6 +34,11 @@ pub(crate) fn lower(
                 }
             }
         }
+        Rule::Quiet { by, quieted, seconds } => offense.extras.push(Extra::Quiet {
+            by: *by,
+            quieted: *quieted,
+            seconds: ctx.felt(number(*seconds, 0.25, 120.0)),
+        }),
         Rule::Tempo {
             abilities,
             per_bonus,
@@ -109,7 +115,7 @@ pub(crate) fn lower(
             }
         }
         Rule::CountsTimes { ability, times } => {
-            if usize::from(*ability) < casts.len().min(16) {
+            if usize::from(*ability) < casts.len().min(MAX_CASTS) {
                 let times = number(*times, 0.0, 100.0);
                 // Two counts that speak of one key tell of the same use: the larger holds.
                 match offense.times.iter_mut().find(|(of, _)| of == ability) {

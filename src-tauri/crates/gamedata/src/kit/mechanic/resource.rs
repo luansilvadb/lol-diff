@@ -25,7 +25,8 @@ macro_rules! resource {
                 /// Each enemy hit can set it off when the official text says so.
                 #[serde(default)]
                 per_enemy: bool,
-                /// This share of what that key costs comes back too.
+                /// This share of what that key costs comes back too; with a share of 0, `amount` is
+                /// itself the share.
                 #[serde(default, skip_serializing_if = "Option::is_none")]
                 of_cost: Option<(Slot, f64)>,
                 /// It takes an attack that does not always get in before the next cast.

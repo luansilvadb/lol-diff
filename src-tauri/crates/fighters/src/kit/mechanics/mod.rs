@@ -50,6 +50,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         M::Boomerang { .. } | M::Proxy { .. } | M::Echo { .. } | M::During { .. } | M::Reset { .. } => {
             forms::effects(ctx, kit, mechanic, rank)
         }
+        M::Quiets { .. } => forms::effects(ctx, kit, mechanic, rank),
         M::Later { .. } => later::effect(ctx, kit, mechanic, rank),
         M::Restores { .. } => restores::effects(ctx, kit, mechanic, rank),
         M::Spreads { .. } | M::OnLone { .. } => beside::effects(ctx, kit, mechanic, rank),

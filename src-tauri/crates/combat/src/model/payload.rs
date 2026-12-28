@@ -14,8 +14,9 @@ pub(crate) struct Hit {
     pub crit: f64,
 }
 
-/// `Hit::crit` of an average that has the critical strikes in it.
-pub(crate) fn critical_share(chance: f64, multiplier: f64) -> f64 {
+/// `Hit::crit` of an average that has the critical strikes in it. `even` is `Stats::even_crits`.
+pub(crate) fn critical_share(chance: f64, multiplier: f64, even: bool) -> f64 {
+    let multiplier = if even { 1.0 } else { multiplier };
     chance * multiplier / (1.0 - chance + chance * multiplier)
 }
 

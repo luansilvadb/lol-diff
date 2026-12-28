@@ -30,11 +30,14 @@ pub(super) fn evaluate(
         Ok(reviewed) => report.sheets_proved(reviewed, &mut state.sheets_told),
         Err(why) => report.sheets_unproved(why, &mut state.sheets_told),
     }
-    let published = published::load(env)?;
+    // What does not read was told of when the run started.
+    let published = published::load(env, &mut Vec::new())?;
     let digest = content_digest(&candidate.files, &candidate.meta);
-    if let Some(same) = published.as_ref().filter(|p| p.digest == digest) {
+    let same = published.as_ref().filter(|p| p.digest == digest);
+    if let Some((release, db)) = same.and_then(|same| Some((same.release?, &same.db))) {
         // The sources changed and the database did not: what was held is gone too.
-        report.sheets = validate::sheet_notes(&same.db);
+        report.sheets = validate::sheet_notes(db);
+        state.read_by(release, Some(ids.builder.clone()));
         state.settle();
         forget(env, icons, &candidate.files)?;
         return Ok(Outcome::Unchanged);
@@ -81,6 +84,7 @@ pub(super) fn evaluate(
         let rejection = Rejection { known, ..rejection(reasons, problems) };
         return hold(env, ids, state, icons, rejection, Some(&candidate), report);
     }
-    release(env, state, icons, &candidate.patch, &candidate.files, Some(&candidate.folder))?;
+    let number = release(env, state, icons, &candidate.patch, &candidate.files, Some(&candidate.folder))?;
+    state.read_by(number, Some(ids.builder.clone()));
     Ok(Outcome::Published)
 }

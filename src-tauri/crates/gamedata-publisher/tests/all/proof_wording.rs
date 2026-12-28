@@ -42,9 +42,9 @@ fn boost(stat: &str) -> Value {
     json!({ "Boost": { "stat": stat, "amount": { "t": [{ "c": [10.0] }] } } })
 }
 
-// What a sheet that gave armor loses with an attack speed one in its place, under the words `text`.
+// What a sheet loses with an ability haste boost in the place of all it gave, under the words `text`.
 fn lost(old: &World, text: &str) -> Vec<String> {
-    let new = told(text, json!([boost("AttackSpeed")]));
+    let new = told(text, json!([boost("AbilityHaste")]));
     let (published, candidate) = (old.base(), new.base());
     let same = |_: Kind, _: &str| false;
     let (published, candidate) = (&published, &candidate);
@@ -61,4 +61,77 @@ fn what_the_words_take_back_is_not_lost() {
     assert_eq!(lost(&old, "Attacks grant 10% Armor Penetration."), Vec::<String>::new());
     let held = lost(&old, before);
     assert!(held.len() == 1 && held[0].ends_with("boost Armor"), "{held:?}");
+}
+
+#[test]
+fn more_damage_to_someone_else_in_the_same_sentence_is_not_answered_by_cutting_shields() {
+    let cut = json!([{ "ShieldBreak": { "amount": { "t": [{ "c": [0.33] }] }, "seconds": 1.5 } }]);
+    for text in [
+        "Deal 50% increased damage to shields and increased damage to champions below 40% Health.",
+        "Deal increased damage to champions below 40% Health, as well as increased damage to shields.",
+        "Deal 50% increased damage to shields and champions below 40% Health.",
+    ] {
+        assert_eq!(missed(&told(text, cut.clone())), ["more damage: not in the sheet"], "{text}");
+    }
+}
+
+// A share of the damage turned into true damage is no rise of it.
+#[test]
+fn only_an_additional_share_of_true_damage_is_answered_by_raising_damage() {
+    let raise = json!([{ "Amplify": { "amount": { "t": [{ "c": [0.21] }] }, "of": "All" } }]);
+    for text in [
+        "Attacks deal 20% of the damage as true damage.",
+        "Deal 10% of damage as true damage to enemies below 30% Health.",
+        "Deal 10% of your bonus damage as true damage.",
+    ] {
+        assert_eq!(missed(&told(text, raise.clone())), ["true damage: not in the sheet"], "{text}");
+    }
+    let extra = told("Deal 10% bonus damage as true damage.", raise);
+    assert_eq!(missed(&extra), Vec::<String>::new());
+}
+
+// The words give it in a way no rule of a promise reads, or beside words that take another thing.
+#[test]
+fn a_stat_the_words_still_give_is_lost_however_they_give_it() {
+    let both = json!([boost("Armor"), boost("MagicResist")]);
+    let old = told("Attacks grant 8 Armor and Magic Resist.", both);
+    for text in [
+        "Attacks grant 8 Armor and Magic Resist, and 10% Armor Penetration and Magic Penetration.",
+        "Light Attacks increase your Armor and Magic Resist by 8.",
+        "Light Attacks give +8 Armor and +8 Magic Resist.",
+        "Attacks grant you 8 bonus resistances (Armor and Magic Resist) for 5s, reduced to 4 for ranged champions.",
+    ] {
+        let held = lost(&old, text).join("; ");
+        assert!(held.contains("boost Armor") && held.contains("boost MagicResist"), "{text}: {held}");
+    }
+    let armor = lost(&old, "Attacks increase your Armor by 8.").join("; ");
+    assert!(armor.contains("boost Armor") && !armor.contains("boost MagicResist"), "{armor}");
+    let speed = told("Gain 20 Move Speed.", json!([boost("MoveSpeed")]));
+    let held = lost(&speed, "Takedowns give +20 Move Speed, reduced to 10 for ranged champions.").join("; ");
+    assert!(held.contains("boost MoveSpeed"), "{held}");
+    let ranged = "Attacks grant 6 to 8 (by level) <scaleArmor>Armor and Magic Resist</scaleArmor>.";
+    assert!(lost(&old, ranged).join("; ").contains("boost Armor"));
+    let split = lost(&speed, "Attacking grants 20 melee / 10 ranged Move Speed.").join("; ");
+    assert!(split.contains("boost MoveSpeed"), "{split}");
+    for text in ["Attacks reduce their Armor and Magic Resist by 10%.", "Deals damage equal to 5% of your bonus Armor."] {
+        assert_eq!(lost(&old, text), Vec::<String>::new(), "{text}");
+    }
+}
+
+// The stat is named, and nothing says it is what is gained: it may be what something is worked out
+// from, and nobody is accused of losing it.
+#[test]
+fn a_stat_the_words_only_reckon_with_is_not_surely_lost() {
+    for (before, stat, text) in [
+        ("Gain 30 Armor.", "Armor", "Attacks deal bonus physical damage equal to your Armor."),
+        ("Gain 30 Armor.", "Armor", "Attacks deal bonus damage based on the target's Armor."),
+        ("Gain 30 Armor.", "Armor", "Damage is increased against enemies with more Armor than you."),
+        ("Gain 30% Attack Speed.", "AttackSpeed", "Attacks deal 20 bonus damage, increased by your bonus Attack Speed."),
+        ("Gain 20 Move Speed.", "MoveSpeed", "Deal 10% increased damage to enemies whose Movement Speed is lower than yours."),
+    ] {
+        let old = told(before, json!([boost(stat)]));
+        assert_eq!(lost(&old, text), Vec::<String>::new(), "{text}");
+        let held = lost(&old, before).join("; ");
+        assert!(held.contains(&format!("boost {stat}")), "{before}: {held}");
+    }
 }

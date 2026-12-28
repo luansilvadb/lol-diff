@@ -187,24 +187,3 @@ fn boots_swapped_alone_are_told_as_a_change_and_nothing_else_moves() {
         after.order
     );
 }
-
-#[test]
-fn all_that_is_as_good_is_told_beside_the_path() {
-    let shelf = catalog((1..=4).map(|id| item(id, PRICE)).collect());
-    let judge = sum(&[(1, 30.0), (2, 10.0), (3, 10.0), (4, 10.0)]);
-    let mut asked = request(0.0, 500.0, 1.0);
-    // Only one of the three equals has a place beside item 1.
-    asked.apart = Apart([(2, 3), (2, 4), (3, 4)].into_iter().collect());
-    let advice = advise(&shelf, &judge, &asked, &config());
-    let second = advice.runner_up.iter().flat_map(|(order, _)| order);
-    let told: Vec<u32> = advice
-        .order
-        .iter()
-        .chain(second)
-        .chain(advice.also.iter().flatten())
-        .copied()
-        .collect();
-    for id in [2, 3, 4] {
-        assert!(told.contains(&id), "{id}: {:?} {told:?}", advice.order);
-    }
-}

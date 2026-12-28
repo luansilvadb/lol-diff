@@ -40,3 +40,20 @@ fn a_forced_critical_strike_is_a_share_of_the_whole_of_one() {
     // The cut takes its part of the whole forced strike: 112 are left of the 160.
     near(into_a_cut(&loaded(2.0)) - dealt(&turret()), 9.0 * 12.0, 1.0);
 }
+
+#[test]
+fn a_cut_takes_from_as_many_attacks_as_crit_where_none_of_them_is_bigger() {
+    let mut mine = turret();
+    mine.stats.crit_chance = 0.5;
+    mine.stats.even_crits = true;
+    // 30 attacks of 150, as many as with critical strikes that do hit harder.
+    near(dealt(&mine), 30.0 * 150.0, 1.0);
+    // Half of them are critical ones, no bigger than the rest: 30% of 225, not of 300.
+    near(into_a_cut(&mine), 30.0 * (150.0 - 0.3 * 75.0), 1.0);
+    // Forcing one gives nothing where it is no bigger than the others.
+    let mut forced = caster(10.0, Vec::new());
+    forced.stats.even_crits = true;
+    let strike = packet(PacketEffect::Crit { true_bonus: 0.0 }, 0.8, Aim::Enemy);
+    forced.abilities[0].packets = vec![Packet { delivery: Delivery::NextAttacks { attacks: 3.0 }, ..strike }];
+    near(dealt(&forced), dealt(&turret()), 1.0);
+}

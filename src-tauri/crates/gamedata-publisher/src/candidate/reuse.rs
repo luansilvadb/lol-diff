@@ -53,7 +53,10 @@ impl<'a> ReusingSource<'a> {
 
     fn stored(&self, url: &str) -> Option<Vec<u8>> {
         let hash = self.cache.get(&cache_key(url, &self.patch.stamp))?;
-        let bytes = std::fs::read(self.site.blob(&stored_icon(hash))).ok()?;
+        let icon = stored_icon(hash);
+        // In the first build of a format the icon is only in the folder of the one before.
+        let own = std::fs::read(self.site.blob(&icon));
+        let bytes = own.or_else(|_| std::fs::read(self.site.former().blob(&icon))).ok()?;
         (sha256(&bytes) == hash).then_some(bytes)
     }
 

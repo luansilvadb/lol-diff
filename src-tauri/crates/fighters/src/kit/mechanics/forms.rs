@@ -1,6 +1,6 @@
 //! Weapons that come back, helpers that strike, and keys that change the others for a while.
 
-use combat::{Effect, Strike};
+use combat::{Effect, Rule, Strike};
 use gamedata::kit::{Hit, Kit, Mechanic, Timing, Trigger, When};
 
 use super::PASSIVE;
@@ -59,6 +59,11 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             }
             let hits = hits::strikes(ctx, dealt, rank, 1.0);
             vec![Effect::Echo { ability, copied: events.abilities, seconds, hits }]
+        }
+        Mechanic::Quiets { slot, quieted, seconds } => {
+            let Some(by) = casts.index(*slot) else { return Vec::new() };
+            let seconds = number(ctx, seconds, rank);
+            vec![Effect::Rule(Rule::Quiet { by, quieted: casts.of(*quieted), seconds })]
         }
         Mechanic::Reset { applied, reset, .. } => {
             let Some(reset) = casts.index(*reset) else { return Vec::new() };

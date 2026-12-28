@@ -10,8 +10,10 @@
 # Sources: the game's files and the client's, as CommunityDragon extracts them, and the Timmsy1998
 # fork of Meraki's champions file, still read for the lanes, classes, resource and scaling of champions.
 #
-# Each database format has a folder of its own (`v8/`). The robot writes only its own: the folders
-# of earlier formats stay online as they were, for the apps that still read them.
+# Each database format has a folder of its own (`v<SCHEMA>/`, from the gamedata crate). The robot
+# writes only its own: the folders of earlier formats stay online as they were, for the apps that
+# still read them. The first runs of a new format compare with the last release of the one before,
+# and start from what it remembers and from its icons.
 #
 # A run fails when new data is held (run it again with `approve` to publish it), when the sources
 # have been unreachable for a day, or, once for each problem and after publishing, when the proof of

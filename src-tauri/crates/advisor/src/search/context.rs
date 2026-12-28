@@ -14,7 +14,7 @@ use crate::value::profile::{stock, values, Profile, Stock};
 /// Income to come is a guess: a path is valued as it goes with income slower, as usual and
 /// faster, each with its share. One run each, so that no single trip to base decides whether
 /// an item is ready: it is what keeps the first purchase from swinging with a little gold.
-const INCOMES: [(f64, f64); 3] = [(0.8, 0.25), (1.0, 0.5), (1.2, 0.25)];
+pub(super) const INCOMES: [(f64, f64); 3] = [(0.8, 0.25), (1.0, 0.5), (1.2, 0.25)];
 
 pub(crate) struct Context<'a> {
     pub catalog: &'a Catalog,
@@ -107,7 +107,7 @@ impl<'a> Context<'a> {
     }
 
     /// An order followed trip by trip at each of the incomes it is valued at.
-    fn paced(&self, order: &[u32], opening: Opening<'_>) -> [Timeline; 3] {
+    pub(super) fn paced(&self, order: &[u32], opening: Opening<'_>) -> [Timeline; 3] {
         let until = self.horizon();
         INCOMES.map(|(income, _)| {
             Timeline::run_paced(self.catalog, &self.player, order, opening, until, income)
@@ -150,17 +150,12 @@ impl<'a> Context<'a> {
         let timelines = parallel::map(threads, orders, |&(order, opening)| {
             self.paced(order, opening)
         });
-        let weighed = timelines.iter().zip(orders).map(|(timeline, (order, _))| {
-            let mut profile = self.weigh(eval, timeline);
-            profile.bonus -= self.doubt(order);
+        let weighed = timelines.iter().zip(orders).map(|(timelines, (order, _))| {
+            let mut profile = self.weigh(eval, timelines);
+            profile.doubt = self.doubted(order, timelines);
             profile
         });
         weighed.collect()
-    }
-
-    /// What `order` has to be ahead by for how rare what is in it is.
-    pub fn doubt(&self, order: &[u32]) -> f64 {
-        self.handicap.path(self.catalog, &self.player.owned, order)
     }
 
     /// The full value of several orders.

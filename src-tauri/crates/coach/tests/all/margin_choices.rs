@@ -94,8 +94,6 @@ fn a_keystone_hardly_anybody_brings_has_to_be_far_enough_ahead() {
         let table = table(world, who, &all(world));
         let free = brings(world, &table, &known);
         let mine = free.page.runes[0];
-        let silent = brings(world, &telling(&table, who, Usage::default()), &known);
-        assert_eq!(silent.page, free.page, "{who}: nothing is known of them");
         let common = free.second.expect("another keystone").0.runes[0];
         let usage = Usage {
             keystones: usual(&[common]),
@@ -103,6 +101,16 @@ fn a_keystone_hardly_anybody_brings_has_to_be_far_enough_ahead() {
         };
         let now = brings(world, &telling(&table, who, usage), &known);
         told.check([mine, common, now.page.runes[0]]);
+        // The keystones unknown and the spells told: the discount runs, with nothing to hold here.
+        let usage = Usage {
+            spells: usual(&free.page.spells),
+            ..Usage::default()
+        };
+        let silent = brings(world, &telling(&table, who, usage), &known);
+        assert_eq!(
+            silent.page.runes[0], mine,
+            "{who}: nothing is known of them"
+        );
     }
     told.both();
 }
@@ -120,7 +128,8 @@ fn spells_hardly_anybody_takes_have_to_be_far_enough_ahead() {
         let mut tried = all(world);
         tried.spells = vec![4, others[0], others[1]];
         let table = table(world, who, &tried);
-        let free = brings(world, &table, &known).page.spells;
+        let page = brings(world, &table, &known).page;
+        let free = page.spells;
         let other = others.into_iter().find(|id| !free.contains(id));
         let common = vec![4, other.expect("one of the two is left")];
         let usage = Usage {
@@ -129,7 +138,11 @@ fn spells_hardly_anybody_takes_have_to_be_far_enough_ahead() {
         };
         let now = brings(world, &telling(&table, who, usage), &known);
         told.check([free.clone(), common, now.page.spells]);
-        let silent = brings(world, &telling(&table, who, Usage::default()), &known);
+        let usage = Usage {
+            keystones: usual(&page.runes[..1]),
+            ..Usage::default()
+        };
+        let silent = brings(world, &telling(&table, who, usage), &known);
         assert_eq!(silent.page.spells, free, "{who}: nothing is known of them");
     }
     told.both();
@@ -163,7 +176,8 @@ fn shards_hardly_anybody_takes_have_to_be_far_enough_ahead() {
     let known = alone("Riven", Lane::Top);
     for other in [[5008, 5008, 5011], [5007, 5008, 5001]] {
         let table = taking(world, "Riven", &[usual_one, other]);
-        let free = brings(world, &table, &known).page.shards;
+        let page = brings(world, &table, &known).page;
+        let free = page.shards;
         let common = if free == usual_one { other } else { usual_one };
         let usage = Usage {
             shards: BTreeMap::from([(code(common), USUAL)]),
@@ -171,7 +185,11 @@ fn shards_hardly_anybody_takes_have_to_be_far_enough_ahead() {
         };
         let now = brings(world, &telling(&table, "Riven", usage), &known);
         told.check([free.clone(), common.to_vec(), now.page.shards]);
-        let silent = brings(world, &telling(&table, "Riven", Usage::default()), &known);
+        let usage = Usage {
+            keystones: usual(&page.runes[..1]),
+            ..Usage::default()
+        };
+        let silent = brings(world, &telling(&table, "Riven", usage), &known);
         assert_eq!(silent.page.shards, free, "nothing is known of them");
     }
     told.both();

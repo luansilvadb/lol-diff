@@ -129,7 +129,8 @@ pub fn read(ctx: &Context, tooltip: &Tooltip, spell: Spell, slot: Slot) -> Effec
     let claimed: Vec<Unresolved> = claimed.into_iter().chain(zeroed).collect();
     let shredded = shred::read(ctx, tooltip);
     let boosts = boost::read(ctx, tooltip, slot, &shredded.claimed);
-    let (refunds, unread) = refunds::read(ctx, tooltip, slot);
+    let waits = crate::sheet::cooldown(spell, ctx.family, ctx.ranks);
+    let (refunds, unread) = refunds::read(ctx, tooltip, slot, &waits);
     let mut unresolved = reading.unresolved;
     unresolved.extend(controls.unresolved.into_iter().chain(claimed));
     unresolved.extend(boosts.unresolved.into_iter().chain(shredded.unresolved).chain(unread));

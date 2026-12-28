@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gamedata::cdn::{Index, Manifest};
+use gamedata::cdn::{format_dir, Index, Manifest};
 use gamedata_publisher::commands::{approve, check, rollback, Ids};
 use gamedata_publisher::report::{Outcome, Report};
 use gamedata_publisher::site::Site;
@@ -100,6 +100,11 @@ impl Robot {
 
     pub fn site(&self) -> Site {
         Site::new(self.folder.join("site"))
+    }
+
+    /// A path in the site's folder of this format.
+    pub fn in_data(&self, path: &str) -> PathBuf {
+        self.site().join(&format!("{}/{path}", format_dir()))
     }
 
     fn env(&self) -> Env<'_> {

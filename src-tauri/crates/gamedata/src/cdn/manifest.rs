@@ -34,7 +34,12 @@ impl Manifest {
     /// To be called on a downloaded manifest before anything it names is written to disk or
     /// requested: the paths stay inside the database folder and the hashes can go into a URL.
     pub fn check(&self) -> Result<(), ContractError> {
-        if self.format != SCHEMA {
+        self.check_as(SCHEMA)
+    }
+
+    /// `check` for a manifest that has to be of `format`: the robot reads the one before its own.
+    pub fn check_as(&self, format: u32) -> Result<(), ContractError> {
+        if self.format != format {
             return Err(ContractError::Format(self.format));
         }
         let mut seen = HashSet::new();

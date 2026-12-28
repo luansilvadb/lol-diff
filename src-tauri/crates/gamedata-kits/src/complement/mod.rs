@@ -35,7 +35,7 @@ mod tests;
 mod tune;
 mod unlocks;
 mod values;
-mod whose;
+pub(crate) mod whose;
 
 use gamedata::kit::{Ability, Mechanic, Slot, When};
 

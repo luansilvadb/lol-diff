@@ -23,6 +23,7 @@ pub(super) fn assemble(body: &Body, crit: &CritRule, bag: &Bag) -> Stats {
         attack_speed_ratio: body.attack_speed_ratio,
         crit_chance: (get(G::CritChance) * crit.chance).clamp(0.0, 1.0),
         crit_damage: ((CRIT_DAMAGE + get(G::CritDamage)) * crit.damage).max(1.0),
+        even_crits: crit.even,
         ability_haste: get(G::AbilityHaste).clamp(0.0, combat::pace::MAX_HASTE),
         lethality: get(G::Lethality),
         armor_pen: get(G::ArmorPenPercent),

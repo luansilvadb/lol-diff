@@ -75,7 +75,11 @@ pub(super) fn told(ctx: &Ctx, kit: &Kit) {
 /// Each thing that depends on something, once, and how often it is there.
 fn named(ability: &Ability) -> Vec<(String, f64)> {
     let mut out: Vec<(String, f64)> = Vec::new();
-    for part in &ability.depends {
+    for (at, part) in ability.depends.iter().enumerate() {
+        // Two raises of one stat each say what they need: it is one need, not one on top of another.
+        if ability.depends[..at].contains(part) {
+            continue;
+        }
         let times = if part.unless { 1.0 - often(part.on) } else { often(part.on) };
         match out.iter_mut().find(|(what, _)| *what == part.what) {
             Some((_, both)) => *both *= times,
@@ -128,12 +132,16 @@ fn seconds(control: &Control) -> gamedata::kit::Formula {
 }
 
 /// The same for what is raised, by how much instead of for how long. A raise held back is the same
-/// one at its best, so the ordinary one is there the rest of the times.
+/// one at its best, so the ordinary one is there the rest of the times. The best of a raise lasts
+/// as that one does: with a doubled one that has no end, a raise of the same stat for some seconds
+/// is another and keeps its own weight.
 fn boosts(all: &mut [Boost], what: &str, times: f64) {
     let mine = |boost: &Boost| format!("{:?}", boost.stat) == what;
-    let held_back = all.iter().any(|boost| mine(boost) && boost.conditional);
-    for boost in all.iter_mut().filter(|boost| mine(boost)) {
-        let there = if held_back && !boost.conditional { 1.0 - times } else { times };
+    // `true` when any of those held back has no end.
+    let best = all.iter().filter(|boost| mine(boost) && boost.conditional).map(|boost| boost.duration.is_none()).max();
+    let meant = |boost: &Boost| mine(boost) && best.is_none_or(|no_end| boost.duration.is_none() == no_end);
+    for boost in all.iter_mut().filter(|boost| meant(boost)) {
+        let there = if best.is_some() && !boost.conditional { 1.0 - times } else { times };
         boost.amount = share(&boost.amount, there);
         boost.conditional = false;
     }

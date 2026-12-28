@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use common::*;
 
 fn memory(robot: &Robot, name: &str) -> PathBuf {
-    robot.folder.join("site/robot/v8").join(name)
+    robot.site().robot(name)
 }
 
 fn read(robot: &Robot, name: &str) -> String {

@@ -29,13 +29,16 @@ pub(super) fn eased(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>
 }
 
 /// `order` with its finished boots in each of the places ahead of theirs, when the basic pair is
-/// on the way to them.
+/// on the way to them or in the bag already.
 fn hastened(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>> {
-    let find = |kind: Kind| {
-        let mut all = order.iter();
-        all.position(|&id| ctx.catalog.kind(id) == Some(kind))
-    };
-    let (Some(basic), Some(pair)) = (find(Kind::BasicBoots), find(Kind::Boots)) else {
+    let basic = |id: u32| ctx.catalog.kind(id) == Some(Kind::BasicBoots);
+    let pair = |&id: &u32| ctx.catalog.kind(id) == Some(Kind::Boots);
+    let held = ctx.player.owned.iter().any(|one| basic(one.id));
+    let on_the_way = order.iter().position(|&id| basic(id)).map(|at| at + 1);
+    let (Some(from), Some(pair)) = (
+        on_the_way.or(held.then_some(0)),
+        order.iter().position(pair),
+    ) else {
         return Vec::new();
     };
     let to = |at: usize| {
@@ -44,7 +47,7 @@ fn hastened(ctx: &Context, shape: &Shape, order: &[u32]) -> Vec<Vec<u32>> {
         sooner.insert(at, boots);
         sooner
     };
-    let all = (basic + 1..pair).map(to);
+    let all = (from..pair).map(to);
     all.filter(|order| shape.valid(ctx.catalog, order))
         .collect()
 }

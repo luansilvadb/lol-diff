@@ -1,47 +1,117 @@
-//! Of items nothing is asked, so that every question comes back with purchases.
+//! Items and boots have to be further ahead the rarer they are, which tells one from another and
+//! never leaves a question without purchases. What answers the enemies has nothing to prove where
+//! the team asks for it.
 
 use coach::tested::{Tested, Usage};
-use coach::{Lane, Match, Seat};
+use coach::{Lane, Match, Seat, Typical};
+use gamedata::gear::{Effect, GearStat, ItemSheet};
 
 use crate::common::tries::{all, buys, drawn};
-use crate::common::{shipped, world};
+use crate::common::{shipped, world, World, LANES};
 use crate::margin_choices::{table, telling, RARE, USUAL};
 
+/// Every item and pair of boots made by nearly everybody, but those `rare` picks.
+fn seen(world: &World, table: &Typical, who: &str, rare: &dyn Fn(u32) -> bool) -> Typical {
+    let tested = table.tested.as_ref().expect("a table");
+    let tried = tested.champions[who].values().next().expect("played");
+    let share = |id| if rare(id) { RARE } else { USUAL };
+    let shares = |ids: &[u32]| ids.iter().map(|&id| share(id)).collect::<Vec<u32>>();
+    let boots = world.gear.items.iter();
+    let usage = Usage {
+        items: shares(&tried.items),
+        first: shares(&tried.first),
+        second: shares(&tried.second),
+        boots: boots.map(|item| (item.id, share(item.id))).collect(),
+        ..Usage::default()
+    };
+    telling(table, who, usage)
+}
+
+/// The first finished item of an order.
+fn first(world: &World, order: &[u32]) -> Option<u32> {
+    let boots = |id: &u32| {
+        let sheet = world.gear.items.iter().find(|sheet| sheet.id == *id);
+        sheet.is_some_and(|sheet| sheet.stats.contains_key(&GearStat::MoveSpeed))
+    };
+    order.iter().copied().find(|id| !boots(id))
+}
+
 #[test]
-fn an_item_is_chosen_by_the_fights_alone_however_rare_it_is() {
+fn a_first_item_hardly_anybody_makes_has_to_be_far_enough_ahead() {
     let Some(world) = world() else { return };
-    for (seed, lane) in [(1, 0), (2, 2), (3, 3)] {
+    let (mut kept, mut given_way) = (0, 0);
+    for (seed, lane) in (1..=10).map(|seed| (seed, seed as usize % 5)) {
         let (who, known) = drawn(world, seed, lane);
         let table = table(world, &who, &all(world));
         let free = buys(world, &table, &known).order;
-        assert!(!free.is_empty(), "{who}");
-        let Some(tested) = &table.tested else {
-            continue;
-        };
-        let Some(tried) = tested.champions[&who].values().next() else {
-            continue;
-        };
-        let shares = |ids: &[u32]| {
-            let share = |id| if free.contains(id) { RARE } else { USUAL };
-            ids.iter().map(share).collect::<Vec<u32>>()
-        };
-        let boots = world.gear.items.iter().map(|item| item.id);
-        let usage = Usage {
-            items: shares(&tried.items),
-            first: shares(&tried.first),
-            second: shares(&tried.second),
-            boots: boots
-                .filter(|id| !free.contains(id))
-                .map(|id| (id, USUAL))
-                .collect(),
-            ..Usage::default()
-        };
-        let held = buys(world, &telling(&table, &who, usage), &known).order;
-        assert_eq!(held, free, "{who}");
+        let mine = first(world, &free);
+        let rare = |id| Some(id) == mine;
+        let held = buys(world, &seen(world, &table, &who, &rare), &known).order;
+        assert!(held.len() >= 4, "{who}: {held:?}");
+        match first(world, &held) == mine {
+            true => kept += 1,
+            false => given_way += 1,
+        }
     }
+    assert!(given_way > 0, "no near tie went to a common one");
+    assert!(kept > 0, "no clear lead beat the common ones");
 }
 
-/// With the discount on items, Twisted Fate with Lethal Tempo was told to buy nothing at all.
+#[test]
+fn what_answers_the_enemies_is_not_held_to_how_often_it_is_made() {
+    let Some(world) = world() else { return };
+    let cuts = |sheet: &ItemSheet| {
+        let mut effects = sheet.pieces.iter().flat_map(|piece| &piece.effects);
+        effects.any(|effect| matches!(effect, Effect::Grievous { .. }))
+    };
+    let magic = |sheet: &ItemSheet| sheet.stats.contains_key(&GearStat::MagicResist);
+    let armor = |sheet: &ItemSheet| sheet.stats.contains_key(&GearStat::Armor);
+    type Answers<'a> = &'a dyn Fn(&ItemSheet) -> bool;
+    let teams: [(Answers, [&str; 5]); 3] = [
+        (&cuts, ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"]),
+        (&magic, ["Rumble", "Lillia", "Syndra", "Ziggs", "Lux"]),
+        (&armor, ["Darius", "LeeSin", "Zed", "Jinx", "Pyke"]),
+    ];
+    // Where nobody asks for them they are held to it: it has to show somewhere.
+    let mut held_alone = 0;
+    for (answers, team) in teams {
+        let rare = |id| {
+            let sheet = world.gear.items.iter().find(|sheet| sheet.id == id);
+            sheet.is_some_and(answers)
+        };
+        let enemies = team.iter().zip(LANES);
+        let enemies: Vec<Seat> = enemies
+            .map(|(who, (lane, _))| Seat::at(who, lane))
+            .collect();
+        for (who, lane) in [
+            ("Jax", Lane::Top),
+            ("Jinx", Lane::Bottom),
+            ("Leona", Lane::Support),
+        ] {
+            let alone = Match {
+                me: Seat::at(who, lane),
+                ..Match::default()
+            };
+            let against = Match {
+                enemies: enemies.clone(),
+                ..alone.clone()
+            };
+            let table = table(world, who, &all(world));
+            let seen = seen(world, &table, who, &rare);
+            let order = |table: &Typical, known: &Match| buys(world, table, known).order;
+            assert_eq!(
+                order(&seen, &against),
+                order(&table, &against),
+                "{who} {team:?}"
+            );
+            held_alone += usize::from(order(&seen, &alone) != order(&table, &alone));
+        }
+    }
+    assert!(held_alone > 0, "none of them was ever held to it");
+}
+
+/// With the discount on items added up over a whole path, Twisted Fate with Lethal Tempo was told
+/// to buy nothing at all.
 #[test]
 fn every_question_comes_back_with_purchases() {
     let Some(world) = world() else { return };

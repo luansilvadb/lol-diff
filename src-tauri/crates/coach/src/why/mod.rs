@@ -15,7 +15,7 @@ use fighters::Sheets;
 use serde::{Deserialize, Serialize};
 
 pub use gains::{gains, Gain};
-pub use look::is_long;
+pub use look::{is_long, Of};
 
 use crate::book::Book;
 use crate::effort::Effort;
@@ -97,30 +97,53 @@ pub fn why_all(
     items: &[u32],
     effort: &Effort,
 ) -> Result<Vec<Why>, Problem> {
+    why_beside(sheets, typical, known, &[(order, items)], effort)
+}
+
+/// `why_all` of the first of `orders`, followed by the items of the others, which are only named
+/// beside it: all by the same fights, and with nothing of what could take their place. Looking for
+/// that is most of the work, and no reason in words comes of it.
+pub fn why_beside(
+    sheets: &Sheets,
+    typical: &Typical,
+    known: &Match,
+    orders: &[Of],
+    effort: &Effort,
+) -> Result<Vec<Why>, Problem> {
     let book = Book::new(sheets, typical);
-    let (asked, looks) = look::looked(&book, known, order, items, effort)?;
+    let (asked, looks, first) = look::looked(&book, known, orders, effort)?;
     let (judge, threads) = (&asked.judge, effort.planner.threads);
     let parts = parts::parts(judge, &looks, threads);
-    let seconds = instead::seconds(judge, order, &looks, threads);
-    let all = looks.iter().zip(parts).zip(seconds);
-    let all = all.map(|((look, parts), second)| {
-        let by_scene = parts.by_scene;
-        let gain = parts.scenes.iter().sum::<f64>() + look.walking;
-        let mine = gain - worth_of(book.catalog.price(look.item));
-        Why {
-            item: look.item,
-            minute: look.minute,
-            long: look.long,
-            gain,
-            scenes: parts.scenes,
-            walking: look.walking,
-            enemies: whole(&by_scene.enemies),
-            stats: by_scene.stats.iter().sum(),
-            effects: whole(&by_scene.effects),
-            by_scene,
-            second: second.best.map(|(value, id)| (id, mine - value)),
-            calls: parts.calls + second.calls,
+    let order = orders.first().map_or(&[][..], |(order, _)| order);
+    let own = looks.get(..first).unwrap_or_default();
+    let mut seconds = instead::seconds(judge, order, own, threads).into_iter();
+    let all = looks.iter().zip(parts).map(|(look, parts)| {
+        let mut why = told(look, parts);
+        if let Some(second) = seconds.next() {
+            let mine = why.gain - worth_of(book.catalog.price(look.item));
+            why.second = second.best.map(|(value, id)| (id, mine - value));
+            why.calls += second.calls;
         }
+        why
     });
     effort.stop.unless(all.collect())
+}
+
+/// `Why` as the parts of an item tell it.
+fn told(look: &look::Look, parts: parts::Parts) -> Why {
+    let by_scene = parts.by_scene;
+    Why {
+        item: look.item,
+        minute: look.minute,
+        long: look.long,
+        gain: parts.scenes.iter().sum::<f64>() + look.walking,
+        scenes: parts.scenes,
+        walking: look.walking,
+        enemies: whole(&by_scene.enemies),
+        stats: by_scene.stats.iter().sum(),
+        effects: whole(&by_scene.effects),
+        by_scene,
+        second: None,
+        calls: parts.calls,
+    }
 }

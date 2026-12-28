@@ -1,9 +1,9 @@
 //! What a piece puts on the ground: whoever stands there walks out of it.
 
+use combat::mitigation::{effective, multiplier};
 use gamedata::gear::{Effect as Does, On, Piece, Trigger};
 use gamedata::kit::{Hit, HitKind, Kit, Slot, Timing, When};
 
-use super::hits::through;
 use crate::context::{ordinary, Ctx, Who};
 use crate::formula::number;
 use crate::{guess, kit};
@@ -22,7 +22,7 @@ pub(super) fn radius(ctx: &Ctx, piece: &Piece) -> Option<f64> {
     let (Some(most), Some(hit)) = (piece.max_radius, by) else { return Some(least) };
     // "Radius increases based on damage done 250 (+2^(Damage Amount/100)), with a maximum radius of
     // 550": <https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-1-notes/>. Damage
-    // "done" is read as what gets past the resistances.
+    // "done" is what gets past the resistances, less what the fighter pierces of them.
     Some((least + 2.0_f64.powf(instance(ctx, hit) / 100.0)).min(most.max(least)))
 }
 
@@ -62,7 +62,18 @@ fn instance(ctx: &Ctx, hit: &Hit) -> f64 {
         }
         _ => 1.0,
     };
-    number(ctx, &hit.formula, rank) * through(hit.kind) / ticks
+    number(ctx, &hit.formula, rank) * through(ctx, hit.kind) / ticks
+}
+
+/// The share of damage of a kind that gets past what an ordinary enemy has left against the fighter.
+fn through(ctx: &Ctx, kind: HitKind) -> f64 {
+    let (own, enemy) = (ctx.stats(), ordinary());
+    let left = |resist, percent, flat| multiplier(effective(resist, 0.0, 0.0, percent, flat));
+    match kind {
+        HitKind::Physical => left(enemy.armor, own.armor_pen, own.lethality),
+        HitKind::Magic => left(enemy.magic_resist, own.magic_pen, own.magic_pen_flat),
+        _ => 1.0,
+    }
 }
 
 /// Seconds an ordinary champion, slowed by `slow`, stays on the ground that a piece covers.

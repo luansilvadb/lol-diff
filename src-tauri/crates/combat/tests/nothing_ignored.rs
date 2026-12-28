@@ -7,7 +7,7 @@ use combat::{
     Ability, Aim, AllyPick, Channel, Effect, Event, PacketEffect, Recast, Shared, Stats, Tag,
     Tuning,
 };
-use common::coverage::{all_matter, all_matter_in, bruiser, duel, mine, pairs, wide, Case};
+use common::coverage::{all_matter, all_matter_in, bruiser, duel, evened, mine, pairs, wide, Case};
 use common::dummy::{dearer, instant_bolt, packet};
 use common::hurt;
 
@@ -33,6 +33,7 @@ fn every_stat_matters() {
         attack_speed_ratio => stat("ratio", |s| s.attack_speed_ratio = 1.4),
         crit_chance => stat("crit", |s| s.crit_chance += 0.3),
         crit_damage => stat("crit damage", |s| s.crit_damage = 2.5),
+        even_crits => evened(),
         ability_haste => stat("haste", |s| s.ability_haste += 40.0),
         lethality => stat("lethality", |s| s.lethality += 20.0),
         armor_pen => stat("armor pen", |s| s.armor_pen += 0.3),

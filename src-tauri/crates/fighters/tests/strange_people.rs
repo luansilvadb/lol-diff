@@ -3,8 +3,10 @@
 
 mod common;
 
-use combat::{simulate, Scene};
-use common::{each, person, sheets};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use combat::{simulate, Effect, Scene};
+use common::{each, item, person, sheets};
 use fighters::{prepare, Person};
 
 /// Levels, minutes and units of growth from nowhere.
@@ -37,6 +39,36 @@ fn everything_there_is_holds_on_anyone() {
             }
         }
     });
+}
+
+/// Six items that set much off by themselves, with runes and spells, take a fighter past sixteen
+/// casts, which is more than a mask of its abilities is wide.
+#[test]
+fn a_build_that_sets_much_off_is_fought_by_every_champion() {
+    let held = [
+        "Crimson Lucidity",
+        "Voltaic Cyclosword",
+        "Profane Hydra",
+        "Jak'Sho, The Protean",
+        "Hollow Radiance",
+        "Rod of Ages",
+    ]
+    .map(item);
+    let loaded = |champion: &str| {
+        let who = Person { runes: vec![8437, 8446, 8473, 8451], spells: vec![4, 14], ..person(champion, 18) };
+        prepare(sheets(), &who).expect("a sheet").with(&held)
+    };
+    let champions: Vec<_> = sheets().champions().collect();
+    let rival = loaded("Garen");
+    let most = AtomicUsize::new(0);
+    each(&champions, |champion| {
+        let one = loaded(&champion.id);
+        let set_off = one.effects.iter().filter(|effect| matches!(effect, Effect::Triggered { .. })).count();
+        most.fetch_max(one.abilities.len() + set_off, Ordering::Relaxed);
+        let found = simulate(Scene::TeamFight, std::slice::from_ref(&one), std::slice::from_ref(&rival));
+        assert!(found.is_ok(), "{}: {found:?}", champion.id);
+    });
+    assert!(most.into_inner() > 16, "the build no longer goes past the width of a mask");
 }
 
 #[test]

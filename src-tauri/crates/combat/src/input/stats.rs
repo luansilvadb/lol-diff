@@ -15,6 +15,9 @@ pub struct Stats {
     pub crit_chance: f64,
     /// Damage multiplier of a critical strike (2.0 without items).
     pub crit_damage: f64,
+    /// The chance to crit is already spread over every attack, none of them any bigger: a cut on
+    /// critical strikes takes its part of that many of them.
+    pub even_crits: bool,
     pub ability_haste: f64,
     /// Flat armor penetration.
     pub lethality: f64,
@@ -57,6 +60,7 @@ impl Default for Stats {
             attack_speed_ratio: 0.625,
             crit_chance: 0.0,
             crit_damage: 2.0,
+            even_crits: false,
             ability_haste: 0.0,
             lethality: 0.0,
             armor_pen: 0.0,

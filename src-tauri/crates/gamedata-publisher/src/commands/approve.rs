@@ -26,7 +26,7 @@ pub fn approve(env: &Env) -> Result<Report> {
     files::empty_dir(&folder)?;
     env.site.lay_out(&build.files, &folder)?;
     // Judged again: the engine or the published release may have changed since it was held.
-    let published = published::load(env)?;
+    let published = published::load(env, &mut warnings)?;
     let mut unread = Reasons::default();
     let Some(db) = validate::read(&folder, &mut unread) else { return Err(refused(&unread.finish())) };
     let engine = env.engine.check(&folder, published.as_ref().map(|p| p.folder.as_path()))?;
@@ -51,7 +51,8 @@ pub fn approve(env: &Env) -> Result<Report> {
         warnings,
         ..Report::default()
     };
-    release(env, &mut state, &mut icons, &build.patch, &build.files, None)?;
+    let number = release(env, &mut state, &mut icons, &build.patch, &build.files, None)?;
+    state.read_by(number, build.builder.clone());
     state.rolled_back.retain(|digest| *digest != hold.digest);
     finish(env, &mut state, &icons, &mut report)?;
     Ok(report)

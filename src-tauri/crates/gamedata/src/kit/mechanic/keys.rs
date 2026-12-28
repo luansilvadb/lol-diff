@@ -75,6 +75,8 @@ macro_rules! keys {
             EnemyStasis { slot: Slot, seconds: Formula },
             /// For `seconds` the champion and the enemy `slot` lands on reach nobody else, nor anyone them.
             Isolates { slot: Slot, seconds: Formula },
+            /// For `seconds` after the cast of `slot`, uses of `quieted` control nobody.
+            Quiets { slot: Slot, quieted: Slot, seconds: Formula },
             /// `slot` destroys the shields of whoever it lands on, in the uses that have what it needs.
             Shatters {
                 slot: Slot,

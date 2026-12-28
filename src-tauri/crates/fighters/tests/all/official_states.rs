@@ -1,7 +1,7 @@
 //! States and pulls as the official texts have them, read from the sheets into what the simulator
 //! casts.
 
-use combat::{Ability, Fighter, PacketEffect, Resist, Shape, StateKind};
+use combat::{Ability, Effect, Fighter, PacketEffect, Resist, Rule, Shape, StateKind};
 
 use super::common::{at_11, fighter, on, triggered};
 
@@ -117,4 +117,16 @@ fn a_suppression_is_kept_up_by_the_channel_and_a_slow_is_not() {
         assert!(held.breaks && held.tethers, "{champion}");
     }
     assert!(!made("Nunu").abilities[R].channeled.tethers);
+}
+
+#[test]
+fn what_ksante_loses_all_out_his_keys_and_blows_lose_too() {
+    let made = made("Ksante");
+    // "All Out: ... no longer Knocks Back or Stuns": the W, for as long as the ultimate lasts.
+    let quiet = made.effects.iter().find_map(|effect| match effect {
+        Effect::Rule(Rule::Quiet { by, quieted, seconds }) => Some((usize::from(*by), *quieted, *seconds)),
+        _ => None,
+    });
+    let (by, quieted, seconds) = quiet.expect("a key that holds nobody meanwhile");
+    assert!(by == R && quieted == 1 << W && seconds == 15.0, "{by} {quieted} {seconds}");
 }

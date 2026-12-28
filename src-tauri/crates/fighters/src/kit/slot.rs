@@ -72,9 +72,9 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             }
             out.packets.extend(states.iter().filter_map(|s| boost::state(ctx, &from, s, rank, lasts.seconds)));
         }
-        M::Weaken { seconds, boosts, with, .. } if with.is_none_or(|key| ctx.who.rank(key) > 0) => {
+        M::Weaken { seconds, boosts, with, .. } => {
             let seconds = number(ctx, seconds, rank);
-            out.packets.extend(boosts.iter().filter_map(|b| boost::taken(ctx, &from, b, rank, seconds)));
+            out.packets.extend(boost::weakened(ctx, kit, &from, (boosts, *with), rank, seconds));
         }
         M::KeepsDamage { .. } | M::Banks { .. } => kept::put(ctx, &from, key, mechanic, out),
         M::Spreads { .. } => beside::put(ctx, key, mechanic, way, out),

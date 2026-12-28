@@ -70,9 +70,14 @@ pub(super) fn best(
     scenes.sort_by(|a, b| b.1.total_cmp(&a.1));
     let (&(main, weight), rest) = scenes.split_first()?;
 
+    // What it has to be ahead by at this place, for being rarer than the others: it tells which
+    // one, and one is taken whatever it comes to.
+    let mut held: Vec<u32> = player.owned.iter().map(|one| one.id).collect();
+    held.extend_from_slice(before);
     let extra = |id: u32| {
         let speed = ctx.catalog.get(id).map_or(0.0, |item| item.speed);
-        speed * SECONDS_PER_SPEED - worth_of(ctx.catalog.price(id))
+        let doubt = ctx.handicap.of(ctx.catalog, &held, id);
+        speed * SECONDS_PER_SPEED - worth_of(ctx.catalog.price(id)) - doubt
     };
     let base = bag.held(ctx.catalog, player.lane, player.ranged, at);
     let with = |&id: &u32| (id, joined(ctx, &bag, id, ready));

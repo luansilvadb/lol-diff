@@ -30,7 +30,7 @@ pub use sheets::{kit_key, Kits, COUNTED_FILES, FORCE_FILE, GEAR_FILE, KITS_FILE,
 pub use texts::{ChampionTexts, DbTexts, ItemText, PassiveText, RuneText, SpellText, SummonerText};
 
 /// Bump when the database layout or its languages change; the app's SCHEMA is written from this one.
-pub const SCHEMA: u32 = 8;
+pub const SCHEMA: u32 = 9;
 
 /// A JSON object whose keys keep their order: the files are compared byte for byte.
 pub type OrderedMap<V> = indexmap::IndexMap<String, V>;

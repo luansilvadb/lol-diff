@@ -13,6 +13,8 @@ pub(crate) struct Gray {
     left: f64,
     age: f64,
     kept: f64,
+    /// How much of a use the window stands for: in only part of the fights it was made.
+    room: f64,
     /// Health its own cost over time took: in this step, and in all that comes back.
     due: f64,
     price: f64,
@@ -34,6 +36,11 @@ pub(crate) fn start<L: Ledger>(step: &mut Step<L>, i: usize, c: usize, uses: f64
         return;
     }
     let gray = &mut step.board.memory[i].casts[c].gray;
+    // A window that closed leaves nothing for the next one to make up.
+    if gray.left <= 0.0 {
+        (gray.left, gray.room) = (0.0, 0.0);
+    }
+    gray.room = (gray.room + uses).at_most(1.0);
     gray.left = refreshed(gray.left, rule.seconds, uses.at_most(1.0), step.dt);
     gray.age = 0.0;
 }
@@ -56,7 +63,8 @@ pub(crate) fn keep<L: Ledger>(step: &mut Step<L>, i: usize, (lost, paid): (f64, 
         let share = rule.share + (rule.first - rule.share) * early;
         gray.kept += lost * share * covered(gray.left, dt);
         if rule.most > 0.0 {
-            gray.kept = gray.kept.at_most(rule.most);
+            // Part of a use has that part of the limit, as it has that part of the time.
+            gray.kept = gray.kept.at_most(rule.most * gray.room);
         }
         // The price comes back on top of the cap. <https://wiki.leagueoflegends.com/en-us/Locke>
         gray.price += due * share;

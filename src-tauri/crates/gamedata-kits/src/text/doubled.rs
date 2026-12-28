@@ -1,53 +1,42 @@
 //! A bonus the words double while its holder is low on health.
 
-use gamedata::kit::Boost;
+use gamedata::kit::{Boost, Circumstance, Depends};
 use lazy_regex::regex;
 
 use super::tokens::{Sentence, Tooltip};
-use super::words::{lower, markers};
-use crate::formula::{self, algebra, Context};
+use super::words::lower;
+use crate::formula::algebra;
 
-/// The share of its holder's health under which the words double a bonus.
-fn line(ctx: &Context, sentence: &Sentence) -> Option<f64> {
+fn says_so(sentence: &Sentence) -> bool {
     let whole = lower(sentence, 0..sentence.text.len());
-    if !regex!(r"\bbonus is doubled (?:if|while|when)\b.*\bbelow\b.*\bhealth\b").is_match(&whole) {
-        return None;
-    }
-    let marker = markers(sentence).into_iter().next()?;
-    let value = formula::shown(ctx, marker.name).ok()?;
-    let percent = value.percent || lower(sentence, marker.range.end..sentence.text.len()).starts_with('%');
-    let share = algebra::by_rank(&value.formula)?.first().copied()?;
-    Some(if percent { share * 0.01 } else { share })
+    regex!(r"\bbonus is doubled (?:if|while|when)\b.*\bbelow\b.*\bhealth\b").is_match(&whole)
 }
 
-/// What has no end and is doubled below a share of health counts that share more: the health under
-/// that line is that much of all there is to take from its holder.
-pub fn doubled_when_low(ctx: &Context, tooltip: &Tooltip, boosts: &mut [Boost]) {
-    let Some(share) = tooltip.sentences.iter().find_map(|sentence| line(ctx, sentence)) else { return };
-    for boost in boosts.iter_mut().filter(|boost| boost.duration.is_none() && !boost.conditional) {
-        boost.amount = algebra::scale(std::mem::take(&mut boost.amount), 1.0 + share);
+/// What has no end and is doubled below a share of health is written twice, plain and doubled, with
+/// what the doubled one needs. How often its holder is that low is for the fight to weigh.
+pub fn doubled_when_low(tooltip: &Tooltip, boosts: &mut Vec<Boost>) -> Vec<Depends> {
+    if !tooltip.sentences.iter().any(says_so) {
+        return Vec::new();
     }
+    let lasting = |boost: &&Boost| boost.duration.is_none() && !boost.conditional;
+    let plain: Vec<Boost> = boosts.iter().filter(lasting).cloned().collect();
+    let needs = |boost: &Boost| Depends { what: format!("{:?}", boost.stat), on: Circumstance::Low, unless: false };
+    let depends = plain.iter().map(needs).collect();
+    let doubled =
+        plain.into_iter().map(|boost| Boost { amount: algebra::scale(boost.amount, 2.0), conditional: true, ..boost });
+    boosts.extend(doubled);
+    depends
 }
 
 #[cfg(test)]
 mod tests {
     use gamedata::kit::BoostStat;
-    use serde_json::json;
 
     use super::*;
-    use crate::game::Records;
     use crate::text::tokenize;
 
     #[test]
-    fn a_bonus_doubled_while_low_counts_the_share_of_health_it_holds_on() {
-        let values = json!([{ "name": "Line", "values": [0.4, 0.4] }]);
-        let file = json!({
-            "Characters/X/CharacterRecords/Root": {},
-            "X/W": { "__type": "SpellObject", "mSpell": { "DataValues": values } },
-        });
-        let records = Records::read("x", &file).expect("a root");
-        let family = [records.spell("X/W").expect("a spell")];
-        let ctx = Context { records, family: &family, ranks: 1 };
+    fn a_bonus_doubled_while_low_is_said_plain_and_doubled() {
         let boost = |duration: Option<f64>| Boost {
             stat: BoostStat::Armor,
             amount: algebra::constant(10.0),
@@ -55,10 +44,12 @@ mod tests {
             ally: false,
             conditional: false,
         };
-        let mut boosts = [boost(None), boost(Some(2.0))];
+        let mut boosts = vec![boost(None), boost(Some(2.0))];
         let words = "Gains Armor. This bonus is doubled if below @Line*100@% Health.";
-        doubled_when_low(&ctx, &tokenize(words), &mut boosts);
-        let raised: Vec<_> = boosts.iter().map(|b| algebra::by_rank(&b.amount)).collect();
-        assert_eq!(raised, [Some(vec![14.0]), Some(vec![10.0])]);
+        let depends = doubled_when_low(&tokenize(words), &mut boosts);
+        let told: Vec<_> = boosts.iter().map(|b| (algebra::by_rank(&b.amount), b.conditional)).collect();
+        let armor = |amount: f64, conditional| (Some(vec![amount]), conditional);
+        assert_eq!(told, [armor(10.0, false), armor(10.0, false), armor(20.0, true)]);
+        assert_eq!(depends, [Depends { what: "Armor".to_string(), on: Circumstance::Low, unless: false }]);
     }
 }

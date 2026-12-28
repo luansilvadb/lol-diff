@@ -26,6 +26,7 @@ pub(crate) fn lower(second: &SecondAttack, source: u8, ctx: &Against, offense: &
     let first = &second.first;
     let own = (first.max > 0.0).then(|| {
         offense.stacks.push(Stack {
+            source,
             per_attack: positive(first.per_attack),
             max: positive(first.max),
             seconds: ctx.felt(positive(first.seconds)),

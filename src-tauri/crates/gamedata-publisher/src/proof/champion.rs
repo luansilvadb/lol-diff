@@ -77,8 +77,18 @@ fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, othe
     }
 }
 
-fn empowers(kit: &Value, key: &str) -> bool {
-    pieces::mechanics(kit, key).iter().any(|(name, _)| *name == "Empower")
+// What `Empower` plays as the other form: the conditional hits of the default entry, and no more.
+// None where the key has no such piece.
+fn empowered(kit: &Value, key: &str) -> Option<Atoms> {
+    pieces::mechanics(kit, key).iter().find(|(name, _)| *name == "Empower")?;
+    let default = of_key(kit, key).filter(|ability| text(ability, "form").is_none());
+    let hits = default.flat_map(|ability| ability.get("hits").and_then(Value::as_array).into_iter().flatten());
+    let mut found = Atoms::new();
+    for mut hit in hits.filter(|hit| text(hit, "when") == Some("IfCondition")).cloned() {
+        hit["when"] = "Always".into();
+        atoms::walk(&hit, &mut found);
+    }
+    Some(found)
 }
 
 // The words of one key, each part of them against the sheet of whom it speaks of.
@@ -95,10 +105,8 @@ fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Ato
             let of = stretch.of.map(|name| format!(" of the {name} form")).unwrap_or_default();
             // Where the text parts the forms, what one lacks another one's pieces do not excuse.
             let mut others: Vec<Atoms> = stretch.maybe.iter().map(|one| sheet(Some(one))).collect();
-            // `Empower` plays the conditional part of the default entry as the other form: what is
-            // written there is not lost.
-            let inside = form.is_none() && stretch.of.is_some() && empowers(kit, key);
-            others.extend(inside.then(|| sheet(None)));
+            let inside = form.is_none() && stretch.of.is_some();
+            others.extend(inside.then(|| empowered(kit, key)).flatten());
             promised(key, &of, &promises(&stretch.words), &sheet(stretch.of), &others, out);
         }
     }

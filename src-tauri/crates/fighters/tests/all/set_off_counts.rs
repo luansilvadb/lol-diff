@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use combat::{BoostStat, Effect, Event, Fighter, PacketEffect, Rule};
+use combat::{Aim, BoostStat, Condition, Effect, Event, Fighter, PacketEffect, Rule};
 use super::common::{at_11, close, fighter, raised, struck, triggered};
 
 const W: usize = 1;
@@ -168,4 +168,16 @@ fn stacks_come_from_what_is_counted_and_run_out() {
     for name in ["Irelia", "Tryndamere"] {
         close(grit(name).seconds, 0.0);
     }
+}
+
+#[test]
+fn the_cloak_of_mordekaiser_comes_only_with_the_third_attack_or_ability() {
+    let made = fighter(&at_11("Mordekaiser"), &[]);
+    let full = |when: &[Condition]| when == [Condition::StacksFull];
+    let cloak = triggered(&made).find(|(on, when, _)| **on == Event::Every && full(when));
+    let (.., does) = cloak.expect("a cloak that waits for the count");
+    close(does.cooldown, 1.0);
+    assert!(does.packets.iter().all(|packet| matches!(packet.aim, Aim::Around { .. })), "{:?}", does.packets);
+    let to_three = |effect: &Effect| matches!(effect, Effect::Stacks(count) if count.max == 3.0);
+    assert!(made.effects.iter().any(to_three));
 }

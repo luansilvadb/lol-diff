@@ -35,7 +35,7 @@ fn tied<'a>(ctx: &Context, shape: &Shape, valued: &'a [Valued], idle: f64) -> Ve
     });
     let least = ranked
         .first()
-        .map_or(0.0, |top| top.1 - TIE * (top.1 - idle));
+        .map_or(0.0, |top| top.1 - TIE * ctx.gain(&top.0, top.1, idle));
     let mut begun: Vec<Option<u32>> = Vec::new();
     ranked.retain(|v| {
         let first = first_item(ctx.catalog, &v.0);

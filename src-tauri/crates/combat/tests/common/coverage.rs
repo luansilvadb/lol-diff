@@ -2,7 +2,7 @@
 //! check that each field or variant moves its result.
 
 use combat::{
-    simulate_tuned, Counted, DamageType, Effect, Fighter, Packet, Scene, Shape, Theft, Tuning,
+    simulate_tuned, Against, Counted, DamageType, Effect, Fighter, Packet, Scene, Shape, Theft, Tuning,
 };
 
 use super::hurt;
@@ -63,6 +63,13 @@ pub fn all_matter_in(tuning: &Tuning, proofs: &[Proof]) {
         .map(|(name, ..)| name.as_str())
         .collect();
     assert!(ignored.is_empty(), "accepted and ignored: {ignored:#?}");
+}
+
+/// Critical strikes no bigger than any other attack, in front of one who takes less of them.
+pub fn evened() -> Proof {
+    let mut cut = duel();
+    cut.1[0].effects.push(Effect::Reduce { share: 0.3, against: Against::Criticals });
+    mine("even crits", &cut, |f| f.stats.even_crits = true)
 }
 
 /// A change to my first fighter of `base`.

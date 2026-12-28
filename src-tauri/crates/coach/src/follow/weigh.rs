@@ -104,8 +104,9 @@ impl<'a, 'b> Asking<'a, 'b> {
     }
 
     /// Those gains over the rest of the match: a share of the item as its parts are bought, all of
-    /// it from then on, and what the gold after it brings at `rate`.
-    fn paths(&self, gains: &[Gain], rate: f64) -> Vec<(u32, f64)> {
+    /// it from then on, and what the gold after it brings at `rate`. `doubted` takes from each what
+    /// it has to be ahead by while it is held, which tells them apart and is no part of its worth.
+    fn paths(&self, gains: &[Gain], rate: f64, doubted: bool) -> Vec<(u32, f64)> {
         let player = &self.asked.request.player;
         let now = player.minute;
         let cuts: Vec<f64> = (0..=MINUTES).map(|step| now + step as f64).collect();
@@ -114,12 +115,16 @@ impl<'a, 'b> Asking<'a, 'b> {
             let earned = projected_gold(player.lane, now, player.earned, minute);
             player.gold + earned - player.earned
         };
+        let catalog = &self.asked.judge.book.catalog;
+        let held: Vec<u32> = player.owned.iter().map(|one| one.id).collect();
         let path = |one: &Gain| {
+            let cost = self.asked.request.handicap.of(catalog, &held, one.id);
+            let cost = if doubted { cost } else { 0.0 };
             let value = spans.iter().map(|span| {
                 let gold = money(span.minute);
                 let there = (gold / one.missing).min(1.0);
                 let after = (gold - one.missing).clamp(0.0, TAIL);
-                span.weight * (there * one.gain + rate * after)
+                span.weight * (there * (one.gain - cost) + rate * after)
             });
             (one.id, value.sum())
         };
@@ -151,19 +156,19 @@ pub(super) fn weigh(book: &Book, known: &Match, others: &[u32], duels: &Duels) -
     let asking = Asking::new(&asked);
     let all = choices(&asked);
     let glance = asking.gains(&all, GLANCE);
-    let mut first = asking.paths(&glance, rate(&glance));
+    let mut first = asking.paths(&glance, rate(&glance), true);
     first.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let short: Vec<u32> = first.iter().take(CLOSE).map(|&(id, _)| id).collect();
     let mut close = asking.gains(&short, usize::MAX);
     let rate = rate(&close);
-    let best = best(&asking.paths(&close, rate));
+    let best = best(&asking.paths(&close, rate, true));
     let mut left = others.to_vec();
     left.retain(|id| !short.contains(id));
     left.dedup();
     close.extend(asking.gains(&left, usize::MAX));
     Some(Weighed {
         best,
-        close: asking.paths(&close, rate),
+        close: asking.paths(&close, rate, false),
         choices: all.len(),
     })
 }

@@ -3,7 +3,6 @@
 
 use std::path::Path;
 
-use gamedata::cdn::format_dir;
 use serde::Deserialize;
 
 use super::State;
@@ -18,8 +17,9 @@ struct Lock {
     rolled_back: Vec<String>,
 }
 
-fn unknown(reason: &Error) -> Error {
-    let format = format_dir();
+fn unknown(path: &Path, reason: &Error) -> Error {
+    // The folder of the file that does not read, which may be that of the format before.
+    let format = path.parent().and_then(Path::file_name).unwrap_or_default().to_string_lossy();
     Error::Refused(format!(
         "state.json does not read, so whether a rollback locked publishing cannot be told, and nothing was done. \
          On the gamedata branch, restore robot/{format}/state.json from an earlier commit, or replace its content with \
@@ -33,7 +33,7 @@ pub(super) fn load(path: &Path, warnings: &mut Vec<String>) -> Result<State> {
         Ok(Some(lock)) => lock,
         // The robot has not run here yet.
         Ok(None) => return Ok(State::default()),
-        Err(reason @ Error::Json { .. }) => return Err(unknown(&reason)),
+        Err(reason @ Error::Json { .. }) => return Err(unknown(path, &reason)),
         Err(error) => return Err(error),
     };
     match files::read_json(path) {

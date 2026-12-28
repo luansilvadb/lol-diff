@@ -36,7 +36,12 @@ fn abilities_hardly_anybody_finishes_first_have_to_be_far_enough_ahead() {
             finished(&told.expect("a sheet").order)
         };
         let free = order(&table);
-        let silent = order(&telling(&table, who, Usage::default()));
+        // The abilities unknown and the starting item told: the discount has nothing to hold here.
+        let usage = Usage {
+            begins: usual(&[1054]),
+            ..Usage::default()
+        };
+        let silent = order(&telling(&table, who, usage));
         assert_eq!(silent, free, "{who}: nothing is known of them");
         for &pair in keys.pairs.iter().filter(|&&pair| pair != free) {
             let usage = Usage {
@@ -80,7 +85,12 @@ fn a_starting_item_hardly_anybody_buys_has_to_be_far_enough_ahead() {
                 ..Usage::default()
             };
             told.check([best, other, start(&telling(&two, who, usage))]);
-            assert_eq!(start(&telling(&two, who, Usage::default())), best, "{who}");
+            // The starting items unknown and the abilities told.
+            let usage = Usage {
+                pairs: BTreeMap::from([(12, USUAL)]),
+                ..Usage::default()
+            };
+            assert_eq!(start(&telling(&two, who, usage)), best, "{who}");
         }
     }
     told.both();

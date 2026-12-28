@@ -67,7 +67,7 @@ pub(crate) fn share<L: Ledger>(step: &mut Step<L>, i: usize, clock: usize, event
     }
 }
 
-/// Share of whom it would land on that the conditions about the target let it work on.
+/// How much of a use the conditions about the target let it make.
 fn passing<L: Ledger>(
     step: &Step<L>,
     i: usize,
@@ -87,5 +87,6 @@ fn passing<L: Ledger>(
         return 1.0;
     }
     on_target(step, i, (trigger, seek::found(trigger, events)), &mut on);
-    on.iter().sum::<f64>() / whole
+    // Over an area one of those it works on is enough for a whole use, whoever else it skips.
+    (on.iter().sum::<f64>() / whole.min(1.0)).min(1.0)
 }

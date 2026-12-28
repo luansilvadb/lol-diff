@@ -15,11 +15,12 @@ pub(super) fn release(
     patch: &str,
     list: &[FileEntry],
     from: Option<&Path>,
-) -> Result<()> {
-    publish(&env.site, patch, list, from, env.timestamp())?;
+) -> Result<u32> {
+    let number = publish(&env.site, patch, list, from, env.timestamp())?;
     state.settle();
     state.outage = None;
     state.checked_at = Some(env.seconds());
     HeldBuild::remove(&env.site)?;
-    cleanup(&env.site, &[], icons)
+    cleanup(&env.site, &[], icons)?;
+    Ok(number)
 }

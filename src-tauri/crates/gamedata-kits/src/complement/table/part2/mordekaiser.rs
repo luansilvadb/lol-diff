@@ -1,17 +1,22 @@
 use gamedata::kit::BoostStat::{AbilityPower, Armor, AttackDamage, AttackSpeed, Health, MagicResist, MoveSpeed};
 use gamedata::kit::ControlKind::Pull;
-use gamedata::kit::Slot::{R, W};
-use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Trigger::{Attack, Cast};
 
-use super::super::super::piece::{Fix, Num, Piece};
+use super::super::super::piece::{Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::BoostLasts("P", MoveSpeed, Of("P", "CombatTrackingDuration"))),
-    // Alone, a target always takes the stronger one.
-    Piece::Fix(Fix::When("Q", "QDamage", IfCondition)),
-    Piece::Fix(Fix::When("Q", "EmpoweredDamageTooltip", Always)),
+    // The cloak is not there before the third attack or ability, and goes when they stop.
+    Piece::AtMaxStacks {
+        counted: &[Attack, Cast(Q), Cast(E)],
+        max: Of("P", "MaximumStacks"),
+        seconds: Of("P", "CombatTrackingDuration"),
+        hits: &[Take("P", "AuraDamagePerStack")],
+        times: None,
+    },
     Piece::Fix(Fix::NoCast(&["W"])),
     Piece::Banks {
         slot: W,

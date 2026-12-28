@@ -96,10 +96,17 @@ fn names(label: &str, form: &str) -> bool {
     !name.is_empty() && name.iter().all(|word| said.contains(word))
 }
 
+// The game marks the heads of its mechanics as it marks names: these words tell of one.
+fn mechanic(label: &str) -> bool {
+    const WORDS: [&str; 9] = ["stack", "stacks", "upgrade", "upgraded", "aura", "burn", "recast", "bonus", "cooldown"];
+    label.split(|c: char| !c.is_alphanumeric()).any(|word| WORDS.contains(&word.to_lowercase().as_str()))
+}
+
 // The label of a paragraph that turns to a form: one that says the name of one, or is written as
-// the game writes those names. "Recast:" and "Max Stacks:" turn to none.
+// the game writes those names and is no mechanic's. "Recast:" and "Max Stacks:" turn to none.
 fn heading<'a>(paragraph: &str, read: &'a str, forms: &[&str]) -> Option<&'a str> {
-    label(read).filter(|head| marked_as_name(paragraph) || forms.iter().any(|form| names(head, form)))
+    let named = |head: &&str| forms.iter().any(|form| names(head, form));
+    label(read).filter(|head| named(head) || (marked_as_name(paragraph) && !mechanic(head)))
 }
 
 // A label names its form. One that names none heads the default form where the text opens with

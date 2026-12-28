@@ -36,6 +36,8 @@ pub(crate) fn stock(catalog: &Catalog, eval: &mut Evaluator<'_>, held: Held) -> 
 pub(crate) struct Profile {
     terms: Vec<(Key, f64)>,
     pub bonus: f64,
+    /// What the path has to be ahead by for how rare what is in it is.
+    pub doubt: f64,
 }
 
 impl Profile {
@@ -82,7 +84,7 @@ impl Profile {
             .iter()
             .map(|(k, share)| share * eval.get(*k))
             .sum();
-        self.bonus + asked
+        self.bonus + asked - self.doubt
     }
 }
 

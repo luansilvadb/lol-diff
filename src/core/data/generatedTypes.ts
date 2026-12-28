@@ -2,7 +2,7 @@
 // `UPDATE_TYPES=1 cargo test -p gamedata` writes it again.
 
 /** The layout of the database: a base of another one is not read. */
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 
 export type Role = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'SUPPORT';
 

@@ -5,8 +5,9 @@ use combat::{
     Stat,
 };
 
-use crate::common::{at_11, close, fighter, triggered};
-use fighters::Person;
+use crate::common::{at_11, close, fighter, read_gear, read_kits, triggered};
+use fighters::{prepare, Person, Sheets};
+use gamedata::kit::{HitKind, Slot};
 
 fn of(champion: &str) -> Fighter {
     fighter(&at_11(champion), &[])
@@ -196,4 +197,16 @@ fn a_key_paid_with_health_charges_it_once() {
             assert_eq!(prices.count(), 1, "{champion} {key}");
         }
     }
+}
+
+#[test]
+fn a_shield_that_takes_its_time_is_no_heal_of_the_burn() {
+    let (champions, mut kits) = read_kits();
+    let lillia = kits.get_mut("lillia").expect("Lillia's kit");
+    let passive = lillia.abilities.iter_mut().filter(|ability| ability.slot == Slot::P);
+    let heals = passive.flat_map(|ability| &mut ability.hits).filter(|hit| hit.kind == HitKind::Heal);
+    heals.for_each(|hit| hit.kind = HitKind::Shield);
+    let sheets = Sheets::new(&champions, kits, read_gear());
+    let made = prepare(&sheets, &at_11("Lillia")).expect("Lillia's sheet").with(&[]);
+    assert!(rules(&made).is_empty(), "{:?}", rules(&made));
 }

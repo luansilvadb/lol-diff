@@ -12,14 +12,16 @@ mod given;
 mod health_cost;
 mod internal;
 mod leap;
+pub mod lone;
 mod numbers;
 pub mod quotes;
 mod restores;
 mod skillshot;
+pub mod state;
 mod stops;
 mod upkeep;
 
-pub(crate) use ability::tooltip;
+pub(crate) use ability::{cooldown, tooltip};
 
 pub use ability::{ability, passive_cooldown};
 pub use aim::{settle, Aim};

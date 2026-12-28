@@ -5,10 +5,10 @@ mod common;
 use std::fs;
 
 use common::{entry, folder, sample, write, FakeSite};
-use gamedata::{COUNTED_FILES, FORCE_FILE};
+use gamedata::{COUNTED_FILES, FORCE_FILE, SCHEMA};
 use gamedata_client::{damaged, seal, Bases, Depth, Error};
 
-const META: &[u8] = br#"{"schema":8,"version":"16.9.1","builtAt":"2026-12-24T10:00:00.000Z","champions":1,"items":1}"#;
+const META: &[u8] = br#"{"version":"16.9.1","builtAt":"2026-12-24T10:00:00.000Z","champions":1,"items":1}"#;
 
 #[test]
 fn a_local_base_is_release_zero_in_the_shape_of_the_robot() {
@@ -30,8 +30,9 @@ fn a_local_base_is_release_zero_in_the_shape_of_the_robot() {
     ];
     assert_eq!(manifest.files, files.map(|(path, content)| entry(path, content)));
     let text = fs::read_to_string(bundled.join("manifest.json")).unwrap();
-    let start = r#"{"format":8,"release":0,"patch":"16.9.1","publishedAt":"2026-12-24T10:00:00.000Z","files":[{"path":"champions.json","sha256":""#;
-    assert!(text.starts_with(start) && text.ends_with("}]}\n"), "{text}");
+    let rest = r#""release":0,"patch":"16.9.1","publishedAt":"2026-12-24T10:00:00.000Z","files":[{"path":"champions.json","sha256":""#;
+    let start = format!(r#"{{"format":{SCHEMA},{rest}"#);
+    assert!(text.starts_with(&start) && text.ends_with("}]}\n"), "{text}");
 
     let bases = Bases::new(dir.join("root"), &bundled);
     let base = bases.active().unwrap();

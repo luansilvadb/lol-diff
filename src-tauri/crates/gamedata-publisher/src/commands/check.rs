@@ -94,9 +94,11 @@ fn look(env: &Env, ids: &Ids, state: &mut State, icons: &mut IconCache, report: 
         return Ok(Outcome::StillHeld);
     }
     let mut asked = Vec::new();
-    let old = published::load(env)?;
+    let old = published::load(env, &mut report.warnings)?;
     let previous = old.as_ref().map(|old| Previous { db: &old.db, folder: &old.folder });
-    let same_reading = state.fingerprint.as_ref().is_some_and(|judged| judged.builder == ids.builder);
+    let release = old.as_ref().and_then(|old| old.release);
+    release.into_iter().for_each(|release| state.recall_reader(release));
+    let same_reading = release.and_then(|release| state.readers.get(&release)) == Some(&ids.builder);
     let proving = Proving { previous: previous.as_ref(), same_reading };
     let built = candidate::build(env, &patch, &ids.table, icons, &mut state.table, proving, &mut asked);
     match &built {

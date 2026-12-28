@@ -44,7 +44,7 @@ pub struct Candidate {
 pub struct Proving<'a> {
     /// None before the first publication.
     pub previous: Option<&'a Previous<'a>>,
-    /// The builder is the one that read the sheets judged last.
+    /// The builder is the one that read the published database.
     pub same_reading: bool,
 }
 

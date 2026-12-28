@@ -79,3 +79,12 @@ fn what_is_aimed_at_a_place_with_a_radius_of_effect_bursts_around_it() {
     let w = ability(&swain, Slot::W);
     assert_eq!((w.target, w.width), (Target::Area, Some(325.0)));
 }
+
+#[test]
+fn a_dash_that_goes_farther_only_to_an_ally_takes_him_as_far_as_his_own() {
+    // "If dashing to an ally, the distance of the dash is significantly increased".
+    let ksante = recorded("ksante");
+    let e = ability(&ksante, Slot::E);
+    assert_eq!(e.dash.and_then(|dash| dash.distance), Some(250.0));
+    assert_eq!(e.range, Some(250.0));
+}

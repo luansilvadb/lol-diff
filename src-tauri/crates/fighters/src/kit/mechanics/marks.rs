@@ -1,13 +1,13 @@
 //! Stacks and marks left on a target.
 
-use combat::{Bonus, Effect};
+use combat::{Bonus, Condition, Counted, Effect, Event, Hitters, Packet};
 use gamedata::kit::{Hit, Kit, Mechanic, Timing, Trigger};
 
 use super::{again, spent, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{control, heals, hits, repeats};
+use crate::kit::{control, heals, hits, repeats, shared};
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -60,8 +60,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
                 crowd,
             }];
             out.extend(blows);
-            let on = combat::Event::Counted(spent);
-            out.extend(hits::whenever(on, guess::MARK_SECONDS, hits::aid(ctx, kit, None, dealt, rank)));
+            let marking = (words::counted(casts, applied), spent, seconds.unwrap_or(guess::MARK_SECONDS));
+            out.extend(paid(kit, marking, hits::aid(ctx, kit, None, dealt, rank)));
             out
         }
         Mechanic::Primed { counted, needs, seconds, on, hits: dealt, controls } => {
@@ -69,6 +69,25 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
         }
         _ => Vec::new(),
     }
+}
+
+/// What spending a mark gives back, which takes a mark there to spend.
+fn paid(kit: &Kit, (applied, spent, seconds): (Counted, Counted, f64), aid: Vec<Packet>) -> Vec<Effect> {
+    if aid.is_empty() {
+        return Vec::new();
+    }
+    // Left and spent by the same blows: only every second one on an enemy finds it there.
+    if applied == spent {
+        let on = Event::Nth { counted: spent, by: Hitters::Holder, every: 2, within: seconds, rest: 0.0 };
+        return hits::whenever(on, guess::MARK_SECONDS, aid).into_iter().collect();
+    }
+    let tag = shared::numbered(&format!("{}:mark", kit.champion));
+    let left = hits::whenever(Event::Counted(applied), 0.0, vec![shared::mark(tag, seconds)]);
+    let mut back = hits::whenever(Event::Counted(spent), guess::MARK_SECONDS, aid);
+    if let Some(Effect::Triggered { when, .. }) = &mut back {
+        when.push(Condition::Tagged { tag });
+    }
+    left.into_iter().chain(back).collect()
 }
 
 /// `needs` stacks of `counted`, all spent by one of `on`.
@@ -90,8 +109,7 @@ fn primed(
         let seconds = seconds.unwrap_or(guess::MARK_SECONDS);
         return vec![Effect::Mark { applied, spent, seconds, hits, crowd }];
     }
-    let counted =
-        combat::Counted { attacks: applied.attacks || spent.attacks, abilities: applied.abilities | spent.abilities };
+    let counted = Counted { attacks: applied.attacks || spent.attacks, abilities: applied.abilities | spent.abilities };
     vec![Effect::EveryNth {
         counted,
         every: needs.saturating_add(1),

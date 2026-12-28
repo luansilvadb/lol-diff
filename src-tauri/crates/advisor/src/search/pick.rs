@@ -2,6 +2,7 @@
 //! are only left out, or put off to where they are not reached, when that is clearly better.
 
 use super::beam::first_item;
+use super::context::Context;
 use super::shape::Shape;
 use crate::catalog::Catalog;
 use crate::value::scale::worth_of;
@@ -27,20 +28,21 @@ pub(crate) fn order_key(catalog: &Catalog, order: &[u32]) -> Vec<(u32, u32)> {
 
 pub(crate) type Valued = (Vec<u32>, f64);
 
-/// How far behind `value` a path still is as good as it.
-fn tie(value: f64, idle: f64) -> f64 {
-    ((value - idle) * TIE_SHARE).max(TIE_SECONDS)
+/// How far behind `path` another still is as good as it: a share of what `path` gains.
+fn tie(ctx: &Context, path: &Valued, idle: f64) -> f64 {
+    (ctx.gain(&path.0, path.1, idle) * TIE_SHARE).max(TIE_SECONDS)
 }
 
 /// The paths as good as the chosen one, best first, with boots in time like any other that is told.
 pub(crate) fn tied<'v>(
-    catalog: &Catalog,
+    ctx: &Context,
     shape: &Shape,
     valued: &'v [Valued],
     chosen: &Valued,
     idle: f64,
 ) -> Vec<&'v Valued> {
-    let least = chosen.1 - tie(chosen.1, idle);
+    let catalog = ctx.catalog;
+    let least = chosen.1 - tie(ctx, chosen, idle);
     let told =
         |v: &&Valued| v.1 >= least && shape.shod(catalog, &v.0) && shape.placed(catalog, &v.0);
     let mut close: Vec<&Valued> = valued.iter().filter(told).collect();
@@ -49,41 +51,41 @@ pub(crate) fn tied<'v>(
 }
 
 fn choose<'a>(
-    catalog: &Catalog,
+    ctx: &Context,
     list: &[&'a Valued],
     idle: f64,
     preferred: Option<&[u32]>,
 ) -> Option<&'a Valued> {
-    let top = list.iter().map(|v| v.1).max_by(f64::total_cmp)?;
-    let close = || {
-        let least = top - tie(top, idle);
-        list.iter().copied().filter(move |v| v.1 >= least)
-    };
+    let top = list.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let least = top.1 - tie(ctx, top, idle);
+    let close = || list.iter().copied().filter(move |v| v.1 >= least);
     close()
         .find(|v| preferred == Some(v.0.as_slice()))
-        .or_else(|| close().min_by_key(|v| order_key(catalog, &v.0)))
+        .or_else(|| close().min_by_key(|v| order_key(ctx.catalog, &v.0)))
 }
 
 /// The chosen path with its value, among those whose first item is `first`, and the best one of
 /// all that starts differently.
 pub(crate) fn pick<'v>(
-    catalog: &Catalog,
+    ctx: &Context,
     shape: &Shape,
     (valued, first): (&'v [Valued], Option<u32>),
     idle: f64,
     preferred: Option<&[u32]>,
 ) -> (Option<Valued>, Option<Valued>) {
+    let catalog = ctx.catalog;
     let (with, without): (Vec<&Valued>, Vec<&Valued>) =
         valued.iter().partition(|v| shape.shod(catalog, &v.0));
     let begun = |list: &[&'v Valued]| -> Vec<&'v Valued> {
         let all = list.iter().copied();
         all.filter(|v| first_item(catalog, &v.0) == first).collect()
     };
-    let shod = choose(catalog, &begun(&with), idle, preferred);
-    let bare = choose(catalog, &begun(&without), idle, preferred);
+    let shod = choose(ctx, &begun(&with), idle, preferred);
+    let bare = choose(ctx, &begun(&without), idle, preferred);
     let chosen = match (shod, bare) {
         (Some(shod), Some(bare)) => {
-            let needed = BOOTS_SKIP_SECONDS.max((shod.1 - idle) * BOOTS_SKIP_SHARE);
+            let gain = ctx.gain(&shod.0, shod.1, idle);
+            let needed = BOOTS_SKIP_SECONDS.max(gain * BOOTS_SKIP_SHARE);
             Some(if bare.1 > shod.1 + needed { bare } else { shod })
         }
         (shod, bare) => shod.or(bare),

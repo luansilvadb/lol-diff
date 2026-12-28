@@ -2,11 +2,11 @@
 
 use combat::{Aim, AllyPick, BoostStat as Fight, Delivery, Packet, PacketEffect, Resist, StateKind as To};
 use gamedata::gear::Shred;
-use gamedata::kit::{Boost, BoostStat, Formula, State, StateKind};
+use gamedata::kit::{Boost, BoostStat, Formula, Kit, Slot, State, StateKind};
 
 use super::hits::Way;
 use super::keys::Key;
-use super::{for_good, whom};
+use super::{cooldown, for_good, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
 use crate::guess;
@@ -64,6 +64,26 @@ pub(crate) fn taken(ctx: &Ctx, from: &str, boost: &Boost, rank: u8, seconds: f64
     let (stat, share) = stat(ctx, from, boost, rank)?;
     let amount = scaled(lower(ctx, &boost.amount, rank), -share);
     Some(packet(PacketEffect::Boost { stat, seconds }, amount, Aim::Enemy))
+}
+
+/// What a key takes from whom it hits, for `seconds`. Brought `with` another key, it is there only in
+/// the part of a fight that one's own bonus is.
+pub(super) fn weakened(
+    ctx: &Ctx,
+    kit: &Kit,
+    from: &str,
+    (boosts, with): (&[Boost], Option<Slot>),
+    rank: u8,
+    seconds: f64,
+) -> Vec<Packet> {
+    let up = with.map_or(1.0, |by| {
+        let learned = ctx.who.rank(by);
+        let mut raised = kit.abilities.iter().filter(|a| a.slot == by).flat_map(|a| &a.boosts);
+        let given = raised.find_map(|boost| boost.duration.as_ref());
+        cooldown::uptime(kit, learned, by, self::seconds(ctx, given, learned.max(1), guess::LASTING_SECONDS))
+    });
+    let cut = boosts.iter().filter(|_| up > 0.0).filter_map(|boost| taken(ctx, from, boost, rank, seconds));
+    cut.map(|packet| Packet { amount: scaled(packet.amount, up), ..packet }).collect()
 }
 
 /// What the sheet of a key raises for a while and the states it gives, each with whom it is for.

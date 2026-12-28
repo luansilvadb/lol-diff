@@ -19,7 +19,7 @@ const DOES_IT: f64 = 0.35;
 /// Reasons of the usual kind speak of the enemy team as a whole.
 const MOST: f64 = 0.6;
 /// Nobody reads more under an item.
-const SHOWN: usize = 2;
+pub(super) const SHOWN: usize = 2;
 /// By `Why::scenes`.
 const SCENES: [&str; 3] = ["build.why.lane", "build.why.encounter", "build.why.team"];
 

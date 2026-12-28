@@ -5,6 +5,7 @@ use super::constants::MAX_SIDE;
 use super::deliver::{gifts, reach, strikes, Dose};
 use super::dodge::dodge;
 use super::events::Events;
+use super::extras::quieted;
 use super::harm::{hold, sent};
 use super::ledger::Ledger;
 use super::smooth::{paid, refreshed, Bounds};
@@ -14,6 +15,7 @@ use super::step::Step;
 use super::veil::block;
 use super::waits::carrying;
 use super::{gather, late, on_hit, seek, tether, wall};
+use crate::input::ControlKind;
 use crate::model::cast::Cast;
 
 /// A cast by key: whom it reaches is decided here, and spell shields stand in its way.
@@ -133,7 +135,11 @@ pub(crate) fn land<L: Ledger>(
     }
 
     let tethers = cast.tethers.then(|| tether::sent(step, i));
-    apply(step, i, &payload.controls, &payload.slows, (&on, uses), by);
+    let quiet = quieted(step, i, c);
+    let less = |&(kind, seconds): &(ControlKind, f64)| (kind, seconds * (1.0 - quiet));
+    let cut = (quiet > 0.0).then(|| payload.controls.iter().map(less).filter(|c| c.1 > 0.0).collect::<Vec<_>>());
+    let controls = cut.as_deref().unwrap_or(&payload.controls);
+    apply(step, i, controls, &payload.slows, (&on, uses), by);
     if let Some(before) = &tethers {
         tether::keep(step, (i, c), before);
     }

@@ -14,6 +14,7 @@ const WRITTEN: &[&str] = &[
     "SpendsCharges", "Charged", "ExecuteUnder", "Cleanse", "Isolates", "Shatters", "Extends", "Pierces", "Ramps",
     "Hijack", "NeedsForm", "Awakens", "Counter", "CritRule", "ChosenForm", "Milestone", "SpeedCap", "QuickerBy",
     "KeyHaste", "InForm", "Evolves", "Revive", "KeepsMore", "Lifeline", "Shrugs", "PastDeath", "CostGrows",
+    "Quiets",
 ];
 
 /// What these do whatever their figures, as the atoms that would show it.

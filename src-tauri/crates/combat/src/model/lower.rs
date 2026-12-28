@@ -72,7 +72,7 @@ impl Against<'_> {
     pub fn hits(&self, strikes: &[Strike]) -> Vec<Hit> {
         let stats = self.own();
         let critical = 1.0 + stats.crit_chance * (stats.crit_damage - 1.0);
-        let share = critical_share(stats.crit_chance, stats.crit_damage);
+        let share = critical_share(stats.crit_chance, stats.crit_damage, stats.even_crits);
         strikes
             .iter()
             .map(|strike| {

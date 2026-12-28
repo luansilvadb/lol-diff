@@ -1,4 +1,4 @@
-use combat::{simulate_explained, Condition, Effect, Event, Fighter, Scene, Source};
+use combat::{simulate_explained, Condition, Effect, Event, Fighter, Scene, Shape, Source};
 
 use super::common::body;
 use super::common::dummy::{self, dummy, instant_bolt, near, turret};
@@ -168,4 +168,20 @@ fn a_recharge_waits_for_a_target_its_piece_works_on() {
     let found = damage_by_piece(fighters, (Event::Every, 30.0, 0.0), &below_half)[0];
     // What was at hand of so long a recharge: more than half a use, and never more than one.
     assert!(found > 50.0 && found < 100.1, "{found:.3}");
+}
+
+#[test]
+fn a_piece_over_an_area_spends_a_whole_use_on_the_one_it_works_on() {
+    let dealt_by = |enemies: &[Fighter]| {
+        let mut does = instant_bolt(100.0, 6.0);
+        (does.range, does.shape) = (EVERYWHERE, Shape::Everyone);
+        let when = vec![Condition::TargetBelow(0.5)];
+        let mut mine = body(5000.0);
+        mine.effects.push(Effect::Triggered { on: Event::Every, when, does: Box::new(does) });
+        let (_, parts) = simulate_explained(Scene::TeamFight, &[mine], enemies).unwrap();
+        parts.iter().filter(|part| part.source == Source::Effect(0)).map(|part| part.damage).sum::<f64>()
+    };
+    let hurt = Fighter { current_health: Some(1.0e5), ..dummy() };
+    // The same two, one of them healthy: it gets nothing, and the recharge comes back no quicker.
+    near(dealt_by(&[hurt.clone(), dummy()]), 0.5 * dealt_by(&[hurt.clone(), hurt]), 1.0);
 }

@@ -4,7 +4,7 @@
 mod common;
 
 use coach::tested::{Tested, Tried};
-use coach::{generate, generate_from, Build, Making, Problem, Stop, Typical};
+use coach::{generate, generate_from, Build, Making, Problem, Stop, Tied, Typical};
 use common::tries::{all, apart, boots, but, finished, large, tested};
 use common::{kits, played, world, World, LANES};
 use fighters::Sheets;
@@ -174,6 +174,26 @@ fn a_table_begun_from_itself_does_not_move() {
     let again = generate_from(&sheets, &world.gear, &making(1, Some(&first.table)), quiet);
     let changes = again.expect("a table").changes;
     assert_eq!(changes, []);
+}
+
+/// Rounds are fought against the orders alone, ties being filled in at the end: those the table
+/// before came with must not be fought against either, or one begun from itself moves.
+#[test]
+fn the_ties_of_the_table_before_are_not_fought_against() {
+    let Some(world) = world() else { return };
+    let sheets = sheets(world, &five(world));
+    let quiet = &mut |_| {};
+    let first = generate_from(&sheets, &world.gear, &making(0, None), quiet).expect("a table");
+    let mut tied = first.table.clone();
+    // Everybody would hold nothing, were their ties fought against.
+    for build in tied.builds.values_mut().flat_map(|lanes| lanes.values_mut()) {
+        build.ties = vec![Tied { order: Vec::new(), share: 1.0 }];
+    }
+    let mut from = |before| {
+        let made = generate_from(&sheets, &world.gear, &making(0, Some(before)), quiet);
+        made.expect("a table").table
+    };
+    assert_eq!(from(&tied), from(&first.table));
 }
 
 #[test]

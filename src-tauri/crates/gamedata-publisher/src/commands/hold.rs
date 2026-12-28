@@ -30,10 +30,24 @@ pub(super) struct Rejection {
 
 // Kept as it is while the same build stays held: only its build time would differ. What only a
 // replaced one used leaves the site with it.
-fn store(env: &Env, state: &State, icons: &mut IconCache, digest: &str, candidate: &Candidate) -> Result<()> {
+fn store(
+    env: &Env,
+    builder: &str,
+    state: &State,
+    icons: &mut IconCache,
+    digest: &str,
+    candidate: &Candidate,
+) -> Result<()> {
     let same = state.held.as_ref().is_some_and(|hold| hold.approvable && hold.digest == digest);
+    let builder = Some(builder.to_string());
     // One that does not read was told of when the run started.
-    if same && HeldBuild::load(&env.site, &mut Vec::new())?.is_some() {
+    let kept = if same { HeldBuild::load(&env.site, &mut Vec::new())? } else { None };
+    if let Some(mut stored) = kept {
+        // The same data out of newer code: it is that code that has read it.
+        if stored.builder != builder {
+            stored.builder = builder;
+            stored.save(&env.site)?;
+        }
         return Ok(());
     }
     let replaced = HeldBuild::stored(&env.site);
@@ -43,6 +57,7 @@ fn store(env: &Env, state: &State, icons: &mut IconCache, digest: &str, candidat
         files: candidate.files.clone(),
         declared_items: Some(candidate.declared_items.clone()),
         unchecked: candidate.reviewed.as_ref().err().cloned(),
+        builder,
     };
     build.save(&env.site)?;
     // Last: at every moment the stored build has all of its files.
@@ -72,7 +87,7 @@ pub(super) fn hold(
 ) -> Result<Outcome> {
     let Rejection { digest, patch, reasons, problems, known, broken_source, built } = rejection;
     match approvable {
-        Some(candidate) => store(env, state, icons, &digest, candidate)?,
+        Some(candidate) => store(env, &ids.builder, state, icons, &digest, candidate)?,
         None => forget(env, icons, &built)?,
     }
     report.reasons = reasons.clone();
