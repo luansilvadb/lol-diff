@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use coach::follow::{answered, ask, champions, decisions, drawn, name, Decision};
+use coach::follow::{answered, ask, champions, decisions, drawn, name, Decision, Duels};
 use coach::Typical;
 
 use super::asked::Asked;
@@ -70,6 +70,7 @@ pub fn run(
             .iter()
             .map(|&one| (one, Vec::new()))
             .collect::<Vec<_>>(),
+        &Duels::default(),
         asked.threads,
     );
     let spent = begun.elapsed().as_secs_f64() * asked.threads as f64 / ones.len() as f64;

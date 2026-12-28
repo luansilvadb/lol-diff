@@ -3,7 +3,7 @@
 use combat::{Aim, AllyPick, DamageType, Effect, Fighter, PacketEffect, Rule};
 
 use crate::common;
-use crate::common::dummy::{all_of, caster, packet};
+use crate::common::dummy::{all_of, caster, instant_bolt, packet};
 use crate::common::ranged;
 
 const ANYWHERE: f64 = 1.0e4;
@@ -93,6 +93,40 @@ fn nobody_to_be_bound_to_or_nothing_to_heal_gains_nothing() {
     assert_eq!(untouched(Some(vamp(ANYWHERE))), untouched(None));
 }
 
+/// What the only ally gets of the shields that land on it two seconds after their cast, the caster
+/// being alone with an enemy, from the second on, `seconds` of every two.
+fn shielded(seconds: f64) -> f64 {
+    let alone = packet(PacketEffect::Isolate { seconds }, 0.0, Aim::Enemy);
+    let shield = PacketEffect::Shield {
+        seconds: 8.0,
+        magic_only: false,
+    };
+    let mut holder = caster(2.0, vec![alone]);
+    holder.abilities[0].range = 200.0;
+    let mut later = instant_bolt(0.0, 4.0);
+    later.packets = vec![packet(shield, 200.0, Aim::Ally(AllyPick::Weakest))];
+    later.lands_after = 2.0;
+    holder.abilities.push(later);
+    holder.stats.base_attack_damage = 0.0;
+    holder.stats.attack_range = 0.0;
+    holder.stats.health = 1.0e5;
+    let ally = ranged(1.0e5, 10.0, 1.0, 550.0);
+    let beside = common::melee(1.0e5, 300.0, 1.0);
+    let behind = ranged(1.0e5, 100.0, 1.0, 1000.0);
+    // What a shield holds off is told of whoever gave it.
+    all_of(&[holder, ally], &[beside, behind]).mine[0].damage_prevented
+}
+
+#[test]
+fn an_only_ally_left_alone_part_of_the_time_takes_part_of_the_shield() {
+    let (free, half) = (shielded(0.0), shielded(1.0));
+    assert!(free > 100.0, "{free:.0}");
+    assert!(
+        half > 0.2 * free && half < 0.75 * free,
+        "{half:.0} of {free:.0}"
+    );
+}
+
 #[test]
 fn an_ally_alone_with_an_enemy_is_neither_protected_nor_healed_off() {
     // The holder shuts itself in with the one at its side, and the ally is left outside with the
@@ -119,4 +153,38 @@ fn an_ally_alone_with_an_enemy_is_neither_protected_nor_healed_off() {
             "{shut:.0} of {free:.0}"
         );
     }
+}
+
+#[test]
+fn a_bond_does_not_pass_to_another_when_the_chosen_ally_is_left_alone() {
+    // The strongest ally shuts itself in with the one at its side; the weaker one stays out with the
+    // holder and shoots at the one behind.
+    let healed = |seconds| {
+        let alone = packet(PacketEffect::Isolate { seconds }, 0.0, Aim::Enemy);
+        let mut strong = caster(1.0, vec![alone]);
+        strong.abilities[0].range = 200.0;
+        strong.stats.attack_range = 0.0;
+        strong.stats.base_attack_damage = 400.0;
+        strong.stats.health = 1.0e5;
+        let weak = ranged(1.0e5, 300.0, 1.0, 1200.0);
+        let beside = common::melee(1.0e5, 60.0, 1.0);
+        let behind = ranged(1.0e5, 60.0, 1.0, 1000.0);
+        // Little enough of it that what the holder takes does not cap what it heals.
+        let little = Rule::AllyVamp {
+            share: 0.02,
+            of: AllyPick::Strongest,
+            within: ANYWHERE,
+        };
+        let told = |rule| {
+            let team = [bound(rule), strong.clone(), weak.clone()];
+            all_of(&team, &[beside.clone(), behind.clone()]).mine[0].damage_prevented
+        };
+        told(Some(little)) - told(None)
+    };
+    let (free, shut) = (healed(0.0), healed(60.0));
+    // The weaker one keeps the part it had, and gets none of the other's.
+    assert!(
+        free > 50.0 && shut > 0.1 * free && shut < 0.6 * free,
+        "{shut:.0} of {free:.0}"
+    );
 }

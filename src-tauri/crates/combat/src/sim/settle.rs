@@ -5,6 +5,8 @@ use super::absorb::{self, redirect};
 use super::bond::drain;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::gone::{hold_back, turned};
+use super::gray;
+use super::heals;
 use super::ledger::Ledger;
 use super::mend::{mend, soak};
 use super::spill::{pass_on, spill, Aimed};
@@ -26,6 +28,7 @@ pub(crate) fn settle<L: Ledger>(step: &mut Step<L>, side: usize, tally: &mut Tal
     step.board.nursed[side] = 0.0;
     for j in team.clone() {
         absorb::through(step, side, j, tally, &mut through);
+        gray::keep(step, j, through[j].min(step.board.state[j].health));
         mend(step, j, through[j], tally, &mut reached[j]);
         let state = &mut step.board.state[j];
         state.mana = (state.mana + step.inbox[j].mana).min(roster.units[j].stats.mana);
@@ -138,14 +141,16 @@ pub(crate) fn leech<L: Ledger>(step: &Step<L>, tally: &mut Tally) {
             unit.stats.life_steal + gained.life_steal,
             unit.stats.omnivamp + gained.omnivamp,
         );
-        if steal <= 0.0 && vamp <= 0.0 {
+        let (abilities, applied) = (heals::drained(step, i), steal * step.abilities[i].stolen);
+        if steal <= 0.0 && vamp <= 0.0 && abilities <= 0.0 {
             continue;
         }
         let a = roster.local(i);
-        tally.leech[i] = roster
+        let dealt: f64 = roster
             .foes(i)
             .map(|j| steal * step.inbox[j].attack_damage[a] + vamp * step.inbox[j].damage[a])
             .sum();
+        tally.leech[i] = dealt + applied + abilities;
     }
     drain(step, tally);
 }

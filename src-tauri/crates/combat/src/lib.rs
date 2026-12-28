@@ -17,7 +17,7 @@ pub use explain::simulate_explained;
 pub use input::{
     Ability, Against, Aim, AllyPick, Bonus, BoostStat, Channel, Channeled, Condition, Control,
     ControlKind, Counted, Crowd, DamageType, Delivery, Effect, Event, Fighter, Filter, Formula,
-    Growth, Hitters, NthBeside, Packet, PacketEffect, RampBy, Recast, Resist, Rule, Scope,
+    GivesBack, Growth, Heals, Hitters, NthBeside, Packet, PacketEffect, RampBy, Recast, Resist, Rule, Scope,
     SecondAttack, Shape, Shared, Slow, Stacks, Stat, StateKind, Stats, Strike, Tag, Term,
 };
 pub use outcome::{Contribution, Outcome, Part, SimError, Source};

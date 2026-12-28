@@ -3,7 +3,8 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import type { ProgressLane } from '../../../src/core/data/types.ts';
 import { confidenceOf } from '../../../src/features/progress/confidence.ts';
-import { verdictOf } from '../../../src/features/progress/verdict.ts';
+import { edgeOf, runeEdgeOf, verdictOf } from '../../../src/features/progress/verdict.ts';
+import { MEASURED } from './measured.ts';
 
 test('passes take the stronger part and never show below 98', () => {
   assert.strictEqual(confidenceOf('passes', { wins: 1, margin: 1 }), 98);
@@ -23,6 +24,17 @@ test('ties combine the gains and margins, and clamp to 3 through 97', () => {
 
 test('measured values without rune figures use the item figures alone', () => {
   assert.strictEqual(confidenceOf('ties', { wins: 0.5, margin: 1 }), 84);
+});
+
+test('confidence comes from whichever part was measured, in what coach progress writes', () => {
+  const found = Object.entries(MEASURED.champions).map(([id, { middle }]) =>
+    [id, confidenceOf(verdictOf(middle), edgeOf(middle), runeEdgeOf(middle))]);
+  // A tie is the same number whichever of the two carries the same figure.
+  assert.deepStrictEqual(Object.fromEntries(found), {
+    ItemsPass: 99, ItemsTie: 75, ItemsLose: 1,
+    RunesPass: 99, RunesTie: 75, RunesLose: 1,
+    Both: 99, Neither: null,
+  });
 });
 
 test('measured or untried lanes have no confidence number', () => {

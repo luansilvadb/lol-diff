@@ -1,14 +1,13 @@
 use gamedata::kit::BoostStat::AttackSpeed;
-use gamedata::kit::HitKind::{Heal, Physical};
+use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Slot::{E, Q, W};
-use gamedata::kit::Stat::Health;
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Four casts, and one ability comes once more, stronger, without its cooldown.
@@ -29,15 +28,17 @@ pub const PIECES: &[Piece] = &[
         Some(Of("Q", "BuffDuration")),
     )),
     Piece::Fix(Fix::When("W", "TotalDamageEmpowered", IfCondition)),
-    // Part of what he took in the window comes back. Someone being hit loses about a tenth of the
-    // health each second: that share of his own stands for it.
-    Piece::Fix(Fix::AddShareOf {
-        at: "W",
-        kind: Heal,
-        value: "DamagePercentageHealed*HealingWindow*0.1",
-        of: Health,
-        target: false,
-    }),
+    // He heals what he stored of the damage taken in the last moments: the ones after the roar
+    // stand for those before it.
+    Piece::GivesBack {
+        slot: W,
+        seconds: Of("W", "HealingWindow"),
+        first: ("W", "DamagePercentageHealed*0.01"),
+        first_seconds: Said(0),
+        share: ("W", "DamagePercentageHealed*0.01"),
+        most: None,
+        missed: None,
+    },
     Piece::Fix(Fix::Explained("W", "healing")),
     Piece::Fix(Fix::When("E", "TotalEmpoweredDamage", IfCondition)),
     Piece::Fix(Fix::Explained("RengarEEmp", "tooltip")),

@@ -8,6 +8,7 @@ use super::weigh::{weigh, Weighed};
 use crate::advise::try_advise;
 use crate::book::Book;
 use crate::effort::Effort;
+use crate::judge::Duels;
 use crate::parallel;
 use crate::typical::Typical;
 
@@ -16,11 +17,12 @@ use crate::typical::Typical;
 pub fn ask(
     (sheets, typical): (&Sheets, &Typical),
     asked: &[(&Decision, Vec<u32>)],
+    duels: &Duels,
     threads: usize,
 ) -> Vec<Option<Weighed>> {
     let book = Book::new(sheets, typical);
     parallel::map(threads, asked, |(one, others)| {
-        weigh(&book, &situation(one), others)
+        weigh(&book, &situation(one), others, duels)
     })
 }
 

@@ -7,6 +7,7 @@ mod day;
 mod exaggerated;
 mod kept;
 mod looked;
+mod mark;
 mod show;
 mod telling;
 mod whole;
@@ -14,10 +15,10 @@ mod whole_runes;
 
 use std::path::Path;
 
-use coach::follow::{merged, of_item, of_rune, Agreement, Kind, Report, Teller};
+use coach::follow::{merged, of_item, of_rune, Agreement, Kind, Report, Teller, Whole};
 use serde_json::Value;
 
-use super::load::{data, read, root, strength, typical, write, Data};
+use super::load::{data, engine_files, read, root, strength, typical, write, Data};
 use super::names::Names;
 
 /// Runes take longer to be asked about in full: one match for so many decisions.
@@ -58,12 +59,30 @@ fn agreement() -> std::path::PathBuf {
     kept::folder().join("acordo.json")
 }
 
+/// What the last `--whole` found, unless it was of another patch or another engine.
+fn whole_of(patch: &str, engine: &str) -> Option<Agreement> {
+    let path = agreement();
+    if !path.exists() {
+        return None;
+    }
+    let found = read::<Whole>(&path).ok();
+    let found = found.and_then(|whole| whole.of(patch, engine));
+    if found.is_none() {
+        println!(
+            "{}: of another patch or engine, left out; run --whole again",
+            path.display()
+        );
+    }
+    found
+}
+
 pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
     let asked = asked::read(args)?;
     let folder = Path::new(folder);
     let data = data()?;
     let typical = typical(&data)?;
     let known = (&data, &typical);
+    let (patch, engine) = (data.gear.patch.clone(), mark::engine(&engine_files())?);
     if let Some(count) = asked.whole {
         let [decisions, items] = whole::run(folder, &asked, count, known)?;
         let count = count.div_ceil(FEWER);
@@ -76,16 +95,24 @@ pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
             pages,
             spells,
         };
-        return write(&agreement(), &found);
+        return write(
+            &agreement(),
+            &Whole {
+                patch,
+                engine,
+                found,
+            },
+        );
     }
     let strength = strength()?;
     let mut teller = Teller::new(&strength, asked.seed);
     let items = asking::purchases(folder, &asked, known, &mut teller)?;
     let brought = bringing::brought(folder, &asked, known, &mut teller)?;
     let [of_item, of_rune] = kinds(&data);
-    let when = (day::today(), data.gear.patch.clone());
+    let when = (day::today(), patch.clone());
     let mut report = Report::new(when, &items, &brought, (&of_item, &of_rune));
-    report.agreement = read(&agreement()).ok();
+    report.agreement = whole_of(&patch, &engine);
+    report.engine = engine;
     show::report(&report, &Names::new(&data.sheets)?);
     keep(&report, asked.champion.as_deref())
 }

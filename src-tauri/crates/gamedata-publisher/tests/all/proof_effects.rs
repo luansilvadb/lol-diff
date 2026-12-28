@@ -104,6 +104,27 @@ fn a_comma_does_not_part_damage_from_whom_it_reaches() {
     assert_eq!(found.map(|f| f.at).collect::<Vec<_>>(), ["Reach", "Rider"]);
 }
 
+// A place forgives what it governs, never the next clause, which reaches someone else.
+#[test]
+fn a_place_named_in_one_clause_does_not_answer_the_next() {
+    let named = [
+        ("Harvest", "Killing a minion grants a stack, and at 10 stacks your next Attack deals 40 bonus magic damage."),
+        ("Ambush", "After being out of combat for 5 seconds, your next Attack deals 40 bonus magic damage."),
+        ("Prowl", "While out of combat, gain 20 Move Speed, and your next Attack deals 40 bonus magic damage."),
+        ("Bounty", "After killing a minion, your next Attack deals 40 bonus magic damage."),
+    ];
+    let mut world = World::new();
+    effects(&mut world, &named, &[]);
+    let waves = named.iter().map(|(name, _)| ("Waveclear", *name));
+    let kinds = waves.chain([("OutOfCombatSpeed", "Ambush"), ("OutOfCombatSpeed", "Prowl")]);
+    world.gear["items"][0]["utility"] = kinds.map(|(kind, name)| json!({ "kind": kind, "name": name })).collect();
+    let found = prove(&world.base(), Kind::Item, "9001").into_iter().filter(|f| f.code == Code::Missing);
+    let mut told: Vec<String> = found.map(|f| format!("{} {}", f.at, f.what)).collect();
+    told.sort();
+    let magic = |name: &str| format!("{name} magic damage: not in the sheet");
+    assert_eq!(told, ["Ambush", "Bounty", "Harvest", "Prowl"].map(magic));
+}
+
 // Q has a second form, Beast, that heals and hits; the default one only hits.
 fn healing_beast(words: &[(Option<&str>, &str)]) -> Vec<String> {
     let mut world = World::new();

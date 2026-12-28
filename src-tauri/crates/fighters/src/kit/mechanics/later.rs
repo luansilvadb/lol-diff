@@ -50,8 +50,9 @@ fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> 
         does.shape = Shape::Area { targets: guess::AREA_TARGETS };
     }
     control::held(ctx, &format!("{slot:?}"), controls, rank).join(&mut does);
-    // It pulls them back no farther than the zone they had to stay in.
-    let reach = within.or(sheet.and_then(|a| a.range)).unwrap_or(0.0);
+    // Toward the champion or the middle of the zone: how far, nothing says. No farther than the zone
+    // they had to stay in, nor than a throw of unknown length goes.
+    let reach = within.or(sheet.and_then(|a| a.range)).unwrap_or(0.0).min(guess::PUSHED);
     does.packets.extend(shove::thrown(controls, reach));
     if let Some(sheet) = sheet.filter(|_| sleeps(controls)) {
         let lost = sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy));

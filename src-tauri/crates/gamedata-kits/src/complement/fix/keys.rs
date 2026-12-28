@@ -39,6 +39,9 @@ macro_rules! keys {
             Channeled(At),
             /// The same where what it does begins at once: the champion is still at it for that long.
             ChannelsOn(At, Num),
+            /// The damage of that channel comes in one blow at its end, or as it is broken, for as much
+            /// of it as had gone by.
+            BlowsAtEnd(At),
             /// Seconds between the cast and what it does, the flight of a projectile left out.
             LandsAfter(At, Num),
             /// What it throws takes as long to land wherever it goes: the time of that record, and

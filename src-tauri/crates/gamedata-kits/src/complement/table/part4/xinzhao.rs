@@ -11,6 +11,9 @@ use Num::{Hundredths, Of, Said};
 pub const PIECES: &[Piece] = &[
     // The slash and the thrust count one each.
     every_nth(&[Attack, Hit(W), Hit(W)], Said(3), &[Take("P", "TotalDamage"), Take("P", "TotalHealing")]),
+    // A third of his life steal, which only the wiki says.
+    // <https://wiki.leagueoflegends.com/en-us/Xin_Zhao>
+    Piece::Fix(Fix::LifeSteal("W", Hundredths(33))),
     // A second for each of the three attacks.
     Piece::Fix(Fix::GivenBack("W", Hit(Q), Said(3))),
     Piece::Fix(Fix::GivenBack("E", Hit(Q), Said(3))),

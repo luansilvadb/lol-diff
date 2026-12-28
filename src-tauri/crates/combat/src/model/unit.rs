@@ -44,6 +44,8 @@ pub(crate) struct Lingering {
     pub breaks: Slots,
     /// On the attacks that come after.
     pub attacks: Slots,
+    /// Keeping the damage taken, to give it back.
+    pub keeping: Slots,
 }
 
 impl Lingering {
@@ -59,6 +61,7 @@ impl Lingering {
             attacks: those(|cast| {
                 cast.payload.next.has.anything || cast.payload.lasting.has.anything
             }),
+            keeping: those(|cast| cast.gives_back.is_some()),
         }
     }
 }

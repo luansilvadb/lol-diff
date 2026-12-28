@@ -1,6 +1,6 @@
 //! Rules that change how a fighter's own numbers work (`Effect::Rule`).
 
-use super::{AllyPick, Counted, Filter, Formula};
+use super::{AllyPick, Counted, Filter, Formula, Heals};
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Rule {
@@ -41,6 +41,7 @@ pub enum Rule {
     },
     /// Healing past full health is kept as a shield, up to `cap`.
     Overheal { cap: Formula },
+    Heals(Heals),
     /// The count of these events that sets every n-th off, on whomever it is, is `already` that far
     /// as the fight starts.
     ComesCounted { counted: Counted, already: f64 },

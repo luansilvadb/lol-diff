@@ -84,6 +84,15 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             }
         }
         Fix::LetGo(at) => ability(sheet, at)?.charge = None,
+        Fix::LifeSteal(at, share) => {
+            let share = sheet.number(share)?;
+            ability(sheet, at)?.life_steal = Some(share);
+        }
+        Fix::FurtherHeals(at, share) => {
+            let share = sheet.number(share)?;
+            ability(sheet, at)?.heal_further = Some(share);
+        }
+        Fix::NoHealthCost(at) => ability(sheet, at)?.health_cost = None,
         Fix::Banks(at) => ability(sheet, at)?.banks = true,
         Fix::ChargeAmplifies(at, share) => {
             let share = sheet.number(share)?;

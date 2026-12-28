@@ -84,21 +84,32 @@ fn to_one<L: Ledger>(
     let states = &step.board.state;
     let (weights, there) = likings(step.roster, states, step.view, (i, allies.pick), &near);
     let presence = if allies.sure { 1.0 } else { there };
+    let liked = weights.map(|weight| weight * presence);
+    // Distance only says whom it prefers: who is alone with an enemy cannot be had at all.
+    let open = apart::shut_off(step.roster, step.board, i, step.dt);
+    let parts = reachable(liked, &open);
     let mut helped = 0.0;
-    for (weight, j) in weights.iter().zip(step.roster.team(step.roster.side(i))) {
-        let weight = weight * presence;
+    for (&weight, j) in parts.iter().zip(step.roster.team(step.roster.side(i))) {
         let part = uses * weight;
         if part > 0.0 {
             put(step, i, j, parcel, by, (part, dealt * weight, 1.0));
             helped += if j == i { 0.0 } else { part };
         }
     }
-    // With no ally left the part of one is nobody's, unless the caster could have had it.
-    let kept = 1.0 - presence;
+    // With no ally left, or none to be reached, the part of one is nobody's, unless the caster could
+    // have had it.
+    let unreached: f64 = liked.iter().zip(parts).map(|(liked, part)| liked - part).sum();
+    let kept = 1.0 - presence + unreached;
     if kept > 0.0 && allies.pick.or_caster() {
         put(step, i, i, parcel, by, (uses * kept, dealt * kept, 1.0));
     }
     helped
+}
+
+/// What each of the team takes of `parts`: no more than it can be reached. `likings` splits the whole
+/// among whoever there is, so the only one would take all of it however seldom it is open.
+pub(crate) fn reachable(parts: [f64; MAX_SIDE], open: &[f64; MAX_SIDE]) -> [f64; MAX_SIDE] {
+    std::array::from_fn(|k| parts[k].min(open[k]))
 }
 
 /// How something for one ally is split among the team of `i` by whom it is best spent on, and how

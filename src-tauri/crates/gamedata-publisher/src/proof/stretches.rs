@@ -19,9 +19,30 @@ fn bare(paragraph: &str) -> String {
     read.collect::<String>().trim().to_string()
 }
 
-// The text cut at its breaks, each paragraph with its markup, which tells sentences apart.
+// Small print is no part of what the key says, and a cut could part its tags: it goes first.
+fn unruled(words: &str) -> String {
+    let mut left = words.to_string();
+    for tag in ["rules", "specialrules"] {
+        let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
+        while let Some(start) = left.to_ascii_lowercase().find(&open) {
+            let Some(length) = left[start..].to_ascii_lowercase().find(&close) else { break };
+            left.replace_range(start..start + length + close.len(), "<br>");
+        }
+    }
+    left
+}
+
+// The text cut at its breaks, each paragraph with its markup, which tells sentences apart. Only
+// the whole name of a tag breaks: "<lifeSteal>" is no "<li>".
 fn paragraphs(words: &str) -> Vec<String> {
-    let marked = ["<br", "<hr", "<li"].iter().fold(words.to_string(), |text, at| text.replace(at, &format!("\n{at}")));
+    let mut marked = String::new();
+    for (at, part) in unruled(words).split('<').enumerate() {
+        if at > 0 {
+            let name = part.split(['>', ' ', '/']).next().unwrap_or_default();
+            marked.push_str(if matches!(name, "br" | "hr" | "li") { "\n<" } else { "<" });
+        }
+        marked.push_str(part);
+    }
     marked.lines().filter(|line| !bare(line).is_empty()).map(str::to_string).collect()
 }
 
@@ -54,11 +75,31 @@ fn words_of(name: &str) -> Vec<String> {
     words
 }
 
+// Whether the paragraph opens as the game writes the name of a form.
+fn marked_as_name(paragraph: &str) -> bool {
+    for part in paragraph.split('<') {
+        let (tag, text) = part.split_once('>').unwrap_or(("", part));
+        if tag == "keywordMajor" {
+            return true;
+        }
+        if !text.trim().is_empty() {
+            break;
+        }
+    }
+    false
+}
+
 // Whether the label says every word of the form's name.
 fn names(label: &str, form: &str) -> bool {
     let said: Vec<String> = label.split(|c: char| !c.is_alphanumeric()).map(str::to_lowercase).collect();
     let name = words_of(form);
     !name.is_empty() && name.iter().all(|word| said.contains(word))
+}
+
+// The label of a paragraph that turns to a form: one that says the name of one, or is written as
+// the game writes those names. "Recast:" and "Max Stacks:" turn to none.
+fn heading<'a>(paragraph: &str, read: &'a str, forms: &[&str]) -> Option<&'a str> {
+    label(read).filter(|head| marked_as_name(paragraph) || forms.iter().any(|form| names(head, form)))
 }
 
 // A label names its form. One that names none heads the default form where the text opens with
@@ -80,14 +121,16 @@ fn turn<'a>(label: &str, opens: bool, forms: &[&'a str], left: &[&'a str]) -> St
 pub(super) fn cut<'a>(words: &str, forms: &[&'a str], mute: &[&'a str]) -> Vec<Stretch<'a>> {
     let paragraphs = paragraphs(words);
     let read: Vec<String> = paragraphs.iter().map(|paragraph| bare(paragraph)).collect();
-    let labels: Vec<&str> = read.iter().filter_map(|paragraph| label(paragraph)).collect();
+    let headings: Vec<Option<&str>> =
+        paragraphs.iter().zip(&read).map(|(marked, read)| heading(marked, read, forms)).collect();
+    let labels: Vec<&str> = headings.iter().flatten().copied().collect();
     let left: Vec<&str> = mute.iter().copied().filter(|form| !labels.iter().any(|l| names(l, form))).collect();
     // A text with no label at all does not tell the forms apart.
     let unlabelled = if labels.is_empty() { mute.to_vec() } else { Vec::new() };
     let mut current = Stretch { maybe: unlabelled, ..Stretch::default() };
     let mut all: Vec<Stretch> = Vec::new();
     for (index, paragraph) in paragraphs.iter().enumerate() {
-        if let Some(label) = label(&read[index]) {
+        if let Some(label) = headings[index] {
             current = turn(label, index == 0, forms, &left);
         }
         // One stretch for each owner, so that a promise is told of once.

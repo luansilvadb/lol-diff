@@ -7,7 +7,7 @@ use super::PASSIVE;
 use crate::context::{ordinary, Ctx};
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{changed, control, cooldown, extends, hits};
+use crate::kit::{changed, control, cooldown, extends, heals, hits};
 use crate::left_out::{LeftOut, Why};
 use crate::words;
 
@@ -71,9 +71,12 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             extends::left_out(ctx, kit, *slot);
             Vec::new()
         }
+        Mechanic::Drain { slot: None, on, share, .. } if heals::abilities_only(on) => {
+            vec![heals::of_abilities(ctx, share, rank)]
+        }
         // On the key itself.
         Mechanic::Pierces { .. } => Vec::new(),
-        // These two are stats of the champion: see `permanent`.
+        // The other drains are stats of the champion: see `permanent`.
         Mechanic::Drain { .. } => Vec::new(),
         other => {
             let debug = format!("{other:?}");

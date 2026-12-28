@@ -96,7 +96,7 @@ pub fn channel(spell: Spell) -> Option<Channel> {
     let says = |name: &str, unsaid: bool| spell.field(name).and_then(Json::as_bool).unwrap_or(unsaid);
     let walks = says("mCanMoveWhileChanneling", false);
     let breaks = says("mChannelIsInterruptedByDisables", true);
-    (breaks || !walks).then_some(Channel { walks, breaks, after: None })
+    (breaks || !walks).then_some(Channel { walks, breaks, after: None, at_end: false })
 }
 
 /// What the game takes for a spell whose record names no range (Garen R, Sett R, Sylas W): no record

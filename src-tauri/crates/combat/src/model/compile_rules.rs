@@ -1,6 +1,7 @@
 //! The rules that change a fighter's own numbers (`Effect::Rule`).
 
 use super::cast::Cast;
+use super::compile_heals;
 use super::defense::Defense;
 use super::lower::Against;
 use super::offense::{Cycle, Offense};
@@ -88,6 +89,7 @@ pub(crate) fn lower(
             within,
         } => defense.ally_vamp = Some((share(*back), *of, reach(*within))),
         Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
+        Rule::Heals(heals) => compile_heals::lower(heals, ctx, &mut offense.mending),
         Rule::AttacksCount { counted, share } => {
             for cycle in offense
                 .cycles

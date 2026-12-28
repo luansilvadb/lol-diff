@@ -77,7 +77,7 @@ fn of_mechanic<'a>(ctx: &Ctx, kit: &'a Kit, mechanic: &'a Mechanic, out: &mut Ve
     let mut farmed = false;
     let (boosts, times) = match mechanic {
         // The share may itself follow a stat, as critical chance.
-        Mechanic::Drain { slot: None, on, share, .. } => {
+        Mechanic::Drain { slot: None, on, share, .. } if !super::heals::abilities_only(on) => {
             let from_attacks = matches!(on.as_slice(), [Trigger::Attack]);
             let to = if from_attacks { GearStat::LifeSteal } else { GearStat::Omnivamp };
             return out.push(add(to, share, rank.max(1), 1.0));

@@ -145,9 +145,11 @@ pub fn report(report: &Report, names: &Names) {
         "\nmatches: {}; champions by verdict: {:?}",
         report.matches, report.verdicts
     );
-    let total = &report.total;
-    println!(
-        "total {:+.2} ±{:.2} matches in 100",
-        total.wins, total.margin
-    );
+    match &report.total {
+        Some(total) => println!(
+            "total {:+.2} ±{:.2} matches in 100",
+            total.wins, total.margin
+        ),
+        None => println!("total not measured"),
+    }
 }

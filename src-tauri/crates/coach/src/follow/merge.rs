@@ -37,8 +37,11 @@ pub fn merged(mut before: Value, after: Value) -> Result<Value, String> {
     champions.extend(new);
     let verdicts = serde_json::to_value(counted(champions)).map_err(|e| e.to_string())?;
     before["verdicts"] = verdicts;
+    // Only where what is there was answered by the same engine: of another, it says nothing.
     if let Some(agreement) = after.remove("agreement") {
-        before["agreement"] = agreement;
+        if before.get("engine") == after.get("engine") {
+            before["agreement"] = agreement;
+        }
     }
     Ok(before)
 }

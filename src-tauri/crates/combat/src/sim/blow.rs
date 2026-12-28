@@ -12,6 +12,8 @@ type Stays = [f64; MAX_SIDE];
 #[derive(Clone, Copy)]
 pub(crate) struct Blow<'a> {
     pub attack: bool,
+    /// Share of its physical damage that life steal reads, for what is no basic attack.
+    pub steals: f64,
     /// Nothing of attacks and of a chosen target: they turn to someone else.
     pub stays: Option<&'a Stays>,
 }
@@ -19,15 +21,18 @@ pub(crate) struct Blow<'a> {
 impl<'a> Blow<'a> {
     pub const ATTACK: Self = Self {
         attack: true,
+        steals: 0.0,
         stays: None,
     };
     pub const AIMED: Self = Self {
         attack: false,
+        steals: 0.0,
         stays: None,
     };
     /// What goes on over time, or around someone, is lost with whoever it was on.
     pub const STAYS: Self = Self {
         attack: false,
+        steals: 0.0,
         stays: Some(&[1.0; MAX_SIDE]),
     };
 
@@ -35,13 +40,23 @@ impl<'a> Blow<'a> {
     pub fn of(kept: &'a Option<Stays>) -> Self {
         Self {
             attack: false,
+            steals: 0.0,
             stays: kept.as_ref(),
+        }
+    }
+
+    /// The same, applying `share` of the life steal.
+    pub fn stealing(self, share: f64) -> Self {
+        Self {
+            steals: share,
+            ..self
         }
     }
 
     pub fn staying(self) -> Self {
         Self {
             attack: self.attack,
+            steals: 0.0,
             ..Self::STAYS
         }
     }

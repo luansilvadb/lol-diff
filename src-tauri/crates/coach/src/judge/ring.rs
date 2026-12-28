@@ -9,6 +9,7 @@ use combat::{simulate, Fighter, Outcome, Scene, SimError};
 use serde::{Deserialize, Serialize};
 
 use super::fight::Sides;
+use super::recall::Duels;
 use crate::effort::Stop;
 
 /// `combat::simulate` or `combat::simulate_steady`.
@@ -20,6 +21,9 @@ pub(crate) struct How {
     pub simulator: Simulator,
     pub stop: Stop,
     pub refused: Arc<Refused>,
+    /// Set by whoever asks about many matches: no fight is then run twice, where the app never asks
+    /// the same one again and keeps nothing.
+    pub duels: Option<Duels>,
 }
 
 impl Default for How {
@@ -28,6 +32,7 @@ impl Default for How {
             simulator: simulate,
             stop: Stop::default(),
             refused: Arc::default(),
+            duels: None,
         }
     }
 }
@@ -103,9 +108,13 @@ impl Ring {
         }
         let run = self.how.simulator;
         // For `combat` the second side is always the one that finds the first.
-        let fought = match sides.finds {
+        let run = || match sides.finds {
             true => run(scene, theirs, mine).map(|outcome| -outcome.margin),
             false => run(scene, mine, theirs).map(|outcome| outcome.margin),
+        };
+        let fought = match (&self.how.duels, mine, theirs) {
+            (Some(duels), [one], [other]) => duels.recall((scene, sides.finds), [one, other], run),
+            _ => run(),
         };
         let why = match fought {
             Ok(margin) if margin.is_finite() => return margin,

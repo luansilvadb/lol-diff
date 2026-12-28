@@ -1,7 +1,7 @@
 //! What mana and energy a champion pays as a key is used again or left on, and what gives them back.
 
 use combat::{Aim, Delivery, Event, Fighter, PacketEffect};
-use crate::common::{at_11, close, fighter, triggered};
+use crate::common::{at_11, close, each, fighter, read_kits, triggered};
 use fighters::Person;
 
 const Q: usize = 0;
@@ -115,4 +115,23 @@ fn the_twenty_two_resource_champions_restore_on_their_reported_event() {
             assert!(events.iter().all(|event| !matches!(event, Event::Counted(_))), "{champion}");
         }
     }
+}
+
+/// Essence Reaver gives mana back: to who has none, energy and other bars included, it is only its
+/// stats and its blow, so it is worth no more to them for what it restores.
+#[test]
+fn mana_given_back_is_nothing_to_who_has_no_mana() {
+    let restores = |champion: &str, items: &[&str]| {
+        restore_events(&fighter(&at_11(champion), items)).len()
+    };
+    let reaver = ["Essence Reaver"];
+    assert!(restores("Ezreal", &reaver) > restores("Ezreal", &[]));
+    let (champions, _) = read_kits();
+    let manaless: Vec<_> = champions.iter().filter(|one| one.resource != "MANA").collect();
+    assert!(manaless.iter().any(|one| one.id == "Rengar"));
+    each(&manaless, |one| {
+        assert_eq!(restores(&one.id, &reaver), restores(&one.id, &[]), "{}", one.id);
+        let bar = |items: &[&str]| fighter(&at_11(&one.id), items).stats.mana;
+        assert_eq!(bar(&reaver), bar(&[]), "{}", one.id);
+    });
 }

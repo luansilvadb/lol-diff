@@ -16,6 +16,9 @@ pub const PIECES: &[Piece] = &[
         first: ("W", "GrayHealthStorageInitial*0.01"),
         first_seconds: Of("W", "GrayHealthInitialDuration"),
         share: ("W", "GrayHealthStorage"),
+        most: None,
+        // Half of it when the blow that ends it finds no champion.
+        missed: Some(("W", "GrayHealthSmallMod")),
     },
     Piece::Fix(Fix::ByMissingHealth {
         at: "E",

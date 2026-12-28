@@ -75,6 +75,10 @@ fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, othe
     }
 }
 
+fn empowers(kit: &Value, key: &str) -> bool {
+    atoms::mechanics(kit, key).iter().any(|(name, _)| *name == "Empower")
+}
+
 // The words of one key, each part of them against the sheet of whom it speaks of.
 fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Atoms, out: &mut Vec<Finding>) {
     let said = claims::words(base, id, slot, kit, key);
@@ -87,9 +91,12 @@ fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Ato
         for stretch in claims::stretches(&said, kit, key, form, words) {
             let sheet = |form: Option<&str>| gathered(kit, key, |ability| text(ability, "form") == form);
             let of = stretch.of.map(|name| format!(" of the {name} form")).unwrap_or_default();
+            // Where the text parts the forms, what one lacks another one's pieces do not excuse.
             let mut others: Vec<Atoms> = stretch.maybe.iter().map(|one| sheet(Some(one))).collect();
-            // A sheet may write another form's part inside the default one: then nobody can tell.
-            others.extend((form.is_none() && stretch.of.is_some()).then(|| sheet(None)));
+            // `Empower` plays the conditional part of the default entry as the other form: what is
+            // written there is not lost.
+            let inside = form.is_none() && stretch.of.is_some() && empowers(kit, key);
+            others.extend(inside.then(|| sheet(None)));
             promised(key, &of, &promises(&stretch.words), &sheet(stretch.of), &others, out);
         }
     }

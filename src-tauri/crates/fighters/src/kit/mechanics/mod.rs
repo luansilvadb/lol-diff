@@ -72,6 +72,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Weaken { .. }
         | M::KeepsDamage { .. }
         | M::Banks { .. }
+        | M::GivesBack { .. }
         | M::QuickerBy { .. }
         | M::SpeedCap { .. }
         | M::Cleanse { .. }

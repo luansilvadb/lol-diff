@@ -37,6 +37,22 @@ impl From<Figure> for Said {
     }
 }
 
+/// The last `--whole`, and what it was measured with.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+pub struct Whole {
+    pub patch: String,
+    pub engine: String,
+    #[serde(flatten)]
+    pub found: Agreement,
+}
+
+impl Whole {
+    /// What it found, for a report of the same patch and the same engine only.
+    pub fn of(&self, patch: &str, engine: &str) -> Option<Agreement> {
+        ((self.patch.as_str(), self.engine.as_str()) == (patch, engine)).then_some(self.found)
+    }
+}
+
 /// What is brought to a match, each question asked once a match.
 #[derive(Clone, Debug, Default)]
 pub struct Brought {
@@ -64,8 +80,12 @@ pub struct Agreement {
 pub struct Report {
     pub at: String,
     pub patch: String,
+    /// What tells the engine that answered from any other. The command puts it in.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub engine: String,
     pub matches: usize,
-    pub total: Said,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<Said>,
     pub tiers: BTreeMap<String, Said>,
     pub champions: BTreeMap<String, BTreeMap<&'static str, OfLane>>,
     /// How many champions, each in the lane it is seen in most, come to each verdict.
@@ -143,8 +163,9 @@ impl Report {
         Report {
             at,
             patch,
+            engine: String::new(),
             matches: games.len(),
-            total: bought.all.wins.into(),
+            total: bought.all.wins.known.then(|| bought.all.wins.into()),
             tiers: tiers.into_iter().filter_map(tier).collect(),
             champions,
             verdicts,

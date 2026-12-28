@@ -12,6 +12,7 @@ mod compile_effects;
 mod compile_extras;
 pub(crate) mod compile_swap;
 mod compile_give;
+pub(crate) mod compile_heals;
 mod compile_packet;
 mod compile_reach;
 mod compile_rules;

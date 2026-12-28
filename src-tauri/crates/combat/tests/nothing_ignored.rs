@@ -173,6 +173,8 @@ fn every_field_of_an_ability_matters() {
         dash => ability("dash", &far, |a| a.dash = 500.0),
         on_hit => ability("on hit", &on_hitter, |a| a.on_hit = 1.0),
         resets_attack => ability("attack reset", &base, |a| a.resets_attack = true),
+        life_steal => ability("life steal of a key", &common::cases::thief(), |a| a.life_steal = 1.0),
+        gives_back => ability("gives back", &base, |a| a.gives_back = Some(common::cases::kept())),
         recast => ability("recast", &base, |a| a.recast = Some(Recast {
             times: 2,
             packets: vec![hurt(combat::DamageType::True, 60.0)],

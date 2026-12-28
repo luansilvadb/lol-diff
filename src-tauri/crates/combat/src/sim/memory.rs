@@ -1,6 +1,8 @@
 //! What a fighter's abilities and effects remember from step to step.
 
 use super::constants::{MAX_SIDE, WINDOW};
+use super::gather::Gathering;
+use super::gray::Gray;
 use super::late::Late;
 use super::nth::Tries;
 use super::price::Tab;
@@ -37,6 +39,7 @@ pub(crate) struct CastMemory {
     /// Seconds of walking a skill shot is taking from each enemy, and those landed this step.
     pub hold: [f64; MAX_SIDE],
     pub holding: [f64; MAX_SIDE],
+    pub gray: Gray,
 }
 
 /// Uses still to be delivered and the seconds they have left.
@@ -105,6 +108,8 @@ pub(crate) struct Memory {
     pub marks: Vec<[f64; MAX_SIDE]>,
     /// Seconds each burn has left on each enemy.
     pub burns: Vec<[f64; MAX_SIDE]>,
+    /// The same of what each heal that burns waits for set off.
+    pub warming: Vec<[f64; MAX_SIDE]>,
     /// One number per extra: weapons in hand, units standing or seconds of echo.
     pub extras: Vec<f64>,
     /// Chance of each lifeline, stasis and second life being still there to use.
@@ -116,6 +121,8 @@ pub(crate) struct Memory {
     pub struck: [f64; MAX_SIDE],
     /// Uses on their way to land.
     pub late: Vec<Late>,
+    /// Channels on their way to their one blow.
+    pub gathering: Vec<Gathering>,
     /// What it got lately of what allies share.
     pub recent: Vec<Recent>,
 }
@@ -165,6 +172,7 @@ impl Memory {
             stored: vec![[0.0; MAX_SIDE]; offense.stored.len()],
             marks: vec![[0.0; MAX_SIDE]; offense.marks.len()],
             burns: vec![[0.0; MAX_SIDE]; offense.burns.len()],
+            warming: vec![[0.0; MAX_SIDE]; offense.mending.burning.len()],
             extras: vec![0.0; offense.extras.len()],
             lifelines: all(rhythm, defense.lifelines.iter().map(|l| l.recharge)),
             stasis: all(rhythm, defense.stasis.iter().map(|s| s.recharge)),
@@ -172,6 +180,7 @@ impl Memory {
             revives: all(rhythm, defense.revives.iter().map(|r| r.recharge)),
             struck: [0.0; MAX_SIDE],
             late: Vec::new(),
+            gathering: Vec::new(),
             recent: Vec::new(),
         }
     }

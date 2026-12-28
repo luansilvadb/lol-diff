@@ -212,7 +212,10 @@ export type ProgressReading = {
   at: string,
   patch: string,
   matches: number,
-  total: ProgressTotal,
+  /**
+   * Absent where too little was asked about to tell.
+   */
+  total?: ProgressTotal,
   tiers: Record<string, ProgressTier>,
   /**
    * By champion id, then by lane: one of `ROLES` in lower case.

@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::{Attack, Hit, Takedown};
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::{Hundredths, Of};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::GrowsTo {
@@ -35,6 +35,19 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Explained("Q", "mechanic")),
     // Only the speed he runs with decays.
     Piece::Fix(Fix::BoostLasts("W", AttackSpeed, Of("W", "BaseDuration"))),
+    // What he stores of the damage taken, up to a cap, comes back when the soul goes out; so does
+    // the health it cost.
+    Piece::Fix(Fix::Drop("W", "DamageRestoreAmount")),
+    Piece::Fix(Fix::NoHealthCost("W")),
+    Piece::GivesBack {
+        slot: W,
+        seconds: Of("W", "BaseDuration"),
+        first: ("W", "1"),
+        first_seconds: Said(0),
+        share: ("W", "1"),
+        most: Some(("W", "DamageRestoreAmount")),
+        missed: None,
+    },
     // The most health the extra healing can leave him with, not a heal.
     Piece::Fix(Fix::Drop("W", "MaxHealingThreshold")),
     Piece::Fix(Fix::ForEachMissing { at: "W", value: "AdditionalHeal", each: "1" }),

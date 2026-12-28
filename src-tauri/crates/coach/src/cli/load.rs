@@ -84,6 +84,18 @@ pub fn data() -> Result<Data, String> {
     })
 }
 
+/// What the engine reads besides its own code, and may change within a patch.
+pub fn engine_files() -> [PathBuf; 4] {
+    let resources = root().join("../resources/data");
+    let typical = std::env::var_os("LOLDIFF_TYPICAL").map(PathBuf::from);
+    [
+        sheets().join("kits").join(KITS_FILE),
+        sheets().join("gear").join(GEAR_FILE),
+        resources.join("champions.json"),
+        typical.unwrap_or_else(|| resources.join("typical.json")),
+    ]
+}
+
 /// The table the app comes with. Another one is named, and made now and kept where there is none.
 pub fn typical(data: &Data) -> Result<Typical, String> {
     let Some(path) = std::env::var_os("LOLDIFF_TYPICAL").map(PathBuf::from) else {

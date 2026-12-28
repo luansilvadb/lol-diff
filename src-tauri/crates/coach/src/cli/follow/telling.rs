@@ -1,6 +1,8 @@
 //! Puts what was said of what was brought to a match together with what became of it.
 
-use coach::follow::{hidden, page_id, Bringing, Brought, Decision, Made, Teller, Told, BEFORE};
+use coach::follow::{
+    hidden, lesser_row, page_id, Bringing, Brought, Decision, Made, Teller, Told, BEFORE,
+};
 use coach::matches::Class;
 
 use crate::cli::load::Data;
@@ -12,14 +14,6 @@ const RUNES: usize = 6;
 pub fn both(spells: &[u32]) -> u32 {
     let low = spells.iter().min().copied().unwrap_or(0);
     low * 100 + spells.iter().max().copied().unwrap_or(0)
-}
-
-/// The row of a tree a lesser rune is of, apart for the second tree: only those who took another
-/// rune of that row are held against whoever took it.
-fn row(data: &Data, (at, id): (usize, u32)) -> Option<usize> {
-    let rune = data.sheets.runes().find(|rune| rune.id == id)?;
-    let second = usize::from(at >= 4) * 100_000;
-    Some(second + rune.tree as usize * 10 + usize::from(rune.row))
 }
 
 pub fn whole(one: &Decision) -> bool {
@@ -66,8 +60,7 @@ impl<'a> Champion<'a> {
 
     fn lesser(&self, one: &Decision, said: &Bringing, teller: &mut Teller, out: &mut Vec<Told>) {
         for &(rune, worth) in &said.lesser {
-            let at = one.runes.iter().position(|&id| id == rune);
-            let Some(row) = at.and_then(|at| row(self.data, (at, rune))) else {
+            let Some(row) = lesser_row(&self.data.sheets, &one.runes, rune) else {
                 continue;
             };
             let three = [rune; 3];

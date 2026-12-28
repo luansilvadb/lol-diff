@@ -67,6 +67,9 @@ macro_rules! life {
                 first: (At, Name),
                 first_seconds: Num,
                 share: (At, Name),
+                /// The most it keeps, and the share that comes back when nothing is hit at the end.
+                most: Option<(At, Name)>,
+                missed: Option<(At, Name)>,
             },
             Shrugs {
                 cooldown: (At, Name),

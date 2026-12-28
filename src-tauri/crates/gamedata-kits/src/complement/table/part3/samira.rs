@@ -33,6 +33,7 @@ pub const PIECES: &[Piece] = &[
     // The shot or the slash, never both.
     Piece::Fix(Fix::Single("Q", "DamageCalc")),
     Piece::Fix(Fix::CritWeight("Q", "DamageCalc", Of("Q", "CritDamageMod"))),
+    Piece::Fix(Fix::LifeSteal("Q", Of("Q", "LifestealMod"))),
     Piece::Fix(Fix::Count("W", "DamageCalc", Said(2))),
     // The whirl destroys the projectiles that come at her: the same wall as any other.
     Piece::Fix(Fix::State("W", Block, Some(Of("W", "SlashDuration")))),

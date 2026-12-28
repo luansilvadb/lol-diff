@@ -1,5 +1,6 @@
 use super::amount::Live;
 use super::cast::{Allies, Cast};
+use super::compile_heals::{follow, kept};
 use super::compile_packet::Adding;
 use super::compile_reach::{holds, shot, walkable, zone};
 use super::compile_time::{during, late};
@@ -58,6 +59,7 @@ pub(crate) fn lower(
         stands: ability.channeled.stands,
         breaks: ability.channeled.breaks,
         tethers: ability.channeled.breaks && ability.channeled.tethers,
+        at_end: ability.channeled.at_end,
         // An area that opens where it is put has a speed in the records, and nothing in the air.
         flies: positive(ability.projectile_speed) > 0.0
             && (ability.aimed || ability.shape == Shape::Single),
@@ -81,6 +83,8 @@ pub(crate) fn lower(
         worth: 1.0,
         on_hit: number(ability.on_hit, 0.0, 10.0),
         resets_attack: ability.resets_attack,
+        life_steal: share(ability.life_steal),
+        gives_back: ability.gives_back.map(kept),
         channel: ability.channel.map(channel),
         needs: ability.needs,
         shot: walkable(ability).then(|| {
@@ -121,6 +125,7 @@ pub(crate) fn lower(
         zone: zone(ability, pick),
         sure: false,
     });
+    follow(&mut cast.payload, cast.on_hit > 0.0);
     cast.on_hit_at = apart(&cast.payload.now);
     cast.aid = aid(&cast);
     cast.drains = drains(&cast.payload);

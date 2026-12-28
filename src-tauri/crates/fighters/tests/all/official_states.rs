@@ -36,6 +36,23 @@ fn cuts_magic_resist(ability: &Ability) -> bool {
 }
 
 #[test]
+fn a_drag_of_no_known_length_that_comes_later_does_not_take_the_whole_rope() {
+    // The trap says only that it yanks its victim toward Kled, at the end of a rope of 800.
+    let kled = made("Kled");
+    let yank = set_off(&kled, Q).into_iter().find_map(|does| pull_length(&kled, does));
+    assert_eq!(yank, Some(400.0));
+}
+
+#[test]
+fn a_blizzard_that_detonates_is_one_blow_at_the_end_of_its_channel() {
+    let nunu = made("Nunu");
+    let blizzard = &nunu.abilities[R];
+    assert!(blizzard.channel.is_none(), "{:?}", blizzard.channel);
+    assert!(blizzard.channeled.at_end && blizzard.channeled.breaks, "{:?}", blizzard.channeled);
+    assert_eq!(blizzard.channeled.after, 3.0);
+}
+
+#[test]
 fn what_comes_back_to_whoever_was_around_is_on_all_of_them() {
     let lillia = made("Lillia");
     let shape = lillia.abilities[R].shape;

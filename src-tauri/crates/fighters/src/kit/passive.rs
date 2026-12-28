@@ -6,7 +6,7 @@ use gamedata::kit::{Ability, BoostStat, Hit, HitKind, Kit, Mechanic, Timing, Whe
 
 use super::blows::on_attacks;
 use super::mechanics::{burn, of_what_was_dealt};
-use super::{boost, carried, control, hits, leap, passes_on, rank, shared};
+use super::{boost, carried, control, heals, hits, leap, passes_on, rank, shared};
 use crate::context::{ordinary, Ctx};
 use crate::formula::{number, scaled};
 use crate::guess;
@@ -21,6 +21,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
     let carried = |hit: &Hit| hit.timing == Timing::PerAttack && words::damage(hit.kind).is_some();
     let on_each: Vec<&Hit> = counted.iter().map(|(hit, _)| *hit).filter(|hit| carried(hit)).collect();
     let mut out = on_attacks(ctx, kit, sheet.slot, &on_each, rank);
+    let burns = sheet.hits.iter().find(|hit| matches!(hit.timing, Timing::Over(_)) && words::damage(hit.kind).is_some());
+    let burns = burns.map(|burns| (burns, burning(ctx, burns)));
     for (hit, share) in counted.into_iter().filter(|(hit, _)| !carried(hit)) {
         let guessed =
             |what: &str| ctx.note(|| LeftOut::new(&from, format!("{}: {what}", hit.source), Why::Guessed, 0.0));
@@ -37,7 +39,10 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, sheet: &Ability) -> Vec<Effect> {
                 guessed("burns whoever is hit");
                 out.extend(burn(ctx, burning(ctx, hit), hit, rank));
             }
-            _ => out.extend(untriggered(ctx, kit, &from, hit, rank)),
+            _ => match burns.and_then(|burns| heals::while_burning(ctx, sheet, hit, burns, rank)) {
+                Some(heals) => out.push(heals),
+                None => out.extend(untriggered(ctx, kit, &from, hit, rank)),
+            },
         }
     }
     let held = control::held(ctx, &from, &sheet.controls, rank);
@@ -166,7 +171,8 @@ pub(super) fn half(ctx: &Ctx, kit: &Kit, key: &super::Key, way: &hits::Way) -> V
 /// attacks: what those bring comes as often as an ordinary champion attacks.
 fn each_attack(ctx: &Ctx, kit: &Kit, sheet: &Ability, hit: &Hit, rank: u8) -> Option<Effect> {
     let instant = Hit { timing: Timing::Instant, ..hit.clone() };
-    let given = hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank);
+    let mut given = hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank);
+    heals::after_resistances(sheet, &mut given);
     if sheet.whom(&hit.source) == Whom::OtherAlly {
         return hits::whenever(Event::Every, 1.0 / ordinary().attack_speed, given);
     }

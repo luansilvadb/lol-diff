@@ -7,7 +7,7 @@ use super::{again, spent, PASSIVE};
 use crate::context::Ctx;
 use crate::formula::{number, scaled};
 use crate::guess;
-use crate::kit::{control, hits, repeats};
+use crate::kit::{control, heals, hits, repeats};
 use crate::words;
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
@@ -42,6 +42,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
                 each: hits::strikes(ctx, each, rank, 1.0),
                 at_max: bonus,
             });
+            out.extend(heals::of_stacks(while_held));
             out.extend(spent::aid(ctx, kit, (counted, *release, max), (first, each), rank));
             out
         }

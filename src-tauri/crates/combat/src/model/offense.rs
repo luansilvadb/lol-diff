@@ -1,7 +1,7 @@
 //! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
 //! `source` is the position in `Fighter::effects`, for the explanation of a fight.
 
-use super::compile_swap::Second;
+use super::{compile_heals::Mending, compile_swap::Second};
 use super::lower::Snare;
 use super::payload::Hit;
 use crate::input::{BoostStat, Condition, Counted};
@@ -35,6 +35,7 @@ pub(crate) struct Offense {
     /// Share of extra speed and the seconds from the start it lasts.
     pub speed: Vec<(f64, f64)>,
     pub empower: Empower,
+    pub mending: Mending,
     /// Abilities a use of which counts for so many where uses are counted.
     pub times: Vec<(u8, f64)>,
 }

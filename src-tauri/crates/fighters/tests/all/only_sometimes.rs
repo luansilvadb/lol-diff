@@ -12,6 +12,9 @@ const CHOSEN: f64 = 0.5;
 const SPOT: f64 = 0.4;
 const WAY: f64 = 0.4;
 const COMBO: f64 = 0.6;
+const ANOTHER: f64 = 0.3;
+/// Seconds of a drag the game does not time.
+const DISPLACED: f64 = 0.5;
 
 fn hit<'a>(champion: &str, slot: Slot, source: &str, when: When) -> &'a Hit {
     let found = key(champion, slot).hits.iter().find(|hit| hit.source.ends_with(source) && hit.when == when);
@@ -52,6 +55,14 @@ fn whoever_brings_the_wall_finds_it_more_often() {
         let (_, made) = pressed(&Person { alone: false, ..at_11(champion) }, slot);
         close(held(&made, of), CHOSEN * seconds(champion, slot, kind, rank));
     }
+}
+
+#[test]
+fn a_stun_that_is_only_sometimes_there_leaves_the_drag_the_rest_of_the_times() {
+    // Only with somebody on each side of Sett: one alone is dragged in all the same, and not stunned.
+    let (_, sett) = pressed(&at_11("Sett"), E);
+    close(held(&sett, Held::Stun), ANOTHER * seconds("Sett", E, ControlKind::Stun, 3));
+    close(held(&sett, Held::Airborne), (1.0 - ANOTHER) * DISPLACED);
 }
 
 #[test]

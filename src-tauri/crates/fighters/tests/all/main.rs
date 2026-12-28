@@ -5,6 +5,7 @@ mod ally_effects;
 mod empowered;
 mod gear_growth;
 mod hand_allies;
+mod heals;
 mod held_reach;
 mod only_after;
 mod only_sometimes;

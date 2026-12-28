@@ -15,6 +15,7 @@ mod cooldown;
 mod earned;
 mod extends;
 mod for_good;
+mod heals;
 mod hits;
 mod hold;
 mod kept;

@@ -4,6 +4,7 @@
 mod credit;
 mod field;
 mod fight;
+mod recall;
 mod ring;
 mod roster;
 mod stage;
@@ -16,6 +17,7 @@ use advisor::{paired, Held, Judge, Scene};
 
 pub(crate) use credit::credited;
 pub(crate) use fight::Fight;
+pub use recall::Duels;
 pub use ring::Refusal;
 pub(crate) use ring::{How, Ring};
 pub(crate) use roster::{meetings, met_by, team_fights, Meeting};

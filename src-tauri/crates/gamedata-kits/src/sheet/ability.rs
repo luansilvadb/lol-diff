@@ -143,6 +143,8 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         empowered: effects.empowered,
         shreds: effects.shreds,
         refunds: effects.refunds,
+        life_steal: None,
+        heal_further: None,
         own_blow: false,
         comes_counted: false,
         unresolved,

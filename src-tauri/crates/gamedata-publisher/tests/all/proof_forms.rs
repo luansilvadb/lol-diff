@@ -15,7 +15,12 @@ const KAYN: &str = "Probe dashes, dealing physical damage.<br><br><keywordMajor>
 // What Q lacks of its default text `words`, each with whether it is sure, when the default form hits
 // with `own` and the other `forms`, all without words of their own, with theirs.
 fn lacking(words: &str, own: &[&str], forms: &[(&str, &[&str])]) -> Vec<(bool, String)> {
+    lacking_with(json!([]), words, own, forms)
+}
+
+fn lacking_with(mechanics: Value, words: &str, own: &[&str], forms: &[(&str, &[&str])]) -> Vec<(bool, String)> {
     let mut world = World::new();
+    world.kits["probe"]["mechanics"] = mechanics;
     // The short text speaks of the key as a whole, which is not what is tried here.
     world.english.champions.get_mut("Probe").unwrap().spells[0].description = "Probe moves.".to_string();
     let hits = |kinds: &[&str]| kinds.iter().map(|kind| hit(kind)).collect::<Value>();
@@ -55,8 +60,8 @@ fn each_stretch_of_the_default_text_is_held_against_the_form_it_tells_of() {
     let healless: &[(&str, &[&str])] = &[("Rhaast", &["Physical"]), ("ShadowAssassin", &["Physical", "Heal"])];
     let lost = "healing: not in the sheet of the Rhaast form";
     assert_eq!(lacking(KAYN, &["Physical"], healless), told(true, lost));
-    // Only the default form keeps it: it may be where the sheet writes that part, so it is a doubt.
-    assert_eq!(lacking(KAYN, &["Physical", "Heal"], healless), told(false, lost));
+    // The text parts the two: what the default form keeps does not stand for what another one lost.
+    assert_eq!(lacking(KAYN, &["Physical", "Heal"], healless), told(true, lost));
 }
 
 #[test]
@@ -65,4 +70,42 @@ fn a_text_that_does_not_tell_the_forms_apart_leaves_a_doubt() {
     let healing: &[(&str, &[&str])] = &[("SpiderQ", &["Magic", "Heal"])];
     assert_eq!(lacking(words, &["Magic"], healing), told(false, "healing: not in the sheet"));
     assert_eq!(lacking(words, &["Magic"], &[("SpiderQ", &["Magic"])]), told(true, "healing: not in the sheet"));
+}
+
+#[test]
+fn a_tag_that_only_begins_like_a_break_does_not_part_the_sentence() {
+    let words = "Probe restores <lifeSteal>20 Health</lifeSteal>.";
+    assert_eq!(lacking(words, &["Magic"], &[("SpiderQ", &["Magic"])]), told(true, "healing: not in the sheet"));
+}
+
+const SMALL_PRINT: &str = "Probe bites, dealing magic damage.<br><rules><br>Heals Probe.</rules>";
+
+#[test]
+fn small_print_stays_out_of_a_cut_text() {
+    assert_eq!(lacking(SMALL_PRINT, &["Magic"], &[("SpiderQ", &["Magic"])]), []);
+}
+
+#[test]
+fn the_text_of_a_key_with_one_form_is_read_whole() {
+    assert_eq!(lacking(SMALL_PRINT, &["Magic"], &[]), []);
+}
+
+#[test]
+fn a_label_that_is_no_name_of_a_form_heads_none() {
+    let healing: &[(&str, &[&str])] = &[("SpiderQ", &["Magic", "Heal"])];
+    for label in ["<recast>Recast:</recast>", "Max Stacks:"] {
+        let words = format!("{ELISE}<br><br>{label} Heals Probe.");
+        assert_eq!(lacking(&words, &["Magic"], healing), told(true, "healing: not in the sheet"), "{label}");
+    }
+}
+
+// The next basic ability does the conditional part of its default entry: the other form is there.
+#[test]
+fn what_empower_plays_from_the_default_entry_is_no_certain_loss() {
+    let words = "Probe bites, dealing magic damage.<br><br><keywordMajor>Max Ferocity:</keywordMajor> Heals Probe.";
+    let ferocity: &[(&str, &[&str])] = &[("EEmp", &[])];
+    let empower = json!([{ "Empower": { "counted": [{ "Cast": "Q" }], "every": 4 } }]);
+    let lost = "healing: not in the sheet of the EEmp form";
+    assert_eq!(lacking(words, &["Magic", "Heal"], ferocity), told(true, lost));
+    assert_eq!(lacking_with(empower, words, &["Magic", "Heal"], ferocity), told(false, lost));
 }

@@ -122,8 +122,10 @@ fn headline(of: &Mechanic) -> String {
                 text += &format!(" refund on {:?} share {share}", back.on);
             }
         }
-        Mechanic::GivesBack { first, share, .. } => {
+        Mechanic::GivesBack { first, share, most, missed, .. } => {
             text += &format!(" first={} share={}", parts::formula(first), parts::formula(share));
+            text += &most.as_ref().map_or(String::new(), |m| format!(" most={}", parts::formula(m)));
+            text += &missed.as_ref().map_or(String::new(), |m| format!(" missed={}", parts::formula(m)));
         }
         Mechanic::Spreads { cooldown: Some(cooldown), .. } => {
             text += &format!(" cooldown={}", parts::formula(cooldown))

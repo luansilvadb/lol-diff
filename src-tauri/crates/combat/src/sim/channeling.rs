@@ -2,6 +2,7 @@
 //! knocked up: what they had yet to do is lost, and whoever was at it is free again once it can act.
 
 use super::constants::WINDOW;
+use super::gather;
 use super::ledger::Ledger;
 use super::memory::Burning;
 use super::smooth::Bounds;
@@ -89,6 +90,10 @@ pub(crate) fn end<L: Ledger>(step: &mut Step<L>, i: usize) {
         memory.late.iter_mut().for_each(|late| late.cut(c, left));
         let states = &mut step.board.state;
         tether::release(&mut cast.tethered, step.roster.foes(i), states, 1.0 - left);
+    }
+    let roster = step.roster;
+    for c in roster.units[i].lingering.breaks.each() {
+        gather::broken(step, (i, c), 1.0 - left);
     }
 }
 

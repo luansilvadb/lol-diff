@@ -658,11 +658,15 @@ players, and nothing is said with fewer than 30 people on either side.
 - **Every decision** also counts once more: do those who leave more seconds behind win less?
 - **Runes, pages and spells** are asked about once a match, knowing only the ten champions, in every match
   there is (`--games` caps them): 30 on each side only gives a figure, and a tie takes thousands. A champion
-  none of whose lanes will ever have 30 on each side, as where the engine says what most people do, is left
-  after 150.
+  is left after 150 only when none of the four questions (keystone, page, spells, lesser runes) can ever have 30
+  on each side in any lane (`sides`, `worth_asking`). With the lesser runes among them, that is rare.
 - **Items and runes** each have their verdict (`items_verdict`, `runes_verdict`), so one can be answered while
-  the other is being measured; `verdict`, which the app shows, still asks for both. Where there is nothing
-  to tell, `wins` and `margin` are left out, not written as 0.
+  the other is being measured; `verdict`, which the app shows, asks for both. Where there is nothing
+  to tell, `wins` and `margin` are left out, not written as 0, and so is `total`.
+- **What is like most people** has nothing to compare: where the engine goes for what most people do in every
+  one of 30 or more matches looked at, that part holds nothing back and the other decides alone, without a
+  figure of its own. Where both are so, it is a tie of exactly nothing (0 ±0). Only a difference short of
+  matches is still *measuring*.
 - **Untried** is what fewer than 30 people made there. It is neither a win nor a loss. A champion of which the
   engine's keystone, one of its first three items or most of what it tells is untried is still *measuring*,
   however good the rest looks (`verdict.rs`).
@@ -670,13 +674,15 @@ players, and nothing is said with fewer than 30 people on either side.
   against the matches it won, and tells how much of that goes with the kind of effect. Seconds are turned into
   matches so that both go equally far from one thing to another: it is an order, not a measure of the engine.
   A keystone, or a keystone with a second tree (a page), is worth the best page `pages.rs` finds with it,
-  whether or not the engine would tell it; a lesser rune, that page with it in its row, against the others
-  of the row. Plain numbers are a kind too, against everything that has an effect. What has no value, such as
+  whether or not the engine would tell it; a lesser rune, what that page gains with it in its row, against
+  the others of the row taken with the same keystone. Plain numbers are a kind too, against everything that has an effect. What has no value, such as
   a keystone nobody was ever seen to try with the champion, is not listed.
 
 The search of a recommendation takes seconds, and this one asks tens of thousands of times: `weigh.rs` keeps the
 fights and cuts the paths short, and `pages.rs` looks for the best page of each keystone once for a champion in a
-lane, so that a match only chooses among them. `--each` (1,500 decisions of each champion), `--games` (all the
+lane, so that a match only chooses among them. A duel met in another match, or a fight already run in this one,
+is not run again (`judge/recall.rs`): it changes no figure and saves about a tenth of the time, as most of it
+goes to team fights, which no two matches share. `--each` (1,500 decisions of each champion), `--games` (all the
 matches of each for runes), `--seed`, `--threads` (4), `--champion`.
 Answers stay in `target/auditoria/conselho/`: with `--kept` only what is missing is asked, so a run that was
 stopped, or a longer one, goes on from there. After a change to the engine, run it without `--kept`. All that was
@@ -684,8 +690,10 @@ found is kept in `target/auditoria/conselho.json`; with `--champion` only that c
 figures of everybody stay those of the whole run.
 
 `--whole 200` tells how often the short account and the app go for the same item, and in a fifth as many matches
-for the same keystone, page and spells; the next report carries what it found (`agreement`). Read the tables of
-pages as the short account's until the page agrees about as often as the keystone does.
+for the same keystone, page and spells; the next report carries what it found (`agreement`), unless the patch,
+the program, the sheets or the table changed since (`acordo.json` holds which, and so does `engine` in the
+report). Read the tables of pages as the short account's until the page agrees about as often as the keystone
+does.
 
 Two things it cannot tell. A purchase is only there once the item was finished, so whoever lost before that is
 in no list. And the matches are of patches before the one the sheets are of.

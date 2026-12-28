@@ -1,12 +1,49 @@
 //! What is said of a champion: whether the engine already does better than people, and only where both
 //! what it brings to a match and what it buys there were proven.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use super::account::{Figure, LEAST};
+use super::report::Brought;
+use super::told::Told;
 
 /// Half an interval as wide as this around nothing is a tie, in matches of a hundred.
 const TIE: f64 = 3.0;
+
+/// What could be told apart of a champion in each lane, as the two sides of it: against and with the
+/// engine for the keystone, the page and the spells, and for the lesser runes, which it chooses none
+/// of, those who took the two most taken of a row.
+pub fn sides(of: &Brought) -> Vec<[usize; 2]> {
+    let mut three: BTreeMap<(usize, usize), [usize; 2]> = BTreeMap::new();
+    for (question, all) in [&of.keystones, &of.pages, &of.spells]
+        .into_iter()
+        .enumerate()
+    {
+        for (lane, with) in all
+            .iter()
+            .filter_map(|one| Some((one.spot.lane, Told::sided(one)?)))
+        {
+            three.entry((question, lane)).or_default()[usize::from(with)] += 1;
+        }
+    }
+    let mut rows: BTreeMap<(usize, usize), BTreeMap<u32, usize>> = BTreeMap::new();
+    for one in &of.lesser {
+        let row = rows.entry((one.spot.lane, one.spot.step)).or_default();
+        *row.entry(one.pick).or_default() += 1;
+    }
+    let two = |runes: BTreeMap<u32, usize>| {
+        let mut most: Vec<usize> = runes.into_values().collect();
+        most.sort_unstable_by(|a, b| b.cmp(a));
+        let mut most = most.into_iter();
+        [most.next().unwrap_or(0), most.next().unwrap_or(0)]
+    };
+    three
+        .into_values()
+        .chain(rows.into_values().map(two))
+        .collect()
+}
 
 /// Whether asking about more matches of a champion can still bring it a figure: some lane has, at the
 /// rate so far, a fair chance of `LEAST` on each side with all the matches there are. A tie asks for

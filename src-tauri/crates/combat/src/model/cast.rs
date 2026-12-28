@@ -1,5 +1,5 @@
 use super::payload::{Payload, Reach};
-use crate::input::{AllyPick, Channel, Condition, Event, Growth, Shared, Tag};
+use crate::input::{AllyPick, Channel, Condition, Event, GivesBack, Growth, Shared, Tag};
 use crate::outcome::Source;
 use crate::sim::constants::WINDOW;
 
@@ -26,6 +26,8 @@ pub(crate) struct Cast {
     pub breaks: bool,
     /// Whether what it holds enemies with ends when its channel does.
     pub tethers: bool,
+    /// Whether its damage comes in one blow when it is all over.
+    pub at_end: bool,
     /// Whether something flies at whom it is for, which a wall stops.
     pub flies: bool,
     /// Seconds of it during which its caster stands still for its charge.
@@ -64,6 +66,9 @@ pub(crate) struct Cast {
     /// The group its harm is shared with.
     pub shared: Option<Shared>,
     pub resets_attack: bool,
+    /// Share of the life steal its physical damage applies.
+    pub life_steal: f64,
+    pub gives_back: Option<GivesBack>,
     pub channel: Option<Channel>,
     pub waits: Waits,
     /// Set for what goes off by itself instead of being cast.

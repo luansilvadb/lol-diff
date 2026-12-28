@@ -37,11 +37,15 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             found.unresolved.retain(|u| u.what != what);
         }
         Fix::Channeled(at) => {
-            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after: None });
+            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after: None, at_end: false });
         }
         Fix::ChannelsOn(at, seconds) => {
             let after = Some(sheet.number(seconds)?);
-            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after });
+            ability(sheet, at)?.channel = Some(Channel { walks: false, breaks: true, after, at_end: false });
+        }
+        Fix::BlowsAtEnd(at) => {
+            let channel = ability(sheet, at)?.channel.as_mut();
+            channel.ok_or_else(|| format!("{at} is not channeled"))?.at_end = true;
         }
         Fix::Flight(at, spell) => {
             let seconds = sheet.number(Num::Flight(spell))?;

@@ -1,12 +1,12 @@
 //! Asks what to bring to the matches of each champion, once a match, a batch at a time: all of them,
-//! unless one of the two sides of the question will never have enough.
+//! unless none of the four questions can ever have enough on both sides.
 
 use std::path::Path;
 use std::time::Instant;
 
 use coach::follow::{
-    brings, champions, decisions, drawn, name, worth_asking, Bringing, Brought, Decision, Pages,
-    Teller, Told,
+    brings, champions, decisions, drawn, name, sides, worth_asking, Bringing, Brought, Decision,
+    Duels, Pages, Teller,
 };
 use coach::matches::Class;
 use coach::{Lane, Typical};
@@ -20,21 +20,6 @@ use crate::cli::load::Data;
 /// Matches asked about before looking again at whether more are needed.
 const BATCH: usize = 150;
 
-/// Against and with the engine, by lane, among the matches of one champion.
-fn sides(lanes: &[(Lane, Pages)], keystones: &[Told]) -> Vec<[usize; 2]> {
-    let of = |lane: Lane| {
-        let mut out = [0; 2];
-        let there = keystones
-            .iter()
-            .filter(|one| one.spot.lane == lane as usize);
-        there
-            .filter_map(Told::sided)
-            .for_each(|with| out[usize::from(with)] += 1);
-        out
-    };
-    lanes.iter().map(|(lane, _)| of(*lane)).collect()
-}
-
 fn of_champion(
     (champion, all, lanes): (&str, &[Decision], &[(Lane, Pages)]),
     asked: &Asked,
@@ -45,21 +30,25 @@ fn of_champion(
     let mut order = drawn(all.len(), all.len(), asked.seed);
     order.retain(|&at| whole(&all[at]) && of(all[at].lane()).is_some());
     let none = Pages::default();
+    let duels = Duels::default();
     let question = |new: &[usize]| -> Vec<Option<Bringing>> {
         let pages = |one: &Decision| of(one.lane()).map_or(&none, |(_, pages)| pages);
         let questions = new.iter().map(|&at| (&all[at], pages(&all[at])));
         brings(
             (&data.sheets, typical),
             &questions.collect::<Vec<_>>(),
+            &duels,
             asked.threads,
         )
     };
     let class = Class::of(&data.sheets, champion);
     let about = Champion::new(data, all, asked.seed, class);
-    let mut kept: Kept<Bringing> = Kept::open(asked, ("runas-valor", champion))?;
+    // Not the name of before: what was kept under it holds the whole page for a lesser rune.
+    let mut kept: Kept<Bringing> = Kept::open(asked, ("runas-ganho", champion))?;
     let (had, new): (Vec<usize>, Vec<usize>) =
         order.iter().partition(|&at| kept.all.contains_key(at));
-    let mine = out.keystones.len();
+    // Of this champion alone, to see what of it can still be answered.
+    let mut mine = Brought::default();
     let mut count = 0;
     let mut tell = |places: &[usize], kept: &Kept<Bringing>, out: &mut Brought| {
         for &at in places {
@@ -70,16 +59,20 @@ fn of_champion(
         count += places.len();
         count
     };
-    let mut done = tell(&had, &kept, out);
+    let mut done = tell(&had, &kept, &mut mine);
     let in_all = order.len().min(asked.games);
     for batch in new.chunks(BATCH) {
-        if !worth_asking(sides(lanes, &out.keystones[mine..]), done, in_all) {
+        if !worth_asking(sides(&mine), done, in_all) {
             break;
         }
         let batch = &batch[..batch.len().min(in_all - done)];
         kept.ask(batch, question)?;
-        done = tell(batch, &kept, out);
+        done = tell(batch, &kept, &mut mine);
     }
+    out.keystones.extend(mine.keystones);
+    out.pages.extend(mine.pages);
+    out.spells.extend(mine.spells);
+    out.lesser.extend(mine.lesser);
     Ok(done)
 }
 

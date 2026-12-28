@@ -111,7 +111,7 @@ fn explained(sheet: &mut Sheet, slot: Slot, what: &[&str]) {
 
 pub fn build(sheet: &mut Sheet, piece: Piece) -> Result<Mechanic, String> {
     Ok(match piece {
-        Piece::GivesBack { slot, seconds, first, first_seconds, share } => {
+        Piece::GivesBack { slot, seconds, first, first_seconds, share, most, missed } => {
             explained(sheet, slot, &["heal", "Heal"]);
             Mechanic::GivesBack {
                 slot,
@@ -119,6 +119,8 @@ pub fn build(sheet: &mut Sheet, piece: Piece) -> Result<Mechanic, String> {
                 first: sheet.formula(first.0, first.1)?,
                 first_seconds: sheet.number(first_seconds)?,
                 share: sheet.formula(share.0, share.1)?,
+                most: most.map(|most| sheet.formula(most.0, most.1)).transpose()?,
+                missed: missed.map(|missed| sheet.formula(missed.0, missed.1)).transpose()?,
             }
         }
         Piece::Shrugs { cooldown } => Mechanic::Shrugs { cooldown: sheet.formula(cooldown.0, cooldown.1)? },

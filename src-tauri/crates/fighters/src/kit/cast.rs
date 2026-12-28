@@ -5,8 +5,8 @@ use gamedata::kit::{Ability, ControlKind, Kit, Mechanic, Slot, Target, Timing, W
 
 use super::keys::Key;
 use super::{
-    allies, aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, mechanics, price, ramps,
-    rank, refunds, shared, shove, slot, whom,
+    allies, aura, beside, boost, changed, charge, control, cooldown, extends, heals, hits, kept, leap,
+    mechanics, price, ramps, rank, refunds, shared, shove, slot, whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -35,6 +35,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
             stands: !channel.walks,
             breaks: channel.breaks,
             tethers: suppresses && channel.breaks,
+            at_end: channel.at_end,
         }),
         rooted: charge::rooted(held.as_ref()),
         range: reach(sheet),
@@ -44,6 +45,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
         lands_after: sheet.lands_after.unwrap_or(0.0),
         resets_attack: boost::resets(&sheet.states),
         needs: shared::needed(sheet),
+        life_steal: heals::life_steal(sheet),
         ..Default::default()
     };
     leap::put(ctx, &from, &kit.attack, sheet, &mut out);
@@ -89,6 +91,8 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
     }
     ramps::strengthen(ctx, kit, key, &mut out);
     extends::stretch(ctx, kit, key.slot, &mut out.packets);
+    heals::after_resistances(sheet, &mut out.packets);
+    heals::replaced_attack(sheet, &mut out.packets);
     shared::leave(sheet, &mut out);
     out.shape = shape(sheet, &out, mechanics::comes_back(kit, key.slot));
     if sheet.either {

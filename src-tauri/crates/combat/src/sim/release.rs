@@ -13,7 +13,7 @@ use super::status::{apply, mark};
 use super::step::Step;
 use super::veil::block;
 use super::waits::carrying;
-use super::{late, on_hit, seek, tether, wall};
+use super::{gather, late, on_hit, seek, tether, wall};
 use crate::model::cast::Cast;
 
 /// A cast by key: whom it reaches is decided here, and spell shields stand in its way.
@@ -86,13 +86,16 @@ pub(crate) fn land<L: Ledger>(
     let cast = &roster.units[i].casts[c];
     let payload = &cast.payload;
     let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
-    let blow = Blow::of(&kept);
+    let blow = Blow::of(&kept).stealing(cast.life_steal);
     let by = cast.by;
+    super::gray::start(step, i, c, uses);
     let held = cast.shared.map(|shared| (shared, sent(step, i)));
 
     let before = drained(step, i, cast);
-    // A channel deals its packets shot by shot while it runs.
-    if cast.channel.is_none() {
+    // A channel deals its packets shot by shot while it runs, or all of its damage once it is over.
+    if cast.at_end {
+        gather::begin(step, (i, c), on);
+    } else if cast.channel.is_none() {
         strikes(step, i, &payload.now, &on, blow, by);
     }
     let (dt, out) = (step.dt, step.view[i].out);
@@ -116,7 +119,8 @@ pub(crate) fn land<L: Ledger>(
         // As much as the caster makes of it now, whatever becomes of it later.
         let later = on.map(|hit| hit * (1.0 - part) * out);
         memory.burn((uses - ticked.uses) * out, later, left);
-        strikes(step, i, &payload.over, &ticked.on, Blow::STAYS, by);
+        let over = Blow::STAYS.stealing(cast.life_steal);
+        strikes(step, i, &payload.over, &ticked.on, over, by);
     }
     if cast.on_hit > 0.0 {
         let blows = cast.on_hit_at.map_or(on, |at| reach(step, i, at, &on));

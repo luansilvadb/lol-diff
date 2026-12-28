@@ -92,6 +92,7 @@ pub(crate) fn run<L: Ledger>(
             supported: [0.0; MAX_UNITS],
             swings: [0.0; MAX_UNITS],
             keys: [0.0; MAX_UNITS],
+            abilities: Default::default(),
             landed: Default::default(),
             dash: [[0.0; MAX_SIDE]; MAX_UNITS],
             undying: std::array::from_fn(|i| view[i].undying),

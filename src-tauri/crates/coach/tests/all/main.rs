@@ -3,6 +3,8 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod follow_alike;
+mod follow_asking;
 mod follow_parts;
 mod perks_questions;
 mod tested_brought;

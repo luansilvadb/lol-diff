@@ -20,13 +20,14 @@ function part({ wins, margin }: Figure): number | null {
 
 const edge = (value: Figure | null | undefined): value is Figure => !!value && Number.isFinite(value.wins) && Number.isFinite(value.margin);
 
+// Only the parts that were measured count: either one alone is enough for a number.
 export function confidenceOf(verdict: Verdict, items: Figure | null | undefined, runes?: Figure | null): number | null {
-  if (verdict === 'measuring' || !edge(items)) return null;
-  const one = part(items) ?? 50;
-  const other = edge(runes) ? part(runes) : null;
-  if (verdict === 'passes') return Math.min(99, Math.max(98, one, other ?? 0));
-  if (verdict === 'loses') return Math.max(1, Math.min(2, one, other ?? 2));
-  const wins = items.wins + (edge(runes) ? runes.wins : 0);
-  const margin = Math.hypot(items.margin, edge(runes) ? runes.margin : 0);
+  const measured = [items, runes].filter(edge);
+  if (verdict === 'measuring' || !measured.length) return null;
+  const each = measured.map((one) => part(one) ?? 50);
+  if (verdict === 'passes') return Math.min(99, Math.max(98, ...each));
+  if (verdict === 'loses') return Math.max(1, Math.min(2, ...each));
+  const wins = measured.reduce((sum, one) => sum + one.wins, 0);
+  const margin = Math.hypot(...measured.map((one) => one.margin));
   return Math.max(3, Math.min(97, part({ wins, margin }) ?? 50));
 }

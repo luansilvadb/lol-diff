@@ -5,7 +5,7 @@ mod common;
 use advisor::Lane;
 use coach::follow::{
     ask, brings, draft, drawn, hidden, of_item, of_rune, page_id, pages_of, situation, Decision,
-    Kind, Made, Pages,
+    Duels, Kind, Made, Pages,
 };
 use common::decided::{decisions, World, OTHER, SEED, USUAL};
 use common::world;
@@ -124,7 +124,7 @@ fn what_else_is_valued_does_not_change_what_the_engine_goes_for() {
     let of = |others: &[u32]| {
         let asked: Vec<(&Decision, Vec<u32>)> =
             all.iter().map(|one| (one, others.to_vec())).collect();
-        ask(known, &asked, 2)
+        ask(known, &asked, &Duels::default(), 2)
     };
     let alone = of(&[]);
     let legendary = world
@@ -176,7 +176,8 @@ fn what_is_taken_is_valued_without_changing_what_the_engine_brings() {
         told: pages.told.clone(),
         beside: Vec::new(),
     };
-    let said = brings(known, &[(&one, &pages), (&one, &told_only)], 2);
+    let questions = [(&one, &pages), (&one, &told_only)];
+    let said = brings(known, &questions, &Duels::default(), 2);
     let [with, without] = [0, 1].map(|at| said[at].clone().expect("Ahri has a sheet"));
     assert_eq!(with.page, without.page);
     let valued = |all: &[(u32, f64)], id: u32| all.iter().any(|(one, v)| *one == id && *v > 0.0);
@@ -191,5 +192,5 @@ fn what_is_taken_is_valued_without_changing_what_the_engine_brings() {
         page_id(&world.sheets, &with.page.runes)
     ));
     assert_eq!(with.lesser.len(), 5, "{:?}", with.lesser);
-    assert!(with.lesser.iter().all(|(_, value)| *value > 0.0));
+    assert!(with.lesser.iter().all(|(_, gain)| gain.is_finite()));
 }

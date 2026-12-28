@@ -33,10 +33,9 @@ fn checked_lane(champion: &str, lane: &str, found: &ProgressLane) -> Result<(), 
         return Err(format!("{champion}: no lane is called {lane}"));
     }
     let items = found.wins.is_some() && found.margin.is_some();
-    // Runes that lose are enough to lose, whether or not the items were measured.
+    // Either of the two may carry the answer: the other has no figure where it has nothing to compare.
     let runes = found.runes_wins.is_some() && found.runes_margin.is_some();
-    let numbers = items || (found.verdict == Verdict::Loses && runes);
-    if found.verdict != Verdict::Measuring && !numbers {
+    if found.verdict != Verdict::Measuring && !items && !runes {
         return Err(format!("{champion} {lane}: a verdict without its number"));
     }
     Ok(())
@@ -70,9 +69,11 @@ pub fn summed(mut reading: ProgressReading) -> Result<ProgressReading, String> {
     reading.champions = champions
         .map(|(id, lanes)| (id, worth_telling(lanes)))
         .collect();
-    let numbers = reading.tiers.values_mut();
-    let numbers = numbers.flat_map(|tier| [&mut tier.wins, &mut tier.margin]);
-    for number in numbers.chain([&mut reading.total.wins, &mut reading.total.margin]) {
+    let tiers = reading.tiers.values_mut();
+    let numbers = tiers.flat_map(|tier| [&mut tier.wins, &mut tier.margin]);
+    let total = reading.total.iter_mut();
+    let total = total.flat_map(|total| [&mut total.wins, &mut total.margin]);
+    for number in numbers.chain(total) {
         *number = rounded(*number);
     }
     Ok(reading)

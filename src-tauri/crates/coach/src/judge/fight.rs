@@ -26,6 +26,9 @@ pub(crate) struct Fight {
     /// copying four champions for each question would take longer than many a fight: each thread
     /// borrows a team and gives it back.
     teams: Mutex<Vec<Vec<Fighter>>>,
+    /// What this fight came to with me as I was: the rest of it never changes. Only kept for
+    /// whoever asks to (`How::duels`).
+    seen: Mutex<Vec<(Fighter, f64)>>,
 }
 
 impl Fight {
@@ -43,6 +46,7 @@ impl Fight {
             allies,
             theirs,
             teams: Mutex::new(Vec::new()),
+            seen: Mutex::new(Vec::new()),
         }
     }
 
@@ -98,8 +102,26 @@ impl Fight {
 
     /// How it goes with `me` there, for my side.
     pub fn margin(&self, me: &Fighter, ring: &Ring) -> f64 {
-        self.with(me, |mine, theirs| {
-            ring.margin(self.scene, &self.sides, mine, theirs)
+        let run = || {
+            self.with(me, |mine, theirs| {
+                ring.margin(self.scene, &self.sides, mine, theirs)
+            })
+        };
+        // A duel is kept by `How::duels`, from match to match.
+        let duel = self.allies.is_empty() && self.theirs.len() == 1;
+        if duel || ring.how.duels.is_none() {
+            return run();
+        }
+        let found = self.seen.lock().ok().and_then(|seen| {
+            let same = seen.iter().find(|(one, _)| one == me);
+            same.map(|&(_, margin)| margin)
+        });
+        found.unwrap_or_else(|| {
+            let margin = run();
+            if let Ok(mut seen) = self.seen.lock() {
+                seen.push((me.clone(), margin));
+            }
+            margin
         })
     }
 

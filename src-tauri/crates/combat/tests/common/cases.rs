@@ -122,6 +122,20 @@ pub fn duel() -> Case {
     (vec![bruiser()], vec![foe()])
 }
 
+/// The duel in which I steal life and my first ability is a physical blow.
+pub fn thief() -> Case {
+    let mut case = duel();
+    case.0[0].stats.life_steal = 0.5;
+    case.0[0].abilities[0] = super::bolt(combat::DamageType::Physical, 300.0, 3.0, 600.0);
+    case
+}
+
+/// A key that gives back most of what is taken right after it.
+pub fn kept() -> combat::GivesBack {
+    let (seconds, first, first_seconds, share) = (3.0, 0.6, 1.0, 0.4);
+    combat::GivesBack { seconds, first, first_seconds, share, most: 0.0, back: 1.0 }
+}
+
 /// The bruiser shooting from range at a melee chaser: what keeps someone away shows here.
 pub fn kite() -> Case {
     let mut mine = bruiser();

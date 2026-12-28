@@ -81,6 +81,7 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
         }
         own @ (Fix::Channeled(..)
         | Fix::ChannelsOn(..)
+        | Fix::BlowsAtEnd(..)
         | Fix::CastTimeBy(..)
         | Fix::QuickerCast { .. }
         | Fix::BoostWhileCast(..)

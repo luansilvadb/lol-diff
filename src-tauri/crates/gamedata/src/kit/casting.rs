@@ -26,4 +26,8 @@ pub struct Channel {
     /// Seconds it goes on for past the cast time, what it does having begun already.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<f64>,
+    /// What it deals comes in one blow once it is over, or as soon as it is broken, in the share of
+    /// it that had gone by.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub at_end: bool,
 }

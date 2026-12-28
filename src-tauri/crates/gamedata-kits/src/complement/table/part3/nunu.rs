@@ -2,7 +2,7 @@ use gamedata::kit::BoostStat::{AttackSpeed, MoveSpeed};
 use gamedata::kit::Circumstance::Far;
 use gamedata::kit::ControlKind::{KnockUp, Root, Slow};
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Slot::{E, R};
+use gamedata::kit::Slot::E;
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AbilityHit, Attack};
 use gamedata::kit::When::AtBest;
@@ -47,18 +47,10 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("E", "TotalRootDamage")],
         controls: &[("E", Root)],
     },
-    // One full blast builds during the channel; interruption keeps only the fraction accumulated.
-    Piece::Fix(Fix::Over("R", "MaximumDamage", Of("R", "ChannelDuration"))),
-    // The snow slows and the shield is up from the start.
-    Piece::Fix(Fix::ChannelsOn("R", Num::Channel("R"))),
-    Piece::RapidFire {
-        slot: R,
-        per_second: Num::Inverse("R", "ChannelDuration"),
-        seconds: Of("R", "ChannelDuration"),
-        on_hit_share: None,
-        replaces: false,
-        total: None,
-    },
+    // The snow slows and the shield is up from the start. The blast comes when it ends, "based on
+    // channel time": stopped or let go early, it deals only as much as had gone by.
+    Piece::Fix(Fix::ChannelsOn("R", Of("R", "ChannelDuration"))),
+    Piece::Fix(Fix::BlowsAtEnd("R")),
     // The third of the damage is what whoever is rolled over takes. Champions meet the ball itself: he
     // rolls it for some three seconds, which grow it to a little over half, and does nothing else.
     Piece::Fix(Fix::Drop("W", "NoImpactSnowballDamage")),

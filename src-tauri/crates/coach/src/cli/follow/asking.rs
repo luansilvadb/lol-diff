@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use advisor::Catalog;
 use coach::follow::{
-    ask, champions, decisions, hidden, name, open_to, Decision, Made, Teller, Told, Weighed,
+    ask, champions, decisions, hidden, name, open_to, Decision, Duels, Made, Teller, Told, Weighed,
 };
 use coach::matches::Class;
 use coach::Typical;
@@ -25,13 +25,14 @@ fn of_champion(
         let half = hidden(one.key(), asked.seed);
         made.usual(one.lane(), one.slot, half, |id| open_to(catalog, one, id))
     };
+    let duels = Duels::default();
     let question = |new: &[usize]| -> Vec<Option<Weighed>> {
         let question = |&at: &usize| {
             let one = &all[at];
             (one, usual(one).into_iter().chain([one.pick]).collect())
         };
         let questions: Vec<(&Decision, Vec<u32>)> = new.iter().map(question).collect();
-        ask((&data.sheets, typical), &questions, asked.threads)
+        ask((&data.sheets, typical), &questions, &duels, asked.threads)
     };
     let count = (all.len(), asked.each);
     let said = answers(asked, ("itens", champion), count, |_| true, question)?;

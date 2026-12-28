@@ -5,6 +5,7 @@ use super::blow::Blow;
 use super::board::Board;
 use super::coef::Coef;
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::heals::Abilities;
 use super::inbox::{Grant, Inbox};
 use super::landed::AllLanded;
 use super::ledger::{Deed, Ledger};
@@ -37,6 +38,8 @@ pub(crate) struct Step<'a, L: Ledger> {
     /// Basic attacks each fighter made and abilities it used by key.
     pub swings: [f64; MAX_UNITS],
     pub keys: [f64; MAX_UNITS],
+    /// What the damage of each heals it by, beside what its attacks do.
+    pub abilities: [Abilities; MAX_UNITS],
     /// Hits each fighter landed, if anyone asks.
     pub landed: AllLanded,
     /// Distance each fighter dashes towards each enemy, applied once all have acted.
@@ -61,10 +64,17 @@ impl<L: Ledger> Step<'_, L> {
         let coef = &self.coef[i];
         let j = self.aim[i].first + k;
         let mut cut = if blow.attack { coef.attack[k] } else { 1.0 };
-        if matches!(by, Source::Ability(_)) {
+        let pressed = matches!(by, Source::Ability(_));
+        if pressed {
             cut *= self.roster.units[j].defense.take_abilities;
         }
         let dealt = raw * coef.all[k][kind] * cut;
+        if pressed {
+            self.abilities[i].dealt += dealt;
+        }
+        if kind == 0 {
+            self.abilities[i].stolen += dealt * blow.steals;
+        }
         let blocked = (raw * coef.raised[k] - dealt).at_least(0.0);
         let local = self.roster.local(i);
         let inbox = &mut self.inbox[j];

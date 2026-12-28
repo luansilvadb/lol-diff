@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use coach::follow::{brings, brought_in_full, pages_of, Decision, Page, Pages, Place};
+use coach::follow::{brings, brought_in_full, pages_of, Decision, Duels, Page, Pages, Place};
 use coach::Typical;
 
 use super::asked::Asked;
@@ -42,7 +42,7 @@ pub fn run(
     let pages = pages_of(known, &places, asked.threads);
     let questions = ones.iter().zip(&pages);
     let questions: Vec<(&Decision, &Pages)> = questions.map(|(&one, pages)| (one, pages)).collect();
-    let short = brings(known, &questions, asked.threads);
+    let short = brings(known, &questions, &Duels::default(), asked.threads);
     let second = |page: &Page| {
         let rune = data
             .sheets

@@ -13,7 +13,8 @@ pub(crate) const DISPLACED_SECONDS: f64 = 0.5;
 /// else, and an enemy held for a whole ultimate would decide every fight.
 pub(crate) const LONGEST_DISPLACEMENT: f64 = 2.0;
 /// How far a knock-back sends whom it hits. The sheets give none; those the texts and the records do
-/// name go from 300 (Maokai) to 900 (Gragas), most of them between 450 and 600.
+/// name go from 300 (Maokai) to 900 (Gragas), most of them between 450 and 600. A drag that comes
+/// after its key, from wherever its victim went meanwhile, goes no farther either.
 pub(crate) const PUSHED: f64 = 400.0;
 /// A dash with no distance given.
 pub(crate) const DASH: f64 = 350.0;
@@ -54,6 +55,10 @@ pub(crate) const CONE_TARGETS: f64 = 2.0;
 pub(crate) const LINE_TARGETS: f64 = 1.5;
 /// Enemies beside the target that a splash with no count of its own reaches.
 pub(crate) const SPLASHED: f64 = 1.5;
+
+/// How often the blow that ends a stored heal finds a champion: the one who stored it was taking
+/// hits, so someone is close.
+pub(crate) const LAST_BLOW_LANDS: f64 = 0.8;
 
 /// Share of the best case an ability gets when the sheet gives only its best case.
 pub(crate) const AT_BEST: f64 = 0.6;

@@ -10,7 +10,7 @@ use super::choice::choices;
 use super::look::Look;
 use crate::advise::{opening, Question};
 use crate::book::Book;
-use crate::judge::How;
+use crate::judge::{Duels, How};
 use crate::known::Match;
 use crate::tested::Allowed;
 
@@ -56,8 +56,8 @@ pub(super) struct Asking<'a, 'b> {
 
 /// The question with everything the champion has tried to choose from. Which items are of any use is
 /// not asked: what was tried is, and asking takes longer than all the rest.
-pub(super) fn asked<'b>(book: &'b Book<'b>, known: &Match) -> Option<Question<'b>> {
-    let mut asked = opening(book, known, How::default(), 1)?;
+pub(super) fn asked<'b>(book: &'b Book<'b>, known: &Match, how: How) -> Option<Question<'b>> {
+    let mut asked = opening(book, known, how, 1)?;
     asked.cut.kept = book.items.iter().map(|sheet| sheet.id).collect();
     asked.allow(known, Allowed::to_me(&asked.judge));
     Some(asked)
@@ -142,8 +142,12 @@ fn best(paths: &[(u32, f64)]) -> Option<u32> {
 
 /// What the engine goes for in `known`, and what going for each of `others` is worth beside it. They
 /// are only looked at once it has chosen.
-pub(super) fn weigh(book: &Book, known: &Match, others: &[u32]) -> Option<Weighed> {
-    let asked = asked(book, known)?;
+pub(super) fn weigh(book: &Book, known: &Match, others: &[u32], duels: &Duels) -> Option<Weighed> {
+    let how = How {
+        duels: Some(duels.clone()),
+        ..How::default()
+    };
+    let asked = asked(book, known, how)?;
     let asking = Asking::new(&asked);
     let all = choices(&asked);
     let glance = asking.gains(&all, GLANCE);

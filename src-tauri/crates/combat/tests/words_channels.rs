@@ -78,6 +78,7 @@ const BREAKS: Channeled = Channeled {
     stands: true,
     breaks: true,
     tethers: false,
+    at_end: false,
 };
 
 #[test]

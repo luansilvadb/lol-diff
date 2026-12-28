@@ -66,6 +66,12 @@ macro_rules! landing {
             HitFromLevel(At, Name, Name),
             /// The hit cannot be a critical strike.
             NoCrit(At, Name),
+            /// The share of life steal it applies.
+            LifeSteal(At, Num),
+            /// What each further target adds to a heal that lasts while something burns, as a share.
+            FurtherHeals(At, Num),
+            /// What it costs in health comes back with it.
+            NoHealthCost(At),
         }
     };
 }

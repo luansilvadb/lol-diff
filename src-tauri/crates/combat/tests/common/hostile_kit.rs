@@ -169,11 +169,21 @@ impl Hostile {
             }),
             needs: self.rng.chance(0.2).then(|| self.tag()),
             waits_with: self.rng.chance(0.3).then_some(1),
+            life_steal: self.number(1.0),
+            gives_back: self.yes().then(|| GivesBack {
+                seconds: self.number(2.0),
+                first: self.number(0.8),
+                first_seconds: self.number(0.5),
+                share: self.number(0.3),
+                most: self.number(200.0),
+                back: self.number(1.0),
+            }),
             channeled: Channeled {
                 after: self.number(1.0),
                 stands: self.yes(),
                 breaks: self.yes(),
                 tethers: self.yes(),
+                at_end: false,
             },
         }
     }

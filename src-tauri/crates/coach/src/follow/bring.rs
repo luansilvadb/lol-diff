@@ -10,7 +10,7 @@ use super::situation::draft;
 use crate::advise::field;
 use crate::book::Book;
 use crate::effort::Effort;
-use crate::judge::How;
+use crate::judge::{Duels, How};
 use crate::parallel;
 use crate::perks::{pairs, try_advise_perks, Loadout, Trial};
 use crate::signals::situation;
@@ -28,7 +28,7 @@ pub struct Bringing {
     pub keystones: Vec<(u32, f64)>,
     /// By keystone and second tree (`page_id`): the engine's page and the one that was taken.
     pub pages: Vec<(u32, f64)>,
-    /// By each lesser rune that was taken, the page of its keystone with it.
+    /// By each lesser rune that was taken, what the page of its keystone gains with it in its row.
     pub lesser: Vec<(u32, f64)>,
     /// By both spells, with the page it brings.
     pub spells: Vec<(Vec<u32>, f64)>,
@@ -54,22 +54,38 @@ fn with(sheets: &Sheets, page: &Page, (at, id): (usize, u32)) -> Option<Loadout>
     Some(out)
 }
 
-/// Each lesser rune of `mine` in the engine's page of its keystone, or of its keystone and tree.
+/// Each lesser rune of `mine`, which of the two pages it goes into (the engine's of its keystone, or
+/// of its keystone and tree), and that page with the rune in it.
 fn lesser(
     sheets: &Sheets,
     [keystone, both]: [Option<&Page>; 2],
     mine: &[u32],
-) -> Vec<(u32, Loadout)> {
+) -> Vec<(u32, usize, Loadout)> {
     let one = |(at, &id): (usize, &u32)| {
-        let base = if at < PRIMARY { keystone } else { both };
-        Some((id, with(sheets, base?, (at, id))?))
+        let second = usize::from(at >= PRIMARY);
+        let base = [keystone, both][second]?;
+        Some((id, second, with(sheets, base, (at, id))?))
     };
     mine.iter().enumerate().skip(1).filter_map(one).collect()
 }
 
-fn bring(book: &Book, one: &Decision, pages: &Pages) -> Option<Bringing> {
+/// Where a lesser rune is held against others: the same keystone and the same row of a tree, apart
+/// for the second tree, as what the engine says of it is over the page of that keystone.
+pub fn lesser_row(sheets: &Sheets, runes: &[u32], id: u32) -> Option<usize> {
+    let (keystone, at) = (*runes.first()?, runes.iter().position(|&one| one == id)?);
+    let rune = rune(sheets, id)?;
+    let second = usize::from(at >= PRIMARY) * 100_000;
+    let row = second + rune.tree as usize * 10 + usize::from(rune.row);
+    Some(keystone as usize * 1_000_000 + row)
+}
+
+fn bring(book: &Book, one: &Decision, pages: &Pages, duels: &Duels) -> Option<Bringing> {
     let known = draft(one);
-    let judge = field(book, &known, How::default(), 1)?;
+    let how = How {
+        duels: Some(duels.clone()),
+        ..How::default()
+    };
+    let judge = field(book, &known, how, 1)?;
     let around = situation(&judge, &known, 0.0);
     let mut trial = Trial::new(&judge, &around, CUTS, 1);
     let mut values = |all: Vec<Loadout>| -> Vec<(Loadout, f64)> {
@@ -104,15 +120,20 @@ fn bring(book: &Book, one: &Decision, pages: &Pages) -> Option<Bringing> {
     if id != mine {
         brought.extend(worth(both).map(|value| (id, value)));
     }
-    let (runes, swapped): (Vec<u32>, Vec<Loadout>) = lesser(sheets, [keystone, both], &one.runes)
-        .into_iter()
-        .unzip();
-    let lesser = values(swapped).into_iter().map(|(_, value)| value);
+    // The page a rune went into is worth as much as its keystone is: only what it gains there is
+    // of the rune.
+    let taken = lesser(sheets, [keystone, both], &one.runes);
+    let bases = [worth(keystone), worth(both)];
+    let swapped = values(taken.iter().map(|(.., page)| page.clone()).collect());
+    let gain = |(&(id, second, _), with): (&(u32, usize, Loadout), (Loadout, f64))| {
+        Some((id, with.1 - bases[second]?))
+    };
+    let lesser = taken.iter().zip(swapped).filter_map(gain).collect();
     Some(Bringing {
         page: told.into(),
         keystones,
         pages: brought,
-        lesser: runes.into_iter().zip(lesser).collect(),
+        lesser,
         spells: spells
             .into_iter()
             .map(|(one, value)| (one.spells, value))
@@ -124,10 +145,11 @@ fn bring(book: &Book, one: &Decision, pages: &Pages) -> Option<Bringing> {
 pub fn brings(
     (sheets, typical): (&Sheets, &Typical),
     all: &[(&Decision, &Pages)],
+    duels: &Duels,
     threads: usize,
 ) -> Vec<Option<Bringing>> {
     let book = Book::new(sheets, typical);
-    parallel::map(threads, all, |(one, pages)| bring(&book, one, pages))
+    parallel::map(threads, all, |(one, pages)| bring(&book, one, pages, duels))
 }
 
 /// What the app would tell to bring to each of these matches, with nothing cut short.

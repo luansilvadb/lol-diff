@@ -108,6 +108,12 @@ pub struct Ability {
     /// Cooldown given back, and what does it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refunds: Vec<CooldownRefund>,
+    /// Share of life steal it applies, where that is not what its on-hit effects already tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub life_steal: Option<f64>,
+    /// Of a heal that lasts while something burns, the share each further target adds to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heal_further: Option<f64>,
     /// A takedown gives it back only when the ability itself makes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub own_blow: bool,

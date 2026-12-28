@@ -25,10 +25,10 @@ export function runeEdgeOf(lane: ProgressLane | null | undefined): Edge | null {
     : null;
 }
 
-// A rounded or incomplete estimate cannot replace what the motor decided from the full figures.
+// A rounded or incomplete estimate cannot replace what the motor decided from the full figures. One
+// of the two parts may have no figure, and then the other one carries the answer.
 export function verdictOf(lane: ProgressLane | null | undefined): Verdict {
-  const edge = edgeOf(lane);
-  if (!lane || !edge || lane.untried) return 'measuring';
+  if (!lane || lane.untried || (!edgeOf(lane) && !runeEdgeOf(lane))) return 'measuring';
   return lane.verdict;
 }
 

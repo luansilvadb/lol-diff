@@ -96,9 +96,24 @@ fn controls(all: &mut [Control], what: &str, times: f64) {
         return;
     }
     let held_back = all.iter().any(|control| mine(control) && control.conditional);
+    let ordinary = all.iter().any(|control| mine(control) && !control.conditional);
+    if what == "Stun" && !(held_back && ordinary) && all.iter().any(mine) {
+        dragged_without(all, 1.0 - times);
+    }
     for control in all.iter_mut().filter(|control| mine(control) && control.conditional == held_back) {
         control.duration = share(&seconds(control), times);
         control.conditional = false;
+    }
+}
+
+/// A drag with no time happens within the stun of its key (`control::held`). A stun that is only
+/// sometimes there does not take its place the rest of the times.
+fn dragged_without(all: &mut [Control], times: f64) {
+    let untimed = |drag: &&mut Control| {
+        drag.kind == ControlKind::Pull && !drag.conditional && drag.duration.terms.is_empty()
+    };
+    for drag in all.iter_mut().filter(untimed) {
+        drag.duration = share(&seconds(drag), times);
     }
 }
 

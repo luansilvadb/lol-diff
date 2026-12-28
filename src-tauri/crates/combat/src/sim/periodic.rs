@@ -47,7 +47,8 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
         let by = cast.by;
         let held = cast.shared.map(|shared| (shared, sent(step, i)));
         let before = drained(step, i, cast);
-        strikes(step, i, &cast.payload.over, &dose.on, Blow::STAYS, by);
+        let over = Blow::STAYS.stealing(cast.life_steal);
+        strikes(step, i, &cast.payload.over, &dose.on, over, by);
         dose.dealt = drained(step, i, cast) - before;
         if let Some((shared, before)) = &held {
             hold(step, i, *shared, before, &dose.on);
@@ -81,7 +82,7 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         wall::stop(step, i, cast, &mut on);
         on.iter_mut().for_each(|hit| *hit *= shots);
         let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
-        let blow = Blow::of(&kept);
+        let blow = Blow::of(&kept).stealing(cast.life_steal);
         let by = cast.by;
         let held = cast.shared.map(|shared| (shared, sent(step, i)));
         let before = drained(step, i, cast);

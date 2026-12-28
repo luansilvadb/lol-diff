@@ -1,4 +1,4 @@
-use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed};
+use gamedata::kit::BoostStat::{AbilityPower, AttackDamage, AttackSpeed, HealingReceived};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
@@ -27,6 +27,12 @@ pub const PIECES: &[Piece] = &[
         seconds: Said(5),
         boosts_of: Some("P"),
         gains: &[],
+    },
+    // The ground cuts healing while they stand on it; an ordinary enemy walks out about halfway.
+    Piece::Weaken {
+        slot: E,
+        seconds: Of("E", "0.5*GroundDuration+GrievousDuration"),
+        takes: &[Gain { at: "E", stat: HealingReceived, value: "GrievousAmount*100", less: None }],
     },
     // Attacks build the stacks an ability detonates; the chains leave three by themselves.
     Piece::Stored {

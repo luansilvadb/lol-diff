@@ -66,7 +66,10 @@ pub struct ProgressReading {
     pub at: String,
     pub patch: String,
     pub matches: u32,
-    pub total: ProgressTotal,
+    /// Absent where too little was asked about to tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub total: Option<ProgressTotal>,
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Record<string, ProgressTier>"))]
     pub tiers: BTreeMap<String, ProgressTier>,

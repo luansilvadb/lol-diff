@@ -44,13 +44,18 @@ macro_rules! life {
             /// The first hit the champion takes within `seconds` of `slot` deals nothing.
             BlocksFirst { slot: Slot, seconds: Formula },
             /// For `seconds` after `slot`, `share` (0..1) of the damage taken is kept, `first` of it over
-            /// the first `first_seconds`; at the end all of it comes back as health.
+            /// the first `first_seconds`, `most` at most; at the end all of it comes back as health, or
+            /// `missed` (0..1) of it when the blow that ends it finds nobody.
             GivesBack {
                 slot: Slot,
                 seconds: f64,
                 first: Formula,
                 first_seconds: f64,
                 share: Formula,
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                most: Option<Formula>,
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                missed: Option<Formula>,
             },
             /// Once per `cooldown` seconds, what would immobilize the champion does nothing.
             Shrugs { cooldown: Formula },

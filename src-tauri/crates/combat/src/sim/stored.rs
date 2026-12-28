@@ -4,6 +4,7 @@ use super::blow::Blow;
 use super::constants::MAX_SIDE;
 use super::events::Events;
 use super::further::further;
+use super::heals;
 use super::ledger::Ledger;
 use super::smooth::completed;
 use super::step::Step;
@@ -75,5 +76,6 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         step.volley(i, &stored.first, &first, Blow::AIMED, by);
         step.volley(i, &stored.each, &each, Blow::AIMED, by);
         step.volley(i, &stored.while_held, &held, Blow::STAYS, by);
+        heals::stacks(step, i, &stored.while_held, &held);
     }
 }

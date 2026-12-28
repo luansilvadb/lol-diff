@@ -88,6 +88,7 @@ fn every_rule_matters() {
         AllyVamp => (Rule::AllyVamp { share: 0.5, of: combat::AllyPick::Strongest, within: 1.0e4 }, pairs()),
         Overheal => (Rule::Overheal { cap: Formula::flat(600.0) }, sated()),
         HitsMore => (Rule::HitsMore { abilities: 0b1, hits: 3.0 }, counting_each()),
+        Heals => (Rule::Heals(combat::Heals::Abilities { share: 0.5 }), duel()),
         ComesCounted => (Rule::ComesCounted { counted: attacks_and_casts(), already: 4.0 }, counting_all()),
         CountsTimes => (Rule::CountsTimes { ability: 0, times: 3.0 }, counting_all()),
         AttacksCount => (Rule::AttacksCount { counted: attacks_and_casts(), share: 0.2 }, counting_all()),

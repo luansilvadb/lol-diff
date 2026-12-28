@@ -1,4 +1,4 @@
-use super::{Control, Growth, Packet, Slow, Tag};
+use super::{Control, GivesBack, Growth, Packet, Slow, Tag};
 
 /// Something a fighter casts: a champion ability or an item active.
 #[derive(Clone, Debug, Default, PartialEq, PartialOrd)]
@@ -34,6 +34,10 @@ pub struct Ability {
     pub dash_needs_enemy: bool,
     /// Share of on-hit effects applied to whom it hits.
     pub on_hit: f64,
+    /// Share of the life steal that its physical damage applies, on-hit effects included.
+    pub life_steal: f64,
+    /// What it keeps of the damage taken after it, to give back.
+    pub gives_back: Option<GivesBack>,
     /// The next basic attack comes at once.
     pub resets_attack: bool,
     /// The further casts of the same key.
@@ -68,6 +72,9 @@ pub struct Channeled {
     pub breaks: bool,
     /// What it holds its target with, as a suppression, lasts only as long as the channel does.
     pub tethers: bool,
+    /// The damage it does at once comes in one blow when it is over, or as soon as it is broken, in
+    /// the share of it that had gone by. Not for one that comes out as a stream (`Channel`).
+    pub at_end: bool,
 }
 
 /// Whoever got something of the same `group` in the last `seconds` gets only `share` of the next:

@@ -2,6 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import { TIE_MARGIN, verdictOf, verdictOfEdge, waitOf } from '../../../src/features/progress/verdict.ts';
+import { MEASURED } from './measured.ts';
 import { lane } from './readings.ts';
 
 test('a number passes or loses only when its whole margin is on that side of zero', () => {
@@ -31,7 +32,19 @@ test('what almost nobody has tried is being measured, never gold and never a tie
   }
 });
 
-test('without the item figures there is no verdict', () => {
+test('the figure of either part holds each verdict of what coach progress writes', () => {
+  const found = Object.entries(MEASURED.champions).map(([id, lanes]) => [id, verdictOf(lanes.middle)]);
+  assert.deepStrictEqual(Object.fromEntries(found), {
+    ItemsPass: 'passes', ItemsTie: 'ties', ItemsLose: 'loses',
+    RunesPass: 'passes', RunesTie: 'ties', RunesLose: 'loses',
+    Both: 'passes', Neither: 'measuring',
+  });
+  const runes = { verdict: 'loses', runes_wins: -5, runes_margin: 1, matches: 900 } as const;
+  assert.strictEqual(verdictOf(runes), 'loses');
+  assert.strictEqual(verdictOf({ ...runes, untried: true }), 'measuring');
+});
+
+test('without a whole figure of either part there is no verdict', () => {
   assert.strictEqual(verdictOf(null), 'measuring');
   assert.strictEqual(verdictOf({ verdict: 'passes', matches: 9000 }), 'measuring');
   assert.strictEqual(verdictOf({ verdict: 'ties', wins: 0, matches: 9000 }), 'measuring');
