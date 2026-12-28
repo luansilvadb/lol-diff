@@ -1,11 +1,19 @@
 // The drawing of a "?" card says what the engine measured, and nothing else.
+import { createElement } from 'react';
 import { test } from 'vitest';
 import assert from 'node:assert';
 import type { WhyCard } from '../../../src/core/recommendation/generatedTypes.ts';
+import { WhyDrawing } from '../../../src/features/builds/components/why/WhyDrawing.tsx';
 import { drawWhy, LITTLE } from '../../../src/features/builds/whyGraph.ts';
+import { DatabaseService } from '../../../src/features/database/index.ts';
+import { ServiceRegistry } from '../../../src/shared/hooks/services.tsx';
+import { I18nService } from '../../../src/shared/i18n/I18nService.ts';
+import { Translator } from '../../../src/shared/i18n/Translator.ts';
+import { Store } from '../../../src/shared/lib/Store.ts';
 import { fixture } from '../../helpers.ts';
+import { data, draw, t, words } from './stages.ts';
 
-const card = (values: Partial<WhyCard>) => fixture<WhyCard>({ known: true, factors: [], fights: [0.1, 0.02, 0.88], parts: [], because: [], second: null, ...values });
+const card = (values: Partial<WhyCard>) => fixture<WhyCard>({ known: true, long: false, factors: [], fights: [0.1, 0.02, 0.88], parts: [], because: [], second: null, ...values });
 type Fights = [number, number, number];
 const factor = (champion: string, weight: number, fights: Fights = [0, 0, 0]) => ({ kind: 'enemy' as const, champion, weight, fights });
 const part = (item: number, weight: number, fights: Fights = [0, 0, 0]) => ({ item, effect: null, place: null, weight, fights });
@@ -39,4 +47,18 @@ test('nothing is lit before it is known, and a long column has room for each nam
   assert.ok([...factors, ...fights, ...parts, ...lines].every((of) => !of.lit));
   assert.ok(factors.slice(1).every((at, i) => ((at.y - factors[i].y) / 100) * height >= 32));
   assert.ok(factors[0].y > 0 && factors[7].y < 100);
+});
+
+test('the card of an item that only a long match gets to says so, where a usual match is spoken of', () => {
+  const registry = new ServiceRegistry();
+  registry.add(I18nService, new I18nService()).store.set({ translator: new Translator('en') });
+  registry.add(DatabaseService, fixture<DatabaseService>({ store: new Store({ data }) }));
+  const read = (values: Partial<WhyCard>) => words(draw(registry, createElement(WhyDrawing, { card: card(values), item: 3031 })));
+  const said = (values: Partial<WhyCard>) => [t('why.long'), t('why.noMatch')].map((text) => read(values).includes(text));
+
+  assert.deepStrictEqual(said({ long: true }), [true, false]);
+  assert.deepStrictEqual(said({ long: false }), [false, true]);
+  // With somebody to tell of, it goes beside them.
+  assert.deepStrictEqual(said({ long: true, factors: [factor('Zed', 0.7)] }), [true, false]);
+  assert.deepStrictEqual(said({ long: false, factors: [factor('Zed', 0.7)] }), [false, false]);
 });

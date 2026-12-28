@@ -33,8 +33,22 @@ pub(crate) fn bound_to<L: Ledger>(
         weights.map(|weight| weight * there)
     };
     let mut bound = reachable(picked, &open);
-    bound.iter_mut().zip(near).for_each(|(bound, near)| *bound *= near);
+    let team = step.roster.team(step.roster.side(i));
+    let holder = alive(step, i);
     bound
+        .iter_mut()
+        .zip(team.zip(near))
+        .for_each(|(bound, (j, near))| *bound *= near * alive(step, j) * holder);
+    bound
+}
+
+/// A bond holds between the living: neither the dead, whatever they still do, nor an egg.
+fn alive<L: Ledger>(step: &Step<L>, i: usize) -> f64 {
+    if step.board.state[i].health > 0.0 {
+        1.0 - step.view[i].egg
+    } else {
+        0.0
+    }
 }
 
 /// Healing off what the bound ally deals, which flows as life steal does: none of it waits for

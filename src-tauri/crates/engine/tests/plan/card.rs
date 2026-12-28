@@ -126,3 +126,19 @@ fn what_could_be_bought_instead_goes_with_the_ability_ranked_up_first() {
     assert_eq!(instead(&db, &after(SKILLS)), usual);
     assert_ne!(instead(&db, &after("EQWEEREQEQRQQWWRWW")), usual);
 }
+
+#[test]
+fn every_item_of_a_build_is_answered_and_the_last_ones_as_of_a_long_match() {
+    let names = ["Trinity Force", "Black Cleaver", "Sterak's Gage", "Death's Dance", "Eclipse"];
+    let order = names.map(|name| id(db(), name)).to_vec();
+    let asked = |item: u32| WhyRequest { question: question(), order: order.clone(), item: Some(item) };
+    let cards = order.iter().map(|&item| whole_card(db(), db().book().unwrap(), &asked(item), &effort()).unwrap());
+    let long: Vec<bool> = cards
+        .map(|card| {
+            assert!(card.known && !card.because.is_empty(), "{card:?}");
+            card.long
+        })
+        .collect();
+    assert_eq!((long.first(), long.last()), (Some(&false), Some(&true)), "{long:?}");
+    assert!(long.windows(2).all(|two| two[0] <= two[1]), "{long:?}");
+}

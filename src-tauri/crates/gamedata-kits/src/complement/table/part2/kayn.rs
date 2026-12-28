@@ -71,14 +71,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::State("ShadowAssassin/E", SlowImmune, Some(Of("E", "MaxInCombatTime")))),
     Piece::Fix(Fix::CooldownByRank("ShadowAssassin/E", "AssassinCDReduction")),
     Piece::Fix(Fix::Drop("ShadowAssassin/R", "SlayerDamage")),
-    Piece::Transform {
-        slot: None,
-        forms: &[ASSASSIN, SLAYER],
-        seconds: None,
-        boosts_of: None,
-        gains: &[],
-        attack_range: None,
-    },
+    Piece::ChosenForm { sturdy: SLAYER, deadly: ASSASSIN },
     // He is inside the target, and strikes when he comes out.
     Piece::Fix(Fix::CastTime("R", Of("R", "InfestDuration"))),
     Piece::Fix(Fix::Over("R", "Damage", Of("R", "InfestDuration"))),

@@ -4,7 +4,7 @@ use super::defense::{Defense, Lifeline, Revive, Stasis};
 use super::lower::Against as Ctx;
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
-use crate::input::{Against, Effect};
+use crate::input::{Against, Effect, Rule};
 
 /// How much of something comes back each second; what has no cooldown is always there.
 fn recharge(cooldown: f64) -> f64 {
@@ -92,10 +92,16 @@ pub(crate) fn lower(effect: &Effect, source: u8, ctx: &Ctx, defense: &mut Defens
             health_share,
             delay,
             cooldown,
-        } => defense.revives.push(Revive {
+        }
+        | Effect::Rule(Rule::Hatch {
+            health_share,
+            delay,
+            cooldown,
+        }) => defense.revives.push(Revive {
             share: share(*health_share),
             delay: ctx.felt(positive(*delay)),
             recharge: recharge(*cooldown),
+            exposed: matches!(effect, Effect::Rule(_)),
         }),
         Effect::Reflect {
             kind,

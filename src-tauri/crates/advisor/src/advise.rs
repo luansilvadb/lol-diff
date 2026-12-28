@@ -4,7 +4,7 @@ use crate::changes::{is_stray, Open};
 use crate::hold::{self, Decision};
 use crate::next::shop;
 use crate::request::{Advice, Previous, Request};
-use crate::search::{search, Context, Shape};
+use crate::search::{late, search, Context, Shape};
 use crate::stage::Situation;
 use crate::timeline::Opening;
 use crate::value::memo::Evaluator;
@@ -53,7 +53,7 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
     let mut eval = Evaluator::new(judge, config.threads, ctx.clock.anchors);
     let shape = Shape::new(catalog, &ctx.player, request);
     let Decision {
-        found,
+        mut found,
         kept,
         weighed,
         begun,
@@ -66,6 +66,11 @@ fn planned(ctx: Context, judge: &dyn Judge, request: &Request) -> Advice {
             begun: Vec::new(),
         },
     };
+    // A recommendation that stays keeps its last places, and a sketch never gets to them.
+    if !(kept || ctx.rough) {
+        let shape = Shape::new(catalog, &ctx.player, request);
+        late(&ctx, &mut eval, &shape, &request.situation, &mut found);
+    }
     let shop = shop(&ctx, &mut eval, &found.order, &begun);
     let timeline = ctx.timeline(&found.order, Opening::At(ctx.first_visit));
     let previous = Previous {

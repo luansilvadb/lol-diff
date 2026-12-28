@@ -46,7 +46,7 @@ export function WhyDrawing({ card, item }: { card: WhyCard; item: number | null 
             </WhyNode>
           );
         })}</ul>
-        {factors.length ? null : <p>{t('why.noMatch')}</p>}
+        {card.long ? <p>{t('why.long')}</p> : factors.length ? null : <p>{t('why.noMatch')}</p>}
       </section>
       <section className="why-fights">
         <h3>{t('why.fights')}</h3>

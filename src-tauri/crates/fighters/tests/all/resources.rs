@@ -5,6 +5,8 @@ use crate::common::{at_11, close, each, fighter, read_kits, triggered};
 use fighters::Person;
 
 const Q: usize = 0;
+const W: usize = 1;
+const E: usize = 2;
 const R: usize = 3;
 
 /// What each thing that gives mana back gives, and how long it takes.
@@ -84,6 +86,46 @@ fn a_key_that_gives_back_gives_what_its_rank_and_the_level_say() {
 }
 
 #[test]
+fn what_only_the_keys_own_kill_gives_back_comes_in_half_the_takedowns() {
+    // Rend, Super Scorcher Breath and Plasma Fission give 20, 15 and 30 at these ranks.
+    assert_eq!(gives("Kalista"), [10.0]);
+    assert_eq!(gives("Smolder"), [7.5]);
+    assert_eq!(gives("Velkoz"), [15.0]);
+    for (champion, key) in [("Leblanc", Q), ("Annie", Q), ("Cassiopeia", E), ("Darius", W)] {
+        let made = fighter(&at_11(champion), &[]);
+        close(given(&made)[0].0, 0.5 * made.abilities[key].mana_cost);
+    }
+    // Any kill of his counts for Karthus, not only one by Defile.
+    assert_eq!(gives("Karthus"), [30.0]);
+}
+
+#[test]
+fn a_key_that_hits_gives_back_what_its_text_says() {
+    let milio = fighter(&at_11("Milio"), &[]);
+    close(given(&milio)[0].0, 0.5 * milio.abilities[Q].mana_cost);
+    // The share climbs with the rank: 40% of 60 at the first, half of 120 at the fifth.
+    assert_eq!(gives("TahmKench"), [0.4 * 60.0]);
+    let maxed = fighter(&Person { ranks: Some([5, 5, 3, 2]), ..at_11("TahmKench") }, &[]);
+    close(given(&maxed)[0].0, 0.5 * 120.0);
+    // One card in three, of the 70 of the first rank.
+    assert_eq!(gives("TwistedFate"), [0.33 * 70.0]);
+    // No sooner than the mark that lets her claim a splinter comes back.
+    let syndra = fighter(&at_11("Syndra"), &[]);
+    let waits: Vec<f64> = triggered(&syndra)
+        .filter(|(_, _, does)| does.packets.iter().any(|packet| packet.effect == PacketEffect::Mana))
+        .map(|(_, _, does)| does.cooldown)
+        .collect();
+    assert_eq!(waits, [8.0]);
+}
+
+#[test]
+fn energy_from_a_shadow_takes_a_hit_that_lands() {
+    let zed = fighter(&at_11("Zed"), &[]);
+    let events = restore_events(&zed);
+    assert!(matches!(events[..], [Event::Landed(counted)] if counted.abilities != 0), "{events:?}");
+}
+
+#[test]
 fn what_takes_its_time_or_is_for_a_friend() {
     let singed = fighter(&at_11("Singed"), &[]);
     let (amount, delivery, _) = given(&singed)[0];
@@ -96,11 +138,12 @@ fn what_takes_its_time_or_is_for_a_friend() {
 }
 
 #[test]
-fn the_twenty_two_resource_champions_restore_on_their_reported_event() {
+fn every_resource_champion_restores_on_its_reported_event() {
     let champions = [
-        "Akali", "Ambessa", "Brand", "Chogath", "Ezreal", "Hwei", "Jayce", "Kalista", "Karthus",
-        "Kassadin", "Kennen", "Leblanc", "Leesin", "Malzahar", "Pyke", "Shen", "Singed", "Smolder",
-        "Velkoz", "Xerath", "Yuumi", "Zed",
+        "Akali", "Ambessa", "Annie", "Brand", "Cassiopeia", "Chogath", "Darius", "Ezreal", "Hwei",
+        "Jayce", "Kalista", "Karthus", "Kassadin", "Kennen", "Leblanc", "Leesin", "Malzahar", "Milio",
+        "Pyke", "Shen", "Singed", "Smolder", "Syndra", "TahmKench", "TwistedFate", "Velkoz", "Xerath",
+        "Yuumi", "Zed",
     ];
     for champion in champions {
         let mut person = at_11(champion);
@@ -109,7 +152,8 @@ fn the_twenty_two_resource_champions_restore_on_their_reported_event() {
         }
         let events = restore_events(&fighter(&person, &[]));
         assert!(!events.is_empty(), "{champion} has no resource return");
-        if matches!(champion, "Kennen" | "Shen") {
+        // Only Kennen is paid for each enemy: the rest once a use, however many it goes through.
+        if champion == "Kennen" {
             assert!(events.iter().any(|event| matches!(event, Event::Counted(_))), "{champion}");
         } else {
             assert!(events.iter().all(|event| !matches!(event, Event::Counted(_))), "{champion}");

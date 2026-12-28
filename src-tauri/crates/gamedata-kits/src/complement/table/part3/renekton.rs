@@ -25,8 +25,15 @@ pub const PIECES: &[Piece] = &[
     Piece::OnHitShare { slot: W, take: Take("W", "BasicTotalDamage"), share: Said(2), times: None },
     Piece::Fix(Fix::Explained("W", "shield")),
     Piece::Recast { slot: E, times: Said(1), seconds: Some(Of("E", "DiceTimer")), hits: &[Take("E", "BasicDamage")] },
-    // Only with fury, which he keeps for the other two.
+    // The armor is the target's to lose, with fury.
     Piece::Fix(Fix::DropBoost("E", Armor)),
+    Piece::Fix(Fix::Shred {
+        at: "E",
+        armor: Some("EnragedArmorShred"),
+        magic_resist: None,
+        percent: true,
+        seconds: Of("E", "ShredTimer"),
+    }),
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
     Piece::Fix(Fix::Every("R", "TotalDamagePerSecond", Said(1), Some(Of("R", "BuffDuration")))),
     Piece::Fix(Fix::HitNeeds("Q", "EmpDamage", FURY)),
@@ -38,4 +45,5 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::UpTo("W", Stun, Of("W", "EnragedStunDuration"))),
     Piece::Fix(Fix::ControlNeeds("W", Stun, FURY)),
     Piece::Fix(Fix::HitNeeds("E", "EmpDamage", FURY)),
+    Piece::Fix(Fix::ShredNeeds("E", FURY)),
 ];

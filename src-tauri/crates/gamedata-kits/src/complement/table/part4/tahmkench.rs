@@ -1,13 +1,13 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::{Ground, Slow, Stun, Suppress};
-use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::Always;
 use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Restore};
 
-use Num::{Of, Reach};
+use Num::{Of, Reach, Said};
 
 pub const PIECES: &[Piece] = &[
     // The stun spends three stacks of the passive, which attacks and the tongue leave.
@@ -60,4 +60,10 @@ pub const PIECES: &[Piece] = &[
         within: Of("E", "ThresholdRadius"),
         seconds: Of("E", "ShieldDuration"),
     },
+    // A champion hit gives back the same share of the cost as of the cooldown.
+    Piece::Restores(Restore {
+        amount: Some(("W", "ChampRefund")),
+        of_cost: Some((W, Said(0))),
+        ..restore(W, &[Hit(W)], "")
+    }),
 ];

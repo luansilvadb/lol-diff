@@ -3,12 +3,12 @@
 
 use super::defense::Defense;
 use super::lower::Against;
-use super::offense::{Offense, Proc, Shred, Stack};
+use super::offense::{Offense, PastDeath, Proc, Shred, Stack};
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use super::sanitize_words::{bonus, condition};
 use super::{compile_counted, compile_defense, compile_extras, compile_swap};
-use crate::input::Effect;
+use crate::input::{Effect, Rule};
 
 pub(crate) fn lower(
     effect: &Effect,
@@ -118,8 +118,24 @@ pub(crate) fn lower(
         } => offense
             .speed
             .push((number(*extra, 0.0, 5.0), ctx.felt(positive(*seconds)))),
+        Effect::Rule(Rule::PastDeath {
+            seconds,
+            casts,
+            attacks,
+            hits,
+        }) => {
+            offense.past_death = Some(PastDeath {
+                source,
+                seconds: ctx.felt(number(*seconds, 0.0, 30.0)),
+                casts: *casts,
+                attacks: *attacks,
+                hits: ctx.hits(hits),
+            });
+        }
         // Applied to the allies before compiling them (`aura`).
         Effect::Aura { .. } => {}
+        // A second life, whatever the words it comes in.
+        Effect::Rule(Rule::Hatch { .. }) => compile_defense::lower(effect, source, ctx, defense),
         // Compiled after the abilities they change or sit beside (`compile`).
         Effect::Rule(_) | Effect::Triggered { .. } => {}
         Effect::NthBeside(_)

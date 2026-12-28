@@ -7,9 +7,12 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use super::super::super::piece::{Fix, Gain, Num, Piece};
 
-use Num::{Of, Said};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
+    // The necklace, whose numbers only the wiki gives: 1% of bonus attack damage for one trophy
+    // and 25% for five.
+    Piece::Trophies { share: Hundredths(1), most: 5 },
     // Four casts, and one ability comes once more, stronger, without its cooldown.
     Piece::Empower { counted: &[Cast(Q), Cast(W), Cast(E)], every: Of("P", "MaxFerocity") },
     // From the brush only; the ultimate leaps by itself.

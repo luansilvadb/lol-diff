@@ -5,7 +5,7 @@ use super::landed::Landed;
 use super::ledger::Ledger;
 use super::step::Step;
 use super::{
-    attacking, casting, channeling, counters, extras, gather, heals, late, periodic, procs, stacks,
+    attacking, casting, channeling, counters, extras, gather, haunt, heals, late, periodic, procs, stacks,
     stored, triggers,
 };
 
@@ -30,6 +30,7 @@ pub(crate) fn act<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events) 
     heals::burning(step, i, events);
     stacks::grow(step, i, events);
     triggers::run(step, i, events);
+    haunt::burst(step, i);
     step.swings[i] = events.swings;
     step.keys[i] = events.cast_count;
     if step.roster.guarded || step.roster.shares_hits {

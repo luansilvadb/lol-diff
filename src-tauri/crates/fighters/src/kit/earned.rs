@@ -1,7 +1,7 @@
 //! Keys that have to be earned: they open with so many attacks or hits, and none of those has been
 //! made when a fight starts.
 
-use combat::{Effect, Event};
+use combat::{Effect, Event, Packet};
 use gamedata::kit::{Kit, Mechanic, Slot, Trigger};
 
 use super::boost;
@@ -9,6 +9,8 @@ use super::cooldown::rate;
 use super::hits::{self, Way};
 use super::keys::Key;
 use crate::context::Ctx;
+use crate::formula::scaled;
+use crate::guess;
 use crate::left_out::{LeftOut, Why};
 use crate::words;
 
@@ -42,18 +44,27 @@ fn price(kit: &Kit, slot: Slot) -> Option<Price<'_>> {
 }
 
 /// A form with no keys of its own that a takedown opens the way to: from then on the champion has
-/// what it gives.
-pub(super) fn form(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Option<Effect> {
-    let Mechanic::Transform { slot: None, forms, seconds, boosts, .. } = mechanic else { return None };
+/// what it gives. In some fights it is still up from the one before.
+pub(super) fn form(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> {
+    let Mechanic::Transform { slot: None, forms, seconds, boosts, .. } = mechanic else { return Vec::new() };
     let opens = |slot: &Slot| price(kit, *slot).is_some_and(|price| price.counted == [Trigger::Takedown]);
     let key = [Slot::Q, Slot::W, Slot::E, Slot::R].into_iter().find(opens).filter(|_| forms.is_empty());
     let (Some(slot), Some(seconds)) = (key, seconds) else {
         ctx.note(|| LeftOut::new("passive", "the second form", Why::OtherForm, 0.0));
-        return None;
+        return Vec::new();
     };
     let rank = ctx.who.rank(slot);
-    let given = boosts.iter().filter_map(|raised| boost::own(ctx, "passive", raised, rank, *seconds)).collect();
-    (rank > 0).then(|| hits::whenever(Event::Takedown, *seconds, given)).flatten()
+    let given: Vec<Packet> =
+        boosts.iter().filter_map(|raised| boost::own(ctx, "passive", raised, rank, *seconds)).collect();
+    let part = |share: f64| {
+        let less = |packet: &Packet| Packet { amount: scaled(packet.amount.clone(), share), ..packet.clone() };
+        given.iter().map(less).collect()
+    };
+    let kept = guess::FORM_KEPT;
+    let opening = Event::Cast(ctx.who.casts.own());
+    let ways = [(Event::Takedown, *seconds, part(1.0 - kept)), (opening, guess::WHOLE_FIGHT, part(kept))];
+    let made = ways.into_iter().filter_map(|(on, every, packets)| hits::whenever(on, every, packets));
+    made.filter(|_| rank > 0).collect()
 }
 
 /// Seconds to earn it.

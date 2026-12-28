@@ -22,6 +22,11 @@ impl Timeline {
         }
     }
 
+    /// What the run ends with.
+    pub(crate) fn last_bag(&self) -> Option<&Bag> {
+        self.states.last().map(|(_, bag)| bag)
+    }
+
     /// Which inventory is in force at `minute`.
     pub(crate) fn state_at(&self, minute: f64) -> usize {
         self.states

@@ -83,6 +83,7 @@ fn drawn(db: &Db, book: &Book, request: &WhyRequest, items: &[u32], all: &[Why],
     });
     let card = WhyCard {
         known: gain > 0.0,
+        long: request.item.is_some() && all.iter().any(|why| why.long),
         factors: enemies.chain(others).collect(),
         fights: summed(all.iter().map(|why| why.scenes)).map(&share),
         parts: request.item.map_or_else(|| items_of(items, all), |id| effects_of(book, id, all.first())),
@@ -104,6 +105,8 @@ pub fn card(db: &Db, book: &Book, request: &WhyRequest, known: &[Why]) -> WhyCar
 pub fn whole_card(db: &Db, book: &Book, request: &WhyRequest, effort: &Effort) -> Option<WhyCard> {
     let asked = asked(db, book, request);
     let question = ItemQuestion { previous: None, ..request.question.clone() };
+    // The card of a whole build tells of what an ordinary match gets to.
+    let effort = &Effort { ordinary: request.item.is_none(), ..effort.clone() };
     let all = asked.weigh(&question, effort)?;
     let mut rest = Vec::new();
     for kind in REST {

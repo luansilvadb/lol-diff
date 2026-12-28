@@ -48,6 +48,9 @@ pub struct Effort {
     /// Runs every fight three times, a little apart (`combat::simulate_steady`). The README says
     /// why it is not the usual way.
     pub steady: bool,
+    /// Why: tells only what a match of ordinary length gets to and still holds by then, as a whole
+    /// build is told. What a build has beyond that takes as long to look at as the rest of it.
+    pub ordinary: bool,
     pub stop: Stop,
 }
 
@@ -57,6 +60,7 @@ impl Default for Effort {
             planner: Config::default(),
             lineups: LINEUPS,
             steady: false,
+            ordinary: false,
             stop: Stop::default(),
         }
     }

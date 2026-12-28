@@ -91,8 +91,21 @@ macro_rules! keys {
                 sooner: Formula,
                 stronger: Formula,
             },
+            /// `slot` casts a copy of an enemy's ultimate. Where that does not grow with ability power,
+            /// each point of total or bonus attack damage it reads is this much of it.
+            Hijack { slot: Slot, per_attack_damage: f64, per_bonus_attack_damage: f64 },
             /// `slot` can be cast only in the form the `Transform` gives.
             NeedsForm { slot: Slot },
+            /// Once per `cooldown`, shared with the others of its kind, `slot` also does this, for a
+            /// champion whose build leans that way.
+            Awakens {
+                leaning: Leaning,
+                slot: Slot,
+                cooldown: Formula,
+                hits: Vec<Hit>,
+                #[serde(default, skip_serializing_if = "Vec::is_empty")]
+                boosts: Vec<Boost>,
+            },
             /// Casting `slot` swaps the basic attack for a second one, and back. A fight is fought with
             /// both: the one in hand at a time is the one that serves there.
             SwapsAttack {

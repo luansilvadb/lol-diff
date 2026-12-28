@@ -3,7 +3,7 @@
 use combat::{Effect, Filter, Rule, Strike};
 use gamedata::kit::{Hit, HitKind, Kit, Mechanic, Slot, Target};
 
-use super::PASSIVE;
+use super::{death, PASSIVE};
 use crate::context::{ordinary, Ctx};
 use crate::formula::{number, scaled};
 use crate::guess;
@@ -42,18 +42,16 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
             let part = number(ctx, share, rank).clamp(0.0, 1.0) / f64::from((*every).max(1));
             vec![Effect::AttackIs { hits: split(part, *kind) }]
         }
-        Mechanic::Revive { cooldown, health, seconds } => {
+        Mechanic::Revive { cooldown, health, seconds, exposed } => {
             // A key that can also go to an ally (`allies::rescue`) is the champion's own half as often.
             let lent = !ctx.who.alone && kit.abilities.iter().any(|a| a.slot == Slot::R && a.target == Target::Ally);
             let kept = if lent { 1.0 - guess::ON_A_FRIEND } else { 1.0 };
             let share = number(ctx, health, rank) / ctx.stats().health.max(1.0);
-            vec![Effect::Revive {
-                health_share: share.clamp(0.01, 1.0),
-                delay: seconds.unwrap_or(guess::MARK_SECONDS),
-                cooldown: cooldown
-                    .as_ref()
-                    .map_or(0.0, |given| back_in(ctx, kit, number(ctx, given, rank), rank) / kept),
-            }]
+            let health_share = share.clamp(0.01, 1.0);
+            let delay = seconds.unwrap_or(guess::MARK_SECONDS);
+            let cooldown =
+                cooldown.as_ref().map_or(0.0, |given| back_in(ctx, kit, number(ctx, given, rank), rank) / kept);
+            vec![death::second_life(*exposed, health_share, delay, cooldown)]
         }
         Mechanic::DealtAgain { of, share, .. } => {
             let of = if *of == HitKind::Physical { Filter::Physical } else { Filter::Magic };

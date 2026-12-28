@@ -3,7 +3,7 @@
 mod common;
 
 use common::{ability, at, close, hit, kit};
-use gamedata::kit::{HitKind, Slot, When};
+use gamedata::kit::{HitKind, Mechanic, Slot, When};
 use gamedata_kits::coverage;
 
 #[test]
@@ -17,7 +17,12 @@ fn a_percentage_never_passes_for_a_flat_number() {
 #[test]
 fn a_percentage_of_missing_health_is_a_share_and_not_more_base_damage() {
     let belveth = kit("belveth");
-    let burst = hit(ability(&belveth, Slot::R), "TotalExplosionDamage");
+    // The burst of R goes off by itself after a takedown, so the sheet keeps it with that.
+    let burst = belveth.mechanics.iter().find_map(|mechanic| match mechanic {
+        Mechanic::OnCooldown { hits, .. } => hits.iter().find(|hit| hit.source == "TotalExplosionDamage"),
+        _ => None,
+    });
+    let burst = burst.expect("the burst");
     // 150 + 100% AP x 1.5 + 20% of the 2000 health the target is missing.
     close(at(&burst.formula, 1, 6), 150.0 + 1.5 * 100.0 + 0.2 * 2000.0);
 }

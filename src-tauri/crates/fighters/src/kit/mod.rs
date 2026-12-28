@@ -10,6 +10,7 @@ mod carried;
 mod cast;
 mod changed;
 mod charge;
+mod chosen;
 mod control;
 mod cooldown;
 mod earned;
@@ -38,6 +39,7 @@ mod shared;
 mod shove;
 mod slot;
 mod swaps;
+mod theft;
 mod whom;
 
 use combat::{Effect, Rule as Fight};
@@ -108,6 +110,7 @@ pub(crate) fn champion<'a>(ctx: &Ctx, kit: &'a Kit) -> Champion<'a> {
             out
         }));
     }
+    effects.push(Late::new(ctx, move |ctx| chosen::passive(ctx, kit)));
     for mechanic in &kit.mechanics {
         effects.push(Late::new(ctx, move |ctx| within(kit, mechanics::effects(ctx, kit, mechanic))));
     }

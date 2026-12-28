@@ -618,6 +618,7 @@
   "why.openBuild": "Why this build?",
   "why.title": "Why {item}?",
   "why.match": "Match",
+  "why.long": "Only in a long match",
   "why.noMatch": "Good for a usual match",
   "why.fights": "Fights",
   "why.item": "The item",

@@ -9,6 +9,9 @@ macro_rules! life {
                 cooldown: Option<Formula>,
                 health: Formula,
                 seconds: Option<f64>,
+                /// The enemy can still take what comes back, all the while.
+                #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+                exposed: bool,
             },
             /// `share` of the damage taken is kept, `max` at most; a cast of `slot` turns it into a
             /// shield for `seconds`, and out of a fight `healed` of it comes back as health.

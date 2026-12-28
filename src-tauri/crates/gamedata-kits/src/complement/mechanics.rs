@@ -151,9 +151,12 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
             Mechanic::Empower { counted: counted.to_vec(), every: count(sheet, every)? }
         }
         other @ Piece::SwapsAttack { .. } => swaps::build(sheet, taken, other)?,
-        other @ (Piece::Counter { .. } | Piece::CritRule { .. } | Piece::Transform { .. } | Piece::Steal { .. }) => {
-            growth::build(sheet, other)?
-        }
+        other @ (Piece::Counter { .. }
+        | Piece::CritRule { .. }
+        | Piece::Transform { .. }
+        | Piece::ChosenForm { .. }
+        | Piece::Trophies { .. }
+        | Piece::Steal { .. }) => growth::build(sheet, other)?,
         other @ (Piece::CostGrows { .. } | Piece::Restores(_)) => spends::build(sheet, other)?,
         other => unlocks::build(sheet, taken, other)?,
     })

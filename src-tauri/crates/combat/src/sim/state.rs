@@ -12,6 +12,8 @@ use crate::input::ControlKind;
 pub(crate) const SLOW: usize = 7;
 pub(crate) const WOUND: usize = 8;
 pub(crate) const HOLDS: usize = 9;
+/// Where the egg of a second life the enemy can still take stands, past every `StateKind`.
+pub(crate) const EGG: usize = 10;
 
 /// What changes on a fighter from step to step (abilities and effects keep their own memory).
 #[derive(Clone, Copy, Debug, Default)]
@@ -30,8 +32,8 @@ pub(crate) struct State {
     /// is in the air counts as stunned too.
     pub holds: Timers<HOLDS>,
     pub slow_share: f64,
-    /// Seconds left of each `StateKind`, by its position.
-    pub kinds: Timers<10>,
+    /// Seconds left of each `StateKind`, by its position, then of the egg.
+    pub kinds: Timers<11>,
     /// Spell shields.
     pub veil: Veil,
     /// Shred stacks each enemy put here.

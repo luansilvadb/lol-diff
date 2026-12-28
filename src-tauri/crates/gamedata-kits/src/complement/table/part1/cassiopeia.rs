@@ -1,7 +1,9 @@
 use gamedata::kit::Circumstance::Behind;
 use gamedata::kit::ControlKind::{Ground, Slow, Stun};
+use gamedata::kit::Slot::E;
+use gamedata::kit::Trigger::Takedown;
 
-use super::super::super::piece::{Fix, Goes, Num, Piece};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Restore};
 
 use Num::{Hundredths, Of, Said};
 
@@ -24,4 +26,7 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::Width("Q", Of("Q", "200"))),
     Piece::Fix(Fix::ControlLacks("R", Stun, Behind)),
     Piece::Fix(Fix::ControlNeeds("R", Slow, Behind)),
+    // A kill with the fang gives its cost back.
+    Piece::Fix(Fix::OwnBlow("E")),
+    Piece::Restores(Restore { amount: None, of_cost: Some((E, Said(1))), ..restore(E, &[Takedown], "") }),
 ];

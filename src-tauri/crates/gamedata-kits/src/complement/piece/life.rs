@@ -55,7 +55,7 @@ macro_rules! life {
                 slot: Slot,
                 seconds: (At, Name),
             },
-            /// `Revive` with all of the health.
+            /// `Revive` with all of the health, as an egg the enemy can still kill.
             Rebirth {
                 cooldown: (At, Name),
                 seconds: Num,

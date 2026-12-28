@@ -8,7 +8,7 @@ use super::ledger::Ledger;
 use super::release::release;
 use super::smooth::{covered, Bounds};
 use super::step::Step;
-use super::{channeling, stored, waits};
+use super::{channeling, haunt, stored, waits};
 use crate::input::ControlKind;
 use crate::model::cast::Waits;
 use crate::rules::pace::MAX_HASTE;
@@ -21,7 +21,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     }
     let (view, dt) = (&step.view[i], step.dt);
     let state = &step.board.state[i];
-    let able = view.free * (1.0 - covered(state.held(ControlKind::Silence), dt));
+    let able = view.free * view.casting * (1.0 - covered(state.held(ControlKind::Silence), dt));
     let grounded = covered(state.held(ControlKind::Ground), dt);
     let haste = roster.units[i].stats.ability_haste.clamp(0.0, MAX_HASTE);
     let raised = (haste + view.bonus.ability_haste.at_least(0.0)).at_most(MAX_HASTE);
@@ -68,14 +68,16 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     }
     // Neither the time of the step nor the mana can be overspent. Time shrinks everything
     // together; missing mana only what costs some.
+    let free = haunt::free(&roster.units[i], step.board.haunt[i].uses);
     let state = &mut step.board.state[i];
     let time = enough(seconds, time_left);
-    let paid = enough(mana * time, state.mana);
-    state.mana = (state.mana - mana * time * paid).at_least(0.0);
+    let owed = mana * time * (1.0 - free);
+    let paid = enough(owed, state.mana);
+    state.mana = (state.mana - owed * paid).at_least(0.0);
 
     for (c, (want, cast)) in wants.iter().zip(casts).enumerate().take(keyed) {
         let priced = cast.mana_cost > 0.0 || cast.mana_first > 0.0;
-        let afforded = if priced { paid } else { 1.0 };
+        let afforded = if priced { free + (1.0 - free) * paid } else { 1.0 };
         let uses = want * time * afforded;
         if uses <= 0.0 {
             continue;

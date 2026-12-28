@@ -63,6 +63,8 @@ pub(crate) struct Revive {
     pub share: f64,
     pub delay: f64,
     pub recharge: f64,
+    /// There to be hit while it is away.
+    pub exposed: bool,
 }
 
 impl Default for Defense {

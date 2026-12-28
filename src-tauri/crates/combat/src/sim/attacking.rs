@@ -5,6 +5,7 @@ use super::constants::MAX_SIDE;
 use super::empowered::empowered;
 use super::events::Events;
 use super::extras;
+use super::haunt;
 use super::ledger::Ledger;
 use super::on_hit;
 use super::reflect::reflect;
@@ -27,7 +28,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     let (view, aim) = (&step.view[i], &step.aim[i]);
     let rate = rate(step, i);
     let disarmed = covered(step.board.state[i].held(ControlKind::Disarm), step.dt);
-    let able = view.free * (1.0 - disarmed);
+    let able = view.free * view.swinging * (1.0 - disarmed);
     // Only the keys have a place in `used`: what goes off by itself is paid for a step later.
     let (mut held, mut resets, mut channeled) = (0.0, 0.0, 0.0);
     for c in events.wrote.each() {
@@ -96,6 +97,7 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
         let by = Source::Effect(usize::from(magazine.source));
         step.volley(i, &magazine.last, &last, Blow::ATTACK, by);
     }
+    haunt::blows(step, i, &counts);
     empowered(step, i, events);
     extras::while_ready(step, i, &counts);
     mark(step, i, &counts);

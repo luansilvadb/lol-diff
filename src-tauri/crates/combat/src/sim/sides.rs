@@ -14,11 +14,12 @@ pub(crate) fn cut_at_death(
     before: &[f64; MAX_UNITS],
     end: &mut [f64; MAX_UNITS],
     (took, excess, revived): (&[f64; 2], &[f64; 2], &[bool; MAX_UNITS]),
+    haunted: [bool; 2],
 ) -> (f64, [f64; 2]) {
     let after = totals(roster, end);
     // The share of the step each team lasted.
     let lasted = [0, 1].map(|side| {
-        if after[side] > 0.0 {
+        if after[side] > 0.0 || haunted[side] {
             1.0
         } else {
             took[side] / (took[side] + excess[side])

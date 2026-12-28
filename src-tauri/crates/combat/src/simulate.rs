@@ -112,6 +112,11 @@ pub(crate) fn fight<L: Ledger>(
         return Err(SimError::TooManyAbilities);
     }
 
+    let taken = model::hijack::taken(sides);
+    let sides = taken
+        .as_ref()
+        .map_or(sides, |[mine, theirs]| [mine.as_slice(), theirs.as_slice()]);
+
     let orders = sides.map(canonical);
     let mut sorted = sides.map(|team| [&team[0]; MAX_SIDE]);
     for ((team, order), sorted) in sides.iter().zip(&orders).zip(&mut sorted) {

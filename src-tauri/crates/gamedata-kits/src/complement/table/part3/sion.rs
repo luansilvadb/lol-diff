@@ -2,7 +2,7 @@ use gamedata::kit::Circumstance::Far;
 use gamedata::kit::ControlKind::{KnockBack, KnockUp, Slow, Stun};
 use gamedata::kit::Slot::W;
 use gamedata::kit::StateKind::CcImmune;
-use gamedata::kit::When::{Always, IfCondition};
+use gamedata::kit::When::Always;
 use gamedata::kit::{BoostStat, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
@@ -12,8 +12,8 @@ use Num::{Hundredths, Of, Said};
 pub const PIECES: &[Piece] = &[
     // Only once dead. His health then runs out by itself in seven seconds, or in about five with
     // somebody hitting him, and all he can do is attack.
-    Piece::Fix(Fix::When("P", "PercentMaxHP", IfCondition)),
-    Piece::PastDeath { seconds: Said(5), casts: false, attacks: true, hits: &[] },
+    Piece::Fix(Fix::When("P", "PercentMaxHP", Always)),
+    Piece::PastDeath { seconds: Said(5), casts: false, attacks: true, hits: &[Take("P", "PercentMaxHP")] },
     // Thrown up and held at once: the hold is the longer one. The slow is a moment's.
     Piece::Fix(Fix::DropControl("Q", KnockUp)),
     Piece::Fix(Fix::Lasts("Q", Slow, Hundredths(25))),

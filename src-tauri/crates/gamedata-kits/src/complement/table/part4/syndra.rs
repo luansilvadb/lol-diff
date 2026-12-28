@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::AbilityHaste;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::True;
-use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Slot::{E, P, Q, R, W};
 use gamedata::kit::Trigger::AbilityHit;
 use gamedata::kit::When::{AtBest, IfCondition};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Restore, Take};
 
 use Num::Of;
 
@@ -91,4 +91,7 @@ pub const PIECES: &[Piece] = &[
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["Q", "W"])),
     Piece::Goes(Goes::Width("W", Num::Width("SyndraWCast"))),
+    // For each splinter claimed from an enemy, which takes two abilities and no sooner than the mark
+    // allows.
+    Piece::Restores(Restore { every: Of("P", "PassiveMarkCooldown"), ..restore(P, &[AbilityHit], "ManaPerProc") }),
 ];

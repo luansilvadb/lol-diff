@@ -5,6 +5,7 @@ mod apart;
 mod beam;
 mod complete;
 mod context;
+mod late;
 mod moves;
 mod pick;
 mod places;
@@ -19,6 +20,7 @@ mod timing;
 
 pub use apart::Apart;
 pub(crate) use context::Context;
+pub(crate) use late::{late, FAR};
 pub use places::Places;
 pub(crate) use shape::Shape;
 

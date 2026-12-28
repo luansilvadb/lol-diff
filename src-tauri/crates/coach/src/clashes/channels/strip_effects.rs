@@ -29,6 +29,7 @@ pub(super) fn is_all(one: &Effect, channel: Channel) -> bool {
                 | Effect::Stasis { .. }
                 | Effect::Undying { .. }
                 | Effect::SpellShield { .. }
+                | Effect::Rule(Rule::Hatch { .. })
         ),
         _ => false,
     }

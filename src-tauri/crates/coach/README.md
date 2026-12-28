@@ -485,7 +485,10 @@ were tried (`tried.rs`). `gain` is still told over the worst plain order there i
 Told five minutes after the item is ready, with what I hold then: its gain by kind of fight, how much
 of it goes away without each known enemy, by its numbers alone and without each of its effects, and
 the best item to have in its place. That one may be ahead: the order was chosen for the whole match
-and not for that minute. An item the match is not expected to get to has no answer.
+and not for that minute. An item an ordinary match does not get to is looked at when a longer one would
+have it, with what I would hold then, and `Why::long` says so. A part that has been built into
+something bigger by then (the plain boots) is told with it back in that place. With
+`Effort::ordinary`, as a whole build is told, both are left out.
 
 ## When two starts are as good (`advisor`, `search/steady.rs`)
 
@@ -498,6 +501,14 @@ All of that is asked of the match with the gold and the level that are usual by 
 (`Judge::usual`), so that whoever has a little more and whoever has a little less look at the same
 paths; `search/settle.rs` then brings what came out to my own match. A level that was seen stays as it
 is: with it only what I can buy changes, and no fight has to be fought twice.
+
+## The last places (`advisor`, `search/late.rs`)
+
+Nothing ready after the minutes a path is valued at (30 at most) counts in the search. Those places
+are filled again, one after the other, by what adds most to the bag there will be by then, its price
+counted as in the second best of `why`, in the fights of five minutes after it is ready. What fits in
+those minutes does not change, boots keep their places, and a recommendation that stays keeps what it
+had.
 
 ## Real fights, one by one (`fights`, `clashes`)
 
@@ -767,6 +778,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `perks/teleport.rs` | part of a fight left on arriving; units walked back, side and middle | half; 10,000 and 8,100 |
 | `skills/choose.rs`, `ask.rs` | what a less plain order has to win; minutes looked ahead | 50 gold; 30 |
 | `why` | minutes after an item is ready; others tried in every fight | 5; 10 |
+| `advisor`, `search/late.rs` | minutes after it is ready; others judged in every fight; minutes followed for it | 5; 8; 60 |
 | `advisor`, `search/steady.rs` | share within which two starts tie; starts compared; gold, as a share of the usual one | 5%; 4; 0.8, 1, 1.2 |
 | `advisor`, `search/settle.rs` | paths looked at again with my real gold, of all and of those that begin as chosen; rounds of small changes | 8, 6; 2 |
 | `judge/threat.rs` | seconds of margin that make an enemy e times as likely to find me | 18 s |

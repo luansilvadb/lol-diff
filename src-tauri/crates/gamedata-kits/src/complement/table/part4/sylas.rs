@@ -1,13 +1,13 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::LeapTo;
-use gamedata::kit::Slot::Q;
+use gamedata::kit::Slot::{Q, R};
 use gamedata::kit::StateKind::AttackReset;
 use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
-use Num::{Of, Reach, Rest, Said};
+use Num::{Hundredths, Of, Reach, Rest, Said};
 
 pub const PIECES: &[Piece] = &[
     // Each cast arms one attack: it comes faster and is magic as a whole.
@@ -48,4 +48,7 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Dash { at: "W", distance: Some(Of("W", "400")), blink: false }),
     Piece::Goes(Goes::Leap("W", LeapTo::Enemy)),
+    // What he takes turns attack damage into ability power at these rates, which only the wiki
+    // gives.
+    Piece::Hijack { slot: R, per_attack_damage: Hundredths(60), per_bonus_attack_damage: Hundredths(40) },
 ];

@@ -142,9 +142,10 @@ pub(crate) fn likings(
         };
         // One with a hair of health left is gone in nearly all of the fights: nothing of note is
         // spent on it.
-        *slot = liking * view.helped * view.helped * near;
+        let helped = view.helped * (1.0 - view.egg);
+        *slot = liking * helped * helped * near;
         total += *slot;
-        there += view.helped;
+        there += helped;
     }
     if total <= 0.0 {
         return ([0.0; MAX_SIDE], 0.0);

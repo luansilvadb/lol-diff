@@ -77,6 +77,12 @@ fn every_rule_matters() {
             damage: Formula::flat(60.0),
         })
     });
+    let again = Rule::PastDeath { seconds: 5.0, casts: true, attacks: true, hits: common::dummy::flat(100.0) };
+    let dying = || {
+        let mut case = duel();
+        case.0[0].current_health = Some(900.0);
+        case
+    };
     let cases = variants!(Rule:
         Haste => (Rule::Haste { abilities: 0b11, haste: 150.0 }, free()),
         Tempo => (Rule::Tempo { abilities: 0b11, per_bonus: 2.0, at_most: 0.6 }, free()),
@@ -92,6 +98,8 @@ fn every_rule_matters() {
         ComesCounted => (Rule::ComesCounted { counted: attacks_and_casts(), already: 4.0 }, counting_all()),
         CountsTimes => (Rule::CountsTimes { ability: 0, times: 3.0 }, counting_all()),
         AttacksCount => (Rule::AttacksCount { counted: attacks_and_casts(), share: 0.2 }, counting_all()),
+        Hatch => (Rule::Hatch { health_share: 0.4, delay: 2.0, cooldown: 0.0 }, dying()),
+        PastDeath => (again.clone(), dying()),
     );
     let proofs: Vec<Proof> = cases
         .into_iter()

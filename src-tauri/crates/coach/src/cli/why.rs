@@ -16,9 +16,10 @@ fn show(names: &Names, why: &Why) {
     };
     let [lane, meet, team] = why.scenes;
     println!(
-        "{} at minute {:.0}: {:.3} s a minute (lane {lane:.3}, encounters {meet:.3}, teams {team:.3}, walking {:.3})",
+        "{} at minute {:.0}{}: {:.3} s a minute (lane {lane:.3}, encounters {meet:.3}, teams {team:.3}, walking {:.3})",
         names.list(&[why.item]),
         why.minute,
+        if why.long { " (long match)" } else { "" },
         why.gain,
         why.walking
     );
@@ -50,7 +51,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         .iter()
         .filter(|&&id| all.iter().all(|why| why.item != id));
     for &item in late {
-        println!("{}: the match is over by then", names.list(&[item]));
+        println!("{}: nothing to tell", names.list(&[item]));
     }
     let calls: usize = all.iter().map(|why| why.calls).sum();
     println!("{calls} fights, {took:.0} ms");

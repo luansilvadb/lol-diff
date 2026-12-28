@@ -44,6 +44,7 @@ fn held(of: &Mechanic) -> Held<'_> {
         }
         M::Weaken { boosts, .. } => held.boosts = boosts,
         M::PastDeath { hits, .. } => held.hits = vec![("", hits)],
+        M::Awakens { hits, boosts, .. } => (held.hits, held.boosts) = (vec![("", hits.as_slice())], boosts),
         M::Evolves { hits, states, .. } => (held.hits, held.states) = (vec![("", hits.as_slice())], states),
         M::InForm { hits, controls, boosts, .. } => {
             held = Held { hits: vec![("", hits.as_slice())], controls, boosts, states: &[] };
@@ -147,7 +148,8 @@ fn headline(of: &Mechanic) -> String {
             text += &max.as_ref().map_or(String::new(), |m| format!(" max={}", parts::formula(m)));
             text += &healed.as_ref().map_or(String::new(), |h| format!(" healed={}", parts::formula(h)));
         }
-        Mechanic::Revive { cooldown, health, .. } => {
+        Mechanic::Revive { cooldown, health, exposed, .. } => {
+            text += if *exposed { " exposed" } else { "" };
             text += &cooldown.as_ref().map_or(String::new(), |c| format!(" cooldown={}", parts::formula(c)));
             text += &format!(" health={}", parts::formula(health));
         }

@@ -20,7 +20,7 @@ mod swap;
 mod tag;
 mod trigger;
 
-pub use ability::{Ability, Channel, Channeled, Recast, Shape, Shared};
+pub use ability::{Ability, Channel, Channeled, Recast, Shape, Shared, Theft};
 pub use aim::{Aim, AllyPick};
 pub use beside::NthBeside;
 pub use bonus::Bonus;

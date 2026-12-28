@@ -3,7 +3,7 @@ use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Takedown};
-use gamedata::kit::When::IfCondition;
+use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
@@ -64,7 +64,6 @@ pub const PIECES: &[Piece] = &[
     // The key needs a Void Coral, which only a takedown leaves: its cooldown of a second is not a
     // pace, and until then she has nothing from it but what it adds to attacks.
     Piece::Gate { slot: R, counted: &[Takedown], count: Said(1) },
-    Piece::Fix(Fix::When("R", "TotalExplosionDamage", IfCondition)),
     Piece::Fix(Fix::DropControl("R", Slow)),
     Piece::Fix(Fix::DropBoosts("R")),
     Piece::Fix(Fix::Explained("R", "boost ")),
@@ -79,6 +78,14 @@ pub const PIECES: &[Piece] = &[
             Gain { at: "R", stat: AttackRange, value: "BonusAARange", less: None },
         ],
         attack_range: None,
+    },
+    // The coral bursts as she eats it, after the takedown that leaves it.
+    Piece::Fix(Fix::When("R", "TotalExplosionDamage", Always)),
+    Piece::Waits {
+        counted: &[Takedown],
+        cooldown: ("R", "SteroidDuration"),
+        hits: &[Take("R", "TotalExplosionDamage")],
+        controls: &[],
     },
     // The width of the dash is in no file.
     Piece::Goes(Goes::Width("Q", Of("Q", "200"))),

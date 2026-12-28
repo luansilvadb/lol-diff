@@ -13,6 +13,7 @@ use super::escape::Leaving;
 use super::events::Events;
 use super::focus::pulls;
 use super::grid::steps;
+use super::haunt;
 use super::inbox::Inbox;
 use super::ledger::Ledger;
 use super::measure::{Measure, Seen};
@@ -56,7 +57,8 @@ pub(crate) fn run<L: Ledger>(
         let before = end;
         let lives = lives(&board);
         let alive = totals(roster, &before);
-        if alive[0] <= 0.0 || alive[1] <= 0.0 || clock.over() {
+        let haunted = haunt::haunted(roster, &board.haunt);
+        if over(alive, haunted) || clock.over() {
             break;
         }
         let ready = opening.delay.map(|delay| ramp(from + dt - delay, 0.0, dt));
@@ -128,7 +130,8 @@ pub(crate) fn run<L: Ledger>(
         let left = sides::lives(&board);
         let revived: [bool; MAX_UNITS] = std::array::from_fn(|i| left[i] < lives[i]);
         let now = standing(roster, &board, &end);
-        let (share, parts) = cut_at_death(roster, &before, &mut end, (&took, &excess, &revived));
+        let fell = (&took, &excess, &revived);
+        let (share, parts) = cut_at_death(roster, &before, &mut end, fell, haunted);
         let lost = [0, 1].map(|side| measure.down(roster, side));
         let touching = touch * dt * share;
         let still = leaving.pass(roster, &board, (&view, &aim), lost, (dt, touching));
@@ -147,15 +150,20 @@ pub(crate) fn run<L: Ledger>(
         };
         let left = totals(roster, &end);
         let (fallen, chance) = measure.add(roster, &seen, &now, left);
-        board.fallen = fallen;
+        (board.fallen, board.haunt) = (fallen, measure.haunt);
         ledger.commit(roster.split, chance.map(|c| c * share), &tally.dealt);
         // Nothing that comes after what hardly any fight gets to can be told from nothing.
         let matters = chance.into_iter().fold(0.0, f64::max) > NEGLIGIBLE;
-        if left[0] <= 0.0 || left[1] <= 0.0 || !matters {
+        if over(left, haunt::haunted(roster, &board.haunt)) || !matters {
             break;
         }
     }
     measure
+}
+
+/// A side with no health left and nobody still acting past its death is gone.
+fn over(left: [f64; 2], haunted: [bool; 2]) -> bool {
+    (left[0] <= 0.0 && !haunted[0]) || (left[1] <= 0.0 && !haunted[1])
 }
 
 /// Bonus health gained during the fight comes with the health to fill it, and takes only what

@@ -57,6 +57,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 cooldown: cooldown.map(algebra::per_rank),
                 health: healed.formula,
                 seconds: Some(sheet.number(seconds)?),
+                exposed: false,
             }
         }
         Piece::SplitsAttack { every, share, kind } => Mechanic::SplitsAttack {

@@ -1,8 +1,10 @@
 //! The mechanics of a champion that are no single key's: each becomes one or more lasting effects.
 
 mod again;
+mod awakened;
 mod counting;
 mod counts;
+mod death;
 mod forms;
 mod later;
 mod marks;
@@ -10,6 +12,7 @@ mod restores;
 mod spent;
 mod steady;
 mod takedowns;
+mod trophies;
 mod waiting;
 
 pub(super) use again::{effect as again, is_a_blow};
@@ -53,6 +56,9 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         M::SwapsAttack { .. } => swaps::effects(ctx, mechanic, rank),
         M::KeepsMore { .. } => kept::more(ctx, mechanic, rank),
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
+        M::PastDeath { .. } => death::effects(ctx, mechanic, rank),
+        M::Awakens { .. } => awakened::effects(ctx, kit, mechanic, rank),
+        M::Trophies { share, most } => trophies::effects(ctx, *share, *most),
         M::Evolves { marks: Some(_), .. } => milestone::marks(ctx, mechanic),
         // On a key it goes into the ability itself.
         M::OnHitShare { slot, hit, .. } => {
@@ -70,6 +76,8 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::RapidFire { .. }
         | M::Steal { .. }
         | M::Weaken { .. }
+        | M::ChosenForm { .. }
+        | M::Hijack { .. }
         | M::KeepsDamage { .. }
         | M::Banks { .. }
         | M::GivesBack { .. }
@@ -91,7 +99,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::Transform { slot: Some(_), .. } => Vec::new(),
         M::Transform { slot: None, .. } if changed::into(ctx.who, kit).is_some() => Vec::new(),
         M::NeedsForm { .. } => Vec::new(),
-        M::Transform { slot: None, .. } => earned::form(ctx, kit, mechanic).into_iter().collect(),
+        M::Transform { slot: None, .. } => earned::form(ctx, kit, mechanic),
         _ => steady::effects(ctx, kit, mechanic, rank),
     }
 }

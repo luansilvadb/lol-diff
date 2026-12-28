@@ -40,5 +40,7 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Dash { at: "LeblancRW", distance: Some(Num::Reach("LeblancRW")), blink: false }),
     // A takedown with it gives the cost back.
+    // Only whom it kills brings it back.
+    Piece::Fix(Fix::OwnBlow("Q")),
     Piece::Restores(Restore { amount: None, of_cost: Some((Q, Said(1))), ..restore(Q, &[Takedown], "") }),
 ];

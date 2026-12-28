@@ -5,7 +5,7 @@ use gamedata::kit::{BoostStat, Kit, Mechanic, Slot, Stat, StatRef, Timing, Trigg
 
 use super::hits::{self, Way};
 use super::keys::Key;
-use super::{allies, beside, blows, boost, changed, control, cooldown, heals, kept, milestone, pierce, whom};
+use super::{allies, beside, blows, boost, changed, control, cooldown, heals, kept, milestone, pierce, theft, whom};
 use crate::context::Ctx;
 use crate::formula::{lower, number, own, scaled};
 use crate::guess;
@@ -116,6 +116,9 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             let effect = PacketEffect::Boost { stat: Fight::Omnivamp, seconds };
             out.packets.push(boost::packet(effect, lower(ctx, share, rank), Aim::Caster));
         }
+        M::Hijack { per_attack_damage, per_bonus_attack_damage, .. } => {
+            theft::hijack(*per_attack_damage, *per_bonus_attack_damage, out);
+        }
         M::GivesBack { .. } => out.gives_back = heals::gives_back(ctx, mechanic, rank),
         M::Pierces { armor, .. } => pierce::through(ctx, &from, armor, rank, out),
         M::Milestone { .. } => milestone::on_key(ctx, kit, mechanic, way, out),
@@ -145,6 +148,7 @@ fn key_of(mechanic: &Mechanic) -> Option<Slot> {
         | M::Shatters { slot }
         | M::BlocksFirst { slot, .. }
         | M::SpendsCharges { slot, .. }
+        | M::Hijack { slot, .. }
         | M::Pierces { slot, .. }
         | M::Evolves { slot, .. } => Some(*slot),
         M::Transform { slot, .. } | M::Drain { slot, .. } | M::Milestone { slot, .. } => *slot,

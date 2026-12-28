@@ -98,6 +98,21 @@ impl<'j> Evaluator<'j> {
         }
     }
 
+    /// What each of `asked` brings at a minute that is none of the anchors.
+    pub fn margins(&mut self, asked: &[(&Held, Scene)], minute: f64) -> Vec<f64> {
+        let judge = self.judge;
+        let threads = self.threads.min(asked.len() / 2);
+        self.others += asked.len();
+        parallel::map(threads, asked, |&(held, scene)| {
+            let margin = judge.margin(held, scene, minute);
+            if margin.is_finite() {
+                margin
+            } else {
+                0.0
+            }
+        })
+    }
+
     /// Asks everything in `keys` that has not been asked yet.
     pub fn fill(&mut self, mut keys: Vec<Key>) {
         keys.sort_unstable();

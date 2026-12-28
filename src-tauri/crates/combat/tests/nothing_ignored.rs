@@ -188,6 +188,7 @@ fn every_field_of_an_ability_matters() {
         aimed => ability("aimed", &base, |a| a.aimed = true),
         width => ability("width", &flying, |a| a.width = 400.0),
         needs => ability("needs", &base, |a| a.needs = Some(Tag::Poisoned)),
+        theft => common::coverage::stolen(&base),
         waits_with => mine("waits with", &twins, |f| wait_with(&mut f.effects[1], 7)),
         shared => ability("shared", &guarded, |a| a.shared = Some(Shared {
             group: 1,

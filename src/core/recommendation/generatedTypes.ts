@@ -259,7 +259,11 @@ export type WhyCard = {
 /**
  * Whether the fights have been asked: until then every weight is 0.
  */
-known: boolean, factors: Array<WhyFactor>, 
+known: boolean, 
+/**
+ * The item only comes in a match longer than usual.
+ */
+long: boolean, factors: Array<WhyFactor>, 
 /**
  * Lane trades, encounters and team fights.
  */

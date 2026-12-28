@@ -169,6 +169,14 @@ impl Hostile {
             }),
             needs: self.rng.chance(0.2).then(|| self.tag()),
             waits_with: self.rng.chance(0.3).then_some(1),
+            theft: self.one(&[
+                Theft::None,
+                Theft::Takeable,
+                Theft::Hijack {
+                    per_attack_damage: 0.6,
+                    per_bonus_attack_damage: 0.4,
+                },
+            ]),
             life_steal: self.number(1.0),
             gives_back: self.yes().then(|| GivesBack {
                 seconds: self.number(2.0),

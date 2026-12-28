@@ -36,7 +36,7 @@ mod value;
 pub use advise::{advise, sketch};
 pub use catalog::{Catalog, Item, Kind};
 pub use config::Config;
-pub use explain::{appraise, explain, follow, Explanation, Row};
+pub use explain::{appraise, explain, follow, follow_far, Explanation, Row};
 pub use hold::needed;
 pub use judge::{paired, Held, HeldItem, Judge, Scene};
 pub use lane::Lane;

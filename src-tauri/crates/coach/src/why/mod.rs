@@ -40,6 +40,8 @@ pub struct Why {
     pub item: u32,
     /// The minute it is told at.
     pub minute: f64,
+    /// It only comes in a match longer than usual.
+    pub long: bool,
     /// What the item gives, over an empty place.
     pub gain: f64,
     /// That gain in lane trades, encounters and team fights.
@@ -70,8 +72,8 @@ fn whole(all: &[(String, [f64; 3])]) -> Vec<(String, f64)> {
     whole.collect()
 }
 
-/// Why `item` is in `order`, the order of an answer to the same match. `None` when it is not, when
-/// the match is not expected to get to it, or when no sheet describes my champion.
+/// Why `item` is in `order`, the order of an answer to the same match. `None` when it is not, or
+/// when no sheet describes my champion.
 pub fn why(
     sheets: &Sheets,
     typical: &Typical,
@@ -107,6 +109,7 @@ pub fn why_all(
         Why {
             item: look.item,
             minute: look.minute,
+            long: look.long,
             gain,
             scenes: parts.scenes,
             walking: look.walking,

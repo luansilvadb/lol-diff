@@ -89,6 +89,8 @@ pub(crate) fn lower(
             within,
         } => defense.ally_vamp = Some((share(*back), *of, reach(*within))),
         Rule::Overheal { cap } => defense.overheal = Some(ctx.amount(cap)),
+        // Compiled with the other effects, which know which one each is.
+        Rule::Hatch { .. } | Rule::PastDeath { .. } => {}
         Rule::Heals(heals) => compile_heals::lower(heals, ctx, &mut offense.mending),
         Rule::AttacksCount { counted, share } => {
             for cycle in offense

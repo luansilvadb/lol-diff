@@ -134,9 +134,22 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 cooldown: Some(sheet.formula(cooldown.0, cooldown.1)?),
                 health: algebra::stat(whole, vec![1.0]),
                 seconds: Some(sheet.number(seconds)?),
+                exposed: true,
             }
         }
         Piece::Cleanse { slot, only_slows } => Mechanic::Cleanse { slot, only_slows },
+        Piece::Hijack { slot, per_attack_damage, per_bonus_attack_damage } => Mechanic::Hijack {
+            slot,
+            per_attack_damage: sheet.number(per_attack_damage)?,
+            per_bonus_attack_damage: sheet.number(per_bonus_attack_damage)?,
+        },
+        Piece::Awakens { leaning, slot, cooldown, hits, gains } => Mechanic::Awakens {
+            leaning,
+            slot,
+            cooldown: sheet.formula(cooldown.0, cooldown.1)?,
+            hits: taken.take(sheet, hits)?,
+            boosts: gained(sheet, gains, None)?,
+        },
         Piece::Isolates { slot, seconds } => Mechanic::Isolates { slot, seconds: sheet.formula(seconds.0, seconds.1)? },
         Piece::Shatters { slot } => Mechanic::Shatters { slot },
         Piece::EnemyStasis { slot, seconds } => {

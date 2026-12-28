@@ -36,6 +36,9 @@ pub enum Circumstance {
     Among { have: u8, of: u8 },
 }
 
+/// `Depends::what` of the resistances a key cuts.
+pub const SHRED: &str = "Shred";
+
 /// One thing of an ability that is only there sometimes. Named twice, it needs both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Depends {

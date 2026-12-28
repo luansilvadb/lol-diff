@@ -14,7 +14,7 @@ const DISCOUNT: f64 = 25.0;
 /// Minutes counting for less than this share of the first are not worth a question.
 pub(super) const CUTOFF: f64 = 0.05;
 /// A scene with less than this share of the minute is not asked about.
-pub(super) const SCENE_CUTOFF: f64 = 0.03;
+pub(crate) const SCENE_CUTOFF: f64 = 0.03;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Point {

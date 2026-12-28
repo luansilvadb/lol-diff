@@ -2,11 +2,12 @@
 
 use super::board::Board;
 use super::constants::{FOCUS_FADE, LAST_BREATH, LOST_OUTPUT, MAX_UNITS};
+use super::haunt;
 use super::lasting::lasting;
 use super::raise::{boost, raise};
 use super::roster::Roster;
 use super::smooth::{covered, ramp, Bounds};
-use super::state::WOUND;
+use super::state::{EGG, WOUND};
 use crate::input::{Bonus, ControlKind, StateKind};
 use crate::model::amount::Live;
 use crate::rules::movement::soft_capped;
@@ -46,6 +47,8 @@ pub(crate) struct View {
     /// Share of controls that take hold, and of the healing it gets that Grievous Wounds leave.
     pub controllable: f64,
     pub healed: f64,
+    /// How much of the step it is an egg: no ally heals it and nothing binds it.
+    pub egg: f64,
     /// Gained from stacks and temporary changes.
     pub bonus: Bonus,
     pub range: f64,
@@ -66,6 +69,9 @@ pub(crate) struct View {
     pub stacks: f64,
     /// Whether its stacks are at their most.
     pub full: f64,
+    /// What is left of its casts and attacks, where it goes on past death with only one of them.
+    pub casting: f64,
+    pub swinging: f64,
 }
 
 impl View {
@@ -113,7 +119,9 @@ pub(crate) fn look(
             view.eased = half * nursed;
         }
         // Whoever fell for want of something not ready is as good as one with nothing left.
-        let spent = up * missing * missing + 1.0 - up;
+        let past = board.haunt[i].uses;
+        (view.casting, view.swinging) = haunt::able(unit, past);
+        let spent = (up * missing * missing + 1.0 - up - past).at_least(0.0);
         view.out = 1.0 - LOST_OUTPUT * (1.0 - 1.0 / team) * spent;
         raise(view, roster, board, i, dt);
         let is = |kind: StateKind| covered(state.kinds.left[kind as usize], dt);
@@ -177,6 +185,7 @@ pub(crate) fn look(
         view.hit = 1.0 - is(StateKind::Invulnerable);
         view.caught = 1.0 - gone;
         view.controllable = 1.0 - is(StateKind::CcImmune);
-        view.healed = wounded(covered(state.holds.left[WOUND], dt));
+        view.egg = covered(state.kinds.left[EGG], dt);
+        view.healed = wounded(covered(state.holds.left[WOUND], dt)) * (1.0 - view.egg);
     }
 }

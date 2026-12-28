@@ -4,7 +4,7 @@
 
 mod common;
 
-use combat::{Ability, Effect, Fighter, PacketEffect};
+use combat::{Ability, Effect, Fighter, PacketEffect, Rule};
 use common::{close, fighter, person};
 use fighters::{prepare, Person};
 
@@ -77,7 +77,10 @@ fn waits(made: &Fighter, of: impl Fn(&Effect) -> Option<f64>) -> f64 {
 
 #[test]
 fn what_saves_a_life_waits_its_whole_time() {
-    let revives = |effect: &Effect| if let Effect::Revive { cooldown, .. } = effect { Some(*cooldown) } else { None };
+    let revives = |effect: &Effect| match effect {
+        Effect::Revive { cooldown, .. } | Effect::Rule(Rule::Hatch { cooldown, .. }) => Some(*cooldown),
+        _ => None,
+    };
     let lifeline = |effect: &Effect| match effect {
         Effect::Lifeline { cooldown, .. } => Some(*cooldown),
         _ => None,
@@ -100,7 +103,7 @@ fn what_saves_a_life_waits_its_whole_time() {
 fn haste_shortens_the_wait_of_a_key_and_not_of_a_passive() {
     let revives = |champion: &str, items: &[&str]| {
         let revive = |effect: &Effect| match effect {
-            Effect::Revive { cooldown, .. } => Some(*cooldown),
+            Effect::Revive { cooldown, .. } | Effect::Rule(Rule::Hatch { cooldown, .. }) => Some(*cooldown),
             _ => None,
         };
         waits(&in_team(champion, items), revive)

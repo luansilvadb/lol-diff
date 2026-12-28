@@ -619,6 +619,7 @@
   "why.title": "Por que {item}?",
   "why.match": "Partida",
   "why.noMatch": "Vale para uma partida comum",
+  "why.long": "Só numa partida longa",
   "why.fights": "Lutas",
   "why.item": "O item",
   "why.items": "Os itens",

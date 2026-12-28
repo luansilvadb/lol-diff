@@ -65,6 +65,7 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         | M::WhileReady { slot, .. }
         | M::Later { slot, .. }
         | M::KeepsMore { slot, .. }
+        | M::Awakens { slot, .. }
         | M::CostGrows { slot, .. }
         | M::Restores { slot, .. }
         | M::SwapsAttack { slot, .. }

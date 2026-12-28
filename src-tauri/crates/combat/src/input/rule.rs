@@ -1,6 +1,6 @@
 //! Rules that change how a fighter's own numbers work (`Effect::Rule`).
 
-use super::{AllyPick, Counted, Filter, Formula, Heals};
+use super::{AllyPick, Counted, Filter, Formula, Heals, Strike};
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Rule {
@@ -41,6 +41,21 @@ pub enum Rule {
     },
     /// Healing past full health is kept as a shield, up to `cap`.
     Overheal { cap: Formula },
+    /// `Effect::Revive` from a form the enemy can still kill: `health_share` to be hit while it
+    /// does nothing for `delay` seconds, and it comes back with what is left of that.
+    Hatch {
+        health_share: f64,
+        delay: f64,
+        cooldown: f64,
+    },
+    /// Goes on for `seconds` after dying, out of everyone's reach, casting, attacking or both;
+    /// `hits` go with each of those attacks or, without either, once at the end on those around.
+    PastDeath {
+        seconds: f64,
+        casts: bool,
+        attacks: bool,
+        hits: Vec<Strike>,
+    },
     Heals(Heals),
     /// The count of these events that sets every n-th off, on whomever it is, is `already` that far
     /// as the fight starts.

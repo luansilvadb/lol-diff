@@ -1,7 +1,7 @@
 //! Mana and energy a champion's own kit gives back, on whatever sets it off.
 
 use combat::{Aim, AllyPick, Delivery, Effect, Event, Formula, Packet, PacketEffect};
-use gamedata::kit::{Kit, Mechanic, Slot};
+use gamedata::kit::{Ability, Kit, Mechanic, Slot};
 
 use super::event;
 use crate::context::Ctx;
@@ -10,7 +10,10 @@ use crate::guess;
 use crate::kit::{hits, price};
 
 pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Vec<Effect> {
-    let Mechanic::Restores { on, amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally, .. } = mechanic else {
+    let Mechanic::Restores {
+        slot, on, amount, of_missing, per_enemy, of_cost, woven, share, every, over, ally, ..
+    } = mechanic
+    else {
         return Vec::new();
     };
     // One reserve stands for both, and without one there is nothing to fill.
@@ -22,14 +25,20 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
     if *of_missing {
         given = scaled(given, ctx.stats().mana * guess::MANA_MISSING / 100.0);
     }
-    if let Some((slot, part)) = of_cost {
-        given = sum(given, Formula::flat(cost(ctx, kit, *slot) * part));
+    if let Some((of, part)) = of_cost {
+        let cost = cost(ctx, kit, *of);
+        // A part of nothing says the value is itself the share of the cost, which climbs with the rank.
+        given = if *part > 0.0 { sum(given, Formula::flat(cost * part)) } else { scaled(given, cost) };
     }
-    let often = if *woven { share * guess::WOVEN } else { *share };
+    let mut often = if *woven { share * guess::WOVEN } else { *share };
+    let event = event(ctx, on);
+    // Not whoever falls: whoever the key itself finishes.
+    if event == Event::Takedown && key(kit, *slot).is_some_and(|key| key.own_blow) {
+        often *= guess::OWN_BLOW;
+    }
     let delivery = if *over > 0.0 { Delivery::OverTime { seconds: *over } } else { Delivery::Instant };
     let aim = if *ally { Aim::Ally(AllyPick::Strongest) } else { Aim::Caster };
     let packet = Packet { effect: PacketEffect::Mana, amount: scaled(given, often), delivery, aim, crit: false };
-    let event = event(ctx, on);
     let event = match event {
         Event::Counted(counted) if !*per_enemy => Event::Landed(counted),
         event => event,
@@ -39,6 +48,9 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Ve
 
 /// What one use of the key takes, at the rank it has.
 fn cost(ctx: &Ctx, kit: &Kit, slot: Slot) -> f64 {
-    let sheet = kit.abilities.iter().find(|ability| ability.slot == slot && ability.form.is_none());
-    sheet.map_or(0.0, |sheet| price::reserve(sheet, ctx.who.rank(slot).max(1)))
+    key(kit, slot).map_or(0.0, |sheet| price::reserve(sheet, ctx.who.rank(slot).max(1)))
+}
+
+fn key(kit: &Kit, slot: Slot) -> Option<&Ability> {
+    kit.abilities.iter().find(|ability| ability.slot == slot && ability.form.is_none())
 }

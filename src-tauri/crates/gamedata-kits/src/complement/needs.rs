@@ -1,6 +1,6 @@
 //! Writes on a key what some of its parts need besides landing.
 
-use gamedata::kit::{Ability, Boost, Circumstance, Depends, Scope, Stat, StatRef, When};
+use gamedata::kit::{Ability, Boost, Circumstance, Depends, Scope, Stat, StatRef, When, SHRED};
 
 use super::find::{base, Sheet};
 use super::fixes::{ability, gain};
@@ -32,6 +32,13 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
                 return Err(format!("no {kind:?} in {at}"));
             }
             add(found, format!("{kind:?}"), on, false);
+        }
+        Fix::ShredNeeds(at, on) => {
+            let found = ability(sheet, at)?;
+            if found.shreds.is_empty() {
+                return Err(format!("no shred in {at}"));
+            }
+            add(found, SHRED.to_string(), on, false);
         }
         Fix::RaisesUpTo(wanted) => {
             let best = gain(sheet, wanted, None)?;

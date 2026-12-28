@@ -7,7 +7,7 @@ use combat::{Ability, Aim, AllyPick, BoostStat, Effect, Fighter, PacketEffect, S
 use common::{at_11, fighter, key, on, struck, target, triggered};
 use fighters::Person;
 use gamedata::kit::Slot;
-use gamedata::kit::Slot::{E, Q};
+use gamedata::kit::Slot::Q;
 
 const W: usize = 1;
 const R: usize = 3;
@@ -49,8 +49,13 @@ fn rage_at_its_fullest_is_what_the_ultimate_leaves() {
 
 #[test]
 fn what_only_a_full_bar_of_fury_does_is_not_counted_on() {
-    // Slice and Dice cuts the armor only with fury, which he spends on his W.
-    assert!(key("Renekton", E).shreds.is_empty());
+    // Slice and Dice cuts 30% of the armor at this rank, but only with fury, which he spends on it
+    // now and then: the key gets a share of the cut.
+    let renekton = fighter(&at_11("Renekton"), &[]);
+    let cuts = renekton.abilities[2].packets.iter();
+    let cut = cuts.filter(|packet| matches!(packet.effect, PacketEffect::Reduction { .. })).map(|p| &p.amount);
+    let cut: f64 = cut.map(|amount| on(&renekton, amount)).sum();
+    assert!(cut > 0.0 && cut < 0.3, "{cut}");
     let olaf = fighter(&at_11("Olaf"), &[]);
     // The axe slows for longer the farther it flew: one second up close, where he throws it.
     let slow = olaf.abilities[0].slows.first().expect("it slows");

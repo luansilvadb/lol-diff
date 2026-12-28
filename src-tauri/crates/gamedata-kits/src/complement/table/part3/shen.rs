@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::{AnyCast, Cast, Hit};
 use gamedata::kit::When::{Always, IfCondition};
 use gamedata::kit::{Slot::{E, Q}, Whom};
 
-use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -41,5 +41,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Goes(Goes::State("W", Dodge, Whom::Team)),
     // Hurting with the blade or with the dash gives energy back.
     Piece::Restores(restore(E, &[Cast(Q)], "energyrefund")),
-    Piece::Restores(Restore { per_enemy: true, ..restore(E, &[Hit(E)], "energyrefund") }),
+    // Once a use, however many the dash goes through.
+    Piece::Restores(restore(E, &[Hit(E)], "energyrefund")),
 ];

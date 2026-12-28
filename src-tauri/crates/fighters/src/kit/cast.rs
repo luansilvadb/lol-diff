@@ -5,8 +5,8 @@ use gamedata::kit::{Ability, ControlKind, Kit, Mechanic, Slot, Target, Timing, W
 
 use super::keys::Key;
 use super::{
-    allies, aura, beside, boost, changed, charge, control, cooldown, extends, heals, hits, kept, leap,
-    mechanics, price, ramps, rank, refunds, shared, shove, slot, whom,
+    allies, aura, beside, boost, changed, charge, chosen, control, cooldown, extends, heals, hits, kept, leap,
+    mechanics, price, ramps, rank, refunds, shared, shove, slot, theft, whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -14,6 +14,8 @@ use crate::formula::{number, scaled};
 use crate::guess;
 
 pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
+    let formed = chosen::sheet(ctx, kit, key.sheet).unwrap_or(key.sheet);
+    let key = &Key { sheet: formed, ..*key };
     charged(ctx, kit, key, charge::usual(ctx, key.sheet, key.rank))
 }
 
@@ -45,6 +47,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
         lands_after: sheet.lands_after.unwrap_or(0.0),
         resets_attack: boost::resets(&sheet.states),
         needs: shared::needed(sheet),
+        theft: theft::offered(kit, key.slot),
         life_steal: heals::life_steal(sheet),
         ..Default::default()
     };

@@ -2,7 +2,7 @@
 
 mod common;
 
-use coach::{advise_with, gains, why, why_all, Gain, Lane, Match, Seat, Why};
+use coach::{advise_with, gains, why, why_all, Effort, Gain, Lane, Match, Seat, Why};
 use common::{effort, midgame, team, world, Draw, World};
 
 fn drawn(world: &World, seed: u64) -> Match {
@@ -130,4 +130,60 @@ fn what_is_not_in_the_order_has_no_reason() {
     let answer = advise_with(sheets, table, &known, &effort).expect("a sheet");
     let (item, order) = answer.order.split_first().expect("something to buy");
     assert_eq!(why(sheets, table, &known, order, *item, &effort), None);
+}
+
+#[test]
+fn boots_already_built_into_a_better_pair_are_still_told() {
+    let Some(world) = world() else { return };
+    let (sheets, table, effort) = (&world.sheets, &world.typical, effort());
+    let mid = drawn(world, 61);
+    let known = Match {
+        minute: 0.0,
+        me: mid.me,
+        allies: mid.allies,
+        enemies: mid.enemies,
+        ..Match::default()
+    };
+    // The plain pair and one made from it, which follows soon after.
+    let order = [1001, 3047];
+    let all = why_all(sheets, table, &known, &order, &order, &effort).expect("a sheet");
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(all.iter().all(|why| why.gain > 0.0), "{all:?}");
+    // By the minute it is told at, the plain pair is part of the other.
+    let ordinary = Effort {
+        ordinary: true,
+        ..effort.clone()
+    };
+    let told = why_all(sheets, table, &known, &order, &order, &ordinary).expect("a sheet");
+    assert_eq!(told.len(), 1, "{told:?}");
+}
+
+#[test]
+fn every_item_of_a_build_is_told_and_those_past_an_ordinary_match_say_so() {
+    let Some(world) = world() else { return };
+    let (sheets, table, effort) = (&world.sheets, &world.typical, effort());
+    // Before a match, when no more than a few items fit in an ordinary one.
+    let mid = drawn(world, 61);
+    let known = Match {
+        minute: 0.0,
+        me: mid.me,
+        allies: mid.allies,
+        enemies: mid.enemies,
+        ..Match::default()
+    };
+    let answer = advise_with(sheets, table, &known, &effort).expect("a sheet");
+    let order = &answer.order;
+    let all = why_all(sheets, table, &known, order, order, &effort).expect("a sheet");
+    assert_eq!(all.len(), order.len(), "{order:?}");
+    let soon = |item: u32| answer.ready.iter().any(|&(done, _)| done == item);
+    assert!(all.iter().all(|why| why.long != soon(why.item)), "{all:?}");
+    assert!(all.iter().any(|why| why.long), "{:?}", answer.ready);
+    // Asked for an ordinary match alone, the others are left out and these are told the same.
+    let ordinary = Effort {
+        ordinary: true,
+        ..effort.clone()
+    };
+    let told = why_all(sheets, table, &known, order, order, &ordinary).expect("a sheet");
+    let near: Vec<&Why> = all.iter().filter(|why| !why.long).collect();
+    assert_eq!(told.iter().collect::<Vec<_>>(), near);
 }

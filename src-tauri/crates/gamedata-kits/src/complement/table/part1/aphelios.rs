@@ -1,7 +1,7 @@
 use gamedata::kit::BoostStat::{AttackDamage, AttackRange, AttackSpeed, Lethality, MoveSpeed};
 use gamedata::kit::Circumstance::Among;
 use gamedata::kit::ControlKind::{Root, Slow};
-use gamedata::kit::HitKind::{Magic, Physical};
+use gamedata::kit::HitKind::{Heal, Magic, Physical};
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Trigger::Attack;
 use gamedata::kit::When::{Always, IfCondition};
@@ -99,8 +99,14 @@ pub const PIECES: &[Piece] = &[
     Piece::EveryNth { counted: &[Attack], every: Said(5), hits: &[], per_stack: &[], controls: &[("P", Slow)] },
     // The blast, then an attack of the weapon in hand on everyone it caught.
     Piece::Fix(Fix::PlusAttack("R", "MaxDamage")),
-    Piece::Fix(Fix::When("R", "CalibrumRMarkBonusDamage", IfCondition)),
-    Piece::Fix(Fix::Add("R", Physical, "InfernumRBonusDamage", IfCondition)),
+    // What each weapon adds to it: a fifth of each, whichever is in hand.
+    Piece::Fix(Fix::When("R", "CalibrumRMarkBonusDamage", Always)),
+    Piece::Fix(Fix::Scale("R", "CalibrumRMarkBonusDamage", Hundredths(20))),
+    Piece::Fix(Fix::Add("R", Physical, "InfernumRBonusDamage", Always)),
+    Piece::Fix(Fix::Scale("R", "InfernumRBonusDamage", Hundredths(20))),
+    Piece::Fix(Fix::Add("R", Heal, "SeverumRHealBonus", Always)),
+    Piece::Fix(Fix::Scale("R", "SeverumRHealBonus", Hundredths(20))),
+    Piece::Fix(Fix::AddControl("R", Root, Of("R", "GravitumRRootDuration*0.2"))),
     // It grows by itself, so that all eighteen points go to the three stats.
     Piece::Fix(Fix::FollowsUltimate("R")),
     Piece::Fix(Fix::When("ApheliosE", "BonusDamagePerMark", IfCondition)),

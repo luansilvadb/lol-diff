@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use advisor::{follow, scene_weights, Held, Scene, Timeline, SECONDS_PER_SPEED};
+use advisor::{
+    follow, follow_far, scene_weights, Held, HeldItem, Scene, Timeline, SECONDS_PER_SPEED,
+};
 
 use crate::advise::{opening, Question};
 use crate::book::Book;
@@ -28,6 +30,8 @@ pub(super) struct Look<'b> {
     /// What it brings by getting me around faster.
     pub walking: f64,
     pub stage: Arc<Stage<'b>>,
+    /// Only a longer match than usual gets to it.
+    pub long: bool,
 }
 
 /// `id`, or what it has turned into by then.
@@ -40,6 +44,18 @@ fn grown(book: &Book, held: &Held, id: u32) -> Option<u32> {
     held.has(next).then_some(next)
 }
 
+/// What I hold with `part` back in the place of what it has been built into.
+fn unbuilt(book: &Book, held: &Held, part: u32) -> Option<Held> {
+    let uses = |one: &&HeldItem| book.catalog.uses(one.id, part);
+    let into = held.items().iter().find(uses)?.id;
+    let others = held.items().iter().copied().filter(|one| one.id != into);
+    let back = HeldItem {
+        id: part,
+        units: 0.0,
+    };
+    Some(Held::new(others.chain([back]).collect()))
+}
+
 /// The match, and those of `items` it gets to when I buy in this `order`.
 pub(super) fn looked<'b>(
     book: &'b Book<'b>,
@@ -49,24 +65,40 @@ pub(super) fn looked<'b>(
     effort: &Effort,
 ) -> Result<(Question<'b>, Vec<Look<'b>>), Problem> {
     let asked = opening(book, known, effort.how(), effort.lineups).ok_or(Problem::NoSheet)?;
-    let path = follow(&book.catalog, &asked.request, &effort.planner, order);
-    let looks = looks(&asked, &path, items, effort.planner.threads);
+    let (catalog, config) = (&book.catalog, &effort.planner);
+    let near = follow(catalog, &asked.request, config, order);
+    let done = |id: &u32| near.completions().iter().any(|(one, _)| one == id);
+    let later = !effort.ordinary && !items.iter().all(done);
+    let far = later.then(|| follow_far(catalog, &asked.request, config, order));
+    let looks = looks(&asked, (&near, far.as_ref()), items, effort);
     Ok((asked, looks))
 }
 
 fn looks<'b>(
     asked: &Question<'b>,
-    path: &Timeline,
+    (near, far): (&Timeline, Option<&Timeline>),
     items: &[u32],
-    threads: usize,
+    effort: &Effort,
 ) -> Vec<Look<'b>> {
     let judge: &MatchJudge<'b> = &asked.judge;
     let (book, request) = (judge.book, &asked.request);
     let look = |&item: &u32| {
-        let ready = path.completions().iter().find(|(done, _)| *done == item);
-        let minute = ready?.1 + SETTLED;
+        let ready = |path: &Timeline| {
+            let done = path.completions().iter().find(|(done, _)| *done == item);
+            done.map(|&(_, at)| at)
+        };
+        // What an ordinary match gets to is told by it alone, whatever a longer one would add.
+        let soon = ready(near).map(|at| (near, at));
+        let long = soon.is_none();
+        let (path, ready) = soon.or_else(|| far.and_then(|far| Some((far, ready(far)?))))?;
+        let minute = ready + SETTLED;
         let held = path.held_at(&book.catalog, minute);
-        let id = grown(book, &held, item)?;
+        // Asked of by itself, a part already built into something bigger is told as it was held.
+        let (id, held) = match grown(book, &held, item) {
+            Some(id) => (id, held),
+            None if effort.ordinary => return None,
+            None => (item, unbuilt(book, &held, item)?),
+        };
         let others = held.items().iter().copied().filter(|other| other.id != id);
         let speed = book.catalog.get(id).map_or(0.0, |item| item.speed);
         let now = request.player.minute;
@@ -79,9 +111,10 @@ fn looks<'b>(
             weights: scene_weights(judge.me.lane, now, &request.situation, minute),
             walking: speed * SECONDS_PER_SPEED,
             stage: judge.stage(minute),
+            long,
         })
     };
-    parallel::map(threads, items, look)
+    parallel::map(effort.planner.threads, items, look)
         .into_iter()
         .flatten()
         .collect()

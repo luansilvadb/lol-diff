@@ -20,6 +20,8 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[],
     },
+    // Only whom it kills brings it back.
+    Piece::Fix(Fix::OwnBlow("Q")),
     Piece::Restores(restore(Q, &[Takedown], "ManaRestore")),
     // Each ability already shows its own part.
     Piece::Fix(Fix::Drop("P", "Passive_QDamageIncrease")),

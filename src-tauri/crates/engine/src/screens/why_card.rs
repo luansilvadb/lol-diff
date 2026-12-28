@@ -72,6 +72,8 @@ pub struct WhySecond {
 pub struct WhyCard {
     /// Whether the fights have been asked: until then every weight is 0.
     pub known: bool,
+    /// The item only comes in a match longer than usual.
+    pub long: bool,
     pub factors: Vec<WhyFactor>,
     /// Lane trades, encounters and team fights.
     pub fights: [f64; 3],

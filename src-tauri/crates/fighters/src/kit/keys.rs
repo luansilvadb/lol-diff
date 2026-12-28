@@ -2,7 +2,7 @@
 
 use gamedata::kit::{Ability, Kit, Mechanic, Slot, Timing, Trigger, When};
 
-use super::{allies, changed, whom};
+use super::{allies, changed, chosen, whom};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -74,6 +74,9 @@ fn chosen<'a>(ctx: &Ctx, kit: &'a Kit, slot: Slot) -> Vec<&'a Ability> {
     }
     for other in rest {
         let form = other.form.clone().unwrap_or_default();
+        if chosen::form_taken(ctx, kit) == Some(form.as_str()) {
+            continue;
+        }
         ctx.note(|| LeftOut::new(format!("{slot:?}"), format!("in form {form}"), Why::OtherForm, 0.0));
     }
     out
@@ -130,7 +133,8 @@ fn moved_by(kit: &Kit, of: Slot) -> bool {
         | M::Weaken { slot, .. }
         | M::KeepsDamage { slot, .. }
         | M::Banks { slot, .. }
-        | M::Echo { slot, .. } => *slot == of,
+        | M::Echo { slot, .. }
+        | M::Hijack { slot, .. } => *slot == of,
         M::Proxy { slot, .. } | M::Later { slot, .. } => *slot == of,
         M::Spreads { .. } => super::beside::key_of(mechanic) == Some(of),
         M::Stored { release, .. } => *release == Some(of),

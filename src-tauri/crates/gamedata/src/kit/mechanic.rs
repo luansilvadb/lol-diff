@@ -34,6 +34,14 @@ pub enum Trigger {
     Attacked,
 }
 
+/// What a build is mostly made of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Leaning {
+    Attack,
+    Magic,
+    Health,
+}
+
 macro_rules! whole {
     ([] $($variant:tt)*) => {
         #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -1,6 +1,7 @@
 //! Everything that changes during a fight.
 
 use super::constants::{MAX_SIDE, MAX_UNITS};
+use super::haunt::Haunting;
 use super::landed::AllLanded;
 use super::memory::Memory;
 use super::mods::Mods;
@@ -32,6 +33,8 @@ pub(crate) struct Board {
     pub apart: [[f64; MAX_SIDE]; MAX_SIDE],
     /// How many of each team died during the last step.
     pub fallen: [f64; 2],
+    /// Who still acts though it fell: `haunt`.
+    pub haunt: Haunting,
     /// Healing each team gave one another during it.
     pub nursed: [f64; 2],
     /// Hits everyone landed during the last step.
@@ -73,6 +76,7 @@ impl Board {
             retreated: [[0.0; MAX_SIDE]; MAX_SIDE],
             apart: [[0.0; MAX_SIDE]; MAX_SIDE],
             fallen: [0.0; 2],
+            haunt: Haunting::default(),
             nursed: [0.0; 2],
             landed: Default::default(),
             last: f64::INFINITY,

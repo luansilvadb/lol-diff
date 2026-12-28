@@ -30,6 +30,8 @@ impl Plan {
     /// it was called off.
     pub fn explained(self, db: &Db, book: &Book, effort: &Effort) -> Option<Plan> {
         let known = self.asked().known(book);
+        // What comes only in a long match is looked at when its "?" is opened.
+        let effort = &Effort { ordinary: true, ..effort.clone() };
         let ask = |order: &[u32], items: &[u32]| match why_all(&book.sheets, &book.typical, &known, order, items, effort) {
             Err(Problem::Stopped) => None,
             found => Some(found.unwrap_or_default()),

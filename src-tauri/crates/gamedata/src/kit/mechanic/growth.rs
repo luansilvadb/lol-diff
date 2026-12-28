@@ -22,6 +22,13 @@ macro_rules! growth {
                 excess_to_attack_damage: f64,
                 excess_to_life_steal: f64,
             },
+            /// Partway through a match the champion takes one of two forms for good, whose keys and
+            /// passive take the place of the first ones: `sturdy` goes with a build of health, `deadly`
+            /// with one without.
+            ChosenForm { sturdy: String, deadly: String },
+            /// Each enemy champion of `most` taken down for the first time in the match leaves a
+            /// trophy, and `n` of them give n x n x `share` more bonus attack damage.
+            Trophies { share: f64, most: u8 },
             /// `slot` (None: something that fills up) transforms the champion for `seconds`: its
             /// abilities become those of `forms` (none: they stay), with `boosts`, and `attack_range` added
             /// to its own.

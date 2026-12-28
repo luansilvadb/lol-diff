@@ -39,6 +39,10 @@ pub fn build(sheet: &mut Sheet, piece: Piece) -> Result<Mechanic, String> {
             excess_to_attack_damage: or(sheet, excess_to_attack_damage, 0.0)?,
             excess_to_life_steal: or(sheet, excess_to_life_steal, 0.0)?,
         },
+        Piece::Trophies { share, most } => Mechanic::Trophies { share: sheet.number(share)?, most },
+        Piece::ChosenForm { sturdy, deadly } => {
+            Mechanic::ChosenForm { sturdy: sturdy.to_string(), deadly: deadly.to_string() }
+        }
         Piece::Transform { slot, forms, seconds, boosts_of, gains, attack_range } => {
             let seconds = lasting(sheet, seconds)?;
             if let Some(gone) = forms.iter().find(|f| !sheet.abilities.iter().any(|a| a.form.as_deref() == Some(**f))) {

@@ -1,10 +1,10 @@
-//! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
-//! `source` is the position in `Fighter::effects`, for the explanation of a fight.
+//! The lasting effects that make a fighter hurt, as the steps run them. `source`: in `Fighter::effects`.
 
 use super::{compile_heals::Mending, compile_swap::Second};
 use super::lower::Snare;
 use super::payload::Hit;
 use crate::input::{BoostStat, Condition, Counted};
+pub(crate) use super::past_death::PastDeath;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offense {
@@ -35,9 +35,9 @@ pub(crate) struct Offense {
     /// Share of extra speed and the seconds from the start it lasts.
     pub speed: Vec<(f64, f64)>,
     pub empower: Empower,
+    pub past_death: Option<PastDeath>,
     pub mending: Mending,
-    /// Abilities a use of which counts for so many where uses are counted.
-    pub times: Vec<(u8, f64)>,
+    pub times: Vec<(u8, f64)>, // abilities whose use counts for so many
 }
 
 /// Stacks on whoever it hits, each taking a share of its resistances.

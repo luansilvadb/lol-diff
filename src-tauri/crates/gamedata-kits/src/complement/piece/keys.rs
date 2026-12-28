@@ -4,6 +4,18 @@ macro_rules! keys {
     ([$next:ident $($later:ident)*] $($before:tt)*) => {
         $next! {
             [$($later)*] $($before)*
+            Awakens {
+                leaning: Leaning,
+                slot: Slot,
+                cooldown: (At, Name),
+                hits: &'static [Take],
+                gains: &'static [Gain],
+            },
+            Hijack {
+                slot: Slot,
+                per_attack_damage: Num,
+                per_bonus_attack_damage: Num,
+            },
             Recast {
                 slot: Slot,
                 times: Num,

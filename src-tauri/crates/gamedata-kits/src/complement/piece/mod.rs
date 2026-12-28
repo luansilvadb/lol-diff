@@ -21,7 +21,7 @@ use life::life;
 use resource::resource;
 use strikes::strikes;
 
-use gamedata::kit::{BoostStat, ControlKind, HitKind, Slot, Stat, StateKind, Target, Trigger};
+use gamedata::kit::{BoostStat, ControlKind, HitKind, Leaning, Slot, Stat, StateKind, Target, Trigger};
 
 macro_rules! whole {
     ([] $($variant:tt)*) => {

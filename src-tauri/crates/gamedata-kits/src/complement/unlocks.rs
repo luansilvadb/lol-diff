@@ -80,6 +80,7 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
                 cooldown: cooldown.map(|(at, name)| sheet.formula(at, name)).transpose()?,
                 health: read.map_or_else(|| sheet.formula(health.0, health.1), |h| Ok(h.formula))?,
                 seconds: lasting(sheet, seconds)?,
+                exposed: false,
             }
         }
         Piece::Milestone { name, at, slot, hits, controls: wanted, boosts_of, gains, charges, execute_below } => {

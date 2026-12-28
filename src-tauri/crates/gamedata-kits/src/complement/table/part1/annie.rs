@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::Stun;
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::AnyCast;
+use gamedata::kit::Slot::{Q, R};
+use gamedata::kit::Trigger::{AnyCast, Takedown};
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Num, Piece, Restore, Take};
 
 use Num::{Of, Past, Said};
 
@@ -31,4 +31,7 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("R", "TibbersAADamage")],
         replaces: false,
     },
+    // A kill with it gives the cost back.
+    Piece::Fix(Fix::OwnBlow("Q")),
+    Piece::Restores(Restore { amount: None, of_cost: Some((Q, Said(1))), ..restore(Q, &[Takedown], "") }),
 ];

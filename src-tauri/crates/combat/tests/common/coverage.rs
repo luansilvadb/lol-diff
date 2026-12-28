@@ -1,7 +1,11 @@
 //! The proof that nothing is accepted and ignored: a duel rich enough to read every stat, and a
 //! check that each field or variant moves its result.
 
-use combat::{simulate_tuned, Counted, Effect, Fighter, Packet, Scene, Shape, Tuning};
+use combat::{
+    simulate_tuned, Counted, DamageType, Effect, Fighter, Packet, Scene, Shape, Theft, Tuning,
+};
+
+use super::hurt;
 
 use super::dummy::endless;
 // Each test binary uses its own subset.
@@ -81,6 +85,21 @@ pub fn in_cast(name: &str, base: &Case, given: Packet) -> Proof {
     let mut with = without.clone();
     with.0[0].abilities[0].packets.push(given);
     (name.to_string(), without, with)
+}
+
+/// The first ability as a copy of the enemy's, against it as itself.
+pub fn stolen(base: &Case) -> Proof {
+    let mut offered = base.clone();
+    let mut theirs = offered.0[0].abilities[0].clone();
+    theirs.theft = Theft::Takeable;
+    theirs.packets = vec![hurt(DamageType::True, 400.0)];
+    offered.1[0].abilities.push(theirs);
+    mine("theft", &offered, |f| {
+        f.abilities[0].theft = Theft::Hijack {
+            per_attack_damage: 0.6,
+            per_bonus_attack_damage: 0.4,
+        }
+    })
 }
 
 pub fn attacks_and_casts() -> Counted {

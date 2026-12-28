@@ -8,11 +8,9 @@ use gamedata::kit::When::{Always, IfCondition};
 
 use gamedata::kit::Whom;
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
 
 use Num::{Hundredths, Of, Said};
-
-use super::super::super::piece::{restore, Restore};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "JayceShockBlast")),

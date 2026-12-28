@@ -3,7 +3,7 @@
 use std::fmt;
 
 use crate::advise::advise;
-use crate::search::{idle, Context};
+use crate::search::{idle, Context, FAR};
 use crate::timeline::{Opening, Timeline};
 use crate::value::memo::Evaluator;
 use crate::{Catalog, Config, Judge, Request, Scene};
@@ -28,6 +28,18 @@ pub fn appraise(
 pub fn follow(catalog: &Catalog, request: &Request, config: &Config, order: &[u32]) -> Timeline {
     let ctx = Context::new(catalog, request, config);
     ctx.timeline(order, Opening::At(ctx.first_visit))
+}
+
+/// `follow` far past the minutes an order is valued at, to when its last items come too.
+pub fn follow_far(
+    catalog: &Catalog,
+    request: &Request,
+    config: &Config,
+    order: &[u32],
+) -> Timeline {
+    let ctx = Context::new(catalog, request, config);
+    let (opening, until) = (Opening::At(ctx.first_visit), ctx.player.minute + FAR);
+    Timeline::run(catalog, &ctx.player, order, opening, until)
 }
 
 #[derive(Clone, Debug)]

@@ -17,6 +17,8 @@ pub const PIECES: &[Piece] = &[
         Of("P", "MaxStacks"),
         &[Take("P", "TotalDamage")],
     ),
+    // Only whom it kills brings it back.
+    Piece::Fix(Fix::OwnBlow("Q")),
     Piece::Restores(restore(Q, &[Takedown], "TooltipManaRefund")),
     // Those close to him, in place of being knocked up.
     Piece::Fix(Fix::Conditional("E", KnockBack)),

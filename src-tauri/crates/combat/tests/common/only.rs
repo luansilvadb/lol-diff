@@ -2,7 +2,7 @@
 //! it. Every effect is kept: dropping the ones that deal damage would test a much poorer enemy.
 
 use combat::{
-    Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Scope, Stat, Strike,
+    Ability, Aim, DamageType, Effect, Fighter, Formula, PacketEffect, Rule, Scope, Stat, Strike,
 };
 
 pub fn only(team: &mut [Fighter], wanted: DamageType) {
@@ -67,6 +67,7 @@ fn rewrite(effect: &mut Effect, wanted: DamageType) {
             all(first);
             all(each);
         }
+        Effect::Rule(Rule::PastDeath { hits, .. }) => all(hits),
         Effect::Triggered { does, .. } => turn(does, wanted),
         Effect::Stacking { .. }
         | Effect::Stacks(_)

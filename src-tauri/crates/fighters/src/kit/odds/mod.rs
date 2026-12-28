@@ -5,7 +5,7 @@
 mod dealt;
 mod parts;
 
-use gamedata::kit::{Ability, Boost, Circumstance as On, Control, ControlKind, Kit, Mechanic, State};
+use gamedata::kit::{Ability, Boost, Circumstance as On, Control, ControlKind, Kit, Mechanic, State, Shred, SHRED};
 
 use crate::context::{ordinary, Ctx};
 use crate::guess;
@@ -46,6 +46,7 @@ pub(crate) fn settled(mut kit: Kit) -> Kit {
             controls(&mut ability.controls, what, *times);
             boosts(&mut ability.boosts, what, *times);
             states(&mut ability.states, what, *times);
+            shreds(&mut ability.shreds, what, *times);
         }
         ability.controls.extend(whole);
     }
@@ -142,5 +143,16 @@ fn boosts(all: &mut [Boost], what: &str, times: f64) {
 fn states(all: &mut [State], what: &str, times: f64) {
     for state in all.iter_mut().filter(|state| format!("{:?}", state.kind) == what) {
         state.seconds = state.seconds.as_ref().map(|seconds| share(seconds, times));
+    }
+}
+
+/// The same for what it cuts of the target's resistances, by how much.
+fn shreds(all: &mut [Shred], what: &str, times: f64) {
+    if what != SHRED {
+        return;
+    }
+    for shred in all {
+        let cuts = [&mut shred.armor, &mut shred.magic_resist];
+        cuts.into_iter().flatten().for_each(|cut| *cut = share(cut, times));
     }
 }

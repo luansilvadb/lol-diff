@@ -1,7 +1,7 @@
 //! Speeds, ranges and ranks the sheets take from the game's files, and what the fighter does with them.
 
 use super::common::{at_11, close, fighter, key, person, read_kits};
-use combat::{BoostStat, Effect, Fighter, PacketEffect};
+use combat::{BoostStat, Delivery, Effect, Fighter, PacketEffect};
 use fighters::Person;
 use gamedata::kit::{Mechanic, Slot};
 
@@ -81,4 +81,14 @@ fn what_is_copied_from_a_key_follows_the_ranks_of_that_key() {
     assert_eq!(followed("MonkeyKing", "CloneDamageMod"), Some(Slot::W));
     assert_eq!(followed("Yunara", "Calc_RW_Damage"), Some(Slot::W));
     assert_eq!(followed("Yunara", "Calc_Damage"), Some(Slot::Q));
+}
+
+/// A key switched on that burns with no end, and waits too long to be switched again, is on to the end.
+#[test]
+fn what_is_left_burning_lasts_as_long_as_the_fight() {
+    let swain = fighter(&at_11("Swain"), &[]);
+    let lasting =
+        |packet: &combat::Packet| matches!(packet.delivery, Delivery::OverTime { seconds } if seconds == 60.0);
+    let drains = &swain.abilities[R].packets;
+    assert!(drains.iter().filter(|packet| lasting(packet)).count() >= 2, "{drains:?}");
 }

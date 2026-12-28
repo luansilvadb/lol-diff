@@ -2,9 +2,10 @@
 //! for a while, and a second life.
 
 use super::ledger::{Deed, Ledger};
+use super::state::EGG;
 use super::step::Step;
 use super::thresholds::Fall;
-use crate::input::StateKind;
+use crate::input::{ControlKind, StateKind};
 use crate::outcome::Source;
 
 /// Health a fighter that cannot die is left with, as a share.
@@ -103,6 +104,13 @@ pub(crate) fn revive<L: Ledger>(step: &mut Step<L>, j: usize, fall: &mut Fall) {
         *unused -= used;
         dead -= used;
         back += used * life.share * fall.max;
+        if life.exposed {
+            // There to be hit all along, doing nothing until it is back.
+            let stun = ControlKind::Stun as usize;
+            state.holds.at_least(stun, fall.remaining(life.delay, 0.0));
+            state.kinds.at_least(EGG, fall.remaining(life.delay, 0.0));
+            continue;
+        }
         let kind = StateKind::Stasis as usize;
         state.kinds.at_least(kind, fall.remaining(life.delay, 0.0));
         let gone = fall.away(life.delay, 0.0);

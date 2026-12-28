@@ -59,6 +59,22 @@ pub struct Ability {
     /// For what goes off by itself: those of one fighter with the same number share one cooldown,
     /// and any of them going off keeps them all waiting.
     pub waits_with: Option<u32>,
+    /// Whether an enemy may cast a copy of it, or it is the cast of one.
+    pub theft: Theft,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
+pub enum Theft {
+    #[default]
+    None,
+    /// An ultimate, of which an enemy's `Hijack` may cast a copy.
+    Takeable,
+    /// Stands for a copy of an enemy's ultimate. Where that does not grow with ability power, each
+    /// point of total or bonus attack damage it reads is this much of it.
+    Hijack {
+        per_attack_damage: f64,
+        per_bonus_attack_damage: f64,
+    },
 }
 
 /// How a cast that takes a while is held.

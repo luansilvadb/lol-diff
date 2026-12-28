@@ -2,7 +2,7 @@ use gamedata::kit::BoostStat::{AttackRange, AttackSpeed, FlatMoveSpeed, MoveSpee
 use gamedata::kit::ControlKind::{KnockUp, Stun};
 use gamedata::kit::Slot::{Q, W};
 use gamedata::kit::Trigger::{AbilityHit, Attack};
-use gamedata::kit::{BoostStat, Stat};
+use gamedata::kit::{BoostStat, Stat, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
 
@@ -31,10 +31,11 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::AddControl("W", Stun, Of("W", "CrashDownStunDuration"))),
     Piece::Fix(Fix::ConditionalBoost("W", FlatMoveSpeed)),
     Piece::Fix(Fix::Form(W, "RellW_MountUp")),
-    // Back on her mount the next attack flips the target over: what the reading put here besides
-    // is what she loses on foot.
+    // Back on her mount the next attack knocks up and throws whom it meets behind her: what the
+    // reading put here besides is what she loses on foot.
     Piece::Fix(Fix::DropControl("RellW_MountUp", KnockUp)),
-    Piece::Fix(Fix::AddControl("RellW_MountUp", Stun, Of("W", "FlipStunDuration"))),
+    Piece::Fix(Fix::AddControl("RellW_MountUp", KnockUp, Of("W", "FlipStunDuration"))),
+    Piece::Fix(Fix::LandsOn(&["RellW_MountUp"], Target::Area)),
     Piece::Fix(Fix::DropBoost("RellW_MountUp", AttackSpeed)),
     Piece::Fix(Fix::DropBoost("RellW_MountUp", AttackRange)),
     // On foot until she mounts again: slower, harder to kill.

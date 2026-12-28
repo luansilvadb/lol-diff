@@ -40,6 +40,20 @@ pub(crate) fn behind_a_wall(seconds: f64) -> f64 {
 
 /// A transformation with no time given lasts most of a fight.
 pub(crate) const TRANSFORMED_SECONDS: f64 = 12.0;
+/// Minute by which whoever chooses a form for the rest of the match has done so.
+pub(crate) const FORM_MINUTE: f64 = 12.0;
+/// Health from items from which a build is a sturdy one, and goes with the sturdy form.
+pub(crate) const STURDY_HEALTH: f64 = 700.0;
+/// Ability power from which a build is one of magic, when it is also more than its bonus attack
+/// damage.
+pub(crate) const CASTER_POWER: f64 = 100.0;
+/// Health from items, with less bonus attack damage than `LITTLE_ATTACK`, of a build that only
+/// stands in the way.
+pub(crate) const WALL_HEALTH: f64 = 1000.0;
+pub(crate) const LITTLE_ATTACK: f64 = 60.0;
+/// Share of fights that begin with a form a takedown gave in the one before still up: a quarter of
+/// a player's serious fights come within 41 seconds of the last one (match data).
+pub(crate) const FORM_KEPT: f64 = 0.25;
 /// A mark with no time given.
 pub(crate) const MARK_SECONDS: f64 = 4.0;
 /// Between two uses of something with no cooldown, on top of what it lasts.
@@ -157,6 +171,13 @@ pub(crate) const STAYS_FULL: f64 = 0.75;
 /// Of each hit, the most that points taken off it are worth: the champions whose texts name a limit
 /// (Amumu, Fizz, Leona) have the same one.
 pub(crate) const MOST_OF_A_HIT: f64 = 0.5;
+
+/// Takedowns a champion has in each minute of a match, on average: for the trophies of those that
+/// count whom they took down.
+pub(crate) const TAKEDOWNS_PER_MINUTE: f64 = 0.4;
+
+/// Share of the fights in which the ultimate of an enemy that could be taken is in hand.
+pub(crate) const HIJACKED_IN_HAND: f64 = 0.5;
 
 /// Share of its uses that goes to an ally, for a key that could as well go to an enemy or stay with
 /// its owner. No measure of it: half.

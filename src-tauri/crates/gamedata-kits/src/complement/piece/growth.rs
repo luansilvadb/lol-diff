@@ -22,6 +22,14 @@ macro_rules! growth {
                 excess_to_attack_damage: Option<Num>,
                 excess_to_life_steal: Option<Num>,
             },
+            Trophies {
+                share: Num,
+                most: u8,
+            },
+            ChosenForm {
+                sturdy: Name,
+                deadly: Name,
+            },
             Transform {
                 slot: Option<Slot>,
                 /// The `form` of the abilities the champion uses while transformed.

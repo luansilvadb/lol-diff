@@ -40,6 +40,7 @@ mod gray;
 mod grid;
 mod guard;
 mod harm;
+mod haunt;
 mod heals;
 mod inbox;
 mod landed;

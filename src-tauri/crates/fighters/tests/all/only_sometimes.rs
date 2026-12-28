@@ -5,7 +5,7 @@ use combat::{Ability, BoostStat, ControlKind as Held, PacketEffect, StateKind};
 use crate::common::{at_11, cast, close, flat, key, on, plain, pressed, read_gear, read_kits, sheets, target};
 use fighters::{prepare, Person, Sheets};
 use gamedata::kit::Slot::{E, Q, R, W};
-use gamedata::kit::{Circumstance, ControlKind, Depends, Hit, Slot, When};
+use gamedata::kit::{Circumstance, ControlKind, Depends, Hit, Slot, When, SHRED};
 
 const WALL: f64 = 0.3;
 const CHOSEN: f64 = 0.5;
@@ -153,7 +153,8 @@ fn nothing_depends_on_what_is_not_there() {
                 let there = ability.hits.iter().any(|hit| hit.source == *what)
                     || ability.controls.iter().any(|control| format!("{:?}", control.kind) == *what)
                     || ability.boosts.iter().any(|boost| format!("{:?}", boost.stat) == *what)
-                    || ability.states.iter().any(|state| format!("{:?}", state.kind) == *what);
+                    || ability.states.iter().any(|state| format!("{:?}", state.kind) == *what)
+                    || (what == SHRED && !ability.shreds.is_empty());
                 assert!(there, "{} {:?}: {what}", champion.id, ability.slot);
             }
         }

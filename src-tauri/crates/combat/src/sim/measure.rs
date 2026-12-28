@@ -3,6 +3,7 @@
 
 use super::clock::Clock;
 use super::constants::MAX_UNITS;
+use super::haunt::{self, Haunting};
 use super::roster::Roster;
 use super::standing::Standing;
 use super::tally::Tally;
@@ -30,6 +31,7 @@ pub(crate) struct Measure {
     /// How close to dead that leaves each one, and in how many of the fights a side has someone.
     near: [f64; MAX_UNITS],
     left: [f64; 2],
+    pub haunt: Haunting,
 }
 
 /// What was read off one step.
@@ -78,7 +80,8 @@ impl Measure {
     ) -> ([f64; 2], [f64; 2]) {
         let (stood, before) = (self.stood, self.dead);
         let after = self.end(roster, seen.parts, now);
-        let left = some_left(roster, &after);
+        haunt::pass(roster, &mut self.haunt, (&before, &after), seen.whole);
+        let left = some_left(roster, &after, &self.haunt);
         // A side loses only what someone on the other is still there to take: of two that fall
         // together, on average each falls to the other in half of the fights.
         let there = [0, 1].map(|side| 0.5 * (self.left[side] + left[side]));
@@ -154,9 +157,10 @@ impl Measure {
     }
 }
 
-/// In how many of the fights each side has someone left.
-fn some_left(roster: &Roster, dead: &[f64; MAX_UNITS]) -> [f64; 2] {
-    [0, 1].map(|side| 1.0 - roster.team(side).map(|i| dead[i]).product::<f64>())
+/// In how many of the fights each side has someone left, or someone still acting past its death.
+fn some_left(roster: &Roster, dead: &[f64; MAX_UNITS], haunt: &Haunting) -> [f64; 2] {
+    let gone = |i: usize| (dead[i] - haunt[i].uses).max(0.0);
+    [0, 1].map(|side| 1.0 - roster.team(side).map(gone).product::<f64>())
 }
 
 /// How close to dead someone is, over the fights in which it is not, `dead` being those it is.
