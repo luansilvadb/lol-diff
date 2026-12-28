@@ -16,33 +16,12 @@
       "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"3538f2c13b8ce5edcccda99aaa17e4dd5d99ece45a30961feacd270a7203fcfd\""
     }
   },
-  "readers": {},
-  "checkedAt": null,
-  "outage": null,
-  "held": {
-    "digest": "e54795c46067ce00cb8bd7d66bcd02780ba8a346ae57fda0f7756cb6ef478431",
-    "patch": "16.24.1",
-    "reasons": [
-      {
-        "code": "sheet-jump",
-        "detail": "Mordekaiser P: 2 hits for 245 -> 1 hits for 80"
-      }
-    ],
-    "problems": {
-      "sheet-jump": [
-        "champion Mordekaiser P"
-      ]
-    },
-    "approvable": true,
-    "checker": "9d10e154f096a37b395b63a74549f8650f17b419",
-    "brokenSource": null,
-    "since": 1798457121,
-    "announced": {
-      "sheet-jump": [
-        "champion Mordekaiser P"
-      ]
-    }
+  "readers": {
+    "1": "6d8c100649f7e5606fa58b1f27e8ae9a3bbe7e44"
   },
+  "checkedAt": 1798457640,
+  "outage": null,
+  "held": null,
   "suspended": null,
   "pinned": false,
   "rolledBack": [],
