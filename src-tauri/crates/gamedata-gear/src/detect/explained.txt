@@ -76,7 +76,6 @@ Protoplasm Harness|sizeincrease|outside|size
 Runaan's Hurricane|boltmaxpercent boltminpercent|unsaid|the damage calculation gives the bolt
 Runaan's Hurricane|extrarangeonboltcheck|noted|how the bolts pick their targets
 Spirit Visage|shieldincrease|same healingincrease|`HealingReceived` covers shields
-Malignance|maxradius|noted|the ground is counted at its smallest
 Horizon Focus|cooldown|same itemcooldown|the Focus cooldown
 Horizon Focus|visionduration|outside|sight
 Axiom Arc|resetwindow|is 3|the takedown window

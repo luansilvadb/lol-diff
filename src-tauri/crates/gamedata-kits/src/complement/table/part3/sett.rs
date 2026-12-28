@@ -1,5 +1,5 @@
 use gamedata::kit::Circumstance::Another;
-use gamedata::kit::ControlKind::{Slow, Stun};
+use gamedata::kit::ControlKind::{Pull, Slow, Stun};
 use gamedata::kit::HitKind::{Physical, True};
 use gamedata::kit::Slot::{P, R, W};
 use gamedata::kit::Trigger::Hit;
@@ -39,13 +39,17 @@ pub const PIECES: &[Piece] = &[
         of: Stat::MissingHealth,
         target: false,
     }),
+    // Both sides of him are pulled in.
+    Piece::Fix(Fix::AddControl("E", Pull, Said(0))),
     // How far it goes is in no file.
     Piece::Fix(Fix::Reaches("W", Of("W", "790"))),
     Piece::Goes(Goes::Width("W", Of("W", "300"))),
     Piece::Fix(Fix::Explained("W", "Shield ShieldConversion")),
     Piece::Fix(Fix::Explained("W", "True f1")),
     Piece::Fix(Fix::Explained("W", "shield")),
-    Piece::Fix(Fix::Dash { at: "R", distance: None, blink: false }),
+    // As far as the one he grabs (the record's DistanceToFirstHit); what he goes past that, the
+    // enemy goes too.
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Of("R", "DistanceToFirstHit")), blink: false }),
     Piece::Fix(Fix::NoCast(&["R"])),
     // He carries the target, and strikes when both land.
     Piece::Fix(Fix::CastTime("R", Of("R", "GrabDuration"))),

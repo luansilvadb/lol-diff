@@ -1,146 +1,86 @@
-//! Asks what to bring to the matches of each champion, once a match.
+//! Asks what to bring to the matches of each champion, once a match, a batch at a time: all of them,
+//! unless one of the two sides of the question will never have enough.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Instant;
 
 use coach::follow::{
-    brings, champions, decisions, hidden, name, pages_of, Bringing, Brought, Decision, Made, Page,
-    Teller, BEFORE,
+    brings, champions, decisions, drawn, name, worth_asking, Bringing, Brought, Decision, Pages,
+    Teller, Told,
 };
 use coach::matches::Class;
 use coach::{Lane, Typical};
 
 use super::asked::Asked;
-use super::kept::{answers, folder as kept};
-use crate::cli::load::{read, write, Data};
+use super::kept::Kept;
+use super::looked::looked;
+use super::telling::{whole, Champion};
+use crate::cli::load::Data;
 
-/// A lane with a smaller part of a champion's matches than this is left out.
-const OWN_LANE: f64 = 0.1;
-/// Runes there are in a page.
-const RUNES: usize = 6;
+/// Matches asked about before looking again at whether more are needed.
+const BATCH: usize = 150;
 
-/// The best page of each keystone in one lane, and in each lane of every champion.
-type InLane = (Lane, Vec<Page>);
-type Pages = BTreeMap<String, Vec<InLane>>;
-
-/// What names a choice, by the runes and the spells of who made it.
-type Id<'a> = &'a dyn Fn(&[u32], &[u32]) -> u32;
-
-/// Two spells as one number, whatever the order they were taken in.
-pub fn both(spells: &[u32]) -> u32 {
-    let low = spells.iter().min().copied().unwrap_or(0);
-    low * 100 + spells.iter().max().copied().unwrap_or(0)
-}
-
-/// The keystone and the second tree as one number.
-fn page(data: &Data, runes: &[u32]) -> u32 {
-    let second = data
-        .sheets
-        .runes()
-        .find(|rune| Some(&rune.id) == runes.get(4));
-    runes.first().map_or(0, |keystone| keystone * 10_000) + second.map_or(0, |rune| rune.tree)
-}
-
-fn whole(one: &Decision) -> bool {
-    one.runes.len() == RUNES && one.spells.len() == 2
-}
-
-/// Looks for the pages of every champion at once: it takes a thread seconds for each.
-fn pages(folder: &Path, asked: &Asked, known: (&Data, &Typical)) -> Result<Pages, String> {
-    let path = kept().join("paginas.json");
-    let mut out: Pages = if asked.kept && path.exists() {
-        read(&path)?
-    } else {
-        Pages::new()
+/// Against and with the engine, by lane, among the matches of one champion.
+fn sides(lanes: &[(Lane, Pages)], keystones: &[Told]) -> Vec<[usize; 2]> {
+    let of = |lane: Lane| {
+        let mut out = [0; 2];
+        let there = keystones
+            .iter()
+            .filter(|one| one.spot.lane == lane as usize);
+        there
+            .filter_map(Told::sided)
+            .for_each(|with| out[usize::from(with)] += 1);
+        out
     };
-    let mut wanted = Vec::new();
-    for file in champions(folder, asked.champion.as_deref())? {
-        if out.contains_key(name(&file)) {
-            continue;
-        }
-        let all = decisions(&file)?;
-        for lane in [
-            Lane::Top,
-            Lane::Jungle,
-            Lane::Middle,
-            Lane::Bottom,
-            Lane::Support,
-        ] {
-            let there = all.iter().filter(|one| one.lane() == lane).count();
-            if there as f64 >= OWN_LANE * all.len() as f64 {
-                wanted.push((name(&file).to_string(), lane));
-            }
-        }
-    }
-    let found = pages_of((&known.0.sheets, known.1), &wanted, asked.threads);
-    for ((champion, lane), pages) in wanted.into_iter().zip(found) {
-        out.entry(champion).or_default().push((lane, pages));
-    }
-    write(&path, &out)?;
-    Ok(out)
-}
-
-/// What was brought to the matches of a champion, counted in the way items are.
-fn counted(all: &[Decision], seed: u64, id: impl Fn(&Decision) -> u32) -> Made {
-    let whole = all.iter().filter(|one| whole(one));
-    Made::counted(whole.map(|one| (one.lane(), BEFORE, hidden(one.key(), seed), id(one))))
+    lanes.iter().map(|(lane, _)| of(*lane)).collect()
 }
 
 fn of_champion(
-    (champion, all, pages): (&str, &[Decision], &[InLane]),
+    (champion, all, lanes): (&str, &[Decision], &[(Lane, Pages)]),
     asked: &Asked,
     (data, typical): (&Data, &Typical),
     (teller, out): (&mut Teller, &mut Brought),
 ) -> Result<usize, String> {
-    let of = |lane: Lane| pages.iter().find(|(other, _)| *other == lane);
-    let fits = |at: usize| whole(&all[at]) && of(all[at].lane()).is_some();
+    let of = |lane: Lane| lanes.iter().find(|(other, _)| *other == lane);
+    let mut order = drawn(all.len(), all.len(), asked.seed);
+    order.retain(|&at| whole(&all[at]) && of(all[at].lane()).is_some());
+    let none = Pages::default();
     let question = |new: &[usize]| -> Vec<Option<Bringing>> {
-        let pages = |one: &Decision| of(one.lane()).map_or(&[][..], |(_, pages)| pages);
-        let one = |&at: &usize| (&all[at], pages(&all[at]));
-        let questions: Vec<(&Decision, &[Page])> = new.iter().map(one).collect();
-        brings((&data.sheets, typical), &questions, asked.threads)
+        let pages = |one: &Decision| of(one.lane()).map_or(&none, |(_, pages)| pages);
+        let questions = new.iter().map(|&at| (&all[at], pages(&all[at])));
+        brings(
+            (&data.sheets, typical),
+            &questions.collect::<Vec<_>>(),
+            asked.threads,
+        )
     };
-    let said = answers(
-        asked,
-        ("runas", champion),
-        (all.len(), asked.games),
-        fits,
-        question,
-    )?;
     let class = Class::of(&data.sheets, champion);
-    let ids: [Id; 3] = [
-        &|runes, _| runes.first().copied().unwrap_or(0),
-        &|runes, _| page(data, runes),
-        &|_, spells| both(spells),
-    ];
-    let made = ids.map(|id| counted(all, asked.seed, |one| id(&one.runes, &one.spells)));
+    let about = Champion::new(data, all, asked.seed, class);
+    let mut kept: Kept<Bringing> = Kept::open(asked, ("runas-valor", champion))?;
+    let (had, new): (Vec<usize>, Vec<usize>) =
+        order.iter().partition(|&at| kept.all.contains_key(at));
+    let mine = out.keystones.len();
     let mut count = 0;
-    for (&at, said) in &said {
-        let (one, Some(said)) = (&all[at], said) else {
-            continue;
-        };
-        let worth = [
-            said.keystones.clone(),
-            Vec::new(),
-            said.spells
-                .iter()
-                .map(|(spells, value)| (both(spells), *value))
-                .collect(),
-        ];
-        count += 1;
-        let half = hidden(one.key(), asked.seed);
-        let lists = [&mut out.keystones, &mut out.pages, &mut out.spells];
-        for (((list, id), made), worth) in lists.into_iter().zip(ids).zip(&made).zip(worth) {
-            let Some(usual) = made.usual(one.lane(), BEFORE, half, |_| true) else {
-                continue;
-            };
-            let best = id(&said.page.runes, &said.page.spells);
-            let three = [id(&one.runes, &one.spells), best, usual];
-            list.push(teller.brought(one, class, made, three, worth));
+    let mut tell = |places: &[usize], kept: &Kept<Bringing>, out: &mut Brought| {
+        for &at in places {
+            if let Some(Some(said)) = kept.all.get(&at) {
+                about.tell(at, said, teller, out);
+            }
         }
+        count += places.len();
+        count
+    };
+    let mut done = tell(&had, &kept, out);
+    let in_all = order.len().min(asked.games);
+    for batch in new.chunks(BATCH) {
+        if !worth_asking(sides(lanes, &out.keystones[mine..]), done, in_all) {
+            break;
+        }
+        let batch = &batch[..batch.len().min(in_all - done)];
+        kept.ask(batch, question)?;
+        done = tell(batch, &kept, out);
     }
-    Ok(count)
+    Ok(done)
 }
 
 pub fn brought(
@@ -153,12 +93,12 @@ pub fn brought(
     if asked.games == 0 {
         return Ok(out);
     }
-    let pages = pages(folder, asked, known)?;
+    let pages = looked(folder, asked, known)?;
     for file in champions(folder, asked.champion.as_deref())? {
         let begun = Instant::now();
         let (champion, all) = (name(&file), decisions(&file)?);
-        let pages = pages.get(champion).map_or(&[][..], Vec::as_slice);
-        let count = of_champion((champion, &all, pages), asked, known, (teller, &mut out))?;
+        let lanes = pages.get(champion).map_or(&[][..], Vec::as_slice);
+        let count = of_champion((champion, &all, lanes), asked, known, (teller, &mut out))?;
         eprintln!(
             "{champion}: {count} matches, {:.0} s",
             begun.elapsed().as_secs_f64()

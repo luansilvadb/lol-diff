@@ -29,6 +29,8 @@ pub const PIECES: &[Piece] = &[
     // Whatever wakes the target deals as much again, up to this.
     Piece::Fix(Fix::When("E", "BreakDamageTooltip", Always)),
     Piece::Fix(Fix::AddControl("E", Drowsy, Of("E", "DrowsyDuration"))),
+    // It deepens from nothing to the tooltip's figure: half of it on the average.
+    Piece::Fix(Fix::Strength("E", Drowsy, "DrowsySlow*50")),
     Piece::Fix(Fix::Lasts("E", Sleep, Of("E", "SleepDuration"))),
     Piece::Fix(Fix::RefundOfWhole { at: "E", on: Hit(E), share: "CooldownRefresh*100" }),
     // Sleep comes after the drowsiness, wherever the target goes; what wakes it hurts more.

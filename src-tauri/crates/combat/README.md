@@ -154,6 +154,11 @@ around someone, is lost with whom it was on; an area is aimed at someone too, so
 the others when it had room for all of them. Of the keys that had nobody else to go to, those of the rest
 of the step are kept, with their mana, for when it is back, from a stasis or in a second life.
 
+**What a key costs** (`sim/price.rs`). `mana_cost` may grow with each use made before the last one wore
+off (`growth`), and no use dearer than its `ceiling` is made; `mana_first` is paid by the first use of
+the fight alone, as what switches on something then paid for by the second. What comes back is a
+`PacketEffect::Mana` on whatever sets it off.
+
 **Where people stand** (`sim/motion.rs`). Both teams walk up from the same gap at the same pace;
 who stands behind comes out of the distance each one fights from. Whoever has someone in reach gives
 up 0.7 of its walk to the others, which is what a front line is worth. In a team the ranged keep one
@@ -186,6 +191,13 @@ target too, and the owners who name the same `group` fill one pile.
 **Hits applied again.** What applies on-hit effects once more (`Rule::OnHitAgain`, `Ability.on_hit`,
 units, splash) also counts for `EveryNth`, `Stored` and `Mark`, on the enemy it lands on. What a
 triggered effect applies counts too, but sets no other effect off, or it would feed itself.
+
+**Two attacks in turns** (`Effect::SecondAttack`, `sim/swap.rs`: a key that swaps the weapon). On each
+enemy the second attack is in hand when the first does not reach it, or when somebody stands beside it
+for the second to land on as well, and the first one for the rest; an ordinary player gets that right
+`right` of the time. Its attacks go without what the first one's own stacks give and without a share
+of the bonus attack speed, cost mana each, and stop when there is none. Not modeled: the seconds a
+swap takes, and the first attack after it that still has the stacks.
 
 **Counting on each enemy.** With `per_target`, `EveryNth` keeps a count per enemy, and so do `Stored`
 and `NthBeside`, whose hits go to those beside the enemy the count was on. An ability that lands more
@@ -377,6 +389,7 @@ With no other ally standing, what was for one is lost unless the pick says `OrCa
 | `Empower` | `Effect::EveryNth` carrying the extra hits |
 | `Spreads` | on a key of its own: `Aim::Splash` packets in it; else `Effect::Triggered` with `Shape::Beside`, or `Effect::NthBeside` for every Nth |
 | `OnLone` | `Effect::Triggered` when `TargetAlone` |
+| `SwapsAttack` | `Effect::SecondAttack`, its stacks those of the first attack |
 | `KeepsMore` | `Effect::Triggered` on the cast, when `Surrounded`, with a shield |
 
 Mechanic `Trigger`: `Attack` → `Counted::ATTACKS`; `Cast(s)`, `Hit(s)` → `Counted::ability(s)`;

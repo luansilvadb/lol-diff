@@ -1,6 +1,7 @@
 //! The lasting effects that make a fighter hurt, lowered to the few mechanics the steps run.
 //! `source` is the position in `Fighter::effects`, for the explanation of a fight.
 
+use super::compile_swap::Second;
 use super::lower::Snare;
 use super::payload::Hit;
 use crate::input::{BoostStat, Condition, Counted};
@@ -10,6 +11,7 @@ pub(crate) struct Offense {
     pub on_hit: Vec<(u8, Hit)>,
     /// Replaces the attack damage when not empty.
     pub attack_is: Vec<(u8, Hit)>,
+    pub second: Option<Second>,
     pub amps: Vec<(u8, f64, Condition)>,
     pub procs: Vec<Proc>,
     pub cycles: Vec<Cycle>,
@@ -192,4 +194,6 @@ pub(crate) struct Stack {
     pub seconds: f64,
     pub each: Gains,
     pub at_max: Gains,
+    /// The first attack's own: the second one neither builds it nor has what it gives.
+    pub of_first: bool,
 }

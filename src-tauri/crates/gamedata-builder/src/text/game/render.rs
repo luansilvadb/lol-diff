@@ -5,10 +5,7 @@ use lazy_regex::{regex, Captures};
 use super::words::Words;
 use super::{format, marker, Unsolved};
 use crate::model::GameItem;
-use crate::text::sentences;
-
-// Stands where the game has nothing to state: no string of its own has this character.
-const NOTHING: &str = "\u{1}";
+use crate::text::sentences::{without_nothing, NOTHING};
 
 // A number the game counts during the match ("@f2@"), alone in parentheses, says nothing outside.
 fn without_live(text: &str) -> String {
@@ -82,15 +79,6 @@ fn plain(text: &str, words: &Words) -> String {
 fn number(record: &GameItem, name: &str, unit: &str, words: &Words) -> Result<String, Unsolved> {
     let value = marker::value(record, name)?;
     Ok(if value.is_nothing() { NOTHING.to_string() } else { format::value(&value, unit, words) })
-}
-
-// What holds nothing goes: the parentheses around it ("a cooldown of 0s"), else its sentence.
-fn without_nothing(text: String) -> String {
-    if !text.contains(NOTHING) {
-        return text;
-    }
-    let text = regex!(r"\s*\([^()]*\x01[^()]*\)").replace_all(&text, "");
-    sentences::without(&text, |sentence| sentence.contains(NOTHING))
 }
 
 fn filled(

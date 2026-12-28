@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::ControlKind::{KnockBack, KnockUp};
-use gamedata::kit::Slot::R;
+use gamedata::kit::Slot::{P, R};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{AnyCast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Num, Piece, Restore, Take};
 
 use Num::Said;
 
@@ -40,4 +40,6 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("R", KnockUp)],
     },
+    // Both attacks after each ability give energy back, the first twice as much.
+    Piece::Restores(Restore { woven: true, ..restore(P, &[AnyCast], "TTFirstHitEnergy+EnergyReturn") }),
 ];

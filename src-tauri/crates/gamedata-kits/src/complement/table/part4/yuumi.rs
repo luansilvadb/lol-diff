@@ -2,12 +2,13 @@ use gamedata::kit::BoostStat::{AttackSpeed, DamageReduction, MoveSpeed};
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::StateKind::Untargetable;
+use gamedata::kit::Slot::E;
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{AbilityHit, Attack};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Cast};
 use gamedata::kit::When::{Always, IfCondition};
 use gamedata::kit::Whom::{Both, OtherAlly};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
 
 use Num::Of;
 
@@ -27,6 +28,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "HealAmount")],
         controls: &[],
     },
+    // Attached, it fills the mana of whom she is on.
+    Piece::Restores(Restore { ally: true, ..restore(E, &[Cast(E)], "ManaRestore") }),
     // From there the missile is steered and comes in at its strongest; it is the weak one without.
     Piece::Fix(Fix::When("Q", "TotalMissileDamageEmpowered", Always)),
     Piece::Fix(Fix::When("Q", "TotalMissileDamage", IfCondition)),

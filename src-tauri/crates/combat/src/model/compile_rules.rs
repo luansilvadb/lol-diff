@@ -106,7 +106,12 @@ pub(crate) fn lower(
         }
         Rule::CountsTimes { ability, times } => {
             if usize::from(*ability) < casts.len().min(16) {
-                offense.times.push((*ability, number(*times, 0.0, 100.0)));
+                let times = number(*times, 0.0, 100.0);
+                // Two counts that speak of one key tell of the same use: the larger holds.
+                match offense.times.iter_mut().find(|(of, _)| of == ability) {
+                    Some((_, known)) => *known = known.max(times),
+                    None => offense.times.push((*ability, times)),
+                }
             }
         }
     }

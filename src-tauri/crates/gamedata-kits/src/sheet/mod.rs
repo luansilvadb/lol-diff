@@ -3,6 +3,7 @@
 mod ability;
 mod aim;
 pub mod attack;
+pub mod by_rank;
 pub mod ceiling;
 mod fades;
 mod flight;
@@ -15,6 +16,7 @@ mod numbers;
 pub mod quotes;
 mod skillshot;
 mod stops;
+mod upkeep;
 
 pub(crate) use ability::tooltip;
 

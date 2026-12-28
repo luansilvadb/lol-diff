@@ -26,6 +26,13 @@ pub fn apply(sheet: &mut Sheet, fix: Fix) -> Result<(), String> {
             }
             add(found, format!("{kind:?}"), on, matches!(fix, Fix::ControlLacks(..)));
         }
+        Fix::StateNeeds(at, kind, on) => {
+            let found = ability(sheet, at)?;
+            if !found.states.iter().any(|state| state.kind == kind) {
+                return Err(format!("no {kind:?} in {at}"));
+            }
+            add(found, format!("{kind:?}"), on, false);
+        }
         Fix::RaisesUpTo(wanted) => {
             let best = gain(sheet, wanted, None)?;
             let boosts = &mut ability(sheet, wanted.at)?.boosts;

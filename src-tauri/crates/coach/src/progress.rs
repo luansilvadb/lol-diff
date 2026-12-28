@@ -32,7 +32,10 @@ fn checked_lane(champion: &str, lane: &str, found: &ProgressLane) -> Result<(), 
     if !ROLES.iter().any(|role| role.to_ascii_lowercase() == lane) {
         return Err(format!("{champion}: no lane is called {lane}"));
     }
-    let numbers = found.wins.is_some() && found.margin.is_some();
+    let items = found.wins.is_some() && found.margin.is_some();
+    // Runes that lose are enough to lose, whether or not the items were measured.
+    let runes = found.runes_wins.is_some() && found.runes_margin.is_some();
+    let numbers = items || (found.verdict == Verdict::Loses && runes);
     if found.verdict != Verdict::Measuring && !numbers {
         return Err(format!("{champion} {lane}: a verdict without its number"));
     }

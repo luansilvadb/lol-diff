@@ -1,4 +1,5 @@
 use gamedata::kit::ControlKind::KnockUp;
+use gamedata::kit::StateKind::Block;
 use gamedata::kit::Slot::{E, R};
 use gamedata::kit::Trigger::{AbilityHit, Attack, Hit, Takedown};
 use gamedata::kit::When::IfCondition;
@@ -33,6 +34,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Single("Q", "DamageCalc")),
     Piece::Fix(Fix::CritWeight("Q", "DamageCalc", Of("Q", "CritDamageMod"))),
     Piece::Fix(Fix::Count("W", "DamageCalc", Said(2))),
+    // The whirl destroys the projectiles that come at her: the same wall as any other.
+    Piece::Fix(Fix::State("W", Block, Some(Of("W", "SlashDuration")))),
     Piece::Fix(Fix::Renewed("E", Takedown)),
     // She neither attacks nor shoots while she whirls, nor for as long as the ultimate fires: ten shots,
     // the first of them after a moment.

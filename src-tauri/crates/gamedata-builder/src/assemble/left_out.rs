@@ -46,4 +46,13 @@ pub fn correct(
     for (id, spell) in &mut texts.summoners {
         refuse(&mut spell.description, "", format!("{lang} summoner spell {id} ({})", spell.name), warnings);
     }
+    for (id, champion) in &mut texts.champions {
+        let passive = format!("{lang} champion {id} passive ({})", champion.passive.name);
+        refuse(&mut champion.passive.description, "", passive, warnings);
+        for spell in &mut champion.spells {
+            let label = format!("{lang} champion {id} spell ({})", spell.name);
+            refuse(&mut spell.description, "", label.clone(), warnings);
+            refuse(&mut spell.cost_type, "", format!("{label} cost"), warnings);
+        }
+    }
 }

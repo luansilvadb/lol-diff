@@ -1,10 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Stat::MissingHealth;
-use gamedata::kit::Trigger::{Attack, Takedown};
+use gamedata::kit::Target;
+use gamedata::kit::Trigger::Takedown;
 use gamedata::kit::When::{Always, IfCondition};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece};
+use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
 use Num::{Cast, Of, Said};
 
@@ -17,16 +18,17 @@ pub const PIECES: &[Piece] = &[
         boosts_of: Some("P"),
         gains: &[],
     },
-    // The minigun is what hurts one target most; the rockets are for reach and for groups.
-    Piece::Fix(Fix::When("Q", "RocketDamage", IfCondition)),
     Piece::Fix(Fix::Boost(Gain { at: "Q", stat: AttackSpeed, value: "MinigunAttackSpeedMax", less: None }, None)),
     Piece::Fix(Fix::Per("Q", AttackSpeed, Of("Q", "MinigunAttackSpeedStacks"))),
-    Piece::Stacking {
-        counted: &[Attack],
+    // The minigun is what hurts one target most; the rockets are for reach and for groups.
+    Piece::SwapsAttack {
+        at: "Q",
+        range: "RocketBonusRange",
+        hits: &[Take("Q", "RocketDamage")],
+        over: Target::Area,
+        slower: "RocketASPDPenalty",
         max: Of("Q", "MinigunAttackSpeedStacks"),
         seconds: Of("Q", "MinigunAttackSpeedDuration"),
-        boosts_of: Some("Q"),
-        gains: &[],
     },
     Piece::Fix(Fix::NoCast(&["Q", "E"])),
     // The key's own record holds the animation.

@@ -40,6 +40,7 @@ pub(crate) fn happened<L: Ledger>(
         Event::Start => ((1.0 - step.board.memory[i].casts[c].gauge).max(0.0), None),
         Event::Every => lasting(1.0),
         Event::Counted(counted) => landing(events.setting_off(counted)),
+        Event::Landed(counted) => landing(events.landed_once(counted)),
         Event::Cast(mask) => {
             let cast = |(c, used): (usize, &f64)| {
                 let named = c < 16 && mask & (1 << c) != 0;

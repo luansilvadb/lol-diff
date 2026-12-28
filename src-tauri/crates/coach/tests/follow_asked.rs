@@ -3,7 +3,10 @@
 mod common;
 
 use advisor::Lane;
-use coach::follow::{ask, draft, drawn, hidden, of_item, of_rune, situation, Decision, Kind, Made};
+use coach::follow::{
+    ask, brings, draft, drawn, hidden, of_item, of_rune, page_id, pages_of, situation, Decision,
+    Kind, Made, Pages,
+};
 use common::decided::{decisions, World, OTHER, SEED, USUAL};
 use common::world;
 
@@ -137,4 +140,56 @@ fn what_else_is_valued_does_not_change_what_the_engine_goes_for() {
         assert!(legendary.is_none_or(|id| other.close.iter().any(|(there, _)| *there == id)));
         assert!(other.close.starts_with(&one.close));
     }
+}
+
+#[test]
+fn what_is_taken_is_valued_without_changing_what_the_engine_brings() {
+    let Some(world) = world() else { return };
+    let known = (&world.sheets, &world.typical);
+    let place = |taken: Vec<u32>| ("Ahri".to_string(), Lane::Middle, taken);
+    // A keystone the engine does not choose among, with the first runes of another tree.
+    let all = pages_of(known, &[place(Vec::new())], 2).remove(0);
+    let beside = all.beside.first().expect("there are more keystones than 6");
+    let first = |tree: u32, row: u8| {
+        let mut runes = world.sheets.runes();
+        let found = runes.find(|one| one.tree == tree && one.row == row);
+        found.expect("every row has runes").id
+    };
+    let mut trees = world.sheets.runes().map(|one| one.tree);
+    let own = world.sheets.runes().find(|one| one.id == beside.runes[0]);
+    let own = own.expect("it has a sheet").tree;
+    let second = trees
+        .find(|&tree| tree != own)
+        .expect("there are other trees");
+    let mut runes = beside.runes[..4].to_vec();
+    runes.extend([first(second, 1), first(second, 2)]);
+    let taken = page_id(&world.sheets, &runes);
+
+    let mut one = decision();
+    for (n, someone) in one.people.iter_mut().enumerate() {
+        someone.champion = world.champions[n * 7].id.clone();
+    }
+    one.people[one.me].champion = "Ahri".to_string();
+    one.runes = runes;
+    let pages = pages_of(known, &[place(vec![taken])], 2).remove(0);
+    let told_only = Pages {
+        told: pages.told.clone(),
+        beside: Vec::new(),
+    };
+    let said = brings(known, &[(&one, &pages), (&one, &told_only)], 2);
+    let [with, without] = [0, 1].map(|at| said[at].clone().expect("Ahri has a sheet"));
+    assert_eq!(with.page, without.page);
+    let valued = |all: &[(u32, f64)], id: u32| all.iter().any(|(one, v)| *one == id && *v > 0.0);
+    assert!(
+        valued(&with.keystones, one.runes[0]),
+        "{:?}",
+        with.keystones
+    );
+    assert!(valued(&with.pages, taken), "{:?}", with.pages);
+    assert!(valued(
+        &with.pages,
+        page_id(&world.sheets, &with.page.runes)
+    ));
+    assert_eq!(with.lesser.len(), 5, "{:?}", with.lesser);
+    assert!(with.lesser.iter().all(|(_, value)| *value > 0.0));
 }

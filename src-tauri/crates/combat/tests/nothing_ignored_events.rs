@@ -59,6 +59,7 @@ fn every_event_sets_something_off() {
         Start => (Event::Start, duel()),
         Every => (Event::Every, duel()),
         Counted => (Event::Counted(Counted::ATTACKS), duel()),
+        Landed => (Event::Landed(Counted::ATTACKS), duel()),
         Cast => (Event::Cast(0b10), duel()),
         Hurt => (Event::Hurt(Against::All), duel()),
         Impair => (Event::Impair, slowing),

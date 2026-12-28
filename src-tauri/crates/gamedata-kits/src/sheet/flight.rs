@@ -3,6 +3,7 @@
 use serde_json::Value as Json;
 
 use super::numbers::{self, GLOBAL};
+use super::skillshot::{behaves, pointed};
 use crate::formula::algebra::round;
 use crate::game::Spell;
 
@@ -40,17 +41,46 @@ fn gathered(movement: &Json, far: f64) -> Option<f64> {
     (seconds > 0.0).then(|| far / seconds)
 }
 
-fn flight(spell: &Spell, far: Option<f64>) -> Option<f64> {
-    let movement = movement(spell)?;
-    let steady = || movement.get("mSpeed").or_else(|| movement.get("mInitialSpeed"))?.as_f64();
-    far.and_then(|far| gathered(movement, far)).or_else(steady)
+/// The speed the record's movement starts at, or keeps.
+fn steady(movement: &Json) -> Option<f64> {
+    movement.get("mSpeed").or_else(|| movement.get("mInitialSpeed"))?.as_f64()
 }
 
-/// Of the first record that flies, else the speed the cast declares. `range` is how far it is thrown.
+fn flight(spell: &Spell, far: Option<f64>) -> Option<f64> {
+    let movement = movement(spell)?;
+    // A key that names no reach is measured by that of the record that flies.
+    let far = far.or_else(|| cast_range(spell));
+    far.and_then(|far| gathered(movement, far)).or_else(|| steady(movement)).filter(real)
+}
+
+/// A hop or an effect: no line, meets nobody on the way, only sets something off where it ends.
+fn only_carries(spell: &Spell) -> bool {
+    let meets = behaves(spell, "CastOnHit") || behaves(spell, "TriggerOnHit");
+    !thrown(spell) && !meets && behaves(spell, "CastOnMovementComplete")
+}
+
+/// Flies at the speed the cast declares, and declares no other of its own.
+fn flies_at(spell: &Spell, said: f64) -> bool {
+    let same = |speed: f64| (speed - said).abs() < 0.5;
+    let own = spell.number("missileSpeed").filter(real);
+    movement(spell).and_then(steady).is_some_and(same) && own.is_none_or(same)
+}
+
+/// The speed of what the key throws at its aim: the cast's own record, else one that flies at the
+/// speed the cast declares, else the first listed; an aimed key's hops and effects come last.
+/// `range` is how far it is thrown.
 pub fn missile_speed(family: &[Spell], range: Option<f64>) -> Option<f64> {
     let far = range.map(|far| far.clamp(1.0, GLOBAL));
-    let declared = || family.first()?.number("missileSpeed").filter(real);
-    family.iter().find_map(|spell| flight(spell, far).filter(real)).or_else(declared).map(round)
+    let declared = family.first().and_then(|spell| spell.number("missileSpeed")).filter(real);
+    let aimed = family.first().is_some_and(|spell| pointed(*spell));
+    let mut ordered: Vec<(usize, &Spell)> = family.iter().enumerate().collect();
+    // Stable: as the game lists them where nothing tells them apart.
+    ordered.sort_by_key(|(at, spell)| {
+        let agrees = declared.is_some_and(|said| flies_at(spell, said));
+        let carries = aimed && only_carries(spell);
+        (!(*at == 0 && (agrees || !carries)), !agrees, carries)
+    });
+    ordered.iter().find_map(|(_, spell)| flight(spell, far)).or(declared).map(round)
 }
 
 /// The reach of the record itself, what the player is shown left aside.
@@ -74,11 +104,22 @@ pub fn flies_straight(family: &[Spell]) -> bool {
     family.iter().any(thrown)
 }
 
+/// A key whose record names no range at all, and is a line, reaches as far as what it throws to
+/// the end of that record's own range (Sylas's chain).
+fn thrown_whole(family: &[Spell]) -> Option<f64> {
+    let spell = family.first().filter(|spell| numbers::unsaid_range(**spell).is_some())?;
+    spell.number("mLineWidth").filter(|half| *half > 0.0)?;
+    let throws = family.iter().skip(1).filter(|other| runs_it_all(other));
+    throws.filter_map(cast_range).reduce(f64::max).map(round)
+}
+
 /// The range shown, unless the game's own records reach past it: a line whose record and missile
 /// agree on a longer one, which the missile runs whole, or a cone that opens farther.
 pub fn range(family: &[Spell]) -> Option<f64> {
     let spell = family.first()?;
-    let shown = numbers::range(*spell)?;
+    let Some(shown) = numbers::range(*spell) else {
+        return thrown_whole(family);
+    };
     let longer = |reach: &f64| *reach > shown && *reach < GLOBAL;
     let agreed = || {
         let own = cast_range(spell).filter(longer)?;

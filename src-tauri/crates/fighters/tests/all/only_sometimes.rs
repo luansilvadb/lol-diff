@@ -1,7 +1,7 @@
 //! What a key only does against a wall, on its best spot, from afar or after another key: worth a
 //! part of itself, never nothing and never all of it, and the ordinary blow the rest of the times.
 
-use combat::{Ability, BoostStat, ControlKind as Held, PacketEffect};
+use combat::{Ability, BoostStat, ControlKind as Held, PacketEffect, StateKind};
 use crate::common::{at_11, cast, close, flat, key, on, plain, pressed, read_gear, read_kits, sheets, target};
 use fighters::{prepare, Person, Sheets};
 use gamedata::kit::Slot::{E, Q, R, W};
@@ -95,6 +95,37 @@ fn a_ray_burns_true_on_whoever_was_studied_first() {
     close(pure / (magic + pure), COMBO);
 }
 
+#[test]
+fn a_condition_is_only_of_the_control_that_has_it() {
+    // Every enemy she lands on is slowed for 2 s; who crosses the edge, 1.75 s more at that rank.
+    let (_, aurora) = pressed(&at_11("Aurora"), R);
+    let slows: Vec<f64> = aurora.slows.iter().map(|slow| slow.seconds).collect();
+    assert_eq!(slows.len(), 2, "{slows:?}");
+    close(slows[0], SPOT * 1.75);
+    close(slows[1], 2.0);
+    // The stun with fury takes the place of the other: one stun, between the two.
+    let (_, renekton) = pressed(&at_11("Renekton"), W);
+    let stuns: Vec<f64> = renekton.controls.iter().map(|control| control.seconds).collect();
+    assert_eq!(stuns.len(), 1, "{stuns:?}");
+    close(stuns[0], 0.75 + (1.5 - 0.75) / 3.0);
+}
+
+#[test]
+fn whoever_has_to_step_into_its_own_area_does_not_always() {
+    let (_, ekko) = pressed(&at_11("Ekko"), W);
+    close(held(&ekko, Held::Stun), SPOT * 2.25);
+}
+
+#[test]
+fn the_grass_hides_as_often_as_the_other_elements_are_there() {
+    let (_, qiyana) = pressed(&at_11("Qiyana"), Q);
+    let hidden = qiyana.packets.iter().filter_map(|packet| match packet.effect {
+        PacketEffect::State { kind: StateKind::Invisible, seconds } => Some(seconds),
+        _ => None,
+    });
+    close(hidden.sum(), 3.0 / 3.0);
+}
+
 /// Each thing a sheet says depends on something is in it, and reaches the fighter.
 #[test]
 fn nothing_depends_on_what_is_not_there() {
@@ -110,7 +141,8 @@ fn nothing_depends_on_what_is_not_there() {
                 seen += 1;
                 let there = ability.hits.iter().any(|hit| hit.source == *what)
                     || ability.controls.iter().any(|control| format!("{:?}", control.kind) == *what)
-                    || ability.boosts.iter().any(|boost| format!("{:?}", boost.stat) == *what);
+                    || ability.boosts.iter().any(|boost| format!("{:?}", boost.stat) == *what)
+                    || ability.states.iter().any(|state| format!("{:?}", state.kind) == *what);
                 assert!(there, "{} {:?}: {what}", champion.id, ability.slot);
             }
         }

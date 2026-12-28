@@ -94,8 +94,8 @@ fn more_haste_is_more_stacks_and_less_is_fewer() {
 #[test]
 fn no_haste_kills_more_troops_than_there_are() {
     // Seven and a half a minute for whoever is there from the first one: each is worth 4.5 to Nasus,
-    // 1.17 to Veigar, and three a minute more come to him from champions.
-    for (champion, most) in [("Nasus", 7.5 * 4.5 * 28.5), ("Veigar", (7.5 * 1.17 + 3.0) * 28.0)] {
+    // 1.17 to Veigar, and five and a quarter a minute more come to him from champions.
+    for (champion, most) in [("Nasus", 7.5 * 4.5 * 28.5), ("Veigar", (7.5 * 1.17 + 5.25) * 28.0)] {
         let who = at(champion, 17, 30.0);
         let (much, all) = (stacks(champion, &who, 200.0), stacks(champion, &who, 500.0));
         assert!(much <= all && all <= most, "{champion}: {much}, {all} of {most:.0}");
@@ -118,10 +118,11 @@ fn a_key_left_for_last_farms_less_and_one_not_learned_nothing() {
     let nasus = |ranks| stacks("Nasus", &Person { ranks: Some(ranks), ..at("Nasus", 11, 15.0) }, 40.0);
     let (first, last) = (nasus([5, 1, 3, 2]), nasus([1, 3, 5, 2]));
     assert!(last < 0.8 * first, "{last} and {first}");
-    // Three of Veigar's ten a minute come from champions, whatever he does with his Q.
+    // 5.25 of Veigar's ten a minute come from champions hit and taken down, whatever he does with
+    // his Q.
     let veigar = Person { ranks: Some([0, 5, 4, 2]), ..at("Veigar", 11, 15.0) };
     let found = stacks("Veigar", &veigar, 25.0);
-    assert!((found - 39.0).abs() <= 1.0, "{found}");
+    assert!((found - 68.0).abs() <= 1.0, "{found}");
 }
 
 #[test]

@@ -3,7 +3,7 @@
 use gamedata::kit::{Ability, Boost, HitKind, Slot, Target, Unresolved};
 
 use super::aim::{self, Aim};
-use super::{fades, health_cost, leap, numbers, stops};
+use super::{fades, health_cost, leap, numbers, stops, upkeep};
 use crate::formula::{self, algebra, Context};
 use crate::game::{Records, Spell};
 use crate::strings::Strings;
@@ -78,6 +78,7 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
     unresolved.extend(effects.unresolved);
     let cost_text = spell.string_key("keyCost").and_then(|k| strings.get(k)).unwrap_or_default();
     let (cost, resource) = numbers::cost(records, spell, ranks, cost_text);
+    let (cost, upkeep) = upkeep::upkeep(&ctx, cost_text, cost);
     let hurts = effects.hits.iter().any(|h| !matches!(h.kind, HitKind::Heal | HitKind::Shield));
     let plain: String = text::tokenize(&text).sentences.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
     let passive = slot == Slot::P;
@@ -114,11 +115,13 @@ pub fn ability(records: &Records, strings: &Strings, spell: Spell, slot: Slot, f
         cost: if passive { Vec::new() } else { cost },
         resource: if passive { Default::default() } else { resource },
         health_cost: if passive { None } else { health_cost::health_cost(&ctx, cost_text) },
+        upkeep: if passive { None } else { upkeep },
         cast_time: if passive { 0.0 } else { numbers::cast_time(spell) },
         quicker_cast: None,
         charge: numbers::charge(spell, &plain),
         channel: if passive { None } else { numbers::channel(spell) },
         range,
+        range_by_rank: Vec::new(),
         missile_speed,
         target,
         aimed: aimed && !passive,

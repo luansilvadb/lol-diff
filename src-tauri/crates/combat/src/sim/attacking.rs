@@ -11,6 +11,7 @@ use super::reflect::reflect;
 use super::smooth::{covered, Bounds};
 use super::status::{mark, slow};
 use super::step::Step;
+use super::swap::{self, Hands};
 use crate::input::ControlKind;
 use crate::outcome::Source;
 use crate::rules::pace;
@@ -28,11 +29,15 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     let disarmed = covered(step.board.state[i].held(ControlKind::Disarm), step.dt);
     let able = view.free * (1.0 - disarmed);
     // Only the keys have a place in `used`: what goes off by itself is paid for a step later.
-    let (mut held, mut resets) = (0.0, 0.0);
+    let (mut held, mut resets, mut channeled) = (0.0, 0.0, 0.0);
     for c in events.wrote.each() {
         let cast = &unit.casts[c];
         let uses = events.used[c] / cast.casts;
-        held += uses * held_up(cast.cast_time, rate);
+        let waited = uses * held_up(cast.cast_time, rate);
+        held += waited;
+        if cast.breaks {
+            channeled += waited;
+        }
         // An attack reset is one swing more.
         if cast.resets_attack {
             resets += uses;
@@ -41,23 +46,34 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
     // What is more than the step holds is taken from the next ones.
     let state = &mut step.board.state[i];
     state.busy += held;
+    state.broken.busy += channeled;
     let busy = state.busy.at_most(step.dt * able);
+    if state.busy > 0.0 {
+        state.broken.busy *= 1.0 - busy / state.busy;
+    }
     state.busy -= busy;
     // Swings that what triggered during the last step gave to this one.
     let owed = std::mem::take(&mut state.extra_swings);
     let seconds = step.dt * able - busy;
-    let swings = (rate * seconds + (resets + owed) * able) * (1.0 - replaced);
+    let fit = |rate: f64| (rate * seconds + (resets + owed) * able) * (1.0 - replaced);
+    let swings = fit(rate);
     if swings <= 0.0 {
         return;
     }
-    let mut counts = aim.spread(stats.attack_range + view.range);
-    counts.iter_mut().for_each(|count| *count *= swings);
+    let range = stats.attack_range + view.range;
+    let hands = match &unit.offense.second {
+        Some(second) => swap::hands(step, i, second, (range, swings), fit),
+        None => Hands::first(aim.spread(range).map(|share| share * swings)),
+    };
+    let counts = hands.swings;
     events.attacks = counts;
     events.swings = counts.iter().sum();
+    events.second = hands.second.iter().sum();
 
     // A flat block takes its cut of the plain attack, whatever replaces it.
     let kept: [f64; MAX_SIDE] = std::array::from_fn(|k| 1.0 - blocked(step, i, k));
-    let landing: [f64; MAX_SIDE] = std::array::from_fn(|k| counts[k] * kept[k]);
+    let landing: [f64; MAX_SIDE] =
+        std::array::from_fn(|k| (counts[k] - hands.second[k]) * kept[k]);
     if unit.offense.attack_is.is_empty() {
         basic(step, i, &landing);
     } else {
@@ -65,6 +81,9 @@ pub(crate) fn attack<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Event
             let by = Source::Effect(usize::from(*source));
             step.volley(i, std::slice::from_ref(hit), &landing, Blow::ATTACK, by);
         }
+    }
+    if let Some(second) = &unit.offense.second {
+        swap::strike(step, i, second, &hands, &kept);
     }
     let again = unit.offense.again;
     on_hit::apply(step, i, &counts, 1.0 + again, Blow::ATTACK);

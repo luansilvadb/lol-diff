@@ -1,8 +1,8 @@
 use gamedata::kit::ControlKind::Stun;
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::{AbilityHit, Attack, Hit};
+use gamedata::kit::Slot::{E, P, R};
+use gamedata::kit::Trigger::{AbilityHit, Attack, Cast, Hit};
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Num, Piece, Restore, Take};
 
 use Num::{Hundredths, Of, Said};
 
@@ -27,4 +27,8 @@ pub const PIECES: &[Piece] = &[
     // Six bolts, each a tenth of the first stronger than the one before.
     Piece::Fix(Fix::Ramped { at: "R", value: "PerTickDamageCalculated", step: Some("DamageAmp"), more: 5 }),
     Piece::Fix(Fix::Over("R", "PerTickDamageCalculated", Of("R", "KennenRDuration"))),
+    // Once a use, however many the dash goes through.
+    Piece::Restores(restore(E, &[Cast(E)], "EnergyRefund")),
+    // With the stun, which every third mark brings.
+    Piece::Restores(Restore { per_enemy: true, share: Hundredths(33), ..restore(P, &[AbilityHit], "EnergyRestore") }),
 ];

@@ -2,8 +2,8 @@
 //! done by hand: everyone is in reach from the start and nobody falls.
 
 use combat::{
-    simulate_tuned, Ability, Aim, DamageType, Delivery, Effect, Event, Fighter, Formula, Outcome,
-    Packet, PacketEffect, Scene, Strike, Tuning,
+    simulate_tuned, Ability, Aim, DamageType, Delivery, Effect, Event, Fighter, Formula, Growth,
+    Outcome, Packet, PacketEffect, Scene, Strike, Tuning,
 };
 
 use super::{body, bolt, ranged};
@@ -35,6 +35,17 @@ pub fn instant_bolt(damage: f64, cooldown: f64) -> Ability {
     let mut ability = bolt(DamageType::True, damage, cooldown, 1000.0);
     ability.cast_time = 0.0;
     ability
+}
+
+/// A cost that doubles and grows by 100 with each use.
+pub fn dearer() -> Option<Growth> {
+    Some(Growth {
+        factor: 2.0,
+        step: 100.0,
+        most: 4.0,
+        lasts: 60.0,
+        ceiling: 0.0,
+    })
 }
 
 pub fn flat(damage: f64) -> Vec<Strike> {

@@ -2,10 +2,10 @@ use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{AbilityHit, Hit};
+use gamedata::kit::Trigger::{AbilityHit, Hit, Takedown};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -20,6 +20,7 @@ pub const PIECES: &[Piece] = &[
         boosts_of: None,
         gains: &[],
     },
+    Piece::Restores(restore(Q, &[Takedown], "ManaRestore")),
     // Each ability already shows its own part.
     Piece::Fix(Fix::Drop("P", "Passive_QDamageIncrease")),
     Piece::Fix(Fix::Drop("P", "Passive_WDamageIncrease")),

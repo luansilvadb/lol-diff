@@ -37,6 +37,12 @@ pub(super) fn effect(of: &Effect) -> String {
             format!("burn from {} for {} s: {}/s", counted(*applied), short(*seconds), strikes(hits))
         }
         Effect::AttackIs { hits } => format!("attacks are: {}", strikes(hits)),
+        Effect::SecondAttack(second) => format!(
+            "a second attack in turns, {} farther, {} beside its target: {}",
+            short(second.further),
+            short(second.beside),
+            strikes(&second.hits)
+        ),
         Effect::Armed { ability, held, flight_seconds, hits } => format!(
             "ability {ability} arms up to {held} weapons, {} s in the air: {}",
             short(*flight_seconds),

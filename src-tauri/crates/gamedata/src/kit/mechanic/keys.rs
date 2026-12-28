@@ -93,6 +93,25 @@ macro_rules! keys {
             },
             /// `slot` can be cast only in the form the `Transform` gives.
             NeedsForm { slot: Slot },
+            /// Casting `slot` swaps the basic attack for a second one, and back. A fight is fought with
+            /// both: the one in hand at a time is the one that serves there.
+            SwapsAttack {
+                slot: Slot,
+                /// How much farther the second one reaches than the first.
+                range: Formula,
+                /// What one of its attacks deals, in place of the attack damage.
+                hits: Vec<Hit>,
+                /// Whom it reaches besides its target.
+                over: Target,
+                /// Share (0..1) of the bonus attack speed that does not count with it.
+                slower: Formula,
+                /// Mana each of its attacks takes.
+                cost: Formula,
+                /// What attacks with the first one stack on it, which the second one does without.
+                boosts: Vec<Boost>,
+                max: u16,
+                seconds: f64,
+            },
         }
     };
 }

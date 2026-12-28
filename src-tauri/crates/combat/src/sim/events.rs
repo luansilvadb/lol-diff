@@ -8,6 +8,8 @@ pub(crate) struct Events {
     /// Attacks landed on each enemy, and their sum.
     pub attacks: [f64; MAX_SIDE],
     pub swings: f64,
+    /// Those of them made with a second attack.
+    pub second: f64,
     /// Times on-hit effects were applied again by attacks and by units.
     pub again: [f64; MAX_SIDE],
     /// The same by what went off alone. It fills what counts hits and sets nothing off, or an
@@ -37,6 +39,7 @@ impl Events {
         self.alone = [0.0; MAX_SIDE];
         self.hits = [0.0; MAX_SIDE];
         (self.swings, self.cast_count, self.hitting) = (0.0, 0.0, 0.0);
+        self.second = 0.0;
         for c in std::mem::take(&mut self.wrote).each() {
             self.casts[c] = [0.0; MAX_SIDE];
             self.struck[c] = [0.0; MAX_SIDE];
@@ -70,6 +73,20 @@ impl Events {
                 .for_each(|(sum, on)| *sum += on);
         }
         sum
+    }
+
+    /// The counted events, a use of an ability or an attack at most once however many it landed.
+    pub fn landed_once(&self, counted: Counted) -> [f64; MAX_SIDE] {
+        let mut on = [0.0; MAX_SIDE];
+        if counted.attacks {
+            add_once(&mut on, &self.attacks, self.swings);
+        }
+        for c in self.wrote.each() {
+            if counted.abilities & (1 << c) != 0 {
+                add_once(&mut on, &self.casts[c], self.used[c]);
+            }
+        }
+        on
     }
 
     /// The same where a use of some abilities counts for as many as `times` says.
@@ -124,5 +141,16 @@ impl Events {
             }
         }
         sum
+    }
+}
+
+fn add_once(on: &mut [f64; MAX_SIDE], landed: &[f64; MAX_SIDE], uses: f64) {
+    let total: f64 = landed.iter().sum();
+    if total <= 0.0 {
+        return;
+    }
+    let count = total.min(uses);
+    for (target, hits) in on.iter_mut().zip(landed) {
+        *target += hits * count / total;
     }
 }

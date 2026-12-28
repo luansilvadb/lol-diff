@@ -6,15 +6,19 @@ mod counts;
 mod growth;
 mod keys;
 mod life;
+mod resource;
+mod restore;
 mod strikes;
 
 pub use super::fix::{CritPart, Fix};
 pub use super::goes::Goes;
 pub use super::values::{At, Gain, Name, Num, Take};
+pub use restore::{restore, Restore};
 use counts::counts;
 use growth::growth;
 use keys::keys;
 use life::life;
+use resource::resource;
 use strikes::strikes;
 
 use gamedata::kit::{BoostStat, ControlKind, HitKind, Slot, Stat, StateKind, Target, Trigger};
@@ -31,7 +35,7 @@ macro_rules! whole {
 }
 
 // Each file hands its variants, after those it was given, to the next one named here.
-counts! { [strikes keys growth life whole] }
+counts! { [strikes keys growth life resource whole] }
 
 /// Every `every`th of `counted` also deals `hits`: the most common piece.
 pub const fn every_nth(counted: &'static [Trigger], every: Num, hits: &'static [Take]) -> Piece {

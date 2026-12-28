@@ -56,9 +56,11 @@ pub fn tidy(html: &str) -> String {
     regex!(r"  +([<(0-9])").replace_all(&unpadded, " $1").into_owned()
 }
 
-/// No tags: line breaks are kept and placeholders show as "?".
+/// No tags: line breaks are kept and placeholders show as "?". The icons of the game's texts go:
+/// they only decorate the words after them.
 pub fn plain(html: &str) -> String {
-    let text = regex!(r"<[bB][rR][\s\x{FEFF}--\x{85}]*/?>").replace_all(html, "\n");
+    let text = regex!(r"[ \t]*%i:\w+%").replace_all(html, "");
+    let text = regex!(r"<[bB][rR][\s\x{FEFF}--\x{85}]*/?>").replace_all(&text, "\n");
     let text = regex!(r"<[^>]+>").replace_all(&text, "");
     let text = regex!(r"\{\{[^}]*\}\}").replace_all(&text, "?");
     js::trim(&text).to_string()

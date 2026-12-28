@@ -37,15 +37,29 @@ pub(crate) fn ultimate_hit(who: &Who, kit: &Kit) -> Option<Hit> {
         let of = || key.sheet.hits.iter().filter(hurts).filter(move |hit| hit.when == when);
         of().find(|hit| matches!(hit.timing, Timing::Instant)).or_else(|| of().next())
     };
-    first(When::Always).or_else(|| first(When::AtBest)).cloned()
+    let chosen = first(When::Always).or_else(|| first(When::AtBest))?;
+    Some(one_blow(&key.sheet.hits, chosen).clone())
+}
+
+/// A zone is made by one blow: where the sheet has a total and, beside it, what one of the blows in
+/// it deals, the blow.
+fn one_blow<'a>(hits: &'a [Hit], chosen: &'a Hit) -> &'a Hit {
+    if !chosen.source.contains("Total") {
+        return chosen;
+    }
+    let single = chosen.source.replacen("Total", "", 1);
+    hits.iter().find(|hit| hit.source == single && hit.kind == chosen.kind).unwrap_or(chosen)
 }
 
 /// What one instance of `hit` deals to an ordinary enemy: each makes its own zone, not their sum.
 fn instance(ctx: &Ctx, hit: &Hit) -> f64 {
     let rank = ctx.who.rank(hit.ranks_of.unwrap_or(Slot::R)).max(1);
     let ticks = match &hit.timing {
-        // One amount for the whole while, which the game deals in ticks.
-        Timing::Over(seconds) if hit.count <= 1.0 => (number(ctx, seconds, rank) / guess::DAMAGE_TICK).max(1.0),
+        // One amount for the whole while, which the game deals in ticks. A total is that even where the
+        // key lands it more than once: the count then says how often the whole of it happens.
+        Timing::Over(seconds) if hit.count <= 1.0 || hit.source.contains("Total") => {
+            (number(ctx, seconds, rank) / guess::DAMAGE_TICK).max(1.0)
+        }
         _ => 1.0,
     };
     number(ctx, &hit.formula, rank) * through(hit.kind) / ticks

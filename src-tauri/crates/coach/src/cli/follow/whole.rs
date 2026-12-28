@@ -42,7 +42,7 @@ pub fn run(
     asked: &Asked,
     count: usize,
     (data, typical): (&Data, &Typical),
-) -> Result<(), String> {
+) -> Result<[usize; 2], String> {
     let some = some(from, asked, count)?;
     let ones: Vec<&Decision> = some.iter().map(|(.., one)| one).collect();
     let known = (&data.sheets, typical);
@@ -99,5 +99,5 @@ pub fn run(
         choices as f64 / all.max(1) as f64,
         1000.0 * spent
     );
-    Ok(())
+    Ok([all, same])
 }

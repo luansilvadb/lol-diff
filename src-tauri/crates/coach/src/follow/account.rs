@@ -3,7 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use serde::Serialize;
+use serde::ser::SerializeStruct;
+use serde::{Serialize, Serializer};
 
 use super::equal::equal;
 use super::told::{spots, Spot, Told};
@@ -11,7 +12,7 @@ use crate::clashes::Score;
 use crate::matches::{levelled, regress, Row};
 
 /// A figure and half the width of its interval, for whoever only reads it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Figure {
     pub mean: f64,
     pub margin: f64,
@@ -20,11 +21,25 @@ pub struct Figure {
     pub known: bool,
 }
 
+/// Without its figures where nothing was measured: a zero there would read as one that was found.
+impl Serialize for Figure {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let mut out = to.serialize_struct("Figure", 4)?;
+        if self.known {
+            out.serialize_field("mean", &self.mean)?;
+            out.serialize_field("margin", &self.margin)?;
+        }
+        out.serialize_field("matches", &self.matches)?;
+        out.serialize_field("known", &self.known)?;
+        out.end()
+    }
+}
+
 /// Nothing is known: as far off as a figure in a hundred can be.
 const UNKNOWN: f64 = 100.0;
 /// With fewer matches than this on either side the interval itself is not to be trusted: with one it
 /// comes out as nothing at all.
-const LEAST: usize = 30;
+pub(super) const LEAST: usize = 30;
 
 pub(super) fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0

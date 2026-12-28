@@ -83,8 +83,9 @@ fn of_mechanic<'a>(ctx: &Ctx, kit: &'a Kit, mechanic: &'a Mechanic, out: &mut Ve
             return out.push(add(to, share, rank.max(1), 1.0));
         }
         Mechanic::Counter { name, boosts, .. } => {
-            farmed = ctx.who.farmed.as_ref().is_some_and(|farmed| farmed.name == name);
-            (boosts, ctx.who.count(name).unwrap_or(0.0))
+            // Those a key farms are counted with the stats (`How::Farmed`).
+            farmed = ctx.who.stacks.farms(name);
+            (boosts, ctx.who.stacks.still(name).unwrap_or(0.0))
         }
         Mechanic::InForm { form: None, boosts, .. } => (boosts, changed::share(kit)),
         Mechanic::Transform { slot: None, boosts, .. } if changed::into(ctx.who, kit).is_some() => (boosts, 1.0),

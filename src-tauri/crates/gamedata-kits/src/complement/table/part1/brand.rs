@@ -1,12 +1,12 @@
 use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::HitKind::Magic;
-use gamedata::kit::Slot::{E, Q, R, W};
+use gamedata::kit::Slot::{E, P, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::{AbilityHit, Hit};
+use gamedata::kit::Trigger::{AbilityHit, Hit, Takedown};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{every_nth, spreads, Fix, Num, Piece, Take};
+use super::super::super::piece::{every_nth, restore, spreads, Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Said};
 
@@ -24,6 +24,8 @@ pub const PIECES: &[Piece] = &[
         at_max: None,
     },
     every_nth(&[AbilityHit, Hit(R), Hit(R)], Said(3), &[Take("P", "ExplosionDamage")]),
+    // Whoever dies ablaze gives mana back.
+    Piece::Restores(restore(P, &[Takedown], "ManaRestore")),
     // Only on a target already ablaze.
     Piece::Primed {
         counted: &[Hit(W), Hit(E), Hit(R)],
@@ -63,6 +65,5 @@ pub const PIECES: &[Piece] = &[
     // With somebody beside the target, the bounces that would be lost on Brand go to them.
     spreads(&[Hit(R)], Target::Cone, &[Take("R", "TotalDamage")]),
     // Only on whoever burns already.
-    Piece::Fix(Fix::HitNeeds("W", "EmpoweredDamage", Combo)),
     Piece::Fix(Fix::ControlNeeds("R", Slow, Combo)),
 ];

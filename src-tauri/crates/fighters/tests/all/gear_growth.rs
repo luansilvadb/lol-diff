@@ -57,11 +57,11 @@ fn hatefog_radius_uses_damage_of_the_ultimate_instance() {
 }
 
 /// The burning ground of Anivia with Malignance, had her ultimate dealt its damage this way.
-fn radius_with(hit: Hit) -> f64 {
+fn radius_with(hits: Vec<Hit>) -> f64 {
     let (champions, mut kits) = common::read_kits();
     let ultimate = kits.get_mut("anivia").expect("Anivia's kit").abilities.iter_mut()
         .find(|ability| ability.slot == Slot::R).expect("Anivia R");
-    ultimate.hits = vec![hit];
+    ultimate.hits = hits;
     let sheets = Sheets::new(&champions, kits, common::read_gear());
     let person = Person { champion: "Anivia".into(), level: 11, ..Person::default() };
     let made = prepare(&sheets, &person).expect("Anivia's sheet").with(&[(3118, 0.0)]);
@@ -78,14 +78,39 @@ fn repeated_ultimate_hits_size_the_zone_from_one_tick() {
     let timing = Timing::Every { interval: 1.0, seconds: Some(flat(4.0)) };
     // Even if this is an average fight's best-case branch, a zone made by a landed tick sees it whole.
     let tick = Hit { when: When::AtBest, ..hit(HitKind::Magic, flat(600.0), "test tick", timing) };
-    common::close(radius_with(tick), radius_of(600.0));
+    common::close(radius_with(vec![tick]), radius_of(600.0));
 }
 
 #[test]
 fn an_amount_dealt_over_a_while_sizes_the_zone_by_one_of_its_ticks() {
     // Over 5 s there are ten ticks of half a second.
     let whole = hit(HitKind::Magic, flat(6000.0), "test whole", Timing::Over(flat(5.0)));
-    common::close(radius_with(whole), radius_of(600.0));
+    common::close(radius_with(vec![whole]), radius_of(600.0));
+}
+
+#[test]
+fn a_total_beside_one_of_its_blows_sizes_the_zone_by_the_blow() {
+    let total = hit(HitKind::Magic, flat(6000.0), "testTotalDamage", Timing::Instant);
+    let blow = Hit { when: When::IfCondition, ..hit(HitKind::Magic, flat(600.0), "testDamage", Timing::Instant) };
+    common::close(radius_with(vec![total, blow]), radius_of(600.0));
+}
+
+#[test]
+fn only_a_total_that_lands_more_than_once_over_a_while_is_split_into_ticks() {
+    // Twice a total of ten ticks, against four shots that each deal their own amount.
+    let twice = |source| Hit { count: 2.0, ..hit(HitKind::Magic, flat(6000.0), source, Timing::Over(flat(5.0))) };
+    common::close(radius_with(vec![twice("testTotalDamage")]), radius_of(600.0));
+    let shots = Hit { count: 4.0, ..hit(HitKind::Magic, flat(600.0), "test shot", Timing::Over(flat(5.0))) };
+    common::close(radius_with(vec![shots]), radius_of(600.0));
+}
+
+#[test]
+fn a_volley_sizes_the_zone_by_one_of_its_rockets_or_bolts() {
+    // At rank 2: a rocket of Heimerdinger's and a bolt of Ahri's.
+    for (champion, base, ratio) in [("Heimerdinger", 180.0, 0.45), ("Ahri", 125.0, 0.35)] {
+        let made = common::fighter(&common::at_11(champion), &["Malignance"]);
+        common::close(burn_radius(&made), radius_of(base + ratio * made.stats.ability_power));
+    }
 }
 
 #[test]

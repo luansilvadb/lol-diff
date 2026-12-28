@@ -1,5 +1,6 @@
 //! Which allies a friendly parcel goes to.
 
+use super::apart;
 use super::constants::{MAX_SIDE, MAX_UNITS};
 use super::ledger::Ledger;
 use super::near::within;
@@ -63,7 +64,11 @@ fn to_all<L: Ledger>(
 /// How much each of the team of `i` is where it goes.
 fn reached<L: Ledger>(step: &Step<L>, i: usize, allies: Allies) -> [f64; MAX_SIDE] {
     let near = |zone| within(step.roster, step.board, step.view, i, zone);
-    allies.zone.map_or([1.0; MAX_SIDE], near)
+    let mut reached = allies.zone.map_or([1.0; MAX_SIDE], near);
+    // Whoever is alone with an enemy gets nothing from the others, and gives them nothing.
+    let open = apart::shut_off(step.roster, step.board, i, step.dt);
+    reached.iter_mut().zip(open).for_each(|(reached, open)| *reached *= open);
+    reached
 }
 
 /// Split among those it is best spent on. Returns how much of it helped someone other than `i`.

@@ -1,5 +1,4 @@
 use super::*;
-
 /// A lasting rule of a fighter. Abilities are named by position in `Fighter::abilities`. What works
 /// once a fight has a `cooldown` (seconds, haste in it) for how often it is there; 0 is always.
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
@@ -84,6 +83,7 @@ pub enum Effect {
     AttackIs {
         hits: Vec<Strike>,
     },
+    SecondAttack(SecondAttack),
     /// Casting `ability` arms up to `held` weapons, each good for one attack per `flight_seconds`.
     Armed {
         ability: u8,

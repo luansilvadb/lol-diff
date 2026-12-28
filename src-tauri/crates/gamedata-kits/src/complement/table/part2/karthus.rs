@@ -1,9 +1,9 @@
-use gamedata::kit::Slot::Q;
+use gamedata::kit::Slot::{E, Q};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Hit, Takedown};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said, Width};
 
@@ -23,4 +23,6 @@ pub const PIECES: &[Piece] = &[
     // The blast comes half a second after the mark on the ground, in no file.
     Piece::Fix(Fix::LandsAfter("Q", Hundredths(50))),
     Piece::Fix(Fix::LandsOn(&["Q"], Target::Area)),
+    // An enemy slain while Defile is on restores mana.
+    Piece::Restores(restore(E, &[Takedown], "ManaRestoreOnKill")),
 ];

@@ -3,10 +3,10 @@ use gamedata::kit::HitKind::Physical;
 use gamedata::kit::Refunded;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::StateKind::Untargetable;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Num, Piece, Take};
 
 use Num::{Hundredths, Of};
 
@@ -37,4 +37,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::State("R", Untargetable, Some(Hundredths(95)))),
     Piece::Fix(Fix::CastTime("R", Hundredths(95))),
     Piece::Fix(Fix::NoCast(&["W", "E"])),
+    // Once for each shadow: one of his abilities hits from both of them.
+    Piece::Restores(restore(W, &[Cast(W)], "EnergyRestoreDoubleHit")),
 ];

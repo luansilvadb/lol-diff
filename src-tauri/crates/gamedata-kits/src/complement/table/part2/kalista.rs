@@ -5,7 +5,7 @@ use gamedata::kit::Trigger::{Attack, Cast, Takedown};
 use gamedata::kit::When::WithAlly;
 use gamedata::kit::{Target, Whom};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach, Said};
 
@@ -55,4 +55,5 @@ pub const PIECES: &[Piece] = &[
     // The words speak of the dash of the passive, not of one of its own.
     Piece::Fix(Fix::DropDash("Q")),
     Piece::Fix(Fix::LandsOn(&["R"], Target::Ally)),
+    Piece::Restores(restore(E, &[Takedown], "ManaRefund")),
 ];

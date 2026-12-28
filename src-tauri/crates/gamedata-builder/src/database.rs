@@ -79,11 +79,12 @@ fn texts(
 ) -> Result<Vec<(&'static str, String)>> {
     let translated = inputs.translations.iter().filter_map(|(_, files)| files.as_ref());
     let left_out = assemble::left_out(std::iter::once(&inputs.english).chain(translated));
-    let english =
-        Language { files: &inputs.english, champions: &inputs.champions.english, strings: english_table(inputs)? };
+    let strings = english_table(inputs)?;
+    let english = Language { lang: "en", files: &inputs.english, champions: &inputs.champions.english, strings };
     let mut all = Vec::new();
     for ((lang, files), (_, champions)) in inputs.translations.iter().zip(&inputs.champions.translations) {
         let language = Language {
+            lang,
             files: files.as_ref().unwrap_or(english.files),
             champions: champions.as_ref().unwrap_or(english.champions),
             strings: table(inputs, lang)?,

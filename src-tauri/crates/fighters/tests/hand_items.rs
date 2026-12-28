@@ -121,7 +121,11 @@ fn muramana_on_attacks_and_on_abilities() {
     let ezreal = fighter(&person("Ezreal", 11), &["Muramana"]);
     let mana = 375.0 + 70.0 * 8.775 + 1000.0;
     close(on_hits(&ezreal)[0], 0.012 * mana);
-    let shock = triggered(&ezreal, |on| matches!(on, Event::Counted(counted) if !counted.attacks));
+    // His own mark gives mana back on the same kind of event, and deals nothing.
+    let shock = triggered(
+        &ezreal,
+        |on| matches!(on, Event::Counted(counted) if !counted.attacks && counted.abilities.count_ones() > 1),
+    );
     close(cast(&ezreal, shock)[0], 0.03 * mana);
 }
 

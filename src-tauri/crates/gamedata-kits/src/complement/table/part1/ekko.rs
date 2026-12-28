@@ -1,7 +1,7 @@
 use gamedata::kit::BoostStat::MoveSpeed;
+use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::{Slow, Stun};
 use gamedata::kit::Trigger::{AbilityHit, Attack};
-use gamedata::kit::When::Always;
 use gamedata::kit::{LeapTo, Target};
 
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
@@ -34,15 +34,16 @@ pub const PIECES: &[Piece] = &[
         most: Of("R", "PercentHealAmpPerPercentMissingHealth"),
         full: Said(1),
     }),
-    // He enters his own field: that is what it is thrown for.
-    Piece::Fix(Fix::When("W", "TotalShield", Always)),
-    // He goes back to where he was four seconds before, which no file says how far is.
-    Piece::Fix(Fix::Dash { at: "R", distance: None, blink: true }),
+    // He goes back to where he was four seconds before. The one figure the record gives for how far
+    // is the range it shows (castRangeDisplayOverride).
+    Piece::Fix(Fix::Dash { at: "R", distance: Some(Num::Reach("R")), blink: true }),
     Piece::Goes(Goes::Leap("R", LeapTo::Away)),
     Piece::Fix(Fix::LandsAfter("W", Of("W", "DelayBeforeDetonation"))),
     // On one enemy, whatever the record is pointed at.
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
     // How long it stands, which no record says.
     Piece::Fix(Fix::ShieldLasts("W", Said(2))),
-    Piece::Fix(Fix::Certain("W", Stun)),
+    // Only if he gets in there too is who is inside stunned, and is he shielded.
+    Piece::Fix(Fix::ControlNeeds("W", Stun, Spot)),
+    Piece::Fix(Fix::HitNeeds("W", "TotalShield", Spot)),
 ];

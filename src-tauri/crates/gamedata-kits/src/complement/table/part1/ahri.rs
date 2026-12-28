@@ -4,13 +4,15 @@ use gamedata::kit::When::Always;
 
 use super::super::super::piece::{Fix, Num, Piece, Take};
 
-use Num::Said;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Three flames: the first in full, the other two weaker.
     Piece::Fix(Fix::Count("W", "MultiFireDamage", Said(2))),
     Piece::Fix(Fix::CastTime("W", Said(0))),
-    Piece::Fix(Fix::Times("R", "RCalculatedDamage", "RMaxCasts")),
+    // One bolt a cast: counted and not multiplied in, so that what one blow deals stays known.
+    Piece::Fix(Fix::Count("R", "RCalculatedDamage", Of("R", "RMaxCasts"))),
+    Piece::Fix(Fix::Explained("R", "mechanic")),
     // For each champion she helps take down.
     Piece::Fix(Fix::When("P", "ChampionHeal", Always)),
     Piece::OnCooldown { counted: &[Takedown], cooldown: Said(0), hits: &[Take("P", "ChampionHeal")] },

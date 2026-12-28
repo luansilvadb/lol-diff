@@ -38,6 +38,7 @@ pub(super) fn effect(one: &mut Effect, channel: Channel) {
     match one {
         Effect::Triggered { does, .. } => ability(does, channel),
         Effect::Stacking { each, .. } => bonus(each, channel),
+        Effect::SecondAttack(second) if channel == Channel::Area => second.beside = 0.0,
         Effect::Stored { at_max, .. } => bonus(at_max, channel),
         Effect::Lifeline { shield, heal, .. } => match channel {
             Channel::SelfShield => *shield = Formula::default(),
@@ -71,6 +72,7 @@ fn strikes(one: &mut Effect, mut change: impl FnMut(&mut Strike)) {
         | Effect::Burn { hits, .. }
         | Effect::WhileReady { hits, .. }
         | Effect::AttackIs { hits }
+        | Effect::SecondAttack(combat::SecondAttack { hits, .. })
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
         | Effect::NthBeside(combat::NthBeside { hits, .. })

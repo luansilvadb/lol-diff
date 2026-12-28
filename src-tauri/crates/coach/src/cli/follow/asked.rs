@@ -5,7 +5,7 @@ pub struct Asked {
     pub champion: Option<String>,
     /// Decisions looked at of each champion.
     pub each: usize,
-    /// Matches of each champion looked at for runes and spells.
+    /// The most matches of each champion looked at for runes and spells.
     pub games: usize,
     pub seed: u64,
     pub threads: usize,
@@ -19,7 +19,8 @@ pub fn read(args: &[String]) -> Result<Asked, String> {
     let mut out = Asked {
         champion: None,
         each: 1500,
-        games: 150,
+        // All there are: a verdict of the runes asks for them.
+        games: usize::MAX,
         seed: 1,
         threads: 4,
         kept: false,

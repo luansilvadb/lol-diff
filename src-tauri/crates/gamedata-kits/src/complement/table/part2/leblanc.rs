@@ -1,12 +1,12 @@
 use gamedata::kit::ControlKind::Root;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::StateKind::Invisible;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Hit, Takedown};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Num, Piece, Restore, Take};
 
-use Num::{Hundredths, Of};
+use Num::{Hundredths, Of, Said};
 
 pub const PIECES: &[Piece] = &[
     // Invisible for a second, once her health is low: the tooltip writes the 40% in words.
@@ -39,4 +39,6 @@ pub const PIECES: &[Piece] = &[
         controls: &[("E", Root)],
     },
     Piece::Fix(Fix::Dash { at: "LeblancRW", distance: Some(Num::Reach("LeblancRW")), blink: false }),
+    // A takedown with it gives the cost back.
+    Piece::Restores(Restore { amount: None, of_cost: Some((Q, Said(1))), ..restore(Q, &[Takedown], "") }),
 ];

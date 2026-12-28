@@ -5,7 +5,7 @@
 mod dealt;
 mod parts;
 
-use gamedata::kit::{Ability, Boost, Circumstance as On, Control, ControlKind, Kit, Mechanic};
+use gamedata::kit::{Ability, Boost, Circumstance as On, Control, ControlKind, Kit, Mechanic, State};
 
 use crate::context::{ordinary, Ctx};
 use crate::guess;
@@ -45,6 +45,7 @@ pub(crate) fn settled(mut kit: Kit) -> Kit {
         for (what, times) in &named {
             controls(&mut ability.controls, what, *times);
             boosts(&mut ability.boosts, what, *times);
+            states(&mut ability.states, what, *times);
         }
         ability.controls.extend(whole);
     }
@@ -83,8 +84,9 @@ fn named(ability: &Ability) -> Vec<(String, f64)> {
     out
 }
 
-/// A control the sheet holds back is there so many times and holds for that much less on average,
-/// and the ordinary one of its kind the rest of them; one that grows goes that far.
+/// A control with a condition is there so many times and holds for that much less on average: the
+/// one the sheet holds back, or else the only ones of its kind. Another of that kind on the same key
+/// stays as it is. One that grows goes that far.
 fn controls(all: &mut [Control], what: &str, times: f64) {
     let mine = |control: &Control| format!("{:?}", control.kind) == what;
     if let Some(grows) = all.iter_mut().find(|control| mine(control) && control.longest.is_some()) {
@@ -94,9 +96,8 @@ fn controls(all: &mut [Control], what: &str, times: f64) {
         return;
     }
     let held_back = all.iter().any(|control| mine(control) && control.conditional);
-    for control in all.iter_mut().filter(|control| mine(control)) {
-        let there = if held_back && !control.conditional { 1.0 - times } else { times };
-        control.duration = share(&seconds(control), there);
+    for control in all.iter_mut().filter(|control| mine(control) && control.conditional == held_back) {
+        control.duration = share(&seconds(control), times);
         control.conditional = false;
     }
 }
@@ -110,7 +111,8 @@ fn seconds(control: &Control) -> gamedata::kit::Formula {
     control.duration.clone()
 }
 
-/// The same for what is raised, by how much instead of for how long.
+/// The same for what is raised, by how much instead of for how long. A raise held back is the same
+/// one at its best, so the ordinary one is there the rest of the times.
 fn boosts(all: &mut [Boost], what: &str, times: f64) {
     let mine = |boost: &Boost| format!("{:?}", boost.stat) == what;
     let held_back = all.iter().any(|boost| mine(boost) && boost.conditional);
@@ -118,5 +120,12 @@ fn boosts(all: &mut [Boost], what: &str, times: f64) {
         let there = if held_back && !boost.conditional { 1.0 - times } else { times };
         boost.amount = share(&boost.amount, there);
         boost.conditional = false;
+    }
+}
+
+/// A state the sheet gives no time for counts for nothing as it is.
+fn states(all: &mut [State], what: &str, times: f64) {
+    for state in all.iter_mut().filter(|state| format!("{:?}", state.kind) == what) {
+        state.seconds = state.seconds.as_ref().map(|seconds| share(seconds, times));
     }
 }

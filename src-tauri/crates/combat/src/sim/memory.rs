@@ -3,6 +3,7 @@
 use super::constants::{MAX_SIDE, WINDOW};
 use super::late::Late;
 use super::nth::Tries;
+use super::price::Tab;
 use super::refill::Refill;
 use super::rhythm::Rhythm;
 use super::roster::Roster;
@@ -17,6 +18,7 @@ pub(crate) struct CastMemory {
     /// Uses a second it comes out at, while there are any, and how many came out in this step.
     pub pace: f64,
     pub used: f64,
+    pub tab: Tab,
     /// What is still to be delivered over time on each enemy, and on the caster's side.
     pub foes: [Burning; MAX_SIDE],
     pub own: Burning,
@@ -26,6 +28,8 @@ pub(crate) struct CastMemory {
     pub lasting: f64,
     /// Seconds of channel still running.
     pub channel: f64,
+    /// Seconds in the air this cast still keeps each enemy, which end if its channel does.
+    pub tethered: [f64; MAX_SIDE],
     /// Energy or damage a trigger has built up, or whether one of a single time has gone off.
     pub gauge: f64,
     /// The hits a trigger that counts them has seen.

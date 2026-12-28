@@ -28,7 +28,7 @@ pub use game_items::{DataValue, GameItem, GameItems, ItemClient, ItemFile, Strin
 pub use meraki::*;
 pub use patch::{current_patch, latest_url, Patch};
 pub use perks::{perk_names, PerkNames};
-pub use record::{champion_record, ChampionRecord, LevelRow, SpellRecord};
+pub use record::{champion_record, ChampionRecord, LevelRow, SpellNumbers, SpellRecord, SpellValue};
 pub use rift::{rift, Rift};
 pub use urls::*;
 

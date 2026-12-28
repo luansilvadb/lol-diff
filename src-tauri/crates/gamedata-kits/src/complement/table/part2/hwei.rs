@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::MoveSpeed;
 use gamedata::kit::ControlKind::{Pull, Root, Slow};
-use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::IfCondition;
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
 
 use Num::{Of, Said};
 
@@ -52,4 +52,6 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::LandsOn(&["E"], Target::Single)),
     // What stuck to the target goes off at the end.
     Piece::Later { slot: R, seconds: Of("R", "Duration"), within: None, hits: &[Take("R", "Damage")], controls: &[] },
+    // Each of the three attacks with the lights.
+    Piece::Restores(Restore { woven: true, ..restore(W, &[Cast(W)], "Tooltip_WEOnHitManaRestore*3") }),
 ];

@@ -1,112 +1,37 @@
-//! What the engine brings to a match, cut short like the purchases: the best page of each keystone is
-//! looked for once for a champion in a lane, and each match only says which of them, and which spells,
-//! go best with the ten that are in it.
+//! What the engine brings to a match, cut short like the purchases: each match only says which of the
+//! pages of `pages.rs`, and which spells, go best with the ten that are in it.
 
-use advisor::Lane;
 use fighters::Sheets;
 use serde::{Deserialize, Serialize};
 
+use super::pages::{page_id, rune, Page, Pages, CUTS};
 use super::record::Decision;
 use super::situation::draft;
 use crate::advise::field;
 use crate::book::Book;
 use crate::effort::Effort;
-use crate::judge::{How, MatchJudge};
-use crate::known::{Match, Seat};
+use crate::judge::How;
 use crate::parallel;
-use crate::perks::{pairs, search, try_advise_perks, Depth, Loadout, Trees, Trial};
+use crate::perks::{pairs, try_advise_perks, Loadout, Trial};
 use crate::signals::situation;
 use crate::tested::Allowed;
 use crate::typical::Typical;
 
-/// To find the page of each keystone. As for the table, and for all the keystones there are.
-const PAGES: Depth = Depth {
-    pages: 24,
-    pairs: 2,
-    keystones: 6,
-    told: 0,
-    ..Depth::FIRST
-};
-/// A match is cut in the lanes and what comes after them.
-const CUTS: &[f64] = &[0.0, 9.0, 60.0];
-
-/// A page of six runes with the spells of the table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Page {
-    pub runes: Vec<u32>,
-    pub shards: Vec<u32>,
-    pub spells: Vec<u32>,
-}
+/// Runes of the keystone's tree; the two after them are of the second one.
+const PRIMARY: usize = 4;
 
 /// What the engine brings, and what each of the others is worth, in seconds of fighting a minute.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Bringing {
     pub page: Page,
-    /// By keystone, its best page.
+    /// By keystone, its best page: those the engine chooses among, and the one that was taken.
     pub keystones: Vec<(u32, f64)>,
+    /// By keystone and second tree (`page_id`): the engine's page and the one that was taken.
+    pub pages: Vec<(u32, f64)>,
+    /// By each lesser rune that was taken, the page of its keystone with it.
+    pub lesser: Vec<(u32, f64)>,
     /// By both spells, with the page it brings.
     pub spells: Vec<(Vec<u32>, f64)>,
-}
-
-impl From<Loadout> for Page {
-    fn from(one: Loadout) -> Page {
-        Page {
-            runes: one.runes,
-            shards: one.shards,
-            spells: one.spells,
-        }
-    }
-}
-
-impl From<&Page> for Loadout {
-    fn from(one: &Page) -> Loadout {
-        Loadout {
-            runes: one.runes.clone(),
-            shards: one.shards.clone(),
-            spells: one.spells.clone(),
-        }
-    }
-}
-
-fn usual(judge: &MatchJudge) -> Loadout {
-    let perks = &judge.me.perks;
-    Loadout {
-        runes: perks.runes.clone(),
-        shards: perks.shards.clone(),
-        spells: perks.spells.clone(),
-    }
-}
-
-fn pages(book: &Book, champion: &str, lane: Lane) -> Vec<Page> {
-    let known = Match {
-        me: Seat::at(champion, lane),
-        ..Match::default()
-    };
-    let Some(judge) = field(book, &known, How::default(), 1) else {
-        return Vec::new();
-    };
-    let trees = Trees::new(book.sheets, &Allowed::to_me(&judge));
-    let around = situation(&judge, &known, 0.0);
-    let mut trial = Trial::new(&judge, &around, PAGES.cuts, 1);
-    let order = judge.me.usual_order(book, &judge.me.player);
-    let found = search(&mut trial, &trees, &usual(&judge), &order, &PAGES);
-    found
-        .pages
-        .into_iter()
-        .map(|(page, _)| page.into())
-        .collect()
-}
-
-/// The best page of each keystone, for each champion in a lane.
-pub fn pages_of(
-    (sheets, typical): (&Sheets, &Typical),
-    all: &[(String, Lane)],
-    threads: usize,
-) -> Vec<Vec<Page>> {
-    let book = Book::new(sheets, typical);
-    parallel::map(threads, all, |(champion, lane)| {
-        pages(&book, champion, *lane)
-    })
 }
 
 fn best<T: Clone>(all: &[(T, f64)]) -> Option<&(T, f64)> {
@@ -114,7 +39,35 @@ fn best<T: Clone>(all: &[(T, f64)]) -> Option<&(T, f64)> {
     all.iter().reduce(|a, b| if b.1 > a.1 { b } else { a })
 }
 
-fn bring(book: &Book, one: &Decision, pages: &[Page]) -> Option<Bringing> {
+/// `page` with `id` where the rune of its row is, or in its last place where no rune is of that row.
+fn with(sheets: &Sheets, page: &Page, (at, id): (usize, u32)) -> Option<Loadout> {
+    let row = rune(sheets, id)?.row;
+    let mut out = Loadout::from(page);
+    let places = if at < PRIMARY {
+        1..PRIMARY
+    } else {
+        PRIMARY..out.runes.len()
+    };
+    let same = |place: &usize| rune(sheets, out.runes[*place]).is_some_and(|one| one.row == row);
+    let place = places.clone().find(same).or(places.last())?;
+    *out.runes.get_mut(place)? = id;
+    Some(out)
+}
+
+/// Each lesser rune of `mine` in the engine's page of its keystone, or of its keystone and tree.
+fn lesser(
+    sheets: &Sheets,
+    [keystone, both]: [Option<&Page>; 2],
+    mine: &[u32],
+) -> Vec<(u32, Loadout)> {
+    let one = |(at, &id): (usize, &u32)| {
+        let base = if at < PRIMARY { keystone } else { both };
+        Some((id, with(sheets, base?, (at, id))?))
+    };
+    mine.iter().enumerate().skip(1).filter_map(one).collect()
+}
+
+fn bring(book: &Book, one: &Decision, pages: &Pages) -> Option<Bringing> {
     let known = draft(one);
     let judge = field(book, &known, How::default(), 1)?;
     let around = situation(&judge, &known, 0.0);
@@ -127,24 +80,39 @@ fn bring(book: &Book, one: &Decision, pages: &[Page]) -> Option<Bringing> {
         };
         all.into_iter().map(value).collect()
     };
-    let paged = values(pages.iter().map(Loadout::from).collect());
-    let (first, _) = best(&paged)?;
+    let paged = values(pages.told.iter().map(Loadout::from).collect());
+    let (first, value) = best(&paged)?.clone();
     let spells = pairs(one.lane(), &Allowed::to_me(&judge)).into_iter();
-    let spells = values(
-        spells
-            .map(|spells| Loadout {
-                spells,
-                ..first.clone()
-            })
-            .collect(),
-    );
+    let with_spells = |spells| Loadout {
+        spells,
+        ..first.clone()
+    };
+    let spells = values(spells.map(with_spells).collect());
     let told = best(&spells).map_or_else(|| first.clone(), |(one, _)| one.clone());
-    let keystones = paged.iter();
+
+    let sheets = book.sheets;
+    let id = page_id(sheets, &one.runes);
+    let [keystone, both] = pages.of(sheets, id);
+    let by_keystone = |(page, value): &(Loadout, f64)| Some((page.keystone()?, *value));
+    let mut keystones: Vec<(u32, f64)> = paged.iter().filter_map(by_keystone).collect();
+    let mut worth = |page: Option<&Page>| Some(values(vec![page?.into()]).first()?.1);
+    if !keystones.iter().any(|(other, _)| *other == id / 10_000) {
+        keystones.extend(worth(keystone).map(|value| (id / 10_000, value)));
+    }
+    let mine = page_id(sheets, &first.runes);
+    let mut brought = vec![(mine, value)];
+    if id != mine {
+        brought.extend(worth(both).map(|value| (id, value)));
+    }
+    let (runes, swapped): (Vec<u32>, Vec<Loadout>) = lesser(sheets, [keystone, both], &one.runes)
+        .into_iter()
+        .unzip();
+    let lesser = values(swapped).into_iter().map(|(_, value)| value);
     Some(Bringing {
         page: told.into(),
-        keystones: keystones
-            .filter_map(|(page, value)| Some((page.keystone()?, *value)))
-            .collect(),
+        keystones,
+        pages: brought,
+        lesser: runes.into_iter().zip(lesser).collect(),
         spells: spells
             .into_iter()
             .map(|(one, value)| (one.spells, value))
@@ -152,10 +120,10 @@ fn bring(book: &Book, one: &Decision, pages: &[Page]) -> Option<Bringing> {
     })
 }
 
-/// What the engine brings to each of these matches, choosing among `pages`.
+/// What the engine brings to each of these matches, choosing among the `told` of `pages`.
 pub fn brings(
     (sheets, typical): (&Sheets, &Typical),
-    all: &[(&Decision, &[Page])],
+    all: &[(&Decision, &Pages)],
     threads: usize,
 ) -> Vec<Option<Bringing>> {
     let book = Book::new(sheets, typical);

@@ -1,9 +1,9 @@
 //! The ally one is bound to: the damage taken on for them and the healing off theirs.
 
-use combat::{AllyPick, DamageType, Effect, Fighter, Rule};
+use combat::{Aim, AllyPick, DamageType, Effect, Fighter, PacketEffect, Rule};
 
 use crate::common;
-use crate::common::dummy::all_of;
+use crate::common::dummy::{all_of, caster, packet};
 use crate::common::ranged;
 
 const ANYWHERE: f64 = 1.0e4;
@@ -51,12 +51,14 @@ fn what_the_bound_ally_deals_heals_the_holder() {
     assert!(nothing.abs() < 1.0, "{nothing:.1}");
 }
 
+/// A bond of some reach, and which of the two figures it shows in.
+type Given = (fn(f64) -> Rule, fn((f64, f64)) -> f64);
+
 #[test]
 fn a_bond_holds_only_while_the_ally_is_within_reach() {
     // The two walk in together, and then the ally keeps to the back line.
     let plain = holder(None, 100.0);
-    let given: [(fn(f64) -> Rule, fn((f64, f64)) -> f64); 2] =
-        [(vamp, |held| held.0), (redirect, |held| held.1)];
+    let given: [Given; 2] = [(vamp, |held| held.0), (redirect, |held| held.1)];
     for (rule, told) in given {
         let gain = |within| told(holder(Some(rule(within)), 100.0)) - told(plain);
         let (none, short, long) = (gain(0.0), gain(100.0), gain(ANYWHERE));
@@ -89,4 +91,32 @@ fn nobody_to_be_bound_to_or_nothing_to_heal_gains_nothing() {
         all_of(&[bound(rule), ally], &[dummy]).mine[0].damage_prevented
     };
     assert_eq!(untouched(Some(vamp(ANYWHERE))), untouched(None));
+}
+
+#[test]
+fn an_ally_alone_with_an_enemy_is_neither_protected_nor_healed_off() {
+    // The holder shuts itself in with the one at its side, and the ally is left outside with the
+    // one who shoots from the back.
+    let told = |rule: Option<Rule>, seconds: f64| {
+        let alone = packet(PacketEffect::Isolate { seconds }, 0.0, Aim::Enemy);
+        let mut holder = caster(1.0, vec![alone]);
+        holder.abilities[0].range = 200.0;
+        holder.stats.base_attack_damage = 0.0;
+        holder.stats.attack_range = 0.0;
+        holder.stats.health = 1.0e5;
+        holder.effects.extend(rule.map(Effect::Rule));
+        let ally = ranged(1.0e5, 100.0, 1.0, 550.0);
+        let beside = common::melee(1.0e5, 300.0, 1.0);
+        let behind = ranged(1.0e5, 100.0, 1.0, 1000.0);
+        let held = all_of(&[holder, ally], &[beside, behind]).mine[0];
+        held.damage_prevented + held.damage_absorbed
+    };
+    for rule in [vamp(ANYWHERE), redirect(ANYWHERE)] {
+        let gain = |seconds| told(Some(rule.clone()), seconds) - told(None, seconds);
+        let (free, shut) = (gain(0.0), gain(60.0));
+        assert!(
+            free > 500.0 && shut.abs() < 0.1 * free,
+            "{shut:.0} of {free:.0}"
+        );
+    }
 }

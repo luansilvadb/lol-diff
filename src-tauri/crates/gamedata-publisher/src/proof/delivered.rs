@@ -165,6 +165,12 @@ pub(super) fn name(promise: Promise) -> &'static str {
     keeps(promise).0
 }
 
+/// Whether `what`, an atom or the name of a promise, is this one's.
+pub(super) fn serves(promise: Promise, what: &str) -> bool {
+    let (name, atoms) = keeps(promise);
+    name == what || atoms.contains(&what)
+}
+
 /// Whether finding no trace of `promise` tells something. Measured against the champions checked
 /// by hand: of these, a sheet is more often right than wrong when the words say so and it does not.
 pub(super) fn telling(promise: Promise) -> bool {

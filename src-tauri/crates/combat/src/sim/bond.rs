@@ -1,6 +1,7 @@
 //! The ally a fighter is bound to: whose damage it takes on, and off whose damage it heals.
 
 use super::aid::likings;
+use super::apart;
 use super::constants::MAX_SIDE;
 use super::ledger::Ledger;
 use super::near::tethered;
@@ -20,19 +21,21 @@ pub(crate) fn bound_to<L: Ledger>(
     within: f64,
 ) -> [f64; MAX_SIDE] {
     let near = tethered(step.roster, step.board, step.view, i, within);
+    // Whoever is alone with an enemy is not there to be bound to, nor binds anyone.
+    let open = apart::shut_off(step.roster, step.board, i, step.dt);
     let mut bound = if matches!(pick, AllyPick::All | AllyPick::Others) {
-        [1.0; MAX_SIDE]
+        open
     } else {
         // Picked before the fight: one that strays is not swapped for one that stayed.
-        let anywhere = [1.0; MAX_SIDE];
         let states = &step.board.state;
-        let (weights, there) = likings(step.roster, states, step.view, (i, pick), &anywhere);
+        let (weights, there) = likings(step.roster, states, step.view, (i, pick), &open);
         weights.map(|weight| weight * there)
     };
+    // The only one to pick is picked whole however seldom it is open: it holds no more than that.
     bound
         .iter_mut()
-        .zip(near)
-        .for_each(|(bound, near)| *bound *= near);
+        .zip(near.into_iter().zip(open))
+        .for_each(|(bound, (near, open))| *bound = bound.min(open) * near);
     bound
 }
 

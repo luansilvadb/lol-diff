@@ -1,13 +1,13 @@
 //! What a key does a while after it landed: the end of a chain, ground that goes off again.
 
-use combat::{Ability, Delivery, Effect, Event, Shape};
-use gamedata::kit::{Hit, Kit, Mechanic, Slot, Timing, Trigger, When};
+use combat::{Ability, Aim, Delivery, Effect, Event, Shape};
+use gamedata::kit::{Control, ControlKind, Hit, Kit, Mechanic, Slot, Timing, Trigger, When};
 
 use super::PASSIVE;
 use crate::context::Ctx;
 use crate::guess;
 use crate::kit::cast::targets;
-use crate::kit::{control, hits};
+use crate::kit::{boost, control, hits, rank, shove};
 use crate::words;
 
 /// The later parts of `slot`, each as something of its own that lands by itself.
@@ -32,7 +32,9 @@ fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> 
         width: within.unwrap_or(0.0),
         ..Default::default()
     };
-    let sheet = kit.abilities.iter().find(|a| a.slot == *slot && a.form.is_none());
+    let found = kit.abilities.iter().find(|a| a.slot == *slot && a.form.is_none());
+    let found = found.map(|sheet| rank::reaching(sheet, rank));
+    let sheet = found.as_deref();
     if let (false, None, Some(sheet)) = (strikes_first(kit, *slot), within, sheet) {
         // The key only sticks it to whom it reaches, and from there nobody walks out of it. The
         // simulator has no wait that cannot be walked out of but that of damage that takes its time.
@@ -48,7 +50,32 @@ fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> 
         does.shape = Shape::Area { targets: guess::AREA_TARGETS };
     }
     control::held(ctx, &format!("{slot:?}"), controls, rank).join(&mut does);
+    // It pulls them back no farther than the zone they had to stay in.
+    let reach = within.or(sheet.and_then(|a| a.range)).unwrap_or(0.0);
+    does.packets.extend(shove::thrown(controls, reach));
+    if let Some(sheet) = sheet.filter(|_| sleeps(controls)) {
+        let lost = sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy));
+        does.packets.extend(lost);
+    }
     Some(does)
+}
+
+/// Whether a later part of the key puts its target to sleep: what it loses meanwhile comes with it.
+pub(crate) fn sleeps_later(kit: &Kit, slot: Slot) -> bool {
+    kit.mechanics.iter().any(|mechanic| match mechanic {
+        Mechanic::Later { slot: of, controls, .. } if *of == slot => sleeps(controls),
+        _ => false,
+    })
+}
+
+fn sleeps(controls: &[Control]) -> bool {
+    controls.iter().any(|control| control.kind == ControlKind::Sleep && !control.conditional)
+}
+
+/// Whether the key lands on whoever is around it and a part of it comes back to them later.
+pub(crate) fn comes_back(kit: &Kit, slot: Slot) -> bool {
+    strikes_first(kit, slot)
+        && kit.mechanics.iter().any(|mechanic| matches!(mechanic, Mechanic::Later { slot: of, .. } if *of == slot))
 }
 
 /// The stacks that what lands on the target meanwhile leaves, for a part that grows with them, and

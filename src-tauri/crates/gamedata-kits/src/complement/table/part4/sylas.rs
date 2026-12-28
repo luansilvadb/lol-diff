@@ -34,8 +34,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::DropState("W", AttackReset)),
     Piece::Fix(Fix::DropState("R", AttackReset)),
     Piece::Fix(Fix::AddControl("E", Stun, Of("E", "KnockUpDuration"))),
-    // No record holds how far the lunge goes.
-    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("SylasE2")), blink: false }),
+    // The chain takes him to whoever it catches: he gets as far as it does.
+    Piece::Fix(Fix::Dash { at: "E", distance: Some(Reach("E")), blink: false }),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["E"])),
     // The chains go off where they crossed, a while after they landed.

@@ -41,11 +41,16 @@ fn energy_is_a_reserve_of_its_own() {
 #[test]
 fn a_rune_gives_back_what_the_champion_uses() {
     // Presence of Mind: 6 energy, or 20 mana at 11 in melee; the other of the two is not given.
-    let given = |champion: &str| {
-        let made = fighter(&Person { runes: vec![8009], ..at_11(champion) }, &[]);
+    let mana = |champion: &str, runes: Vec<u32>| {
+        let made = fighter(&Person { runes, ..at_11(champion) }, &[]);
         let packets = triggered(&made).flat_map(|(_, _, does)| does.packets.clone());
         let mana = packets.filter(|packet| packet.effect == PacketEffect::Mana);
-        mana.map(|packet| packet.amount.flat).fold(0.0, f64::max)
+        mana.map(|packet| packet.amount.flat).collect::<Vec<f64>>()
+    };
+    // What the champion's own kit gives back is there without the rune too.
+    let given = |champion: &str| {
+        let own = mana(champion, Vec::new());
+        mana(champion, vec![8009]).into_iter().filter(|given| !own.contains(given)).fold(0.0, f64::max)
     };
     assert_eq!(given("LeeSin"), 6.0);
     assert!(given("Hecarim") > 6.0);

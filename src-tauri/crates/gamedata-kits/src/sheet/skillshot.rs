@@ -64,7 +64,7 @@ fn cast_type(spell: &Spell) -> u64 {
     spell.field("mCastType").and_then(Json::as_u64).unwrap_or(0)
 }
 
-fn behaves(spell: &Spell, how: &str) -> bool {
+pub(super) fn behaves(spell: &Spell, how: &str) -> bool {
     let list = spell.field("mMissileSpec").and_then(|spec| spec.get("behaviors")).and_then(Json::as_array);
     list.into_iter().flatten().any(|b| b.get("__type").and_then(Json::as_str) == Some(how))
 }

@@ -11,6 +11,9 @@ use crate::sheet::flies_straight;
 const SLOWEST: f64 = 315.0;
 /// A line more than a fifth shorter than the basic attack is a likely range-field mismatch.
 const SHORT: f64 = 0.8;
+/// What the records cast this far is cast anywhere on the map (Gangplank's and Shen's ultimates);
+/// 25000 is what they write where a script decides.
+const MAP_WIDE: f64 = 30_000.0;
 
 fn missile(ability: &Ability) -> Option<String> {
     let speed = ability.missile_speed.filter(|speed| ability.aimed && *speed < SLOWEST)?;
@@ -22,8 +25,11 @@ fn reach(records: &Records, ability: &Ability, attack: &Attack) -> Option<String
     match ability.range {
         // An ultimate without one is counted as reaching across a fight: only what flies there does.
         None if aimed && ability.slot == Slot::R => {
-            let thrown = records.named(&ability.spell).is_some_and(|s| flies_straight(&records.family(s)));
-            (!thrown).then(|| "range: none, and nothing it throws flies there".to_string())
+            let there = records.named(&ability.spell).is_some_and(|spell| {
+                let far = spell.current("castRangeValues", "castRange").into_iter().any(|range| range >= MAP_WIDE);
+                far || flies_straight(&records.family(spell))
+            });
+            (!there).then(|| "range: none, and nothing it throws flies there".to_string())
         }
         None if aimed => Some("range: none, so it reaches no farther than an attack".to_string()),
         Some(range) if aimed && attack.ranged && ability.target == Target::Line && range < SHORT * attack.range => {

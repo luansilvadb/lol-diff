@@ -1,4 +1,4 @@
-use super::{Control, Packet, Slow, Tag};
+use super::{Control, Growth, Packet, Slow, Tag};
 
 /// Something a fighter casts: a champion ability or an item active.
 #[derive(Clone, Debug, Default, PartialEq, PartialOrd)]
@@ -11,6 +11,10 @@ pub struct Ability {
     /// Seconds from one use to the next while several are stored, whatever the haste; 0 for none.
     pub charge_wait: f64,
     pub mana_cost: f64,
+    /// Mana paid once, by the first use of the fight.
+    pub mana_first: f64,
+    /// How `mana_cost` grows from one use to the next.
+    pub growth: Option<Growth>,
     pub cast_time: f64,
     pub channeled: Channeled,
     /// How much of `cast_time` it is only held for, walking and aiming: nobody sees it coming yet.
@@ -62,6 +66,8 @@ pub struct Channeled {
     pub stands: bool,
     /// Whoever stuns, silences or knocks up the caster ends it, and what had yet to land is lost.
     pub breaks: bool,
+    /// What it holds its target with, as a suppression, lasts only as long as the channel does.
+    pub tethers: bool,
 }
 
 /// Whoever got something of the same `group` in the last `seconds` gets only `share` of the next:

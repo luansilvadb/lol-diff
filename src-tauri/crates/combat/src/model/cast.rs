@@ -1,5 +1,5 @@
 use super::payload::{Payload, Reach};
-use crate::input::{AllyPick, Channel, Condition, Event, Shared, Tag};
+use crate::input::{AllyPick, Channel, Condition, Event, Growth, Shared, Tag};
 use crate::outcome::Source;
 use crate::sim::constants::WINDOW;
 
@@ -14,6 +14,8 @@ pub(crate) struct Cast {
     /// Seconds from one stored use to the next, 0 for none.
     pub wait: f64,
     pub mana_cost: f64,
+    pub mana_first: f64,
+    pub growth: Option<Growth>,
     pub cast_time: f64,
     /// The part of `cast_time` before a channel starts to do its thing, and its cooldown to run.
     pub wind_up: f64,
@@ -22,6 +24,8 @@ pub(crate) struct Cast {
     pub lasts: f64,
     pub stands: bool,
     pub breaks: bool,
+    /// Whether what it holds enemies with ends when its channel does.
+    pub tethers: bool,
     /// Whether something flies at whom it is for, which a wall stops.
     pub flies: bool,
     /// Seconds of it during which its caster stands still for its charge.

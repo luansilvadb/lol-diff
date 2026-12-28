@@ -1,9 +1,10 @@
 //! The champion texts the database derives from the game's longer ones: the short biography, the
 //! tips and the name of what a spell costs.
 
-use lazy_regex::regex;
+use lazy_regex::{regex, Captures};
 
 use super::plain;
+use super::sentences::{without_nothing, NOTHING};
 use crate::model::StringTable;
 
 /// The longest the biography is before the dots, in characters.
@@ -49,14 +50,17 @@ pub fn champion_tips(strings: &StringTable, champion: &str) -> (Vec<String>, Vec
     (ally, enemy)
 }
 
-/// What a spell spends, from the client's line such as "@Cost@ @AbilityResourceName@": the first
-/// placeholder is the amount, which the database keeps apart, and those after it show as "?".
-pub fn cost_type(cost: &str) -> String {
-    let placeholder = regex!(r"@[^@]+@");
-    // "(@f2@)" is a figure the game works out during a match: there is none to show outside one.
-    let cost = regex!(r"\s*\(@f[0-9]+@\)").replace_all(cost, "");
-    match placeholder.find(&cost) {
-        Some(amount) => plain(&placeholder.replace_all(&cost[amount.end()..], "?")),
-        None => plain(&cost),
-    }
+/// What a spell spends, from the client's line such as "@Cost@ @AbilityResourceName@". When the
+/// database keeps the first figure apart (`kept`), the name is what follows it; else the whole line
+/// is told. Each placeholder takes what `value` gives it, and what has no value outside a match
+/// goes with what is said of it.
+pub fn cost_type(cost: &str, kept: impl Fn(&str) -> bool, value: impl Fn(&str) -> Option<String>) -> String {
+    let placeholder = regex!(r"@([^@]+)@");
+    // A figure alone in parentheses is what the cost comes to at that moment of a match.
+    let cost = regex!(r"\s*\(@[^@()]+@\)").replace_all(cost, "");
+    let amount = placeholder.captures(&cost).filter(|first| kept(&first[1]));
+    let from = amount.and_then(|first| first.get(0)).map_or(0, |amount| amount.end());
+    let fill = |found: &Captures| value(&found[1]).unwrap_or_else(|| NOTHING.to_string());
+    let filled = placeholder.replace_all(&cost[from..], fill);
+    plain(&without_nothing(filled.into_owned()))
 }

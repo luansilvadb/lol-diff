@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::{Armor, FlatMoveSpeed, MagicResist};
 use gamedata::kit::ControlKind::{KnockBack, Root};
 use gamedata::kit::HitKind::Heal;
-use gamedata::kit::Slot::{E, W};
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Slot::{E, R, W};
+use gamedata::kit::Trigger::{Cast, Hit};
 use gamedata::kit::When::Always;
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore};
 
 use Num::{Hundredths, Of, Said};
 
@@ -36,4 +36,6 @@ pub const PIECES: &[Piece] = &[
     },
     Piece::Fix(Fix::Ground("W", Said(0))),
     Piece::Goes(Goes::Shared("Q", "Poisoned")),
+    // As much mana as health over the potion.
+    Piece::Restores(Restore { over: Of("R", "Duration"), ..restore(R, &[Cast(R)], "StatAmount*5") }),
 ];

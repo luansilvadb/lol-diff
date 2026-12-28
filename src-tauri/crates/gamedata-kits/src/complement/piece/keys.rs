@@ -102,6 +102,17 @@ macro_rules! keys {
             NeedsForm {
                 slot: Slot,
             },
+            /// The key at `at` swaps the attack for one of `hits` reaching `range` farther, at its
+            /// cost each. The stacks its boosts give for `max` attacks are the first one's.
+            SwapsAttack {
+                at: At,
+                range: Name,
+                hits: &'static [Take],
+                over: Target,
+                slower: Name,
+                max: Num,
+                seconds: Num,
+            },
         }
     };
 }

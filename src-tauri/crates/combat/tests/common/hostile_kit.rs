@@ -123,6 +123,14 @@ impl Hostile {
             charges: self.small(),
             charge_wait: self.number(1.0),
             mana_cost: self.number(40.0),
+            mana_first: self.number(40.0),
+            growth: self.yes().then(|| Growth {
+                factor: self.number(2.0),
+                step: self.number(40.0),
+                most: self.number(4.0),
+                lasts: self.number(8.0),
+                ceiling: self.number(200.0),
+            }),
             cast_time: self.number(0.4),
             range: self.number(700.0),
             projectile_speed: self.number(1500.0),
@@ -165,6 +173,7 @@ impl Hostile {
                 after: self.number(1.0),
                 stands: self.yes(),
                 breaks: self.yes(),
+                tethers: self.yes(),
             },
         }
     }

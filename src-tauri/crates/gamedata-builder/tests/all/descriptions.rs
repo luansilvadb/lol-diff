@@ -57,6 +57,74 @@ fn built() -> (Vec<(&'static str, DbTexts)>, Vec<String>) {
     (["pt-BR", "en"].map(|lang| (lang, read(lang))).into(), report.warnings)
 }
 
+/// Ahri's abilities cost as the game's own lines say it: Q health by a number of its record, W by
+/// one of her passive's, E a figure that is nowhere, R by a formula.
+fn casters() -> FakeSource {
+    let mut network = network();
+    let mut file = champion();
+    file["passive"]["description"] = json!("Heals %i:OnHit% on hit. Gains 0 Armor.");
+    let lines = [
+        "Costs <font color='#CC3300'>@HPCost*100@% of current Health (@Tooltip@)</font>",
+        "@Spell.AhriP:Percent*100@% Max Health, @Cost@ @AbilityResourceName@",
+        "@Cost@ @AbilityResourceName@",
+        "@Total@ Health",
+    ];
+    for (slot, line) in lines.iter().enumerate() {
+        file["spells"][slot]["cost"] = json!(line);
+        if slot != 1 {
+            file["spells"][slot]["costCoefficients"] = json!([0, 0, 0, 0, 0, 0, 0]);
+        }
+    }
+    let mut record = record_file("Ahri");
+    let mut numbers = |spell: &str, values: Value| {
+        record[format!("Characters/Ahri/Spells/Ahri{spell}")]["mSpell"]["DataValues"] = values;
+    };
+    numbers("Q", json!([{ "name": "HPCost", "values": [0.0, 0.075, 0.07, 0.06, 0.05, 0.04] }]));
+    numbers("P", json!([{ "name": "Percent", "values": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1] }]));
+    let ratio = json!({ "name": "Ratio", "values": [0.2, 0.2, 0.2, 0.2] });
+    numbers("R", json!([{ "name": "Base", "values": [10, 28, 46, 64] }, ratio]));
+    let base = json!({ "mDataValue": "Base", "__type": "NamedDataValueCalculationPart" });
+    let share = json!({ "mStat": 2, "mDataValue": "Ratio", "__type": "StatByNamedDataValueCalculationPart" });
+    let total = json!({ "__type": "GameCalculation", "mFormulaParts": [base, share] });
+    record["Characters/Ahri/Spells/AhriR"]["mSpell"]["mSpellCalculations"] = json!({ "Total": total });
+    network.0.insert(record_url("15.9", "ahri"), record.to_string());
+    for (locale, game) in [("default", "en_us"), ("pt_br", "pt_br")] {
+        network.0.insert(client_url("15.9", locale, "champions/103.json"), file.to_string());
+        let entries = json!({ tooltip_key(1001): composed("", ""), "spell_summonerflash_name": "Flash",
+            "spell_listtype_cost": "Cost", "game_ability_resource_mp": "Mana" });
+        network.0.insert(strings_url("15.9", game), json!({ "entries": entries }).to_string());
+    }
+    network
+}
+
+#[test]
+fn an_ability_costs_what_the_record_says_at_each_rank() {
+    let out = folder("champion_descriptions");
+    let report = build_database(&casters(), &options(&out, false), &|_| {}).unwrap();
+    for (lang, seven, stat) in [("pt-BR", "7,5", "do Dano de Ataque"), ("en", "7.5", "of Attack Damage")] {
+        let read = fs::read(out.join(format!("texts/{lang}.json"))).unwrap();
+        let ahri = serde_json::from_slice::<DbTexts>(&read).unwrap().champions["Ahri"].clone();
+        let costs: Vec<&str> = ahri.spells.iter().map(|spell| spell.cost_type.as_str()).collect();
+        let expected = [
+            format!("Costs {seven}/7/6/5/4% of current Health"),
+            "10% Max Health, 60 Mana".to_string(),
+            String::new(),
+            format!("28/46/64 (+ 20% {stat}) Health"),
+        ];
+        assert_eq!(costs, expected, "{lang}");
+        // The icon is not text, and the check of the generation reads champions too.
+        assert_eq!(ahri.passive.description, "Heals on hit.", "{lang}");
+        let refused = format!("{lang} champion Ahri passive (Essence Theft): a value the game's files do not give");
+        assert!(report.warnings.iter().any(|line| line.starts_with(&refused)), "{:?}", report.warnings);
+    }
+}
+
+#[test]
+fn a_time_of_day_is_not_a_zero() {
+    assert_eq!(missing_values("Plates fall at 14:00, towers at 20:00."), 0);
+    assert_eq!(missing_values("A cooldown of: 0s."), 1);
+}
+
 #[test]
 fn what_the_client_left_out_comes_from_the_game_in_every_language() {
     let (texts, warnings) = built();

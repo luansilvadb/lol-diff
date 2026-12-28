@@ -50,6 +50,7 @@ fn of_effect(effect: &Effect) -> [f64; 3] {
         | Effect::Burn { hits, .. }
         | Effect::WhileReady { hits, .. }
         | Effect::AttackIs { hits }
+        | Effect::SecondAttack(combat::SecondAttack { hits, .. })
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
         | Effect::NthBeside(combat::NthBeside { hits, .. })

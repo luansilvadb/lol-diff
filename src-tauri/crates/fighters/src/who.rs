@@ -2,7 +2,7 @@
 
 use gamedata::kit::{Hit, Slot};
 
-use crate::farmed::Farmed;
+use crate::stacks::Stacks;
 
 /// Who is fighting, with everything the items cannot change already decided.
 #[derive(Clone, Debug, Default)]
@@ -19,10 +19,8 @@ pub(crate) struct Who {
     pub ranks: [u8; 5],
     /// The hit of the ultimate that sizes the ground an item burns where it lands.
     pub ultimate_hit: Option<Hit>,
-    /// Stacks brought into the fight, by the name formulas give them.
-    pub counts: Vec<(String, f64)>,
-    /// The one of `counts` that a key farms, for each haste: there it is as an ordinary player has it.
-    pub farmed: Option<Farmed>,
+    /// Stacks brought into the fight.
+    pub stacks: Stacks,
     /// Haste of what items do, which only runes give.
     pub item_haste: f64,
     pub casts: Casts,
@@ -60,10 +58,6 @@ pub(crate) struct Casts {
 impl Who {
     pub fn rank(&self, slot: Slot) -> u8 {
         self.ranks[slot as usize]
-    }
-
-    pub fn count(&self, name: &str) -> Option<f64> {
-        self.counts.iter().find(|(known, _)| known == name).map(|(_, count)| *count)
     }
 }
 

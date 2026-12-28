@@ -10,6 +10,7 @@ use serde_json::Value;
 use super::atoms::Atoms;
 use super::champion::of_key;
 use super::gear::alike;
+use super::stretches::{self, Stretch};
 use super::Base;
 
 /// The atoms an effect of gear answers with: those of the pieces under its name, and only where
@@ -40,10 +41,23 @@ fn short_text<'a>(base: &'a Base, id: &str, slot: Slot) -> Option<&'a String> {
     }
 }
 
-/// Whether the words of `form` speak of the pieces of `other`: their own, and from the default text
-/// those of a form the game gives no words of its own, which nothing else describes.
-pub(super) fn speaks_of(said: &[(Form, String)], form: Option<&str>, other: Option<&str>) -> bool {
-    other == form || (form.is_none() && !said.iter().any(|(known, _)| *known == Some(other)))
+/// The words of `form` by whose pieces they are held against: a second form answers for its own
+/// whole, and the default text for each form it tells of.
+pub(super) fn stretches<'a>(
+    said: &[(Form, String)],
+    kit: &'a Value,
+    key: &'a str,
+    form: Option<&'a str>,
+    words: &str,
+) -> Vec<Stretch<'a>> {
+    if form.is_some() {
+        return vec![Stretch { words: words.to_string(), of: form, maybe: Vec::new() }];
+    }
+    let forms: BTreeSet<&str> = of_key(kit, key).filter_map(|a| a.get("form").and_then(Value::as_str)).collect();
+    let forms: Vec<&str> = forms.into_iter().collect();
+    let told = |one: &str| said.iter().any(|(known, _)| *known == Some(Some(one)));
+    let mute: Vec<&str> = forms.iter().copied().filter(|one| !told(one)).collect();
+    stretches::cut(words, &forms, &mute)
 }
 
 /// The words of one key: the tooltips where there are any, each form's apart, and the short text

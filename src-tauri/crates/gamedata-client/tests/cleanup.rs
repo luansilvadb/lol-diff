@@ -66,10 +66,20 @@ fn a_junction_with_the_name_of_a_release_is_not_followed() {
     let dir = folder("cleanup-junction");
     write(&dir.join("elsewhere/precious.txt"), b"precious");
     write_base(&dir.join("root/2"), 2, &sample());
-    let link = dir.join("root").join("1");
-    let mut mklink = std::process::Command::new("cmd");
-    mklink.args(["/C", "mklink", "/J"]).arg(&link).arg(dir.join("elsewhere"));
-    assert!(mklink.output().unwrap().status.success());
+    let link = dir.join("root").canonicalize().unwrap().join("1");
+    let target = dir.join("elsewhere").canonicalize().unwrap();
+    let command = format!("mklink /J \"{}\" \"{}\"", link.display(), target.display());
+    use std::os::windows::process::CommandExt;
+    let output = std::process::Command::new("cmd")
+        .arg("/C")
+        .raw_arg(command)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     Bases::new(dir.join("root"), dir.join("none")).clean().unwrap();
     assert_eq!(names(&dir.join("elsewhere")), ["precious.txt"]);
     std::fs::remove_dir(&link).unwrap();

@@ -39,6 +39,29 @@ pub(crate) fn pass(roster: &Roster, board: &mut Board, dt: f64) {
     }
 }
 
+/// How much each of the team of `i` can be helped by another of it: not at all, in the fights in
+/// which either of them is alone with an enemy.
+pub(crate) fn shut_off(roster: &Roster, board: &Board, i: usize, dt: f64) -> [f64; MAX_SIDE] {
+    if !roster.secludes {
+        return [1.0; MAX_SIDE];
+    }
+    let away = |j: usize| -> f64 {
+        let held = roster.foes(j).map(|k| {
+            let (mine, theirs) = if j < k { (j, k) } else { (k, j) };
+            covered(board.apart[roster.local(mine)][roster.local(theirs)], dt)
+        });
+        held.sum::<f64>().at_most(1.0)
+    };
+    let own = away(i);
+    let mut reached = [1.0; MAX_SIDE];
+    for (reached, j) in reached.iter_mut().zip(roster.team(roster.side(i))) {
+        if j != i {
+            *reached = (1.0 - own) * (1.0 - away(j));
+        }
+    }
+    reached
+}
+
 /// Takes the attention off whom each fighter cannot reach.
 pub(crate) fn seclude(
     roster: &Roster,

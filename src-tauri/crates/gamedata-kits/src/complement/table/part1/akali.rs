@@ -1,11 +1,11 @@
 use gamedata::kit::Circumstance::Spot;
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::{E, Q, R};
+use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::StateKind::{Invisible, Untargetable};
-use gamedata::kit::Trigger::{Attack, Hit};
+use gamedata::kit::Trigger::{Attack, Cast, Hit};
 use gamedata::kit::{LeapTo, Target};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Take};
 
 use Num::{Of, Reach, Rest, Said};
 
@@ -17,6 +17,8 @@ pub const PIECES: &[Piece] = &[
         seconds: Some(Said(4)),
         hits: &[Take("P", "Damage")],
     },
+    // The shroud fills the energy back up.
+    Piece::Restores(restore(W, &[Cast(W)], "EnergyRestore")),
     // Only at the tip.
     Piece::Fix(Fix::Conditional("Q", Slow)),
     Piece::Fix(Fix::DropState("W", Untargetable)),

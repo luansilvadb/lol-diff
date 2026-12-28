@@ -106,6 +106,9 @@ fn happens(event: Event, casts: &[Cast], speed: f64) -> f64 {
         Event::Counted(counted) => {
             used(counted.abilities) + if counted.attacks { speed } else { 0.0 }
         }
+        Event::Landed(counted) => {
+            used(counted.abilities) + if counted.attacks { speed } else { 0.0 }
+        }
         Event::Cast(mask) => used(mask),
         Event::Impair => that(&|cast| holds(cast) || !cast.payload.slows.is_empty()),
         Event::Immobilize => that(&holds),

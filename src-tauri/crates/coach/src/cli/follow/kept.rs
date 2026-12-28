@@ -18,29 +18,54 @@ pub fn folder() -> PathBuf {
     root().join("target/auditoria/conselho")
 }
 
+pub struct Kept<T> {
+    path: PathBuf,
+    pub all: Answers<T>,
+}
+
+impl<T: Serialize + DeserializeOwned> Kept<T> {
+    /// What was answered before, with `--kept`.
+    pub fn open(asked: &Asked, (kind, champion): (&str, &str)) -> Result<Kept<T>, String> {
+        let path = folder().join(kind).join(format!("{champion}.json"));
+        let all = if asked.kept && path.exists() {
+            read(&path)?
+        } else {
+            Answers::new()
+        };
+        Ok(Kept { path, all })
+    }
+
+    /// Asks about those of `places` that were not asked about yet.
+    pub fn ask(
+        &mut self,
+        places: &[usize],
+        ask: impl Fn(&[usize]) -> Vec<Option<T>>,
+    ) -> Result<(), String> {
+        let new = places.iter().copied();
+        let new: Vec<usize> = new.filter(|at| !self.all.contains_key(at)).collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let told = ask(&new);
+        self.all.extend(new.into_iter().zip(told));
+        write(&self.path, &self.all)
+    }
+}
+
 /// The answers to the first `each` decisions drawn out of `count` that `fits` lets through. With
 /// `--kept` those answered before are not asked again, and they count even where this run asks for
 /// fewer.
 pub fn answers<T: Serialize + DeserializeOwned>(
     asked: &Asked,
-    (kind, champion): (&str, &str),
+    what: (&str, &str),
     (count, each): (usize, usize),
     fits: impl Fn(usize) -> bool,
     ask: impl Fn(&[usize]) -> Vec<Option<T>>,
 ) -> Result<Answers<T>, String> {
-    let path = folder().join(kind).join(format!("{champion}.json"));
-    let mut kept: Answers<T> = if asked.kept && path.exists() {
-        read(&path)?
-    } else {
-        Answers::new()
-    };
-    let mut new = drawn(count, each, asked.seed);
-    new.retain(|at| !kept.contains_key(at) && fits(*at));
-    if !new.is_empty() {
-        let told = ask(&new);
-        kept.extend(new.into_iter().zip(told));
-        write(&path, &kept)?;
-    }
-    kept.retain(|at, _| *at < count);
-    Ok(kept)
+    let mut kept = Kept::open(asked, what)?;
+    let mut places = drawn(count, each, asked.seed);
+    places.retain(|at| fits(*at));
+    kept.ask(&places, ask)?;
+    kept.all.retain(|at, _| *at < count);
+    Ok(kept.all)
 }

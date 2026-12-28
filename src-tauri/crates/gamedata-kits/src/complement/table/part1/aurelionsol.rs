@@ -14,7 +14,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::When("Q", "BurstBonusTrueDamageToChamps", Always)),
     Piece::Fix(Fix::Alike("Q", "DamagePerSecond", "BurstBonusTrueDamageToChamps")),
     Piece::Fix(Fix::Endless("Q", "MaxChannelDuration")),
-    Piece::Fix(Fix::Dash { at: "W", distance: None, blink: false }),
+    // The record's cast range (1500): how far he flies before any stardust.
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Num::Reach("W")), blink: false }),
     // The hole drags, it does not stop anyone from acting.
     Piece::Fix(Fix::DropControl("E", Pull)),
     Piece::ExecuteUnder { slot: E, at: "P", health: "ExecuteHealthThreshold" },

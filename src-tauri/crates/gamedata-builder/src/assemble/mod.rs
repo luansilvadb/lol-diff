@@ -10,6 +10,7 @@ mod left_out;
 mod positions;
 mod profile;
 mod runes;
+mod spell_cost;
 mod summoners;
 mod texts;
 

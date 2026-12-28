@@ -3,10 +3,10 @@ use gamedata::kit::ControlKind::{KnockBack, Slow};
 use gamedata::kit::HitKind::True;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Hit, Takedown};
 use gamedata::kit::When::AtBest;
 
-use super::super::super::piece::{every_nth, Fix, Goes, Num, Piece, Take};
+use super::super::super::piece::{every_nth, restore, Fix, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Width};
 
@@ -17,6 +17,7 @@ pub const PIECES: &[Piece] = &[
         Of("P", "MaxStacks"),
         &[Take("P", "TotalDamage")],
     ),
+    Piece::Restores(restore(Q, &[Takedown], "TooltipManaRefund")),
     // Those close to him, in place of being knocked up.
     Piece::Fix(Fix::Conditional("E", KnockBack)),
     Piece::Fix(Fix::AsLongAs("R", Slow, "TotalDamage")),

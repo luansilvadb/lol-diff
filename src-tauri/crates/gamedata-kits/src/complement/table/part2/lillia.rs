@@ -1,5 +1,5 @@
 use gamedata::kit::Circumstance::Spot;
-use gamedata::kit::ControlKind::Sleep;
+use gamedata::kit::ControlKind::{Drowsy, Sleep};
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Trigger::Cast;
 use gamedata::kit::When::Always;
@@ -13,6 +13,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Over("P", "ChampionHealTT", Of("P", "Duration"))),
     Piece::Fix(Fix::CastTime("W", Of("W", "MaximumCastTime"))),
     Piece::Fix(Fix::When("R", "TotalDamage", Always)),
+    // The slow of the drowsiness only deepens from where the files have it begin.
+    Piece::Fix(Fix::Strength("R", Drowsy, "InitialSlow*-100")),
     Piece::Stacking {
         counted: &[Cast(Q), Cast(W), Cast(E), Cast(R)],
         max: Of("Q", "PranceMaxStacks"),

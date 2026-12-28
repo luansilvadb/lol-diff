@@ -4,6 +4,7 @@
 
 use gamedata::kit::{Ability, Charge, Formula, Hit, Term, When};
 
+use super::rank;
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::{guess, words};
@@ -20,12 +21,14 @@ pub(super) fn grows_damage(ctx: &Ctx, sheet: &Ability, rank: u8) -> bool {
 
 /// The key as a usual player holds it, when nothing it deals grows by that.
 pub(super) fn usual(ctx: &Ctx, sheet: &Ability, rank: u8) -> Option<Ability> {
+    let sheet = &*rank::reaching(sheet, rank);
     let charge = held(sheet).filter(|_| !grows_damage(ctx, sheet, rank))?;
     Some(held_for(ctx, sheet, rank, charge, guess::CHARGE_HELD))
 }
 
 /// The key held until it does its most.
 pub(super) fn full(ctx: &Ctx, sheet: &Ability, rank: u8) -> Option<Ability> {
+    let sheet = &*rank::reaching(sheet, rank);
     let mut full = held_for(ctx, sheet, rank, held(sheet)?, 1.0);
     full.hits.retain(|hit| hit.when != When::Always || !damages(hit));
     for hit in full.hits.iter_mut().filter(|hit| hit.when == When::AtBest && damages(hit)) {

@@ -52,7 +52,11 @@ pub(super) fn is(yes: bool) -> f64 {
 }
 
 /// One figure of `rows` against the outcome, or against another figure.
-fn alone<const N: usize>(rows: &[Row<N>], at: usize, other: Option<usize>) -> Vec<Row<1>> {
+pub(super) fn alone<const N: usize>(
+    rows: &[Row<N>],
+    at: usize,
+    other: Option<usize>,
+) -> Vec<Row<1>> {
     let one = |row: &Row<N>| Row {
         game: row.game,
         group: row.group,
@@ -105,7 +109,9 @@ pub fn excesses(
     let numbers = spots(all);
     let every: Vec<&Told> = all.iter().collect();
     let group = |one: &Told| numbers[&one.spot];
-    let mut ids: Vec<u32> = all.iter().map(|one| one.pick).collect();
+    // What the engine never valued cannot be said too much or too little of: it would come out as 0.
+    let valued = all.iter().filter(|one| one.worth_of(one.pick).is_some());
+    let mut ids: Vec<u32> = valued.map(|one| one.pick).collect();
     ids.sort_unstable();
     let taken: Vec<(u32, usize)> = ids
         .chunk_by(|a, b| a == b)

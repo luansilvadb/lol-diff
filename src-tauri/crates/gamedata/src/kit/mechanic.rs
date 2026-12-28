@@ -6,12 +6,14 @@ mod counts;
 mod growth;
 mod keys;
 mod life;
+mod resource;
 mod strikes;
 
 use counts::counts;
 use growth::growth;
 use keys::keys;
 use life::life;
+use resource::resource;
 use strikes::strikes;
 
 use serde::{Deserialize, Serialize};
@@ -42,4 +44,4 @@ macro_rules! whole {
 }
 
 // Each file hands its variants, after those it was given, to the next one named here.
-counts! { [strikes keys growth life whole] }
+counts! { [strikes keys growth life resource whole] }

@@ -45,10 +45,12 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let pace = cast.recharge * quicker * tempo;
         memory.refill.pass(roster.regained(pace, cast.stored) * dt);
         memory.used = 0.0;
+        memory.tab.pass(cast, dt * roster.stretch);
         if let Some(turn) = &mut memory.turn {
             turn.pass(roster.regained(1.0 / cast.wait, 1.0) * dt);
         }
-        let gate = waits::met(step, i, cast) * stored::ready(step, i, c);
+        let willing = memory.tab.willing(cast);
+        let gate = waits::met(step, i, cast) * stored::ready(step, i, c) * willing;
         let memory = &step.board.memory[i].casts[c];
         // The gate limits the flow, not the amount stored, or the step length would change how
         // fast a half-open gate drains the tank.
@@ -62,7 +64,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let ready = memory.refill.at_hand().at_most(turn);
         *want = ready.at_most(gate * usable * dt * memory.pace) * cast.worth;
         seconds += *want * cast.cast_time.at_most(WINDOW);
-        mana += *want * cast.mana_cost;
+        mana += memory.tab.owed(cast, *want);
     }
     // Neither the time of the step nor the mana can be overspent. Time shrinks everything
     // together; missing mana only what costs some.
@@ -72,7 +74,8 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
     state.mana = (state.mana - mana * time * paid).at_least(0.0);
 
     for (c, (want, cast)) in wants.iter().zip(casts).enumerate().take(keyed) {
-        let afforded = if cast.mana_cost > 0.0 { paid } else { 1.0 };
+        let priced = cast.mana_cost > 0.0 || cast.mana_first > 0.0;
+        let afforded = if priced { paid } else { 1.0 };
         let uses = want * time * afforded;
         if uses <= 0.0 {
             continue;
@@ -82,6 +85,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
         let gone = uses / cast.worth;
         memory.refill.spend(gone);
         memory.used = gone;
+        memory.tab.spent(uses);
         if let Some(turn) = &mut memory.turn {
             turn.spend(gone);
         }
@@ -98,7 +102,7 @@ pub(crate) fn cast<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Events)
 }
 
 /// The share of what is `asked` that there is enough for.
-fn enough(asked: f64, there: f64) -> f64 {
+pub(super) fn enough(asked: f64, there: f64) -> f64 {
     if asked > there {
         there / asked
     } else {

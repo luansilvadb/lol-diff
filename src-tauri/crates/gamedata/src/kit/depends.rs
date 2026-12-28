@@ -39,7 +39,7 @@ pub enum Circumstance {
 /// One thing of an ability that is only there sometimes. Named twice, it needs both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Depends {
-    /// `Hit::source`, or the name of the control or of the stat raised.
+    /// `Hit::source`, or the name of the control, of the state or of the stat raised.
     pub what: String,
     pub on: Circumstance,
     /// There when that does not happen.

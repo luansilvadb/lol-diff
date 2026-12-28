@@ -17,7 +17,6 @@ pub const PIECES: &[Piece] = &[
     // One element at a time: ice holds, rock hurts, grass hides.
     Piece::Fix(Fix::Conditional("Q", Root)),
     Piece::Fix(Fix::Conditional("Q", Slow)),
-    Piece::Fix(Fix::DropState("Q", Invisible)),
     Piece::Fix(Fix::Explained("Q", "boost MoveSpeed")),
     Piece::Fix(Fix::Dash { at: "W", distance: Some(Of("W", "TravelDistance")), blink: false }),
     Piece::Fix(Fix::NoCast(&["E"])),
@@ -39,6 +38,7 @@ pub const PIECES: &[Piece] = &[
     // One of the three elements, and the rock only below that line of health.
     Piece::Fix(Fix::ControlNeeds("Q", Root, ELEMENT)),
     Piece::Fix(Fix::ControlNeeds("Q", Slow, ELEMENT)),
+    Piece::Fix(Fix::StateNeeds("Q", Invisible, ELEMENT)),
     Piece::Fix(Fix::HitNeeds("Q", "TremorDamage", ELEMENT)),
     Piece::Fix(Fix::HitNeeds("Q", "TremorDamage", Low)),
     Piece::Fix(Fix::ControlNeeds("R", Stun, Far)),

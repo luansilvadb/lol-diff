@@ -30,6 +30,13 @@ pub struct Markup {
     pub values: Vec<Value>,
 }
 
+/// What the marker of a text comes to in `record`, in the words of `lang`; None where the game gives
+/// nothing for it.
+pub fn figure(record: &GameItem, name: &str, lang: &str) -> Option<String> {
+    let value = marker::value(record, name).ok().filter(|value| !value.is_nothing())?;
+    Some(format::value(&value, "", words::words(lang)))
+}
+
 /// The effect sections of the composed tooltip, with every `{{ }}` filled in.
 fn blocks(composed: &str, table: &StringTable) -> Result<Vec<sections::Block>, Unsolved> {
     let mut blocks = Vec::new();

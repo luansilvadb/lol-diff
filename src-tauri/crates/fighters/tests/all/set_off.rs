@@ -1,7 +1,7 @@
 //! What an attack, a hit or a cast sets off comes from that and from nothing else: each rule on the
 //! champions that showed it, by hand from the words of the game.
 
-use combat::{Ability, BoostStat, Effect, Event, Fighter, PacketEffect};
+use combat::{simulate, Ability, BoostStat, Effect, Event, Fighter, PacketEffect, Scene, Shape, Stats};
 use super::common::{at_11, cast, close, fighter, given_back, on, raised, struck, triggered};
 
 const Q: usize = 0;
@@ -129,4 +129,26 @@ fn the_e_of_vex_gives_a_quarter_of_the_wait_of_her_fear_back() {
     // 19 seconds at this level, and every E that lands takes a quarter of them off.
     let wait = wait.expect("the fear");
     assert!(wait > 14.0 && wait < 18.0, "{wait}");
+}
+
+/// What `darius` is healed by against four who only stand there.
+fn healed(darius: &Fighter) -> f64 {
+    let stats = Stats { health: 1.0e6, attack_range: 5000.0, move_speed: 340.0, ..Stats::default() };
+    let standing = Fighter { stats, level: 1, ..Fighter::default() };
+    let fought = simulate(Scene::TeamFight, std::slice::from_ref(darius), &vec![standing; 4]);
+    fought.expect("the fight").mine[0].damage_prevented
+}
+
+#[test]
+fn the_blade_of_darius_heals_once_for_each_enemy_it_cuts() {
+    // 17% of the health he is missing, off each: with nobody hurting him, all the health his
+    // fight gives back comes from that.
+    let mut darius = fighter(&at_11("Darius"), &[]);
+    darius.current_health = Some(0.2 * darius.stats.health);
+    // The same fight and the same casts, with a blade that only ever cuts one.
+    let mut narrow = darius.clone();
+    narrow.abilities[Q].shape = Shape::Single;
+    let (one, more) = (healed(&narrow), healed(&darius));
+    assert!(one > 100.0, "{one:.0} healed off one");
+    assert!(more > 1.2 * one, "{more:.0} off several is not once for each, {one:.0} off one");
 }

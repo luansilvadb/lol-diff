@@ -4,7 +4,7 @@ mod common;
 
 use combat::{
     Against, Bonus, Condition, Counted, Crowd, DamageType, Effect, Event, Filter, Formula,
-    NthBeside, Rule, Stacks,
+    NthBeside, Rule, SecondAttack, Stacks,
 };
 use common::coverage::{all_matter, attacks_and_casts, duel, kite, mine, pairs, Proof};
 use common::dummy::{flat, instant_bolt};
@@ -40,6 +40,9 @@ fn catalogue() -> Vec<(String, Effect)> {
         Reset => Effect::Reset { by: 1, reset: 0 },
         Magazine => Effect::Magazine { shots: 4, reload_seconds: 2.0, last: flat(50.0) },
         AttackIs => Effect::AttackIs { hits: flat(40.0) },
+        SecondAttack => Effect::SecondAttack(SecondAttack {
+            hits: flat(300.0), beside: 1.0, right: 0.8, ..SecondAttack::default()
+        }),
         Armed => Effect::Armed { ability: 0, held: 2, flight_seconds: 2.0, hits: flat(80.0) },
         Proxy => Effect::Proxy {
             ability: None, max: 2, seconds: 5.0, hits: flat(20.0), replaces_attacks: false, interval: 0.0, on_hit: 0.0,

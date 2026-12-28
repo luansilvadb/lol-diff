@@ -30,6 +30,9 @@ pub const PIECES: &[Piece] = &[
     // The least it may be held; what a usual charge adds comes on top.
     Piece::Fix(Fix::CastTime("W", Of("W", "MinDurationTOOLTIP"))),
     Piece::Fix(Fix::ChargedIn("W", Of("W", "TimeToFullCharge"))),
+    // The dash of a full hold (MaxDashBase). Held to it too, or it would grow on to the range shown.
+    Piece::Fix(Fix::Dash { at: "W", distance: Some(Of("W", "MaxDashBase")), blink: false }),
+    Piece::Fix(Fix::ChargesTo("W", Of("W", "MaxDashBase"))),
     Piece::Fix(Fix::CertainBoost("W", DamageReduction)),
     Piece::Fix(Fix::BoostLasts("W", DamageReduction, Of("W", "MinDurationTOOLTIP"))),
     Piece::Fix(Fix::StateFor("W", CcImmune, Of("W", "MinDurationTOOLTIP"))),

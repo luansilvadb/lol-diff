@@ -5,6 +5,8 @@ mod common;
 mod proof;
 mod proof_doubts;
 mod proof_effects;
+mod proof_forms;
 mod proof_review;
 mod proof_unrun;
+mod proof_wording;
 mod proof_world;

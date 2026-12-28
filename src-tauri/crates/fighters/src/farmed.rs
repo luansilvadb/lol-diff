@@ -3,7 +3,6 @@
 
 use gamedata::kit::{Kit, Slot};
 
-use crate::context::Final;
 use crate::who::Who;
 
 /// Troops someone in a lane kills in a minute, and so the most that can fall to one key. Measured in
@@ -69,8 +68,7 @@ impl Farmed {
 
     /// Nobody tells when each item came, so the haste of now is taken to have come little by little,
     /// as it does to an ordinary player.
-    pub fn count(&self, known: &Final) -> f64 {
-        let haste = known.stats.ability_haste + known.basic_haste;
+    pub fn count(&self, haste: f64) -> f64 {
         let usual = self.missed.exp();
         // A troop gets away as many times over as the key would have been back.
         let more = |&(pace, had): &(f64, f64)| usual - (self.missed * pace * (100.0 + haste * had)).exp();

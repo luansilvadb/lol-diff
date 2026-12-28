@@ -1,7 +1,7 @@
 //! How far a key that moves the champion gets when it is held as a usual player holds it.
 
-use super::common::{at_11, close, read_gear, read_kits};
-use fighters::{prepare, Sheets};
+use super::common::{at_11, close, fighter, read_gear, read_kits};
+use fighters::{prepare, Person, Sheets};
 use gamedata::kit::{Slot, When};
 
 /// Vi's Q dashes 250. With nothing left that grows but the way, it is held for half of its time.
@@ -24,4 +24,19 @@ fn a_dash_held_halfway_goes_half_of_the_way_farther() {
 #[test]
 fn holding_never_makes_a_dash_shorter() {
     close(dash_of_a_punch_that_reaches(100.0), 250.0);
+}
+
+/// Zac's E held to its most, at these ranks of it.
+fn sling_of_rank(rank: u8) -> f64 {
+    let zac = Person { ranks: Some([5, 1, rank, 2]), ..at_11("Zac") };
+    let made = fighter(&zac, &[]);
+    made.abilities[2].dash
+}
+
+#[test]
+fn a_reach_that_grows_with_the_rank_takes_the_dash_with_it() {
+    // 1200 to 1800, 150 more each rank, and as much of it is dashed by a key held as long.
+    let first = sling_of_rank(1);
+    close(sling_of_rank(3) / first, 1500.0 / 1200.0);
+    close(sling_of_rank(5) / first, 1800.0 / 1200.0);
 }

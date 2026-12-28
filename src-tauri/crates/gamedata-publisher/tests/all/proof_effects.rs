@@ -88,6 +88,22 @@ fn utility_does_not_answer_damage_that_reaches_a_champion() {
     assert_eq!(damage.map(|f| f.at).collect::<Vec<_>>(), ["Burn", "Chain"]);
 }
 
+#[test]
+fn a_comma_does_not_part_damage_from_whom_it_reaches() {
+    let named = [
+        ("Reach", "Attacks on champions, large monsters, and minions deal 20 bonus magic damage."),
+        ("Rider", "Attacks deal 20 bonus magic damage, increased against minions."),
+        ("Stride", "While out of combat, gain 20 melee / 10 ranged Move Speed."),
+        ("Help", "Against minions, Attacks deal 5 bonus physical damage."),
+    ];
+    let mut world = World::new();
+    effects(&mut world, &named, &[]);
+    let kinds = [("Waveclear", "Reach"), ("Waveclear", "Rider"), ("OutOfCombatSpeed", "Stride"), ("Waveclear", "Help")];
+    world.gear["items"][0]["utility"] = kinds.iter().map(|(kind, name)| json!({ "kind": kind, "name": name })).collect();
+    let found = prove(&world.base(), Kind::Item, "9001").into_iter().filter(|f| f.code == Code::Missing);
+    assert_eq!(found.map(|f| f.at).collect::<Vec<_>>(), ["Reach", "Rider"]);
+}
+
 // Q has a second form, Beast, that heals and hits; the default one only hits.
 fn healing_beast(words: &[(Option<&str>, &str)]) -> Vec<String> {
     let mut world = World::new();

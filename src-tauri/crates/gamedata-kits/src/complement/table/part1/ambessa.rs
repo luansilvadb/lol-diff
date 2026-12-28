@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::{AttackRange, AttackSpeed};
 use gamedata::kit::Circumstance::Struck;
 use gamedata::kit::Trigger::{AbilityHit, AnyCast, Attack};
-use gamedata::kit::{LeapTo, Target};
+use gamedata::kit::{LeapTo, Slot::P, Target};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
 
 use Num::Of;
 
@@ -33,6 +33,8 @@ pub const PIECES: &[Piece] = &[
         hits: &[Take("P", "Calc_OnHit_Damage_Flat")],
         controls: &[],
     },
+    // The attack after each ability gives energy back.
+    Piece::Restores(Restore { woven: true, ..restore(P, &[AnyCast], "Calc_OnHit_Energy_Refund") }),
     // And moves the champion as it ends, wherever it is pointed.
     Piece::Fix(Fix::DashWith { at: "P", distance: Of("P", "Buffer_Dash_Distance"), barefoot: None, with: AnyCast }),
     // In full only with the edge of the sweep.

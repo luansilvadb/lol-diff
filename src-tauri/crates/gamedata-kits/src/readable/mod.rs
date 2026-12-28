@@ -20,6 +20,10 @@ fn headline(of: &Ability) -> String {
     if !of.cost.is_empty() {
         add("cost", format!("{} {:?}", ranks(&of.cost), of.resource));
     }
+    if let Some(upkeep) = &of.upkeep {
+        let share = upkeep.share_of_max * 100.0;
+        add("a second", format!("{} and {share}% of the bar", ranks(&upkeep.per_second)));
+    }
     if let Some(price) = &of.health_cost {
         let per_second = if price.per_second { " a second" } else { "" };
         add("health paid", format!("{}{per_second}", formula(&price.amount)));
@@ -41,7 +45,8 @@ fn headline(of: &Ability) -> String {
         add("lands after", number(after));
     }
     if let Some(range) = of.range {
-        add("range", number(range));
+        let far = if of.range_by_rank.is_empty() { number(range) } else { ranks(&of.range_by_rank) };
+        add("range", far);
     }
     if of.aimed {
         add("aimed", of.width.map_or("width unknown".to_string(), |w| format!("width {}", number(w))));

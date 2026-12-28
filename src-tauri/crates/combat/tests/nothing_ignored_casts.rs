@@ -67,15 +67,22 @@ fn every_part_of_how_a_cast_is_held_matters() {
     base.1 = duel().1;
     base.0[0].abilities[0].cast_time = 1.0;
     base.0[0].abilities[0].packets[0].delivery = Delivery::OverTime { seconds: 3.0 };
+    // What it holds the foe with ends with it, where it is kept up so.
+    base.0[0].abilities[0].controls = vec![combat::Control {
+        kind: combat::ControlKind::Airborne,
+        seconds: 3.0,
+    }];
     let all = Channeled {
         after: 2.0,
         stands: true,
         breaks: true,
+        tethers: true,
     };
     let cases = fields!(Channeled:
         after => Channeled { after: 0.0, ..all },
         stands => Channeled { stands: false, ..all },
         breaks => Channeled { breaks: false, ..all },
+        tethers => Channeled { tethers: false, ..all },
     );
     let proofs: Vec<Proof> = cases
         .into_iter()

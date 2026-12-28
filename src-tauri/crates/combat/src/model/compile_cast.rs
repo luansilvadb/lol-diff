@@ -8,7 +8,7 @@ use super::lower::Against;
 use super::modifier::Mod;
 use super::payload::{Bundle, Reach};
 use super::sanitize::{number, positive, share};
-use crate::input::{Ability, Channel, Shape, Shared};
+use crate::input::{Ability, Channel, Growth, Shape, Shared};
 use crate::outcome::Source;
 use crate::rules::pace;
 use crate::sim::constants::{MAX_SIDE, WINDOW};
@@ -50,11 +50,14 @@ pub(crate) fn lower(
             _ => number(ability.charge_wait, 0.0, 60.0),
         },
         mana_cost: positive(ability.mana_cost),
+        mana_first: positive(ability.mana_first),
+        growth: ability.growth.map(growth),
         cast_time: whole,
         wind_up: cast_time - during,
         lasts: whole.max(stream),
         stands: ability.channeled.stands,
         breaks: ability.channeled.breaks,
+        tethers: ability.channeled.breaks && ability.channeled.tethers,
         // An area that opens where it is put has a speed in the records, and nothing in the air.
         flies: positive(ability.projectile_speed) > 0.0
             && (ability.aimed || ability.shape == Shape::Single),
@@ -166,6 +169,16 @@ fn share_out(cast: &mut Cast, shared: &Shared, ctx: &Against) -> Shared {
     }
     cast.shared = Some(shared);
     shared
+}
+
+fn growth(raw: Growth) -> Growth {
+    Growth {
+        factor: number(raw.factor, 1.0, 4.0),
+        step: positive(raw.step),
+        most: number(raw.most, 0.0, 20.0),
+        lasts: number(raw.lasts, 0.0, 120.0),
+        ceiling: positive(raw.ceiling),
+    }
 }
 
 fn channel(raw: Channel) -> Channel {

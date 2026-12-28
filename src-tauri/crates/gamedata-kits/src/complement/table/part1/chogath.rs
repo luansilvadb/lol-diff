@@ -1,10 +1,10 @@
 use gamedata::kit::BoostStat::{AttackRange, Health};
 use gamedata::kit::ControlKind::Slow;
-use gamedata::kit::Slot::E;
+use gamedata::kit::Slot::{E, P};
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Hit, Takedown};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Num, Piece, Take};
 
 use Num::{Of, Said};
 
@@ -42,4 +42,5 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("E", Slow)],
     },
+    Piece::Restores(restore(P, &[Takedown], "ChogathCarnivoreMana")),
 ];

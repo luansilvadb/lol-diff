@@ -7,6 +7,7 @@ use gamedata::Champion;
 use crate::context::{ordinary, Casts, Ctx, Who};
 use crate::farmed::Farmed;
 use crate::formula::worth;
+use crate::stacks::Stacks;
 use crate::stats::Body;
 use crate::{counters, gear, guess, kit, ranks, Person, Sheets};
 
@@ -23,8 +24,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         adaptive_physical: body.adaptive_physical,
         ranks: [1; 5],
         ultimate_hit: None,
-        counts: person.counters.clone(),
-        farmed: None,
+        stacks: Stacks::new(person.counters.clone()),
         item_haste: 0.0,
         casts: Casts::default(),
     };
@@ -36,7 +36,7 @@ pub(crate) fn who(sheets: &Sheets, person: &Person, champion: &Champion, kit: &K
         None => ranks::usual(sheets, champion, kit, &who),
     };
     who.ultimate_hit = gear::ultimate_hit(&who, kit);
-    who.farmed = farmed(person, kit, &who);
+    who.stacks.farm(farmed(person, kit, &who));
     who.casts = casts(&who, kit);
     spells(sheets, person, &mut who);
     who
@@ -71,20 +71,15 @@ pub(crate) fn casts(who: &Who, kit: &Kit) -> Casts {
 
 /// The stacks the champion's and the runes' formulas name, informed or estimated.
 fn brought(sheets: &Sheets, person: &Person, kit: &Kit, who: &mut Who) {
-    let mut add = |name: &str, count: f64| {
-        if who.count(name).is_none() {
-            who.counts.push((name.to_string(), count));
-        }
-    };
     for mechanic in &kit.mechanics {
         if let Mechanic::Counter { name, max, .. } = mechanic {
             if let Some(count) = counters::estimate(name, person.minute) {
-                add(name, max.map_or(count, |max| count.min(f64::from(max))));
+                who.stacks.add(name, max.map_or(count, |max| count.min(f64::from(max))));
             }
         }
     }
     for growth in person.runes.iter().filter_map(|id| sheets.rune(*id)).flat_map(|rune| &rune.growth) {
-        add(&growth.name, gear::counted_units(growth, person.minute));
+        who.stacks.add(&growth.name, gear::counted_units(growth, person.minute));
     }
 }
 

@@ -5,11 +5,11 @@ use lazy_regex::regex;
 
 use super::{html, sentences};
 
-/// How many values `text` states as nothing: a number that is a zero ("0s", "0%", "0.0"; not "10"
-/// nor "0,5"), or a percent sign that no number comes before.
+/// How many values `text` states as nothing: a number that is a zero ("0s", "0%", "0.0"; not "10",
+/// "0,5" nor the "00" of a time such as "14:00"), or a percent sign that no number comes before.
 pub fn missing_values(text: &str) -> usize {
     let visible = regex!(r"<[^<>]*>").replace_all(text, " ");
-    let numbers = regex!(r"[0-9]+(?:[.,][0-9]+)*").find_iter(&visible);
+    let numbers = regex!(r"[0-9]+(?:[.,:][0-9]+)*").find_iter(&visible);
     let zeros = numbers.filter(|n| n.as_str().bytes().all(|digit| matches!(digit, b'0' | b'.' | b',')));
     zeros.count() + regex!(r"(?:^|[^0-9\s])\s*%").find_iter(&visible).count()
 }

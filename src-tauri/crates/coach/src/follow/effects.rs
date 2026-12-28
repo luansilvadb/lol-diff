@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::account::{level, round, Figure};
-use super::excess::{is, noise, won, Excess};
+use super::excess::{alone, is, noise, won, Excess};
 use super::kinds::{Kind, KINDS};
 use super::told::Told;
 use crate::matches::{regress, Row};
@@ -60,8 +60,35 @@ pub(super) fn by_kind(
         .iter()
         .map(|&kind| one(kind))
         .collect();
+    out.push(plain(every, rate, &known, group));
     out.sort_by(|a, b| b.over.total_cmp(&a.over));
     out
+}
+
+/// Things with none of those effects, against all that have one. They are looked at by themselves:
+/// beside the other kinds they would only say the same again.
+fn plain(
+    every: &[&Told],
+    rate: f64,
+    known: &BTreeMap<u32, Vec<Kind>>,
+    group: &dyn Fn(&Told) -> u32,
+) -> Excess {
+    let is_plain = |one: &Told| known[&one.pick].contains(&Kind::Plain);
+    let figures = |one: &Told| Some(([is(is_plain(one)), one.worth_of(one.pick)?], won(one)));
+    let rows = level(every, false, figures, group);
+    let there: Vec<&&Told> = every.iter().filter(|one| is_plain(one)).collect();
+    let [wins] = regress(&alone(&rows, 0, None));
+    let [said] = regress(&alone(&rows, 0, Some(1)));
+    let wins = Figure::told(wins, there.iter().map(|one| one.game));
+    let wins = wins.trusted(there.len().min(every.len() - there.len()));
+    Excess {
+        id: 0,
+        kinds: vec![Kind::Plain],
+        taken: there.len(),
+        said: round(said.mean),
+        over: round(said.mean * rate - wins.mean),
+        wins,
+    }
 }
 
 /// How much of the variance of `over` beyond chance the kinds explain, and what is left to each thing.
@@ -69,7 +96,7 @@ pub(super) fn parted(things: &[Excess], kinds: &[Excess]) -> (f64, f64) {
     let of = |thing: &Excess| -> f64 {
         let mine = kinds
             .iter()
-            .filter(|kind| thing.kinds.contains(&kind.kinds[0]));
+            .filter(|kind| kind.kinds[0] != Kind::Plain && thing.kinds.contains(&kind.kinds[0]));
         mine.map(|kind| kind.over).sum()
     };
     let weight = |thing: &Excess| thing.taken as f64;

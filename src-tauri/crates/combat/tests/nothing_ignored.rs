@@ -8,7 +8,7 @@ use combat::{
     Tuning,
 };
 use common::coverage::{all_matter, all_matter_in, bruiser, duel, mine, pairs, wide, Case};
-use common::dummy::{instant_bolt, packet};
+use common::dummy::{dearer, instant_bolt, packet};
 use common::hurt;
 
 #[test]
@@ -149,6 +149,8 @@ fn every_field_of_an_ability_matters() {
             ability("charge wait", &held, |a| a.charge_wait = 5.0)
         },
         mana_cost => ability("mana cost", &base, |a| a.mana_cost = 0.0),
+        mana_first => ability("mana paid once", &base, |a| a.mana_first = 1000.0),
+        growth => ability("a growing cost", &base, |a| a.growth = dearer()),
         cast_time => ability("cast time", &base, |a| a.cast_time = 2.0),
         channeled => ability("channeled", &base, |a| a.channeled.after = 2.0),
         held => {

@@ -14,6 +14,8 @@ macro_rules! needs {
             ControlNeeds(At, ControlKind, Circumstance),
             /// The control is there when that does not happen.
             ControlLacks(At, ControlKind, Circumstance),
+            /// The same of a state: it holds for that much less on average.
+            StateNeeds(At, StateKind, Circumstance),
             /// What a stat it raises gets to at its best, for as long.
             RaisesUpTo(Gain),
             /// It is there for critical strikes alone: as much of it as there are of those.

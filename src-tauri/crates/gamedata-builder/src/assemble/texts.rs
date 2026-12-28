@@ -7,13 +7,19 @@ use gamedata::{
 };
 
 use super::runes::SHARD_ROW;
+use super::spell_cost;
 use crate::model::{ClientChampion, ClientFiles, SourceChampion, StringTable};
-use crate::text::{blurb, champion_tips, cost_type, plain, sanitize_html, tidy};
+use crate::text::{blurb, champion_tips, plain, sanitize_html, tidy};
 use crate::{js, Error, Result};
 
-/// `id` also names the champion's tips in the strings.
-pub fn champion_texts(id: &str, champion: &ClientChampion, strings: &StringTable) -> ChampionTexts {
-    let (allytips, enemytips) = champion_tips(strings, id);
+/// The id of `source` also names the champion's tips in the strings.
+pub fn champion_texts(
+    source: &SourceChampion,
+    champion: &ClientChampion,
+    strings: &StringTable,
+    lang: &str,
+) -> ChampionTexts {
+    let (allytips, enemytips) = champion_tips(strings, &source.id);
     ChampionTexts {
         name: champion.name.clone(),
         title: champion.title.clone(),
@@ -24,10 +30,11 @@ pub fn champion_texts(id: &str, champion: &ClientChampion, strings: &StringTable
         spells: champion
             .spells
             .iter()
-            .map(|spell| SpellText {
+            .enumerate()
+            .map(|(slot, spell)| SpellText {
                 name: spell.name.clone(),
                 description: plain(&spell.description),
-                cost_type: cost_type(&spell.cost),
+                cost_type: spell_cost::told(&source.record, slot, spell, strings, lang),
             })
             .collect(),
     }
@@ -35,6 +42,8 @@ pub fn champion_texts(id: &str, champion: &ClientChampion, strings: &StringTable
 
 /// What the texts of one language come from.
 pub struct Language<'a> {
+    /// The app language, which the numbers filled into texts are written in.
+    pub lang: &'a str,
     /// The language's client files, and its champions.
     pub files: &'a ClientFiles,
     pub champions: &'a std::collections::HashMap<String, ClientChampion>,
@@ -68,13 +77,14 @@ pub fn texts_of(
     }
     // Keyed by number, so listed in numeric order rather than in the order of the file.
     texts.summoners = js::entries(&summoners).into_iter().map(|(key, text)| (key.clone(), text.clone())).collect();
-    for SourceChampion { id, .. } in champions {
-        let (found, strings) = match language.champions.get(id) {
-            Some(found) => (Some(found), language.strings),
-            None => (english.champions.get(id), english.strings),
+    for source in champions {
+        let id = &source.id;
+        let (found, strings, lang) = match language.champions.get(id) {
+            Some(found) => (Some(found), language.strings, language.lang),
+            None => (english.champions.get(id), english.strings, english.lang),
         };
         let found = found.ok_or_else(|| Error::Data(format!("no texts for champion {id}")))?;
-        texts.champions.insert(id.clone(), champion_texts(id, found, strings));
+        texts.champions.insert(id.clone(), champion_texts(source, found, strings, lang));
     }
     for item in items {
         let found = language.files.items.get(&item.id).or_else(|| english.files.items.get(&item.id));

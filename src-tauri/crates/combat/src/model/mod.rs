@@ -10,6 +10,7 @@ mod compile_counted;
 mod compile_defense;
 mod compile_effects;
 mod compile_extras;
+pub(crate) mod compile_swap;
 mod compile_give;
 mod compile_packet;
 mod compile_reach;

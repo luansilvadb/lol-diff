@@ -7,7 +7,7 @@ use gamedata::kit::{Ability, Control, Hit, Kit, Mechanic, Slot, Target, Timing, 
 use super::cast::targets;
 use super::keys::Key;
 use super::mechanics::{event, shortened};
-use super::{control, hits, repeats};
+use super::{control, hits, milestone, repeats};
 use crate::context::Ctx;
 use crate::formula::number;
 use crate::guess;
@@ -33,7 +33,7 @@ fn others(over: Target) -> f64 {
 
 /// Whether the match has gone far enough for it.
 fn reached(ctx: &Ctx, from: Option<&(String, u16)>) -> bool {
-    from.is_none_or(|(name, at)| ctx.who.count(name).unwrap_or(0.0) >= f64::from(*at))
+    from.is_none_or(|(name, at)| milestone::reached(ctx, name, *at))
 }
 
 /// Whether the same hits only come to the target with all of the stacks there.

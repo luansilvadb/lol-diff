@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::AttackSpeed;
 use gamedata::kit::Circumstance::Combo;
 use gamedata::kit::StateKind::Dodge;
-use gamedata::kit::Trigger::AnyCast;
+use gamedata::kit::Trigger::{AnyCast, Cast, Hit};
 use gamedata::kit::When::{Always, IfCondition};
-use gamedata::kit::Whom;
+use gamedata::kit::{Slot::{E, Q}, Whom};
 
-use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Goes, Num, Piece, Restore, Take};
 
 use Num::{Of, Said};
 
@@ -39,4 +39,7 @@ pub const PIECES: &[Piece] = &[
     }),
     Piece::Fix(Fix::Over("R", "Shield", Of("R", "ChannelDuration"))),
     Piece::Goes(Goes::State("W", Dodge, Whom::Team)),
+    // Hurting with the blade or with the dash gives energy back.
+    Piece::Restores(restore(E, &[Cast(Q)], "energyrefund")),
+    Piece::Restores(Restore { per_enemy: true, ..restore(E, &[Hit(E)], "energyrefund") }),
 ];

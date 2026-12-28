@@ -7,7 +7,7 @@ use gamedata_kits::promises;
 use serde_json::Value;
 
 use super::atoms::{self, Atom, Atoms};
-use super::{aside, claims, delivered, doubts, Base, Code, Finding, Kind};
+use super::{aside, claims, delivered, doubts, wording, Base, Code, Finding, Kind};
 
 /// The parts of a sheet of gear that carry effects, each entry with the effect's name.
 const PARTS: [&str; 3] = ["pieces", "growth", "utility"];
@@ -60,6 +60,13 @@ pub(super) fn named(base: &Base, kind: Kind, id: &str, effect: &str) -> bool {
     effects(base, kind, id).iter().any(|(known, _)| alike(known, effect))
 }
 
+/// The official words of one effect of this record; empty when they name it no more.
+pub(super) fn said(base: &Base, kind: Kind, id: &str, effect: &str) -> String {
+    let id = id.parse().unwrap_or_default();
+    let named = effects(base, kind, id).into_iter().filter(|(known, _)| alike(known, effect));
+    named.map(|(_, text)| text).collect::<Vec<_>>().join("<br>")
+}
+
 /// The effects the official words name, each with its text.
 fn effects(base: &Base, kind: Kind, id: u32) -> Vec<(String, String)> {
     let english = base.parts.english;
@@ -77,7 +84,7 @@ fn promised(effects: &[(String, String)], sheet: &Value, out: &mut Vec<Finding>)
         let atoms = claims::of_effect(effects, &held, effect);
         for (promise, _) in promises(text) {
             let Some(present) = delivered::broken(promise, &atoms) else { continue };
-            if aside::answers(promise, &atoms, text) {
+            if aside::answers(promise, &atoms, text) || wording::answers(promise, &atoms, text) {
                 continue;
             }
             let what = delivered::name(promise);

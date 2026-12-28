@@ -82,7 +82,7 @@ pub(crate) fn event(raw: Event) -> Event {
             within: within(seconds),
             rest: within(rest),
         },
-        Start | Every | Counted(_) | Cast(_) | Hurt(_) | Impair | Immobilize | Controlled
+        Start | Every | Counted(_) | Landed(_) | Cast(_) | Hurt(_) | Impair | Immobilize | Controlled
         | Support | Shielded | Takedown => raw,
     }
 }

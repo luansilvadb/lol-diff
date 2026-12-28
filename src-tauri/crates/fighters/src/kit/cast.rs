@@ -1,12 +1,12 @@
 //! An ability of the sheet as one the simulator casts.
 
 use combat::{Aim, Channeled, Delivery, Packet, PacketEffect, Shape};
-use gamedata::kit::{Ability, Kit, Mechanic, Slot, Target, Timing, When};
+use gamedata::kit::{Ability, ControlKind, Kit, Mechanic, Slot, Target, Timing, When};
 
 use super::keys::Key;
 use super::{
-    allies, aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, price, ramps, refunds,
-    shared, shove, slot, whom,
+    allies, aura, beside, boost, changed, charge, control, cooldown, extends, hits, kept, leap, mechanics, price, ramps,
+    rank, refunds, shared, shove, slot, whom,
 };
 use crate::around;
 use crate::context::Ctx;
@@ -19,10 +19,13 @@ pub(crate) fn ability(ctx: &Ctx, kit: &Kit, key: &Key) -> combat::Ability {
 
 /// The key, held as `held` says when it is held at all.
 pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) -> combat::Ability {
-    let key = &Key { sheet: held.as_ref().unwrap_or(key.sheet), ..*key };
+    let reaching = rank::reaching(held.as_ref().unwrap_or(key.sheet), key.rank);
+    let key = &Key { sheet: &reaching, ..*key };
     let (sheet, rank) = (key.sheet, key.rank);
     let from = format!("{:?}", key.slot);
     let way = way(ctx, kit, key);
+    // Suppression is kept up by the one channeling: interrupting it lets the target go.
+    let suppresses = sheet.controls.iter().any(|c| c.kind == ControlKind::Suppress && !c.conditional);
     let mut out = combat::Ability {
         mana_cost: price::reserve(sheet, rank),
         cast_time: seconds(ctx, key),
@@ -31,6 +34,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
             after: channel.after.unwrap_or(0.0),
             stands: !channel.walks,
             breaks: channel.breaks,
+            tethers: suppresses && channel.breaks,
         }),
         rooted: charge::rooted(held.as_ref()),
         range: reach(sheet),
@@ -64,13 +68,14 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
         }
     }
     control::held(ctx, &from, &sheet.controls, rank).join(&mut out);
-    out.packets.extend(shove::thrown(sheet));
+    out.packets.extend(shove::thrown(&sheet.controls, shove::drag(sheet)));
     gifts.extend(boost::gifts(ctx, &from, key, &way));
     gifts.extend(allies::screen(sheet, &way));
     gifts.extend(allies::rescue(ctx, kit, sheet, rank, &mut out));
     out.packets.extend(whom::settle(ctx, &from, gifts));
-    let mut shreds: Vec<Packet> =
-        sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)).collect();
+    // What is lost asleep comes with the sleep, which its later part brings.
+    let on_hit = sheet.shreds.iter().filter(|_| !mechanics::sleeps_later(kit, key.slot));
+    let mut shreds: Vec<Packet> = on_hit.flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy)).collect();
     if changed::swaps(kit, key.slot) {
         // It comes with one of the two forms: with every other use of the key.
         shreds.iter_mut().for_each(|p| p.amount = scaled(std::mem::take(&mut p.amount), changed::share(kit)));
@@ -85,13 +90,14 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
     ramps::strengthen(ctx, kit, key, &mut out);
     extends::stretch(ctx, kit, key.slot, &mut out.packets);
     shared::leave(sheet, &mut out);
-    out.shape = shape(sheet, &out);
+    out.shape = shape(sheet, &out, mechanics::comes_back(kit, key.slot));
     if sheet.either {
         whom::one_use(ctx, &from, &mut out);
     }
     around::pressed(&mut out, sheet.target == Target::Line);
     allies::hand_over(&mut out, lent);
     out.packets.extend(price::health(ctx, kit, sheet, &way));
+    price::upkeep(ctx, sheet, rank, &way, &mut out);
     out
 }
 
@@ -132,6 +138,7 @@ pub(crate) fn way(ctx: &Ctx, kit: &Kit, key: &Key) -> hits::Way {
     let attacks = sheet.empowered.map(|empowered| f64::from(empowered.attacks));
     let waiting = sheet.empowered.and_then(|empowered| empowered.seconds);
     let seconds = given.into_iter().chain(waiting).reduce(f64::max);
+    let seconds = seconds.or_else(|| cooldown::outlasts_fight(sheet, rank).then_some(guess::WHOLE_FIGHT));
     hits::Way { rank, seconds, given, attacks, stacks }
 }
 
@@ -157,15 +164,16 @@ fn reach(sheet: &Ability) -> f64 {
     sheet.range.unwrap_or(if global { guess::FAR } else { 0.0 })
 }
 
-fn shape(sheet: &Ability, cast: &combat::Ability) -> Shape {
+fn shape(sheet: &Ability, cast: &combat::Ability, comes_back: bool) -> Shape {
     // What waits for an attack lands on whom that attack is for, and so does what it holds.
     let on_attacks =
         |packet: &Packet| matches!(packet.delivery, Delivery::NextAttacks { .. } | Delivery::OnAttacks { .. });
     let harms = |packet: &Packet| {
         matches!(packet.effect, PacketEffect::Damage(_)) && packet.aim == Aim::Enemy && !on_attacks(packet)
     };
-    // Around the champion, or on its attacks.
-    if sheet.target == Target::SelfCast && !cast.packets.iter().any(harms) {
+    // Around the champion, or on its attacks; what comes back to whoever was around is on them all.
+    let around = comes_back && !cast.packets.iter().any(on_attacks);
+    if sheet.target == Target::SelfCast && !around && !cast.packets.iter().any(harms) {
         return Shape::Single;
     }
     if beside::everywhere(sheet) {

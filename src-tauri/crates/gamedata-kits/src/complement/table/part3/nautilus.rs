@@ -1,4 +1,4 @@
-use gamedata::kit::ControlKind::{KnockUp, Root, Stun};
+use gamedata::kit::ControlKind::{KnockUp, Pull, Root, Stun};
 use gamedata::kit::HitKind::{Magic, Physical};
 use gamedata::kit::Slot::{R, W};
 use gamedata::kit::Trigger::{Attack, Hit};
@@ -28,6 +28,7 @@ pub const PIECES: &[Piece] = &[
     // The two meet halfway.
     Piece::Fix(Fix::Dash { at: "Q", distance: Some(Of("Q", "1150*0.5")), blink: false }),
     Piece::Goes(Goes::Leap("Q", LeapTo::Enemy)),
+    Piece::Fix(Fix::AddControl("Q", Pull, Said(0))),
     Piece::Fix(Fix::CastTime("W", Said(0))),
     Piece::During {
         slot: W,

@@ -76,9 +76,9 @@ impl<'a> Prepared<'a> {
         for plan in &self.runes {
             self.left_out.extend(plan.left_out.iter().cloned());
             for growth in &plan.growth {
-                gear::grown(growth, who.count(&growth.name).unwrap_or(0.0), &mut self.rules);
+                gear::grown(growth, who.stacks.still(&growth.name).unwrap_or(0.0), &mut self.rules);
             }
-            let units = plan.growth.first().and_then(|growth| who.count(&growth.name)).unwrap_or(0.0);
+            let units = plan.growth.first().and_then(|growth| who.stacks.still(&growth.name)).unwrap_or(0.0);
             for group in &plan.groups {
                 group.flat.iter().for_each(|(stat, amount)| self.bag.add(*stat, *amount));
                 self.rules.extend(group.ready(units));

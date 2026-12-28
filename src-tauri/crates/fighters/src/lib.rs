@@ -23,6 +23,7 @@ mod profile;
 mod ranks;
 mod sheets;
 mod shield;
+mod stacks;
 mod stats;
 mod who;
 mod words;

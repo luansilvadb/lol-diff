@@ -56,7 +56,7 @@ pub(super) fn value(who: &Who, stats: &Stats, bag: &Bag, formula: &Formula, rank
         Factor::Stat(of) => own(stats, of),
         Factor::Stacks(name) if name == "BaseManaRegenPercent" => bag.get(GearStat::BaseManaRegenPercent),
         Factor::Stacks(name) if name == "HealShieldPower" => bag.get(GearStat::HealShieldPower),
-        Factor::Stacks(name) => who.count(name).unwrap_or(0.0),
+        Factor::Stacks(name) => who.stacks.with(name, stats, bag.get(GearStat::BasicHaste)).unwrap_or(0.0),
         Factor::Part(_) => 1.0,
     });
     if value.is_finite() {

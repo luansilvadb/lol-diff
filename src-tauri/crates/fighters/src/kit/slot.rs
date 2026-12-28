@@ -53,6 +53,9 @@ pub(super) fn extend(ctx: &Ctx, kit: &Kit, key: &Key, mechanic: &Mechanic, way: 
             let seconds = seconds.unwrap_or(guess::TRANSFORMED_SECONDS);
             out.packets.extend(stats.iter().flat_map(|stat| stolen(*stat, *share, seconds)));
         }
+        M::CostGrows { factor, step, most, seconds, .. } => {
+            out.growth = Some(super::price::grows(ctx, (*factor, *step), *most, *seconds));
+        }
         M::During { on, hits, controls, boosts, states, .. } => {
             let seconds = Some(way.seconds.unwrap_or(guess::LASTING_SECONDS));
             let lasts = Way { seconds, given: seconds, attacks: None, ..*way };
@@ -128,6 +131,7 @@ fn key_of(mechanic: &Mechanic) -> Option<Slot> {
         | M::Boomerang { slot, .. }
         | M::RapidFire { slot, .. }
         | M::Steal { slot, .. }
+        | M::CostGrows { slot, .. }
         | M::During { slot, .. }
         | M::Weaken { slot, .. }
         | M::KeepsDamage { slot, .. }

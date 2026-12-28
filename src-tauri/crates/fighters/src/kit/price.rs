@@ -1,8 +1,9 @@
 //! What an ability takes from whoever casts it.
 
-use combat::{Aim, DamageType, Delivery, Packet, PacketEffect};
+use combat::{Aim, DamageType, Delivery, Growth, Packet, PacketEffect};
 use gamedata::kit::{Ability, Kit, Resource, Spared};
 
+use super::cooldown;
 use super::hits::Way;
 use crate::context::Ctx;
 use crate::formula::{lower, number, scaled};
@@ -16,6 +17,37 @@ pub(super) fn reserve(sheet: &Ability, rank: u8) -> f64 {
     } else {
         0.0
     }
+}
+
+/// What an ability that is paid for by the second takes for as long as one use of it lasts. Where
+/// it is left on, what switches it on is paid once.
+pub(super) fn upkeep(ctx: &Ctx, sheet: &Ability, rank: u8, way: &Way, out: &mut combat::Ability) {
+    let Some(upkeep) = &sheet.upkeep else { return };
+    if !matches!(sheet.resource, Resource::Mana | Resource::Energy) {
+        return;
+    }
+    let listed = cooldown::at(&upkeep.per_second, rank).unwrap_or(0.0);
+    let of_bar = if upkeep.share_of_max > 0.0 { upkeep.share_of_max * ctx.stats().mana } else { 0.0 };
+    if cooldown::stays_on(sheet, rank, way) {
+        out.mana_first = std::mem::take(&mut out.mana_cost);
+    }
+    out.mana_cost += (listed + of_bar) * lasting(out);
+}
+
+/// Seconds one use is on: as long as what it delivers over time, or as it holds its caster.
+fn lasting(out: &combat::Ability) -> f64 {
+    let spread = out.packets.iter().filter_map(|packet| match packet.delivery {
+        Delivery::OverTime { seconds } => Some(seconds),
+        _ => None,
+    });
+    spread.chain(out.channel.map(|channel| channel.seconds)).fold(out.cast_time, f64::max)
+}
+
+/// A cost that `factor` multiplies and `step` adds to with each use, `most` times over, until
+/// `seconds` go by without one. Whoever plays it stops short of what takes too much of the bar.
+pub(super) fn grows(ctx: &Ctx, (factor, step): (f64, f64), most: f64, seconds: f64) -> Growth {
+    let ceiling = guess::DEAREST_OF_BAR * ctx.stats().mana;
+    Growth { factor, step, most, lasts: seconds, ceiling }
 }
 
 /// Health, which is paid whether the ability lands or not.

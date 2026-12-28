@@ -1,22 +1,22 @@
 //! The tables of `coach follow`.
 
-use coach::follow::{Account, Excess, Figure, Kind, OfLane, Report, Side, BEFORE};
+use coach::follow::{Account, Figure, OfLane, Report, Side, BEFORE};
 
+use super::exaggerated::excesses;
 use crate::cli::names::Names;
 
 /// Rows of the longest lists.
 const CHAMPIONS: usize = 15;
-const EXCESSES: usize = 25;
 const UNHEARD: usize = 30;
 
-fn figure(one: &Figure) -> String {
+pub fn figure(one: &Figure) -> String {
     match one.known {
         true => format!("{:+.2} ±{:.2}", one.mean, one.margin),
-        false => "-".to_string(),
+        false => "not measured".to_string(),
     }
 }
 
-fn head(cells: &str) {
+pub fn head(cells: &str) {
     println!("| {cells} |");
     println!("|{}", "---|".repeat(cells.split('|').count()));
 }
@@ -31,24 +31,6 @@ fn account(name: &str, one: &Account) {
         "| {name} | {} | {wins} | {gold} | {score} | {odds} |",
         one.wins.matches
     );
-}
-
-fn excess(title: &str, all: &[&Excess], name: &dyn Fn(&Excess) -> String) {
-    if all.is_empty() {
-        return;
-    }
-    println!("\n{title}");
-    head("what | times taken | s a minute, by the engine | matches won more in 100 | too much by");
-    for one in all {
-        let wins = figure(&one.wins);
-        println!(
-            "| {} | {} | {:+.2} | {wins} | {:+.2} |",
-            name(one),
-            one.taken,
-            one.said,
-            one.over
-        );
-    }
 }
 
 fn side(title: &str, one: &Side, name: &dyn Fn(u32) -> String) {
@@ -74,43 +56,7 @@ fn side(title: &str, one: &Side, name: &dyn Fn(u32) -> String) {
             figure(&loss.second), figure(&loss.tenth)
         );
     }
-    let all = &one.excess;
-    println!(
-        "a second a minute is taken for {:.2} matches in 100",
-        all.rate
-    );
-    let title = |one: &Excess| {
-        let kinds: Vec<&str> = one.kinds.iter().map(|kind: &Kind| kind.name()).collect();
-        match kinds.is_empty() {
-            true => name(one.id),
-            false => format!("{} ({})", name(one.id), kinds.join(", ")),
-        }
-    };
-    let things = all.things.iter();
-    let most: Vec<&Excess> = things
-        .clone()
-        .filter(|one| one.over > 0.0)
-        .take(EXCESSES)
-        .collect();
-    let least: Vec<&Excess> = things
-        .rev()
-        .filter(|one| one.over < 0.0)
-        .take(EXCESSES)
-        .collect();
-    excess("Where the engine says too much", &most, &title);
-    excess("Where it says too little", &least, &title);
-    let kinds: Vec<&Excess> = all.kinds.iter().filter(|one| one.wins.known).collect();
-    excess("By kind of effect", &kinds, &|one| {
-        one.kinds.first().map_or("", |kind| kind.name()).to_string()
-    });
-    match all.by_kind + all.by_thing > 0.0 {
-        true => println!(
-            "of that, {:.0}% goes with the kind of effect and {:.0}% with each thing",
-            100.0 * all.by_kind,
-            100.0 * all.by_thing
-        ),
-        false => println!("none of it goes further than chance alone would"),
-    }
+    excesses(&one.excess, name);
     println!(
         "\nWhat the engine goes for was made by fewer than 30 people in {} of {}",
         one.untried, one.asked
@@ -138,16 +84,17 @@ fn champions(report: &Report) {
         })
         .filter(|(.., one)| one.items.wins.known)
         .collect();
-    all.sort_by(|a, b| b.2.said.wins.total_cmp(&a.2.said.wins));
+    all.sort_by(|a, b| b.2.items.wins.mean.total_cmp(&a.2.items.wins.mean));
     let list = |title: &str, some: &[(&str, &str, &OfLane)]| {
         println!("\n{title}");
-        head("champion | lane | matches | won more in 100 | runes | verdict | untried");
+        head("champion | lane | matches | won more in 100 | items | runes | both | untried");
         for (champion, lane, one) in some {
             let untried = if one.untried { "yes" } else { "" };
             println!(
-                "| {champion} | {lane} | {} | {} | {} | {} | {untried} |",
-                one.said.matches,
+                "| {champion} | {lane} | {} | {} | {} | {} | {} | {untried} |",
+                one.matches,
                 figure(&one.items.wins),
+                one.items_verdict.name(),
                 figure(&one.runes.wins),
                 one.verdict.name()
             );
@@ -160,6 +107,18 @@ fn champions(report: &Report) {
     let (best, worst) = all.split_at(all.len().div_ceil(2));
     list("The best", &best[..best.len().min(CHAMPIONS)]);
     list("The worst", &worst[worst.len().saturating_sub(CHAMPIONS)..]);
+}
+
+/// How often the short account asked above goes for what the app would, in the last `--whole`.
+fn agreement(report: &Report) {
+    let Some(one) = report.agreement else {
+        println!("\nhow far the short account agrees with the app was not measured (--whole)");
+        return;
+    };
+    println!(
+        "\nthe short account and the app agree on the item in {} of {}; on the keystone in {}, the page in {} and the spells in {} of {} matches",
+        one.items, one.decisions, one.keystones, one.pages, one.spells, one.matches
+    );
 }
 
 pub fn report(report: &Report, names: &Names) {
@@ -176,7 +135,12 @@ pub fn report(report: &Report, names: &Names) {
             _ => side(title, one, &|id| names.rune(id)),
         }
     }
+    if !report.lesser.things.is_empty() {
+        println!("\n# Lesser runes, each against the others of its row");
+        excesses(&report.lesser, &|id| names.rune(id));
+    }
     champions(report);
+    agreement(report);
     println!(
         "\nmatches: {}; champions by verdict: {:?}",
         report.matches, report.verdicts

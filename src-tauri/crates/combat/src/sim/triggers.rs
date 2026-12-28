@@ -4,11 +4,12 @@
 
 use super::attacking::{held_up, rate};
 use super::coef::holds;
-use super::constants::{MAX_CASTS, MAX_SIDE, MAX_TRIGGERED};
+use super::constants::MAX_SIDE;
 use super::deliver::reach;
 use super::dodge::dodge;
 use super::events::Events;
 use super::ledger::Ledger;
+use super::recharge;
 use super::release::deliver;
 use super::seek;
 use super::spread::spread;
@@ -30,81 +31,32 @@ pub(crate) fn run<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
         if trigger.uncapped {
             let (count, landed) = happened(step, i, c, (cast, trigger), events);
             let uses = let_through(step, i, (cast, trigger), count, landed.is_some());
-            fire(step, i, c, trigger, landed, uses, events);
+            fire(step, i, c, trigger, landed, (uses, uses), events);
         } else if trigger.clock == c {
-            share_cooldown(step, i, c, events);
+            recharge::share(step, i, c, events);
         }
     }
 }
 
-fn share_cooldown<L: Ledger>(step: &mut Step<L>, i: usize, clock: usize, events: &Events) {
-    let roster = step.roster;
-    let casts = &roster.units[i].casts;
-    let cast = &casts[clock];
-    let regained = roster.regained(cast.recharge, cast.stored);
-    step.board.memory[i].casts[clock]
-        .refill
-        .pass(regained * step.dt);
-    let mut waiting = [(0, None, 0.0); MAX_CASTS + MAX_TRIGGERED];
-    let (mut count, mut wanted, mut mana) = (0, 0.0, 0.0);
-    for (c, cast) in casts.iter().enumerate() {
-        let Some(trigger) = cast
-            .trigger
-            .as_ref()
-            .filter(|t| !t.uncapped && t.clock == clock)
-        else {
-            continue;
-        };
-        let (times, landed) = happened(step, i, c, (cast, trigger), events);
-        let uses = let_through(step, i, (cast, trigger), times, landed.is_some());
-        if uses > 0.0 {
-            waiting[count] = (c, landed, uses);
-            count += 1;
-            wanted += uses;
-            mana += uses * cast.mana_cost;
-        }
-    }
-    let refill = &mut step.board.memory[i].casts[clock].refill;
-    let available = refill.at_hand();
-    let cooldown = if wanted > 0.0 {
-        (available / wanted).min(1.0)
-    } else {
-        1.0
-    };
-    let mana = if mana > 0.0 {
-        (step.board.state[i].mana / mana).min(1.0)
-    } else {
-        1.0
-    };
-    let share = cooldown * mana;
-    refill.spend(wanted * share);
-    for &(c, landed, uses) in waiting.iter().take(count) {
-        let cast = &casts[c];
-        let Some(trigger) = cast.trigger.as_ref() else {
-            continue;
-        };
-        fire(step, i, c, trigger, landed, uses * share, events);
-    }
-}
-
-fn fire<L: Ledger>(
+/// `uses` of it go out to the enemies; of those, the ones that `went_off` are what is paid for.
+pub(crate) fn fire<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     c: usize,
     trigger: &Trigger,
     landed: Option<[f64; MAX_SIDE]>,
-    uses: f64,
+    (uses, went_off): (f64, f64),
     events: &Events,
 ) {
-    if uses <= 0.0 {
+    if went_off <= 0.0 {
         return;
     }
     let on = on_enemies(step, i, c, (landed, seek::found(trigger, events)), uses);
     let cast = &step.roster.units[i].casts[c];
     let gauge = &mut step.board.memory[i].casts[c].gauge;
     match trigger.event {
-        Event::Energized { .. } => *gauge -= 100.0 * uses,
-        Event::Start => *gauge += uses,
+        Event::Energized { .. } => *gauge -= 100.0 * went_off,
+        Event::Start => *gauge += went_off,
         _ => {}
     }
     let held = if cast.cast_time > 0.0 {
@@ -113,15 +65,18 @@ fn fire<L: Ledger>(
         0.0
     };
     let state = &mut step.board.state[i];
-    state.mana = (state.mana - uses * cast.mana_cost).max(0.0);
-    state.busy += uses * held;
+    state.mana = (state.mana - went_off * cast.mana_cost).max(0.0);
+    // Its cast time and attack reset are paid and earned in the next step's attacking.
+    state.busy += went_off * held;
     if cast.resets_attack {
-        state.extra_swings += uses;
+        state.extra_swings += went_off;
     }
-    deliver(step, (i, c), uses, on, None);
+    deliver(step, (i, c), went_off, on, None);
 }
 
-fn let_through<L: Ledger>(
+/// How many of the `count` times its event happened it goes off: as many as its conditions and the
+/// mana allow. The recharge is shared out afterwards.
+pub(crate) fn let_through<L: Ledger>(
     step: &Step<L>,
     i: usize,
     (cast, trigger): (&Cast, &Trigger),
@@ -142,6 +97,7 @@ fn let_through<L: Ledger>(
     uses
 }
 
+/// The part of the conditions that does not depend on whom it lands on.
 fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
     let targeted = |when: &&Condition| !of_target(**when);
     let mut gate = 1.0;
@@ -157,6 +113,29 @@ fn own_gate<L: Ledger>(step: &Step<L>, i: usize, trigger: &Trigger) -> f64 {
     gate
 }
 
+/// Whom one use lands on: where the event landed, or else by reach.
+pub(crate) fn aimed<L: Ledger>(
+    step: &Step<L>,
+    i: usize,
+    c: usize,
+    landed: Option<[f64; MAX_SIDE]>,
+) -> [f64; MAX_SIDE] {
+    let cast = &step.roster.units[i].casts[c];
+    match landed {
+        Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
+            let total: f64 = landed.iter().sum();
+            landed.map(|hit| hit / total)
+        }
+        _ => spread(
+            &step.aim[i],
+            cast.range + step.view[i].range,
+            cast.area,
+            cast.crowd(step.roster.crowd),
+        ),
+    }
+}
+
+/// Whom it lands on, as many times over as it is used, and what the target conditions leave.
 fn on_enemies<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
@@ -164,20 +143,8 @@ fn on_enemies<L: Ledger>(
     (landed, bearing): (Option<[f64; MAX_SIDE]>, Option<[f64; MAX_SIDE]>),
     uses: f64,
 ) -> [f64; MAX_SIDE] {
-    let aim = &step.aim[i];
+    let mut on = aimed(step, i, c, landed);
     let cast = &step.roster.units[i].casts[c];
-    let mut on = match landed {
-        Some(landed) if landed.iter().sum::<f64>() > 0.0 => {
-            let total: f64 = landed.iter().sum();
-            landed.map(|hit| hit / total)
-        }
-        _ => spread(
-            aim,
-            cast.range + step.view[i].range,
-            cast.area,
-            cast.crowd(step.roster.crowd),
-        ),
-    };
     dodge(step, i, c, uses, &mut on);
     on.iter_mut().for_each(|hit| *hit *= uses);
     if cast.beside > 0.0 {

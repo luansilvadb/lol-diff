@@ -7,7 +7,7 @@ use super::offense::{Offense, Proc, Shred, Stack};
 use super::payload::Hit;
 use super::sanitize::{number, positive, share};
 use super::sanitize_words::{bonus, condition};
-use super::{compile_counted, compile_defense, compile_extras};
+use super::{compile_counted, compile_defense, compile_extras, compile_swap};
 use crate::input::Effect;
 
 pub(crate) fn lower(
@@ -28,6 +28,7 @@ pub(crate) fn lower(
             let replaced = ctx.hits(hits).into_iter().map(|hit| (source, hit));
             offense.attack_is.extend(replaced);
         }
+        Effect::SecondAttack(second) => compile_swap::lower(second, source, ctx, offense),
         Effect::AfterCast {
             hits,
             cooldown,
@@ -74,6 +75,7 @@ pub(crate) fn lower(
             seconds: ctx.felt(positive(stacks.seconds)),
             each: bonus(&stacks.each),
             at_max: bonus(&stacks.at_max),
+            of_first: false,
         }),
         Effect::Reset { by, reset } => offense.resets.push((*by, *reset)),
         Effect::Amplify { share, when } => {

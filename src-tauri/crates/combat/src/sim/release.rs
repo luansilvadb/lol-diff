@@ -13,7 +13,7 @@ use super::status::{apply, mark};
 use super::step::Step;
 use super::veil::block;
 use super::waits::carrying;
-use super::{late, on_hit, seek, wall};
+use super::{late, on_hit, seek, tether, wall};
 use crate::model::cast::Cast;
 
 /// A cast by key: whom it reaches is decided here, and spell shields stand in its way.
@@ -128,7 +128,11 @@ pub(crate) fn land<L: Ledger>(
         hold(step, i, *shared, before, &on);
     }
 
+    let tethers = cast.tethers.then(|| tether::sent(step, i));
     apply(step, i, &payload.controls, &payload.slows, (&on, uses), by);
+    if let Some(before) = &tethers {
+        tether::keep(step, (i, c), before);
+    }
     mark(step, i, &on);
     if cast.channel.is_none() {
         gifts(

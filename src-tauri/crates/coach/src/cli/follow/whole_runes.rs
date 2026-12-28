@@ -3,12 +3,12 @@
 use std::path::Path;
 use std::time::Instant;
 
-use coach::follow::{brings, brought_in_full, pages_of, Decision, Page};
+use coach::follow::{brings, brought_in_full, pages_of, Decision, Page, Pages, Place};
 use coach::Typical;
 
 use super::asked::Asked;
-use super::bringing::both;
 use super::kept::folder;
+use super::telling::both;
 use super::whole::some;
 use crate::cli::load::{read, write, Data};
 
@@ -18,7 +18,7 @@ pub fn run(
     asked: &Asked,
     count: usize,
     (data, typical): (&Data, &Typical),
-) -> Result<(), String> {
+) -> Result<[usize; 4], String> {
     let some = some(from, asked, count)?;
     let ones: Vec<&Decision> = some.iter().map(|(.., one)| one).collect();
     let (known, path) = ((&data.sheets, typical), folder().join("inteira-runas.json"));
@@ -35,13 +35,13 @@ pub fn run(
         write(&path, &told)?;
         told
     };
-    let place = |(name, _, one): &(String, usize, Decision)| (name.clone(), one.lane());
-    let places: Vec<_> = some.iter().map(place).collect();
+    let place = |(name, _, one): &(String, usize, Decision)| -> Place {
+        (name.clone(), one.lane(), Vec::new())
+    };
+    let places: Vec<Place> = some.iter().map(place).collect();
     let pages = pages_of(known, &places, asked.threads);
     let questions = ones.iter().zip(&pages);
-    let questions: Vec<(&Decision, &[Page])> = questions
-        .map(|(&one, pages)| (one, pages.as_slice()))
-        .collect();
+    let questions: Vec<(&Decision, &Pages)> = questions.map(|(&one, pages)| (one, pages)).collect();
     let short = brings(known, &questions, asked.threads);
     let second = |page: &Page| {
         let rune = data
@@ -64,5 +64,5 @@ pub fn run(
     }
     let [keystone, page, spells] = same;
     println!("{all} matches: the same keystone in {keystone}, both trees in {page}, the spells in {spells}");
-    Ok(())
+    Ok([all, keystone, page, spells])
 }

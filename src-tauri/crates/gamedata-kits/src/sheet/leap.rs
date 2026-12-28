@@ -18,7 +18,9 @@ fn distance(ctx: &Context, spell: Spell, goes_to_target: bool) -> Option<f64> {
     });
     let data = named.and_then(|name| algebra::by_rank(&ctx.data(name)?)?.first().copied());
     // The cast range is where a dash or blink ends only when the champion goes where it aims.
-    let reach = || goes_to_target.then(|| super::numbers::range(spell)).flatten();
+    // Where the record names no range, the game still casts it that far (Fiora's lunge).
+    let own = || super::numbers::range(spell).or_else(|| super::numbers::unsaid_range(spell));
+    let reach = || goes_to_target.then(own).flatten();
     data.or_else(reach).filter(|d| *d > 0.0 && *d <= FARTHEST)
 }
 

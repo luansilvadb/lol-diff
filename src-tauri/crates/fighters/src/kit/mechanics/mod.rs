@@ -6,6 +6,7 @@ mod counts;
 mod forms;
 mod later;
 mod marks;
+mod restores;
 mod spent;
 mod steady;
 mod takedowns;
@@ -13,6 +14,7 @@ mod waiting;
 
 pub(super) use again::{effect as again, is_a_blow};
 pub(crate) use later::parts as later;
+pub(crate) use later::{comes_back, sleeps_later};
 pub(super) use marks::burn;
 pub(super) use steady::on_hit;
 pub(super) use waiting::{event, of_what_was_dealt, shortened};
@@ -20,7 +22,7 @@ pub(super) use waiting::{event, of_what_was_dealt, shortened};
 use combat::Effect;
 use gamedata::kit::{Kit, Mechanic};
 
-use super::{beside, blows, changed, earned, kept, milestone, rank};
+use super::{beside, blows, changed, earned, kept, milestone, rank, swaps};
 use crate::context::Ctx;
 use crate::left_out::{LeftOut, Why};
 
@@ -46,7 +48,9 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
             forms::effects(ctx, kit, mechanic, rank)
         }
         M::Later { .. } => later::effect(ctx, kit, mechanic, rank),
+        M::Restores { .. } => restores::effects(ctx, kit, mechanic, rank),
         M::Spreads { .. } | M::OnLone { .. } => beside::effects(ctx, kit, mechanic, rank),
+        M::SwapsAttack { .. } => swaps::effects(ctx, mechanic, rank),
         M::KeepsMore { .. } => kept::more(ctx, mechanic, rank),
         M::Milestone { .. } => milestone::effects(ctx, mechanic),
         M::Evolves { marks: Some(_), .. } => milestone::marks(ctx, mechanic),
@@ -56,7 +60,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
             Vec::new()
         }
         M::Counter { name, .. } => {
-            if ctx.who.count(name).is_none() {
+            if !ctx.who.stacks.has(name) {
                 ctx.note(|| LeftOut::new(PASSIVE, format!("how many {name} by now"), Why::UnknownCount, 0.0));
             }
             Vec::new()
@@ -79,6 +83,7 @@ pub(super) fn effects(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic) -> Vec<Effect> 
         | M::SpendsCharges { .. }
         | M::Ramps { .. }
         | M::CountsSooner { .. }
+        | M::CostGrows { .. }
         | M::Gate { .. }
         | M::Charged { .. }
         | M::CritRule { .. }

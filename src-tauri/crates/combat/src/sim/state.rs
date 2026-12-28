@@ -1,3 +1,4 @@
+use super::channeling::Owed;
 use super::constants::MAX_SIDE;
 use super::guard::Guard;
 use super::memory::Burning;
@@ -59,6 +60,8 @@ pub(crate) struct State {
     pub channels: Burning,
     pub unbroken: f64,
     pub stopped: f64,
+    /// What channels have pending of the time above, which alone is lost when they are stopped.
+    pub broken: Owed,
     /// In how many of the fights it still stands, once something that would have kept it up was not
     /// ready in the others. `health` is the mean over all of them.
     pub up: f64,

@@ -28,6 +28,7 @@ fn taken(rooted: f64, stands: bool) -> f64 {
         after: 2.0,
         stands,
         breaks: false,
+        tethers: false,
     };
     all_of(&[sniper], &[target]).mine[0].damage_dealt
 }

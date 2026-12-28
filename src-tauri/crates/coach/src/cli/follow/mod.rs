@@ -4,16 +4,20 @@ mod asked;
 mod asking;
 mod bringing;
 mod day;
+mod exaggerated;
 mod kept;
+mod looked;
 mod show;
+mod telling;
 mod whole;
 mod whole_runes;
 
 use std::path::Path;
 
-use coach::follow::{of_item, of_rune, Kind, Report, Teller};
+use coach::follow::{merged, of_item, of_rune, Agreement, Kind, Report, Teller};
+use serde_json::Value;
 
-use super::load::{data, root, strength, typical, write, Data};
+use super::load::{data, read, root, strength, typical, write, Data};
 use super::names::Names;
 
 /// Runes take longer to be asked about in full: one match for so many decisions.
@@ -34,6 +38,26 @@ fn kinds(data: &Data) -> [impl Fn(u32) -> Vec<Kind> + '_; 2] {
     })
 }
 
+/// Writes the report. One champion measured by itself takes its place in what is there.
+fn keep(report: &Report, champion: Option<&str>) -> Result<(), String> {
+    let path = root().join("target/auditoria/conselho.json");
+    if champion.is_none() || !path.exists() {
+        return write(&path, report);
+    }
+    let after = serde_json::to_value(report).map_err(|e| e.to_string())?;
+    let all = merged(read::<Value>(&path)?, after)?;
+    println!(
+        "{}: only the champions measured now were replaced; the figures of everybody are still those of before",
+        path.display()
+    );
+    write(&path, &all)
+}
+
+/// Of `--whole`.
+fn agreement() -> std::path::PathBuf {
+    kept::folder().join("acordo.json")
+}
+
 pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
     let asked = asked::read(args)?;
     let folder = Path::new(folder);
@@ -41,8 +65,18 @@ pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
     let typical = typical(&data)?;
     let known = (&data, &typical);
     if let Some(count) = asked.whole {
-        whole::run(folder, &asked, count, known)?;
-        return whole_runes::run(folder, &asked, count.div_ceil(FEWER), known);
+        let [decisions, items] = whole::run(folder, &asked, count, known)?;
+        let count = count.div_ceil(FEWER);
+        let [matches, keystones, pages, spells] = whole_runes::run(folder, &asked, count, known)?;
+        let found = Agreement {
+            decisions,
+            items,
+            matches,
+            keystones,
+            pages,
+            spells,
+        };
+        return write(&agreement(), &found);
     }
     let strength = strength()?;
     let mut teller = Teller::new(&strength, asked.seed);
@@ -50,7 +84,8 @@ pub fn run(folder: &str, args: &[String]) -> Result<(), String> {
     let brought = bringing::brought(folder, &asked, known, &mut teller)?;
     let [of_item, of_rune] = kinds(&data);
     let when = (day::today(), data.gear.patch.clone());
-    let report = Report::new(when, &items, &brought, (&of_item, &of_rune));
+    let mut report = Report::new(when, &items, &brought, (&of_item, &of_rune));
+    report.agreement = read(&agreement()).ok();
     show::report(&report, &Names::new(&data.sheets)?);
-    write(&root().join("target/auditoria/conselho.json"), &report)
+    keep(&report, asked.champion.as_deref())
 }

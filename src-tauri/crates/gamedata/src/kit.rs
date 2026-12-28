@@ -3,25 +3,28 @@
 //! attack speed included (0.5 is 50%). Per-rank lists start at rank 1; one value holds for all.
 
 mod ability;
+mod casting;
 mod control;
 mod depends;
 mod effect;
 mod formula;
 mod health_cost;
 mod mechanic;
+mod recharge;
+mod upkeep;
 mod whom;
 
 pub use crate::gear::{Refund, Refunded, Shred};
-pub use ability::{
-    Ability, Channel, Charge, Charges, CooldownByAttackSpeed, CooldownRefund, Empowered, Resource, Slot,
-    Target, Unresolved,
-};
+pub use ability::{Ability, Empowered, Resource, Slot, Target, Unresolved};
+pub use casting::{Channel, Charge};
 pub use control::{Control, ControlKind, Dash, State, StateKind};
 pub use depends::{Circumstance, Depends};
 pub use effect::{Boost, BoostStat, Hit, HitKind, Timing, When};
 pub use formula::{Factor, Formula, Scope, Stat, StatRef, Term};
 pub use health_cost::{HealthCost, Spared};
 pub use mechanic::{Mechanic, Trigger};
+pub use recharge::{Charges, CooldownByAttackSpeed, CooldownRefund};
+pub use upkeep::Upkeep;
 pub use whom::{Help, Leap, LeapTo, Whom};
 
 use serde::{Deserialize, Serialize};

@@ -13,6 +13,8 @@ pub enum Event {
     Every,
     /// Attacks or casts landing on an enemy; what it does lands on the same enemies.
     Counted(Counted),
+    /// One event per attack or ability use that lands, however many enemies it reaches.
+    Landed(Counted),
     /// Casting the abilities in the mask, whether or not they land.
     Cast(u16),
     /// Taking damage: any, from basic attacks or magic only.

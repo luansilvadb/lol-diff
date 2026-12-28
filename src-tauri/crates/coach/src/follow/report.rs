@@ -4,11 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use super::account::{Account, Figure, Sided};
+use super::account::{Figure, Sided};
+use super::excess::{excesses, Excesses};
 use super::kinds::Kind;
-use super::side::{taught, Side, Taught, LANES};
+use super::lane::{of_lane, OfLane};
+use super::side::{Side, LANES, LEAST};
 use super::told::{Spot, Told};
-use super::untried::{unproven, Unproven};
 use super::verdict::Verdict;
 
 /// The kinds of effect of a thing.
@@ -36,27 +37,6 @@ impl From<Figure> for Said {
     }
 }
 
-/// A champion in a lane. The figures are those of its items; the verdict asks for its runes too.
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct OfLane {
-    pub verdict: Verdict,
-    #[serde(flatten)]
-    pub said: Said,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub runes_wins: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub runes_margin: Option<f64>,
-    /// The engine tells it something that next to nobody did.
-    pub untried: bool,
-    pub items: Account,
-    pub runes: Account,
-    pub unproven: [Unproven; 2],
-    pub steps: BTreeMap<usize, Account>,
-    /// What is told and made at each step, and the keystones.
-    pub taught: BTreeMap<usize, Vec<Taught>>,
-    pub keystones: Vec<Taught>,
-}
-
 /// What is brought to a match, each question asked once a match.
 #[derive(Clone, Debug, Default)]
 pub struct Brought {
@@ -64,6 +44,20 @@ pub struct Brought {
     /// The keystone and the second tree together.
     pub pages: Vec<Told>,
     pub spells: Vec<Told>,
+    /// The lesser runes taken, each in its row of a tree. They are only held against what they win.
+    pub lesser: Vec<Told>,
+}
+
+/// How often the short account goes for what the whole search goes for (`--whole`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, serde::Deserialize)]
+pub struct Agreement {
+    pub decisions: usize,
+    pub items: usize,
+    pub matches: usize,
+    pub keystones: usize,
+    /// The keystone and the second tree together.
+    pub pages: usize,
+    pub spells: usize,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -78,6 +72,10 @@ pub struct Report {
     pub verdicts: BTreeMap<&'static str, usize>,
     pub items: Side,
     pub runes: BTreeMap<&'static str, Side>,
+    pub lesser: Excesses,
+    /// Of the last `--whole`, where there was one: how far the above speaks of the app.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agreement: Option<Agreement>,
 }
 
 /// The lanes each champion plays, the one it plays most first.
@@ -100,40 +98,6 @@ fn lanes(all: &[Told]) -> BTreeMap<&str, Vec<usize>> {
     seen.into_iter()
         .map(|(champion, lanes)| (champion, own(lanes)))
         .collect()
-}
-
-/// One champion in one lane, by all that was told of its items and of its keystones.
-fn of_lane(
-    (items, sided): (&[Told], &Sided),
-    (runes, keyed): (&[Told], &Sided),
-    here: impl Fn(&Spot) -> bool,
-) -> OfLane {
-    let bought = sided.account(&here);
-    let brought = keyed.account(&here);
-    let unproven = [unproven(items, &here), unproven(runes, &here)];
-    let untried = unproven.iter().any(Unproven::is);
-    let taught_items = taught(items, &here);
-    let step = |&step: &usize| (step, sided.account(|spot| here(spot) && spot.step == step));
-    OfLane {
-        verdict: Verdict::both(
-            Verdict::of(&brought.wins),
-            Verdict::of(&bought.wins),
-            untried,
-        ),
-        said: bought.wins.into(),
-        runes_wins: brought.wins.known.then_some(brought.wins.mean),
-        runes_margin: brought.wins.known.then_some(brought.wins.margin),
-        untried,
-        items: bought,
-        runes: brought,
-        unproven,
-        steps: taught_items.keys().map(step).collect(),
-        taught: taught_items,
-        keystones: taught(runes, &here)
-            .into_values()
-            .next()
-            .unwrap_or_default(),
-    }
 }
 
 impl Report {
@@ -166,26 +130,32 @@ impl Report {
         let tiers: BTreeSet<&str> = items.iter().map(|one| one.tier.as_str()).collect();
         let tier = |tier: &str| {
             let of = Sided::new(items, |one| one.tier == tier).account(|_| true);
-            (tier.to_string(), Said::from(of.wins))
+            of.wins
+                .known
+                .then(|| (tier.to_string(), Said::from(of.wins)))
         };
         let side = |all: &[Told], sided: &Sided| Side::new(all, sided, kinds.1);
         let of = |all: &[Told]| side(all, &Sided::new(all, whole));
         let games: BTreeSet<u32> = items.iter().map(|one| one.game).collect();
         let bought = Side::new(items, &sided, kinds.0);
+        let keystones = side(&brought.keystones, &keyed);
+        let lesser = excesses(&brought.lesser, keystones.excess.rate, LEAST, kinds.1);
         Report {
             at,
             patch,
             matches: games.len(),
             total: bought.all.wins.into(),
-            tiers: tiers.into_iter().map(tier).collect(),
+            tiers: tiers.into_iter().filter_map(tier).collect(),
             champions,
             verdicts,
             items: bought,
             runes: BTreeMap::from([
-                ("keystones", side(&brought.keystones, &keyed)),
+                ("keystones", keystones),
                 ("pages", of(&brought.pages)),
                 ("spells", of(&brought.spells)),
             ]),
+            lesser,
+            agreement: None,
         }
     }
 }

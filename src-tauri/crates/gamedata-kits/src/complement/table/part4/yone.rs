@@ -36,6 +36,8 @@ pub const PIECES: &[Piece] = &[
         Some(Of("E", "ReturnTimer")),
     )),
     Piece::Fix(Fix::Dash { at: "E", distance: Some(Of("E", "EDashRange")), blink: false }),
+    // The record casts it "anywhere": it reaches as far as the spirit steps out (EDashRange).
+    Piece::Fix(Fix::Reaches("E", Of("E", "EDashRange"))),
     // Held until the gust takes them, 0.3 seconds later.
     Piece::Fix(Fix::AddControl("R", Stun, Hundredths(30))),
     // Only the third thrust carries him, behind whoever it knocks up: not a way in for each cast.

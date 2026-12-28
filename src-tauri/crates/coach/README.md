@@ -656,22 +656,36 @@ players, and nothing is said with fewer than 30 people on either side.
 - **Wins** are what counts. Gold over the lane opponent, and kills and assists less deaths, from the
   decision to 8 minutes after the item, are a second judge; where they say the opposite the table says so.
 - **Every decision** also counts once more: do those who leave more seconds behind win less?
-- **Runes, pages and spells** are asked about once a match, knowing only the ten champions.
+- **Runes, pages and spells** are asked about once a match, knowing only the ten champions, in every match
+  there is (`--games` caps them): 30 on each side only gives a figure, and a tie takes thousands. A champion
+  none of whose lanes will ever have 30 on each side, as where the engine says what most people do, is left
+  after 150.
+- **Items and runes** each have their verdict (`items_verdict`, `runes_verdict`), so one can be answered while
+  the other is being measured; `verdict`, which the app shows, still asks for both. Where there is nothing
+  to tell, `wins` and `margin` are left out, not written as 0.
 - **Untried** is what fewer than 30 people made there. It is neither a win nor a loss. A champion of which the
   engine's keystone, one of its first three items or most of what it tells is untried is still *measuring*,
   however good the rest looks (`verdict.rs`).
 - **Where the engine says too much** holds what each item and rune is worth to it over what others took there
   against the matches it won, and tells how much of that goes with the kind of effect. Seconds are turned into
   matches so that both go equally far from one thing to another: it is an order, not a measure of the engine.
+  A keystone, or a keystone with a second tree (a page), is worth the best page `pages.rs` finds with it,
+  whether or not the engine would tell it; a lesser rune, that page with it in its row, against the others
+  of the row. Plain numbers are a kind too, against everything that has an effect. What has no value, such as
+  a keystone nobody was ever seen to try with the champion, is not listed.
 
 The search of a recommendation takes seconds, and this one asks tens of thousands of times: `weigh.rs` keeps the
-fights and cuts the paths short, and `bring.rs` looks for the best page of each keystone once for a champion in a
-lane, so that a match only chooses among them. `--whole 200` tells how often both go for the same item, and in a
-fifth as many matches for the same runes and spells. `--each` (1,500
-decisions of each champion), `--games` (150 matches of each for runes), `--seed`, `--threads` (4), `--champion`.
-Answers stay in `target/auditoria/conselho/`: with `--kept` only what is missing is asked, so a longer run goes
-on from a shorter one. After a change to the engine, run it without `--kept`. All that was found is kept in
-`target/auditoria/conselho.json`.
+fights and cuts the paths short, and `pages.rs` looks for the best page of each keystone once for a champion in a
+lane, so that a match only chooses among them. `--each` (1,500 decisions of each champion), `--games` (all the
+matches of each for runes), `--seed`, `--threads` (4), `--champion`.
+Answers stay in `target/auditoria/conselho/`: with `--kept` only what is missing is asked, so a run that was
+stopped, or a longer one, goes on from there. After a change to the engine, run it without `--kept`. All that was
+found is kept in `target/auditoria/conselho.json`; with `--champion` only that champion is replaced there, and the
+figures of everybody stay those of the whole run.
+
+`--whole 200` tells how often the short account and the app go for the same item, and in a fifth as many matches
+for the same keystone, page and spells; the next report carries what it found (`agreement`). Read the tables of
+pages as the short account's until the page agrees about as often as the keystone does.
 
 Two things it cannot tell. A purchase is only there once the item was finished, so whoever lost before that is
 in no list. And the matches are of patches before the one the sheets are of.
@@ -760,6 +774,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `facts/replay.rs` | parts of a match looked at; shortest match; range that stands in front | 1/6, 3/6, 5/6; 12 min; 325 |
 | `follow/weigh.rs`, `follow/look.rs` | minutes ahead an item is looked at; items looked at closely; least share of a scene that is fought | 9; 4; 10% |
 | `follow/verdict.rs`, `follow/made.rs` | margin that still makes a tie; times made under which nothing is proven | 3 in 100; 30 |
+| `follow/pages.rs`, `cli/follow/bringing.rs` | pairs of a second tree valued whole; matches asked about at a time | 3; 150 |
 | `tune/bench.rs` | what moving a knob over its range has to win; standard errors that are not chance | 1%; 2 |
 | `tune/evolve.rs` | standard errors for a knob picked among dozens of values; steps to its exact place | 3; 1/8 to 1/100 of the range |
 | `tune/ties.rs` | distance at which a knob is defined; standard errors for it | a quarter; 2.8 |
@@ -767,7 +782,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `force/field.rs`, `cli/force.rs` | minutes looked at; matches drawn | 10, 18, 26, 34; 200 |
 | `force/fights.rs` | share of the minute under which a fight is not simulated | 0.5% |
 | `force/check` | part of a lane that is its top, and its bottom; times its champions are drawn again | a quarter; 4,000 |
-| `fighters`, `guess.rs` | how often what a key does only sometimes happens: a wall, a wall the champion brings; best spot of an area, part of the way of what grows with the distance; another key first, bar in its best part; struck meanwhile, unseen, from behind, another enemy beside, target low on health | 30%, 50%; 40%, 40%; 60%, 50%; 80%, 40%, 33%, 30%, 50% |
+| `fighters`, `guess.rs` | how often what a key does only sometimes happens: a wall, a wall the champion brings; best spot of an area, part of the way of what grows with the distance; another key first, bar in its best part; struck meanwhile, unseen, from behind, another enemy beside, target low on health | 30%, 50%; 40%, 40%; 60%, 50%; 80%, 50%, 33%, 30%, 50% |
 | `draft/measure/table.rs` | matches before anything is said of a champion in a lane, and of two who meet | 200; 30 |
 | `draft/measure/choose.rs` | patches that judge a table, after the last one it was made from | 3 |
 | `draft/measure/wins.rs` | matches that say nothing each type of damage starts with | 100 |

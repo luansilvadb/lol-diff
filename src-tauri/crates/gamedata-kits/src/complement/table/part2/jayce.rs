@@ -3,7 +3,7 @@ use gamedata::kit::ControlKind::Slow;
 use gamedata::kit::HitKind::Magic;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::Target;
-use gamedata::kit::Trigger::Hit;
+use gamedata::kit::Trigger::{Attack, Hit};
 use gamedata::kit::When::{Always, IfCondition};
 
 use gamedata::kit::Whom;
@@ -11,6 +11,8 @@ use gamedata::kit::Whom;
 use super::super::super::piece::{Fix, Gain, Goes, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Said};
+
+use super::super::super::piece::{restore, Restore};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Form(Q, "JayceShockBlast")),
@@ -68,4 +70,6 @@ pub const PIECES: &[Piece] = &[
         only: &[],
         controls: &[("Q", Slow)],
     },
+    // Each attack with the hammer, which is half of his attacks.
+    Piece::Restores(Restore { share: Hundredths(50), ..restore(W, &[Attack], "ManaGain") }),
 ];

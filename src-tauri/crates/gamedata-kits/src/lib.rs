@@ -63,6 +63,7 @@ pub fn read_champion(alias: &str, file: &Json, strings: &Strings) -> Result<Kit,
     if let Err(why) = complement::attack(records, &mut abilities, &mut attack) {
         review.push(format!("complement: {why}"));
     }
+    sheet::by_rank::count(&records, &mut abilities);
     review.extend(review::absurd(&records, &abilities, &mechanics, &attack));
     Ok(Kit { champion: alias.to_string(), attack, abilities, mechanics, review })
 }

@@ -31,15 +31,19 @@ fn tips_come_from_the_newest_name_the_champion_has_one_per_list_entry() {
 }
 
 #[test]
-fn the_cost_keeps_what_follows_the_amount() {
+fn the_cost_keeps_what_follows_the_amount_the_database_holds() {
+    let value = |name: &str| (name == "HPCost*100" || name == "HealthCost").then(|| "8".to_string());
     let cases = [
         ("@Cost@ Mana", "Mana"),
-        ("Costs <font color='#CC3300'>@HPCost*100@% of current Health (@Tooltip@)</font>", "% of current Health (?)"),
-        ("Costs @HealthCost@% of current Health (@f2@)", "% of current Health"),
+        // The database does not hold this figure, and the one in parentheses is the match's.
+        ("Costs <font color='#C30'>@HPCost*100@% of current Health (@Tooltip@)</font>", "Costs 8% of current Health"),
+        ("Costs @HealthCost@% of current Health (@f2@)", "Costs 8% of current Health"),
+        // What the game gives no value for is not said.
+        ("@Cost@ Mana and @Unknown@% Health", ""),
         ("No Cost", "No Cost"),
     ];
     for (cost, expected) in cases {
-        assert_eq!(cost_type(cost), expected, "{cost}");
+        assert_eq!(cost_type(cost, |name| name == "Cost", value), expected, "{cost}");
     }
 }
 

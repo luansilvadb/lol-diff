@@ -26,7 +26,9 @@ mod primed;
 mod refine;
 mod rhythm;
 mod shape;
+mod spends;
 mod stacks;
+mod swaps;
 mod table;
 #[cfg(test)]
 mod tests;

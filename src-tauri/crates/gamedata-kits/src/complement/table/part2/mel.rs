@@ -13,8 +13,9 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::Count("P", "PassiveBonusMissileDamage", Of("P", "PassiveBonusMissiles"))),
     Piece::AfterCast { seconds: Some(Of("P", "BonusAttackDuration")), hits: &[Take("P", "PassiveBonusMissileDamage")] },
     // Overwhelm kills whoever has less left than it stores: here, what one whole Q has stored. It
-    // grows with R; the bolts grow with Q, from 6 to 10, so 9 stands for them.
-    Piece::ExecuteUnder { slot: P, at: "R", health: "PassiveFlatDamage+9*PassiveStackDamage" },
+    // grows with R; the bolts grow with Q's rank, 6 to 10 (MelQ's Count), which a figure of R's
+    // ranks cannot follow, so 8, halfway, stands for them.
+    Piece::ExecuteUnder { slot: P, at: "R", health: "PassiveFlatDamage+8*PassiveStackDamage" },
     Piece::Fix(Fix::Drop("R", "PassiveFlatDamage")),
     // The nova destroys the projectiles that touch it, and shields and hurries her and the allies in
     // it. Only when it destroyed one does it hurt anybody: one blow for whoever threw it.

@@ -27,6 +27,10 @@ pub(crate) fn held(ctx: &Ctx, from: &str, controls: &[kit::Control], rank: u8) -
             continue;
         }
         let thrown = matches!(control.kind, Kind::KnockUp | Kind::KnockBack | Kind::Pull);
+        // A drag the game does not time happens within the stun of the same key.
+        if control.kind == Kind::Pull && given <= 0.0 && controls.iter().any(|c| c.kind == Kind::Stun && !c.conditional) {
+            continue;
+        }
         let seconds = match given {
             none if none <= 0.0 && thrown => guess::DISPLACED_SECONDS,
             long if long > guess::LONGEST_DISPLACEMENT && thrown => {

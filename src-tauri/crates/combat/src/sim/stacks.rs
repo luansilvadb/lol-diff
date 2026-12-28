@@ -15,7 +15,8 @@ pub(crate) fn grow<L: Ledger>(step: &mut Step<L>, i: usize, events: &Events) {
     let free = step.view[i].free * dt;
     let stacks = &step.roster.units[i].offense.stacks;
     for ((now, idle), stack) in step.board.memory[i].stacks.iter_mut().zip(stacks) {
-        let gain = stack.per_attack * events.swings
+        let swings = events.swings - if stack.of_first { events.second } else { 0.0 };
+        let gain = stack.per_attack * swings
             + stack.per_hit * events.hitting
             + stack.per_cast * events.uses(stack.abilities)
             + stack.per_second * free;

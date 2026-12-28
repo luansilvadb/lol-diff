@@ -45,6 +45,7 @@ fn rewrite(effect: &mut Effect, wanted: DamageType) {
         | Effect::Burn { hits, .. }
         | Effect::WhileReady { hits, .. }
         | Effect::AttackIs { hits }
+        | Effect::SecondAttack(combat::SecondAttack { hits, .. })
         | Effect::Armed { hits, .. }
         | Effect::Proxy { hits, .. }
         | Effect::Echo { hits, .. }

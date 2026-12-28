@@ -2,8 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Boost, Control, Depends, Formula, HealthCost, Help, Hit, Leap, State, Trigger, Whom};
-use crate::gear::{Refund, Shred};
+use super::{
+    Boost, Channel, Charge, Charges, Control, CooldownByAttackSpeed, CooldownRefund, Depends, Formula, HealthCost, Help,
+    Hit, Leap, State, Whom,
+};
+use crate::gear::Shred;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Slot {
@@ -31,6 +34,9 @@ pub struct Ability {
     /// Health the champion gives for it, in place of `cost` or beside it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health_cost: Option<HealthCost>,
+    /// Mana or energy taken for as long as it is on, beside `cost`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upkeep: Option<super::Upkeep>,
     pub cast_time: f64,
     /// The same where attack speed makes it shorter; `cast_time` is then the longest it takes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -42,6 +48,9 @@ pub struct Ability {
     pub channel: Option<Channel>,
     /// None when the ability has no reach of its own or covers the whole map.
     pub range: Option<f64>,
+    /// Rank 1 first, where the reach grows: `range`, and the dash and held reach that equal it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub range_by_rank: Vec<f64>,
     pub missile_speed: Option<f64>,
     pub target: Target,
     /// Whether an enemy can walk out of it: a line, a cone or an area put on the ground. What is
@@ -144,19 +153,6 @@ pub enum Target {
     Ally,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Charges {
-    pub max: u8,
-    pub recharge: Vec<f64>,
-}
-
-/// The cooldown loses `per_bonus` of itself for each 100% of bonus attack speed, `at_most` at most.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CooldownByAttackSpeed {
-    pub per_bonus: f64,
-    pub at_most: f64,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Empowered {
     pub attacks: u8,
@@ -165,40 +161,7 @@ pub struct Empowered {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CooldownRefund {
-    pub on: Trigger,
-    /// `what` is `Itself` for the ability's own cooldown; `share` is of the time left.
-    pub refund: Refund,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unresolved {
     pub what: String,
     pub why: String,
-}
-
-/// Held and let go: beyond the cast time, the `AtBest` hits replace the ordinary ones bit by bit.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Charge {
-    /// Until it is at its most.
-    pub seconds: f64,
-    /// The champion walks and aims meanwhile.
-    pub walks: bool,
-    /// How far it reaches held all the way, where that grows, and how far it dashes if it does.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reach: Option<f64>,
-    /// Held all the way, what it sets off on its target hits that much harder.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amplifies: Option<f64>,
-}
-
-/// What the champion keeps doing for as long as the cast takes.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Channel {
-    pub walks: bool,
-    /// A stun, a silence or being thrown puts an end to it.
-    pub breaks: bool,
-    /// Seconds it goes on for past the cast time, what it does having begun already.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub after: Option<f64>,
 }

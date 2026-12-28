@@ -51,12 +51,13 @@ fn texts_carry_each_language_and_fall_back_to_english() {
     let passive = "<passive>Speed</passive><br>Faster.";
     let files = game_items(&[(1001, json!({}), passive)]);
     let shop = items(&inputs.english.items, &inputs.rift.items, &files, &mut Vec::new()).unwrap();
-    let english =
-        Language { files: &inputs.english, champions: &inputs.champions.english, strings: strings(&inputs, "en") };
+    let (files, champions) = (&inputs.english, &inputs.champions.english);
+    let english = Language { lang: "en", files, champions, strings: strings(&inputs, "en") };
     let nothing =
         ClientFiles { items: HashMap::new(), perks: HashMap::new(), styles: Vec::new(), summoners: Vec::new() };
     let no_champions = HashMap::new();
-    let bare = Language { files: &nothing, champions: &no_champions, strings: strings(&inputs, "pt-BR") };
+    let strings = strings(&inputs, "pt-BR");
+    let bare = Language { lang: "pt-BR", files: &nothing, champions: &no_champions, strings };
     let texts = texts_of(&bare, &english, &inputs.champions.all, &shop.items, shop.effects.get("pt-BR")).unwrap();
     assert_eq!(texts.champions["Ahri"].title, "the Nine-Tailed Fox");
     assert_eq!(texts.items[&1001].effects.as_ref().unwrap()[0].text, "Faster.");

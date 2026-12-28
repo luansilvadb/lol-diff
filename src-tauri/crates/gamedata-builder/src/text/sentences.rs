@@ -2,6 +2,9 @@
 
 use lazy_regex::regex;
 
+/// Stands where the game has nothing to state: no string of its own has this character.
+pub(super) const NOTHING: &str = "\u{1}";
+
 // Where each sentence of a paragraph starts: after a point that a capital or a tag follows ("máx.
 // de" goes on), after a line break, and at a list entry.
 fn starts(text: &str) -> Vec<usize> {
@@ -35,6 +38,15 @@ fn kept(paragraph: &str, left_out: &impl Fn(&str) -> bool) -> Option<String> {
     let kept: String = sentences.into_iter().filter(|sentence| !left_out(sentence)).collect();
     let trailing = regex!(r"(?:\s|<br\s*/?>|<li>)+$");
     (!says_nothing(&kept)).then(|| trailing.replace(&kept, "").into_owned())
+}
+
+/// What holds `NOTHING` goes: the parentheses around it ("a cooldown of 0s"), else its sentence.
+pub(super) fn without_nothing(text: String) -> String {
+    if !text.contains(NOTHING) {
+        return text;
+    }
+    let text = regex!(r"\s*\([^()]*\x01[^()]*\)").replace_all(&text, "");
+    without(&text, |sentence| sentence.contains(NOTHING))
 }
 
 /// `html` without the sentences `left_out` names, and without the effects that leaves bare.

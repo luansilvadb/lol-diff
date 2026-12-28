@@ -34,6 +34,7 @@ fn held(of: &Mechanic) -> Held<'_> {
         M::Recast { hits, .. } | M::Proxy { hits, .. } | M::Echo { hits, .. } => held.hits = vec![("", hits)],
         M::AttackIs { hits } | M::WhileReady { hits, .. } => held.hits = vec![("", hits)],
         M::Magazine { last, .. } => held.hits = vec![("last shot ", last)],
+        M::SwapsAttack { hits, boosts, .. } => (held.hits, held.boosts) = (vec![("", hits.as_slice())], boosts),
         M::Stacking { boosts, .. } | M::Counter { boosts, .. } | M::Transform { boosts, .. } => held.boosts = boosts,
         M::During { hits, controls, boosts, states, .. } => {
             held = Held { hits: vec![("", hits.as_slice())], controls, boosts, states };

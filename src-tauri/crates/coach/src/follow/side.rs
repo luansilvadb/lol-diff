@@ -14,7 +14,7 @@ use crate::matches::Class;
 
 pub(super) const LANES: [&str; 5] = ["top", "jungle", "middle", "bottom", "support"];
 /// What was taken less often than this says nothing of its worth.
-const LEAST: usize = 200;
+pub(super) const LEAST: usize = 200;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Side {

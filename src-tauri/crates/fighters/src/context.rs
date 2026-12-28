@@ -78,14 +78,14 @@ impl<'c> Ctx<'c> {
 
     /// Stacks brought into the fight. Those a key farms depend on the haste of the items.
     pub fn count(&self, name: &str) -> Option<f64> {
-        let Some(farmed) = self.who.farmed.as_ref().filter(|farmed| farmed.name == name) else {
-            return self.who.count(name);
-        };
+        let stacks = &self.who.stacks;
         match self.known {
-            Some(known) => Some(farmed.count(known)),
+            Some(known) => stacks.with(name, &known.stats, known.basic_haste),
             None => {
-                self.ask();
-                self.who.count(name)
+                if stacks.farms(name) {
+                    self.ask();
+                }
+                stacks.until_known(name)
             }
         }
     }

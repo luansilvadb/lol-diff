@@ -1,12 +1,12 @@
 use gamedata::kit::BoostStat::{Armor, MagicResist, MoveSpeed};
-use gamedata::kit::ControlKind::{KnockUp, Stun};
+use gamedata::kit::ControlKind::{KnockUp, Pull, Stun};
 use gamedata::kit::Slot::Q;
 use gamedata::kit::Target;
 use gamedata::kit::Trigger::{Attack, Hit};
 
 use super::super::super::piece::{passes_on, Fix, Gain, Num, Piece, Take};
 
-use Num::Of;
+use Num::{Of, Said};
 
 pub const PIECES: &[Piece] = &[
     Piece::Building {
@@ -26,6 +26,8 @@ pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::ConditionalBoost("E", MagicResist)),
     Piece::Fix(Fix::DropControl("R", KnockUp)),
     Piece::Fix(Fix::AddControl("R", Stun, Of("R", "StunDuration"))),
+    // Towards the Ball, as far as the shockwave reaches.
+    Piece::Fix(Fix::AddControl("R", Pull, Said(0))),
     // The records time the animation: none of them makes the champion stop.
     Piece::Fix(Fix::NoCast(&["Q", "W", "E"])),
     // It is aimed at one, and reaches whoever is on the way.

@@ -1,9 +1,9 @@
 use gamedata::kit::BoostStat::DamageReduction;
 use gamedata::kit::Slot::{E, Q, R, W};
 use gamedata::kit::StateKind::CcImmune;
-use gamedata::kit::Trigger::{Attacked, Hit};
+use gamedata::kit::Trigger::{Attacked, Hit, Takedown};
 
-use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
+use super::super::super::piece::{restore, Fix, Gain, Num, Piece, Take};
 
 use Num::{Hundredths, Of, Past, Said};
 
@@ -40,4 +40,6 @@ pub const PIECES: &[Piece] = &[
     // Whoever he lets go is still in the middle of the zone, and is out of it a second later.
     Piece::Fix(Fix::Scale("R", "ZoneDamageTooltip", Hundredths(70))),
     Piece::Fix(Fix::Over("R", "ZoneDamageTooltip", Of("R", "3.5"))),
+    // Whoever dies with the visions on them gives mana back.
+    Piece::Restores(restore(E, &[Takedown], "ManaRestore")),
 ];

@@ -57,8 +57,9 @@ fn short(sentence: &str) -> String {
     sentence.chars().take(90).collect()
 }
 
-// The words against the sheet, one promise at a time; `of` names the form they speak of.
-fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, out: &mut Vec<Finding>) {
+// The words against the sheet, one promise at a time; `of` names the form they speak of, and what
+// only one of the `others` keeps is left in doubt.
+fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, others: &[Atoms], out: &mut Vec<Finding>) {
     for (promise, sentence) in said {
         let Some(present) = delivered::broken(*promise, atoms) else { continue };
         let name = delivered::name(*promise);
@@ -68,7 +69,29 @@ fn promised(key: &str, of: &str, said: &[(Promise, String)], atoms: &Atoms, out:
             (Code::Missing, format!("{name}: not in the sheet{of} (\"{}\")", short(sentence)))
         };
         let finding = Finding::new(code, key, what);
-        out.push(if present { finding } else { finding.weighed(delivered::telling(*promise)) });
+        let finding = if present { finding } else { finding.weighed(delivered::telling(*promise)) };
+        let doubt = others.iter().any(|other| delivered::broken(*promise, other).is_none());
+        out.push(if doubt { finding.weighed(false) } else { finding });
+    }
+}
+
+// The words of one key, each part of them against the sheet of whom it speaks of.
+fn spoken(base: &Base, id: &str, slot: Slot, kit: &Value, key: &str, atoms: &Atoms, out: &mut Vec<Finding>) {
+    let said = claims::words(base, id, slot, kit, key);
+    for (form, words) in &said {
+        // The short text speaks of the key as a whole.
+        let Some(form) = *form else {
+            promised(key, "", &promises(words), atoms, &[], out);
+            continue;
+        };
+        for stretch in claims::stretches(&said, kit, key, form, words) {
+            let sheet = |form: Option<&str>| gathered(kit, key, |ability| text(ability, "form") == form);
+            let of = stretch.of.map(|name| format!(" of the {name} form")).unwrap_or_default();
+            let mut others: Vec<Atoms> = stretch.maybe.iter().map(|one| sheet(Some(one))).collect();
+            // A sheet may write another form's part inside the default one: then nobody can tell.
+            others.extend((form.is_none() && stretch.of.is_some()).then(|| sheet(None)));
+            promised(key, &of, &promises(&stretch.words), &sheet(stretch.of), &others, out);
+        }
     }
 }
 
@@ -132,18 +155,7 @@ pub fn champion(base: &Base, id: &str) -> Vec<Finding> {
     for (key, slot) in KEYS {
         let atoms = carried(kit, key);
         let before = out.len();
-        let spoken = claims::words(base, id, slot, kit, key);
-        for (form, words) in &spoken {
-            let said = promises(words);
-            match *form {
-                Some(form) => {
-                    let of = form.map(|name| format!(" of the {name} form")).unwrap_or_default();
-                    let own = gathered(kit, key, |ability| claims::speaks_of(&spoken, form, text(ability, "form")));
-                    promised(key, &of, &said, &own, &mut out);
-                }
-                None => promised(key, "", &said, &atoms, &mut out),
-            }
-        }
+        spoken(base, id, slot, kit, key, &atoms, &mut out);
         unread(kit, key, &mut out);
         out.extend(left.remove(key).unwrap_or_default());
         let nothing = atoms.is_empty() && out.len() == before;

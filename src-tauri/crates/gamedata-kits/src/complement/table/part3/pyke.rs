@@ -1,11 +1,11 @@
 use gamedata::kit::BoostStat::AttackDamage;
 use gamedata::kit::ControlKind::Pull;
 use gamedata::kit::HitKind::Heal;
-use gamedata::kit::Slot::R;
-use gamedata::kit::Trigger::Takedown;
+use gamedata::kit::Slot::{Q, R};
+use gamedata::kit::Trigger::{Hit, Takedown};
 use gamedata::kit::{Stat, Target};
 
-use super::super::super::piece::{Fix, Goes, Num, Piece};
+use super::super::super::piece::{restore, Fix, Goes, Num, Piece, Restore};
 
 pub const PIECES: &[Piece] = &[
     Piece::Fix(Fix::HealthBecomes { at: "P", to: AttackDamage, per: Num::Of("P", "HPPerBAD") }),
@@ -33,4 +33,10 @@ pub const PIECES: &[Piece] = &[
     }),
     // How wide the cross is is in no file.
     Piece::Goes(Goes::Width("R", Num::Of("R", "125"))),
+    // A share of the cost back on a champion it hurts.
+    Piece::Restores(Restore {
+        amount: None,
+        of_cost: Some((Q, Num::Of("Q", "ManaRefund"))),
+        ..restore(Q, &[Hit(Q)], "")
+    }),
 ];

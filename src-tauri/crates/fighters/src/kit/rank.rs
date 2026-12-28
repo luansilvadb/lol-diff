@@ -1,6 +1,8 @@
 //! Whose rank the figures of a mechanic follow, when it does not say.
 
-use gamedata::kit::{Boost, Formula, Hit, Kit, Mechanic, Slot, Trigger, When};
+use std::borrow::Cow;
+
+use gamedata::kit::{Ability, Boost, Formula, Hit, Kit, Mechanic, Slot, Trigger, When};
 
 use crate::context::Who;
 
@@ -24,6 +26,28 @@ pub(super) fn of_hit(who: &Who, hit: &Hit, rank: u8) -> u8 {
     hit.ranks_of.map_or(rank, |slot| who.rank(slot).max(1))
 }
 
+/// The sheet as far as it reaches at `rank`: a dash or a held reach that goes as far as it does
+/// at rank 1 goes with it.
+pub(super) fn reaching(sheet: &Ability, rank: u8) -> Cow<'_, Ability> {
+    let held = &sheet.range_by_rank;
+    let far = held.get(usize::from(rank.max(1)) - 1).or(held.last());
+    let (Some(&first), Some(&far)) = (held.first(), far) else {
+        return Cow::Borrowed(sheet);
+    };
+    let mut out = sheet.clone();
+    let grown = |near: &mut Option<f64>| {
+        if *near == Some(first) {
+            *near = Some(far);
+        }
+    };
+    grown(&mut out.range);
+    out.dash.iter_mut().for_each(|dash| grown(&mut dash.distance));
+    out.charge.iter_mut().for_each(|charge| grown(&mut charge.reach));
+    // Said once: what is asked again is already at its rank.
+    out.range_by_rank.clear();
+    Cow::Owned(out)
+}
+
 /// The key the mechanic itself speaks of.
 fn named(mechanic: &Mechanic) -> Option<Slot> {
     use Mechanic as M;
@@ -41,6 +65,9 @@ fn named(mechanic: &Mechanic) -> Option<Slot> {
         | M::WhileReady { slot, .. }
         | M::Later { slot, .. }
         | M::KeepsMore { slot, .. }
+        | M::CostGrows { slot, .. }
+        | M::Restores { slot, .. }
+        | M::SwapsAttack { slot, .. }
         | M::Steal { slot, .. } => Some(*slot),
         // What a key repeats, or does while another lasts, is as strong as that key is.
         M::Echo { slot, copied, .. } => Some(copied.first().copied().unwrap_or(*slot)),
@@ -112,6 +139,7 @@ fn listed(mechanic: &Mechanic) -> usize {
         M::Stacking { boosts: b, .. } | M::Counter { boosts: b, .. } => boosts(b),
         M::During { hits: h, boosts: b, .. } | M::InForm { hits: h, boosts: b, .. } => hits(h).max(boosts(b)),
         M::KeyHaste { amount, .. } => formula(amount),
+        M::SwapsAttack { range, hits: h, boosts: b, .. } => formula(range).max(hits(h)).max(boosts(b)),
         M::Drain { share, .. } | M::DealtAgain { share, .. } => formula(share),
         M::ExecuteUnder { health, .. } | M::Revive { health, .. } => formula(health),
         _ => 0,

@@ -21,6 +21,13 @@ pub(crate) const DASH: f64 = 350.0;
 pub(crate) const BEST_BOOTS: f64 = 65.0;
 /// From the middle of one fighter to the middle of another who touches it.
 pub(crate) const BODIES: f64 = 130.0;
+/// The dearest use of a key whose cost grows that a player still pays for, as a share of the whole
+/// bar: past it they wait for the cost to come back down.
+pub(crate) const DEAREST_OF_BAR: f64 = 0.2;
+/// Share of casts after which the attack that gives something back gets in before the next one.
+pub(crate) const WOVEN: f64 = 0.75;
+/// Share of the bar that is missing when something gives back a share of what is missing.
+pub(crate) const MANA_MISSING: f64 = 0.5;
 /// Something that burns until switched off.
 pub(crate) const TOGGLE_SECONDS: f64 = 2.0;
 /// A wall that stays where it was put stops what comes through it only: with enemies on more than one
@@ -98,6 +105,9 @@ pub(crate) const ON_THE_BEST_SPOT: f64 = 0.4;
 pub(crate) const OF_THE_WAY: f64 = 0.4;
 /// Another key of the champion first, on the same enemy.
 pub(crate) const AFTER_ANOTHER_KEY: f64 = 0.6;
+/// Of the moments when one of the two attacks of who swaps them serves better, those in which it
+/// is the one in hand: an ordinary player is late to the swap now and then, or forgets it.
+pub(crate) const SWAPS_RIGHT: f64 = 0.8;
 /// A bar kept in its best part.
 pub(crate) const IN_THE_BEST_STATE: f64 = 0.5;
 /// In a fight somebody nearly always strikes who stands in it.

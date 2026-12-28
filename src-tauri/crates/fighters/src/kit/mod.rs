@@ -36,6 +36,7 @@ mod repeats;
 mod shared;
 mod shove;
 mod slot;
+mod swaps;
 mod whom;
 
 use combat::{Effect, Rule as Fight};

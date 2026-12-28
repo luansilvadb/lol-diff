@@ -62,7 +62,7 @@ fn what_a_passive_lists_by_rank_follows_the_ultimate() {
         let ranked = Person { ranks: Some([5, 5, 5, rank]), ..person("Mel", 16) };
         executes_below(&fighter(&ranked, &[]))
     };
-    close(mel(3) / mel(1), 125.0 / 87.0);
+    close(mel(3) / mel(1), 120.0 / 84.0);
     close(mel(0), mel(1));
 }
 

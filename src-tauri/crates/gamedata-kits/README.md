@@ -72,6 +72,7 @@ do, what grows over the match, what keeps alive) says when something happens; ea
 | `Counter` | stacks kept from earlier in the match, under a readable name |
 | `Proxy`, `Echo` | summons and copies that strike on their own |
 | `Execute`, `CritRule`, `Transform`, `Steal`, `Gate`, `Empower`, `AttackIs` | the rest |
+| `CostGrows`, `Restores` | a cost dearer with each use; mana or energy that comes back |
 
 `Piece::Goes` (`src/complement/goes.rs`) says where an ability goes and whom it reaches, when the
 reading got that wrong:

@@ -7,7 +7,7 @@ use super::find::Sheet;
 use super::growth;
 use super::parts::{boosts, controls, count, lasting, many, stacking};
 use super::piece::{Num, Piece};
-use super::unlocks;
+use super::{spends, swaps, unlocks};
 use crate::formula::algebra;
 
 pub use super::parts::Taken;
@@ -150,9 +150,11 @@ pub fn build(sheet: &mut Sheet, taken: &mut Taken, piece: Piece) -> Result<Mecha
         Piece::Empower { counted, every } => {
             Mechanic::Empower { counted: counted.to_vec(), every: count(sheet, every)? }
         }
+        other @ Piece::SwapsAttack { .. } => swaps::build(sheet, taken, other)?,
         other @ (Piece::Counter { .. } | Piece::CritRule { .. } | Piece::Transform { .. } | Piece::Steal { .. }) => {
             growth::build(sheet, other)?
         }
+        other @ (Piece::CostGrows { .. } | Piece::Restores(_)) => spends::build(sheet, other)?,
         other => unlocks::build(sheet, taken, other)?,
     })
 }
