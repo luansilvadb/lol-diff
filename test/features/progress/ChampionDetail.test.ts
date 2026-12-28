@@ -17,8 +17,8 @@ const olaf = (found: ProgressLane) => detail('Olaf', 'TOP', [reading('2027-01-01
 
 test('a pass shows confidence, its line, its history and matches', () => {
   const html = detail('Annie', 'MIDDLE');
-  assert.match(words(html), /^Todos os campeões Annie Meio 99% de confiança Evolução 94% → 99% Partidas 9\.000$/);
-  assert.match(html, /aria-label="10\/01\/2027: 94%; 10\/02\/2027: 99%"/);
+  assert.match(words(html), /^Todos os campeões Annie Meio 99% de confiança Evolução Empate → 99% Partidas 9\.000$/);
+  assert.match(html, /aria-label="10\/01\/2027: Empate; 10\/02\/2027: 99%"/);
   assert.match(html, /class="pr-confidence-bar passes"/);
   assert.doesNotMatch(words(html), /Pronto para usar|vitórias|margem|\+|−/);
 });
@@ -30,9 +30,9 @@ test('an answer that is not a pass has no gold and stays below 98', () => {
   assert.doesNotMatch(html, /passes/);
 });
 
-test('a tie shows the combined confidence without a verdict sentence', () => {
+test('a tie is said in its word, without a number that would read as ahead', () => {
   const html = olaf(lane('ties', 0.4, 0.9));
-  assert.match(words(html), /Olaf Topo 81% de confiança Evolução 81% Partidas/);
+  assert.match(words(html), /Olaf Topo Empate Partidas/);
   assert.match(html, /class="pr-confidence-bar ties"/);
   assert.doesNotMatch(words(html), /Vale o mesmo|builds humanas|margem|\+/);
 });
@@ -64,13 +64,15 @@ test('runic figures contribute to confidence and are kept in compact history', (
   assert.match(html, /10\/01\/2027: 99%; 10\/02\/2027: 99%/);
 });
 
-test('a single reading is one point', () => {
-  assert.match(words(detail('Annie', 'MIDDLE', [LATEST])), /Annie Meio 99% de confiança Evolução 99% Partidas/);
+test('a single reading has no line to draw', () => {
+  const html = detail('Annie', 'MIDDLE', [LATEST]);
+  assert.match(words(html), /Annie Meio 99% de confiança Partidas/);
+  assert.doesNotMatch(html, /pr-evolution/);
 });
 
 test('the detail uses confidence wording in English too', () => {
   const passed = words(detail('Annie', 'MIDDLE', [BEFORE, LATEST], 'en'));
-  assert.match(passed, /Annie Mid 99% confidence Over time 94% → 99% Matches 9,000$/);
+  assert.match(passed, /Annie Mid 99% confidence Over time Tie → 99% Matches 9,000$/);
   const measured = words(detail('Zoe', 'MIDDLE', [LATEST], 'en'));
   assert.match(measured, /Zoé Mid Being measured It will be measured from its first matches on\. Matches 0$/);
   assert.doesNotMatch(measured, /0%|Over time/);

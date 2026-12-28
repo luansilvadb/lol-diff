@@ -1,9 +1,10 @@
-//! The one path chosen among those valued: ties are settled the same way every time, and boots
-//! are only left out, or put off to where they are not reached, when that is clearly better.
+//! The one path chosen among those valued: of those as good as each other the most used one, and
+//! boots are only left out, or put off to where they are not reached, when that is clearly better.
 
 use super::beam::first_item;
 use super::context::Context;
 use super::shape::Shape;
+use super::used::most_used;
 use crate::catalog::Catalog;
 use crate::value::scale::worth_of;
 
@@ -58,10 +59,10 @@ fn choose<'a>(
 ) -> Option<&'a Valued> {
     let top = list.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1))?;
     let least = top.1 - tie(ctx, top, idle);
-    let close = || list.iter().copied().filter(move |v| v.1 >= least);
-    close()
-        .find(|v| preferred == Some(v.0.as_slice()))
-        .or_else(|| close().min_by_key(|v| order_key(ctx.catalog, &v.0)))
+    let close = list.iter().copied().filter(|v| v.1 >= least);
+    let close: Vec<&Valued> = close.collect();
+    let kept = close.iter().find(|v| preferred == Some(v.0.as_slice()));
+    kept.copied().or_else(|| most_used(ctx, &close))
 }
 
 /// The chosen path with its value, among those whose first item is `first`, and the best one of

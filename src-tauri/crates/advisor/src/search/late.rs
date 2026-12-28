@@ -20,7 +20,7 @@ pub(crate) const FAR: f64 = 60.0;
 
 /// How many targets at the start of `order` stay: up to the last one that is ready in the minutes
 /// valued or has a part in the bag, and the next item whatever it is.
-fn stays(ctx: &Context, order: &[u32]) -> usize {
+pub(super) fn stays(ctx: &Context, order: &[u32]) -> usize {
     let catalog = ctx.catalog;
     let timeline = ctx.timeline(order, Opening::At(ctx.first_visit));
     let owned = Bag::from_owned(catalog, &ctx.player.owned).ids();

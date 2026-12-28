@@ -1,9 +1,61 @@
-//! What is as good as the path told, and is told with it.
+//! What is as good as the path told: which of them is told, and what is told with it.
 
-use advisor::{advise, Advice, Apart, Held};
+use std::collections::BTreeMap;
+
+use advisor::{advise, Advice, Apart, Handicap, Held, Request};
 
 use crate::common::*;
 use crate::late::PRICE;
+
+/// Items 2 and 3 do not go together. Item 2 is the cheaper one and the rarer one, `cost` being
+/// what it has to prove as the second item, and the fights have it ahead by just that: a tie.
+fn tie(cost: f64) -> Vec<u32> {
+    let cheaper = vec![item(1, PRICE), item(2, PRICE - 1), item(3, PRICE)];
+    let judge = sum(&[(1, 40.0), (2, 20.0 + cost), (3, 20.0)]);
+    let mut handicap = Handicap::default();
+    if cost > 0.0 {
+        handicap.places[1] = BTreeMap::from([(2, cost)]);
+    }
+    let asked = Request {
+        apart: Apart([(2, 3)].into_iter().collect()),
+        handicap,
+        ..request(8.0, 0.0, 1.0)
+    };
+    advise(&catalog(cheaper), &judge, &asked, &config()).order
+}
+
+#[test]
+fn of_two_as_good_the_most_used_is_told_and_not_the_cheapest() {
+    assert_eq!(tie(0.25), [1, 3]);
+}
+
+#[test]
+fn of_two_used_about_alike_or_not_counted_the_cheapest_is_told() {
+    assert_eq!(tie(0.01), [1, 2]);
+    assert_eq!(tie(0.0), [1, 2]);
+}
+
+#[test]
+fn the_next_item_of_a_match_is_not_swapped_over_a_tie() {
+    let cheaper = vec![item(2, PRICE - 1), item(3, PRICE)];
+    let shelf = catalog(cheaper);
+    let asked = Request {
+        apart: Apart([(2, 3)].into_iter().collect()),
+        ..request(8.0, 0.0, 1.0)
+    };
+    let judge = sum(&[(2, 20.0), (3, 20.0)]);
+    let before = advise(&shelf, &judge, &asked, &config());
+    assert_eq!(before.order, [2]);
+    let mut now = Request {
+        previous: Some(before.previous),
+        ..asked
+    };
+    now.player = request(9.0, 0.0, 1.0).player;
+    now.situation.enemy_items = 3;
+    now.handicap.places[0] = BTreeMap::from([(2, 0.25)]);
+    let judge = sum(&[(2, 20.25), (3, 20.0)]);
+    assert_eq!(advise(&shelf, &judge, &now, &config()).order, [2]);
+}
 
 /// Everything the answer shows: the path, the second one and what else is as good.
 fn told(advice: &Advice) -> Vec<u32> {

@@ -24,14 +24,14 @@ test('a base without a measurement opens the tab and says so, without a number',
 });
 
 test('the title counts who passes among all the champions of the base', () => {
-  assert.match(words(tab([LATEST])), /^1 de 6 campeões já passou as builds humanas Confiança: o quanto dá para confiar que a build do motor é melhor que a da maioria\. 1 passaram 2 ainda não 3 sendo medidos Todos/);
+  assert.match(words(tab([LATEST])), /^1 de 6 campeões já passou as builds humanas Confiança: o quanto dá para confiar que a build do motor é melhor que a da maioria\. 1 passou 2 ainda não 3 sendo medidos Todos/);
   assert.match(words(tab([LATEST], 'en')), /^1 of 6 champions has already passed human builds Confidence: how much you can trust that the engine build is better than most\. 1 passed 2 not yet 3 being measured All /);
   assert.match(words(tab([reading('2027-01-01', {})])), /^0 de 6 campeões já passaram/);
 });
 
 test('each portrait says in words where the champion stands', () => {
   assert.deepStrictEqual(cells(tab([LATEST])), [
-    'passes Annie: 99% de confiança', 'ties Olaf: 81% de confiança', 'loses Zac: 1% de confiança',
+    'passes Annie: 99% de confiança', 'ties Olaf: Empate', 'loses Zac: 1% de confiança',
     'measuring Jinx: Sendo medido', 'measuring Vi: Sendo medido', 'measuring Zoé: Sendo medido',
   ]);
 });
@@ -44,12 +44,15 @@ test('by lane and in the pool the portrait names the lane it speaks of', () => {
 
 test('what changed needs two readings', () => {
   assert.doesNotMatch(words(tab([LATEST])), /O que mudou/);
-  assert.match(words(tab([BEFORE, LATEST])), /O que mudou Annie 94% → 99% Olaf 79% → 81% Vi sendo medido de novo$/);
+  assert.match(words(tab([BEFORE, LATEST])), /O que mudou Annie Empate → 99% Vi sendo medido de novo$/);
   assert.match(words(tab([LATEST, LATEST])), /O que mudou Nenhum resultado mudou\.$/);
 });
 
-test('the ranks show confidence, and those without an answer say so', () => {
-  assert.match(words(tab([LATEST])), /Por elo Esmeralda 99% Elo alto 84%/);
+test('only the ranks measured show confidence, a tie or that there is no answer yet', () => {
+  assert.match(words(tab([LATEST])), /Por elo Esmeralda 99% Elo alto Empate/);
+  const even = reading('2027-01-01', {}, { high: { wins: 0.2, margin: 0.79, matches: 4000 } });
+  assert.match(words(tab([even])), /Por elo Elo alto Empate/);
+  assert.match(words(tab([even], 'en')), /By rank High ranks Tie/);
   const wide = reading('2027-01-01', {}, { DIAMOND: { wins: 2, margin: 5, matches: 10 }, mystery: { wins: 9, margin: 1, matches: 10 } });
   assert.match(words(tab([wide])), /Por elo Diamante Sendo medido/);
 });

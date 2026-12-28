@@ -1,16 +1,16 @@
 /* Settings, "Progress": the album of champions and the marks of where each one stands. What is
    beside it has its own sheet (progress-side). */
-.pr-stamp { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); }
+.pr-stamp { color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-align: right; text-wrap: balance; }
 .pr-board { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); gap: 16px; }
 .pr-board.alone { grid-template-columns: minmax(0, 1fr); }
 .pr-board.alone .pr-side { display: none; }
 .pr-album { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 0; }
 
-.pr-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pr-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .pr-head h2 { flex: none; display: flex; align-items: center; gap: 16px; }
 .pr-head .disp { color: var(--gold); font-size: 56px; line-height: 56px; }
 .pr-title { max-width: 264px; font-size: 20px; line-height: 26px; }
-.pr-head p { flex: 0 1 36ch; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: pretty; }
+.pr-head p { flex: 1 1 24ch; max-width: 36ch; color: var(--text-bright); font-size: var(--secondary-size); line-height: var(--secondary-line); text-wrap: pretty; }
 
 /* Marks keep the passed, not-yet, and measured groups apart. */
 .pr-mark, .pr-stack i { background: var(--night-2); }
@@ -31,6 +31,7 @@
 :is(.pr-tally li, .pr-who) .pr-mark { flex: none; width: 12px; height: 12px; border-radius: 3px; }
 
 .pr-filters { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.pr-filters .set-filter { flex: 0 1 auto; flex-wrap: wrap; }
 .pr-filters .search-field { flex: 1 1 160px; width: auto; }
 
 /* The room around the portraits is for the line of the chosen one. */
@@ -51,3 +52,6 @@
 .pr-cell-score i { display: block; height: 100%; background: var(--text-soft); }
 .pr-cell-score.passes i { background: var(--gold); }
 .pr-nobody { flex: 1 1 0; padding: 12px 0; color: var(--text-bright); }
+
+/* Narrower than the window goes, as when the screen is scaled up: the side gives the album room. */
+@media (max-width: 1000px) { .pr-board:not(.alone) { grid-template-columns: minmax(0, 1fr) 300px; } }

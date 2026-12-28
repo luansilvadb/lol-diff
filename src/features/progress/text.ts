@@ -2,15 +2,20 @@
 import type { ProgressReading, Role } from '../../core/data/types.ts';
 import type { Translator } from '../../shared/i18n/Translator.ts';
 import { fmtPatch } from '../../shared/lib/format.ts';
+import { TIE } from './confidence.ts';
 import type { Move } from './moves.ts';
 import type { Filter, Standing } from './standings.ts';
 import { waitOf } from './verdict.ts';
 
 type Text = Pick<Translator, 't' | 'locale'>;
 
+// A tie is said in its word: beside a number, it would read as one of the two being ahead.
+export const scoreText = (confidence: number, t: Text['t'], key = 'progress.percent') =>
+  (confidence === TIE ? t('progress.tie') : t(key, { n: confidence }));
+
 export function cellText(one: Standing, t: Text['t'], withRole: boolean): string {
   const name = withRole && one.role ? `${one.name}, ${t(`role.${one.role}`)}` : one.name;
-  const number = one.confidence === null ? t('progress.still') : t('progress.confidence', { n: one.confidence });
+  const number = one.confidence === null ? t('progress.still') : scoreText(one.confidence, t, 'progress.confidence');
   return `${name}: ${number}`;
 }
 
@@ -27,11 +32,13 @@ export function sentence(one: Standing, { t }: Text): string {
 
 export const figure = (one: Standing, { t }: Text): { text: string; words: boolean } => one.confidence === null
   ? { text: t('progress.still'), words: true }
-  : { text: t('progress.confidence', { n: one.confidence }), words: false };
+  : { text: scoreText(one.confidence, t, 'progress.confidence'), words: false };
 
 export function moveText({ from, to }: Move, t: Text['t']): string {
-  if (from === null) return to === null ? t('progress.still') : t('progress.move.now', { n: to });
-  return to === null ? t('progress.move.again') : t('progress.moved', { was: from, now: to });
+  if (to === null) return t(from === null ? 'progress.still' : 'progress.move.again');
+  // A tie is a word, which takes a phrase of its own after "now" where a number does not.
+  if (from === null) return to === TIE ? t('progress.move.nowTie') : t('progress.move.now', { n: scoreText(to, t) });
+  return t('progress.moved', { was: scoreText(from, t), now: scoreText(to, t) });
 }
 
 export const filterText = (filter: Filter, t: Text['t']) =>

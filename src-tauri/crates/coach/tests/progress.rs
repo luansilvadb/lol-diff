@@ -11,7 +11,11 @@ use serde_json::{json, Value};
 fn found(at: &str) -> Value {
     json!({
         "at": at, "patch": "9.1", "matches": 5000, "total": { "wins": 0.123_456, "margin": 0.5 },
-        "tiers": { "high": { "wins": -0.001, "margin": 1.239, "matches": 4000 } },
+        "tiers": {
+            "high": { "wins": -0.001, "margin": 1.239, "matches": 4000 },
+            // So few matches can say anything: this is past what a difference of wins can be.
+            "emerald": { "wins": -795.98, "margin": 501.53, "matches": 16 },
+        },
         "steps": [{ "match": "5655e235d89e", "item": 3161 }],
         "champions": {
             "Annie": {
@@ -51,6 +55,35 @@ fn only_what_the_app_shows_is_kept_with_two_decimals_at_most() {
         !text.contains("-0.0") && !text.contains("5655e235d89e"),
         "{text}"
     );
+}
+
+/// The next measurement goes beside the one the code already keeps, and costs nothing of it.
+#[test]
+fn the_next_reading_leaves_every_champion_of_the_kept_one_as_it_was() {
+    let folder = folder("progress-next");
+    let (measured, output) = (folder.join("conselho.json"), folder.join("progress.json"));
+    let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/progress.json");
+    std::fs::copy(&kept, &output).expect("the first reading is kept with the code");
+    let readings = |path: &Path| {
+        let text = std::fs::read_to_string(path).expect("it is there");
+        let file: Value = serde_json::from_str(&text).expect("it reads");
+        file["readings"].as_array().expect("readings are a list").clone()
+    };
+    let before = readings(&output);
+    std::fs::write(&measured, found("2099-01-01").to_string()).expect("written");
+    assert!(run(&measured, &output));
+    let after = readings(&output);
+    assert_eq!(after.len(), before.len() + 1);
+    let (first, was) = (&after[before.len() - 1], &before[before.len() - 1]);
+    assert_eq!(first["at"], was["at"]);
+    let champions = was["champions"].as_object().expect("champions are an object");
+    assert_eq!(first["champions"].as_object().map(|one| one.len()), Some(champions.len()));
+    for (id, lanes) in champions {
+        for (role, lane) in lanes.as_object().expect("lanes are an object") {
+            let figures = ["verdict", "wins", "margin", "runes_wins", "runes_margin"].map(|key| lane[key].clone());
+            assert_eq!(first["champions"][id][role], json!(figures), "{id} {role}");
+        }
+    }
 }
 
 #[test]

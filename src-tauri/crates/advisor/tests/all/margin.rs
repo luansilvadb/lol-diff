@@ -91,10 +91,17 @@ fn a_discount_beyond_all_a_path_brings_still_leaves_everything_to_buy() {
         ..Handicap::default()
     };
     let free = told(CLEAR, &asked(Handicap::default()));
-    let held = told(CLEAR, &asked(dear));
+    let held = told(CLEAR, &asked(dear.clone()));
     assert_eq!(held.order.len(), free.order.len(), "{:?}", held.order);
-    assert!(!held.shop.buy.is_empty() || free.shop.buy.is_empty());
     assert!(held.gain > 0.0, "{}", held.gain);
+    // With the gold of a whole item: bought now it is held sooner, which a discount on the list
+    // would take for a worse path.
+    let rich = Request {
+        player: request(8.0, 3500.0, 1.0).player,
+        ..asked(dear)
+    };
+    let held = told(CLEAR, &rich);
+    assert_eq!(held.shop.buy, held.order[..1], "{:?}", held.order);
 }
 
 /// What the discount takes from the path `order`.

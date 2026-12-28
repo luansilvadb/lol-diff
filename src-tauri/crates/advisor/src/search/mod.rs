@@ -18,6 +18,7 @@ mod shape;
 mod starts;
 mod steady;
 mod timing;
+mod used;
 
 pub use apart::Apart;
 pub(crate) use context::Context;

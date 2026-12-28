@@ -3,6 +3,9 @@ import type { Verdict } from '../../core/data/types.ts';
 
 export interface Figure { wins: number; margin: number }
 
+// The middle of the scale: in a tie neither build is ahead, and no other number says that.
+export const TIE = 50;
+
 function normal(z: number): number {
   if (z < 0) return 1 - normal(-z);
   const t = 1 / (1 + 0.2316419 * z);
@@ -27,7 +30,5 @@ export function confidenceOf(verdict: Verdict, items: Figure | null | undefined,
   const each = measured.map((one) => part(one) ?? 50);
   if (verdict === 'passes') return Math.min(99, Math.max(98, ...each));
   if (verdict === 'loses') return Math.max(1, Math.min(2, ...each));
-  const wins = measured.reduce((sum, one) => sum + one.wins, 0);
-  const margin = Math.hypot(...measured.map((one) => one.margin));
-  return Math.max(3, Math.min(97, part({ wins, margin }) ?? 50));
+  return TIE;
 }

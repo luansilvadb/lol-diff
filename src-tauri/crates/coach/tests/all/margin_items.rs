@@ -66,15 +66,46 @@ fn what_answers_the_enemies_is_not_held_to_how_often_it_is_made() {
     };
     let magic = |sheet: &ItemSheet| sheet.stats.contains_key(&GearStat::MagicResist);
     let armor = |sheet: &ItemSheet| sheet.stats.contains_key(&GearStat::Armor);
+    let through = |sheet: &ItemSheet| {
+        let mut effects = sheet.pieces.iter().flat_map(|piece| &piece.effects);
+        sheet.stats.contains_key(&GearStat::ArmorPenPercent)
+            || sheet.stats.contains_key(&GearStat::MagicPenPercent)
+            || effects.any(|effect| matches!(effect, Effect::Shred(_)))
+    };
     type Answers<'a> = &'a dyn Fn(&ItemSheet) -> bool;
-    let teams: [(Answers, [&str; 5]); 3] = [
-        (&cuts, ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"]),
-        (&magic, ["Rumble", "Lillia", "Syndra", "Ziggs", "Lux"]),
-        (&armor, ["Darius", "LeeSin", "Zed", "Jinx", "Pyke"]),
+    type Mine = [(&'static str, Lane); 3];
+    let usual: Mine = [
+        ("Jax", Lane::Top),
+        ("Jinx", Lane::Bottom),
+        ("Leona", Lane::Support),
+    ];
+    // Penetration is for whoever deals the damage.
+    let dealers: Mine = [
+        ("Jinx", Lane::Bottom),
+        ("Caitlyn", Lane::Bottom),
+        ("Lux", Lane::Middle),
+    ];
+    let teams: [(Answers, Mine, [&str; 5]); 4] = [
+        (
+            &cuts,
+            usual,
+            ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"],
+        ),
+        (
+            &magic,
+            usual,
+            ["Rumble", "Lillia", "Syndra", "Ziggs", "Lux"],
+        ),
+        (&armor, usual, ["Darius", "LeeSin", "Zed", "Jinx", "Pyke"]),
+        (
+            &through,
+            dealers,
+            ["Ornn", "Rammus", "Galio", "Zed", "Nautilus"],
+        ),
     ];
     // Where nobody asks for them they are held to it: it has to show somewhere.
     let mut held_alone = 0;
-    for (answers, team) in teams {
+    for (answers, mine, team) in teams {
         let rare = |id| {
             let sheet = world.gear.items.iter().find(|sheet| sheet.id == id);
             sheet.is_some_and(answers)
@@ -83,11 +114,7 @@ fn what_answers_the_enemies_is_not_held_to_how_often_it_is_made() {
         let enemies: Vec<Seat> = enemies
             .map(|(who, (lane, _))| Seat::at(who, lane))
             .collect();
-        for (who, lane) in [
-            ("Jax", Lane::Top),
-            ("Jinx", Lane::Bottom),
-            ("Leona", Lane::Support),
-        ] {
+        for (who, lane) in mine {
             let alone = Match {
                 me: Seat::at(who, lane),
                 ..Match::default()

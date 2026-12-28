@@ -775,10 +775,12 @@ never starts over: a file that does not read is an error, and an older reading i
 - Of each champion and lane it keeps the verdict, the extra wins in 100 matches, the margin and the
   matches, with two decimals. Whatever else the measurement tells stays out, the matches above all.
 - A lane still without an answer, with fewer than 1 in 10 of the matches of the champion, is left out.
+- A rank measured in fewer than 200 matches is left out: one of 16 matches came out as -796 extra wins
+  in 100, which the app would read as a loss.
 - The file goes into the database only when `data/progress.json` exists. Without it the app says that
   the measurement has not arrived, so no example belongs there.
-- A reading takes about 21 KB with every champion in it (made-up numbers, 254 lanes): three of them are
-  62 KB, in a file every player downloads.
+- The first reading, of 282 lanes, takes 26 KB, in a file every player downloads. Once a newer one
+  comes, an older one keeps only the verdict and the four figures of each lane.
 
 ## Numbers that are a choice
 
@@ -824,6 +826,7 @@ None of them comes from the game's data, and each has its reason where it is wri
 | `follow/weigh.rs`, `follow/look.rs` | minutes ahead an item is looked at; items looked at closely; least share of a scene that is fought | 9; 4; 10% |
 | `follow/verdict.rs`, `follow/made.rs` | margin that still makes a tie; times made under which nothing is proven | 3 in 100; 30 |
 | `follow/pages.rs`, `cli/follow/bringing.rs` | pairs of a second tree valued whole; matches asked about at a time | 3; 150 |
+| `progress.rs` | share of a champion's matches a lane without an answer needs; matches a rank needs | 1 in 10; 200 |
 | `tune/bench.rs` | what moving a knob over its range has to win; standard errors that are not chance | 1%; 2 |
 | `tune/evolve.rs` | standard errors for a knob picked among dozens of values; steps to its exact place | 3; 1/8 to 1/100 of the range |
 | `tune/ties.rs` | distance at which a knob is defined; standard errors for it | a quarter; 2.8 |

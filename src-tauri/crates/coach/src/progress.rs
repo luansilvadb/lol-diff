@@ -10,6 +10,10 @@ use serde_json::{json, Value};
 /// left out: hundreds of them would say nothing, in a file every player downloads.
 const SELDOM: u32 = 10;
 
+/// A rank measured in fewer matches than this is left out: with so few, the figure can come out past
+/// anything a difference of wins can be, and the app would say that the engine loses there.
+const FEWEST_OF_A_RANK: u32 = 200;
+
 type Lanes = BTreeMap<String, ProgressLane>;
 
 /// Two decimals, and never a zero with a sign.
@@ -69,6 +73,7 @@ pub fn summed(mut reading: ProgressReading) -> Result<ProgressReading, String> {
     reading.champions = champions
         .map(|(id, lanes)| (id, worth_telling(lanes)))
         .collect();
+    reading.tiers.retain(|_, tier| tier.matches >= FEWEST_OF_A_RANK);
     let tiers = reading.tiers.values_mut();
     let numbers = tiers.flat_map(|tier| [&mut tier.wins, &mut tier.margin]);
     let total = reading.total.iter_mut();
