@@ -4,7 +4,7 @@
     "version": "16.24.1",
     "sources": {
       "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
-      "https://raw.communitydragon.org/json/16.24/game/": "951a7c3e30db4235002660198fc5a213e711a569cf50ae1c4f042161a6c4c85b",
+      "https://raw.communitydragon.org/json/16.24/game/": "48302de6b954269f87f99030684f761285d3644761fe9df0c5d77b662e651c0e",
       "https://raw.communitydragon.org/json/16.24/game/data/maps/shipping/map11/": "97938180a9db3223859fb2be0647f2c24a7d094d83d2f5bd78c3af259ae101bb",
       "https://raw.communitydragon.org/json/16.24/game/en_us/data/menu/en_us/": "5ab731796a2260583df72e7b0694002a5c150426f3caa3a74794d1ee50f16c67",
       "https://raw.communitydragon.org/json/16.24/game/pt_br/data/menu/en_us/": "4ac33a751638fef989c6afefbb3502a0af260005d819868d61d68ab1c31bd27b",
@@ -19,9 +19,10 @@
   "readers": {
     "1": "6d8c100649f7e5606fa58b1f27e8ae9a3bbe7e44",
     "2": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4",
-    "3": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4"
+    "3": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4",
+    "4": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4"
   },
-  "checkedAt": 1798509245,
+  "checkedAt": 1798536807,
   "outage": null,
   "held": null,
   "suspended": null,
