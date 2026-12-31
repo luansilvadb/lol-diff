@@ -4,7 +4,7 @@
     "version": "16.24.1",
     "sources": {
       "https://raw.communitydragon.org/json/16.24/": "d23c6bc21286d31201235b2d3b28dd8ebd91d133ea40dde442316970e14f19ba",
-      "https://raw.communitydragon.org/json/16.24/game/": "a1c89af962c1a25436ba8a59ec6f048ed39fb961cfb2c3cdf40b5f3c217f352f",
+      "https://raw.communitydragon.org/json/16.24/game/": "3cf76f4aeaed51c44110a72d8742af989c08468ddf4e39f2b634692578774659",
       "https://raw.communitydragon.org/json/16.24/game/data/maps/shipping/map11/": "97938180a9db3223859fb2be0647f2c24a7d094d83d2f5bd78c3af259ae101bb",
       "https://raw.communitydragon.org/json/16.24/game/en_us/data/menu/en_us/": "5ab731796a2260583df72e7b0694002a5c150426f3caa3a74794d1ee50f16c67",
       "https://raw.communitydragon.org/json/16.24/game/pt_br/data/menu/en_us/": "4ac33a751638fef989c6afefbb3502a0af260005d819868d61d68ab1c31bd27b",
@@ -13,7 +13,7 @@
       "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/pt_br/v1/": "6e7e9ca857b7b4c0ca7373401a07db8a26d904448c1e1773c86a8731cdf8fee3",
       "https://raw.communitydragon.org/json/16.24/plugins/rcp-be-lol-game-data/global/pt_br/v1/champions/": "135c5d253db67c3e4a9b2473507fa571478759af94ebd0939879232f8f8a63c1",
       "https://raw.communitydragon.org/json/16.24/plugins/rcp-fe-lol-champion-statistics/global/default/": "5e0184575ff41fbd4089230396e8a0bfbd0d2f9dd0460db894b8406da4540fd7",
-      "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"02e3d6c28a061c852ced472c59eeb16582d797329d180030d5a7a3dac1ef5037\""
+      "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US/champions.json": "\"38f97364dc15b676d54cda9d76e7f3beff43443799462381c0324969d9999a76\""
     }
   },
   "readers": {
@@ -22,7 +22,7 @@
     "3": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4",
     "4": "6b9e3b8d8b55b2c6589674f05ec703b8251a4ab4"
   },
-  "checkedAt": 1798643371,
+  "checkedAt": 1798742732,
   "outage": null,
   "held": null,
   "suspended": null,
