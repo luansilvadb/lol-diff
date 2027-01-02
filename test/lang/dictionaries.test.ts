@@ -2,6 +2,8 @@
 // and a mistyped {param} would be shown to the player as is.
 import { test } from 'vitest';
 import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
 import en from '../../src/lang/en.json';
 import ptBR from '../../src/lang/pt-BR.json';
 
@@ -10,6 +12,16 @@ const paramsOf = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
 
 test('both languages have the same keys', () => {
   assert.deepStrictEqual(Object.keys(ptBR).sort(), Object.keys(en).sort());
+});
+
+test('every text the screens name is there', () => {
+  const src = path.join(import.meta.dirname, '..', '..', 'src');
+  const code = fs.readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file))
+    .map((file) => fs.readFileSync(path.join(src, file), 'utf8')).join('\n');
+  const named = [...code.matchAll(/\bt\('([\w.]+)'/g)].map(([, key]) => key);
+
+  assert.ok(named.length > 100);
+  assert.deepStrictEqual([...new Set(named)].filter((key) => !(key in en)), []);
 });
 
 test('no text is empty', () => {

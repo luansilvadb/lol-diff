@@ -629,6 +629,8 @@
   "live.runeDiff": "{n} runes differ from the suggestion",
   "live.runeDiffOne": "1 rune differs from the suggestion",
   "live.runesUnread": "Your page could not be read: this is the suggested one",
+  "live.noRunes": "The runes of this match have not been read yet.",
+  "live.noEnemyRunes": "The enemies' runes have not been read yet.",
   "live.unknownChampion": "unknown champion",
   "live.unknownRune": "Unknown rune",
   "live.suggestionLabel": "Suggestion:",
