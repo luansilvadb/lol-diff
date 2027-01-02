@@ -1,6 +1,6 @@
 //! The whole build of a match: what is held, what is still to be bought, in order, and why.
 
-use gamedata::{Item, LaneStart, LEAST_SHARE};
+use gamedata::{Item, LaneStart, Shares, LEAST_SHARE};
 
 use super::choose::{best, ranked, Chosen};
 use super::question::Match;
@@ -21,6 +21,12 @@ fn places(lane: Option<&str>) -> usize {
 
 /// Items worth a thought instead of one of the build.
 const OTHERS: usize = 5;
+
+/// What the game calls the Tear and all that is made of it: worth little until they have gathered
+/// their mana, which takes a good part of the match.
+const GATHERS: &str = "TearItems";
+/// Finished items after which nobody begins one: of 11 thousand bought in patch 16.24, 2% came later.
+const TOO_LATE: usize = 3;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
@@ -43,6 +49,17 @@ fn is_finished(item: &Item) -> bool {
     matches!(item.category.as_str(), "legendary" | "epic")
 }
 
+fn gathers(item: &Item) -> bool {
+    item.alone.iter().any(|group| group == GATHERS)
+}
+
+/// `shares` without what would be begun too late, once this many items are finished.
+fn in_time(db: &Db, game: &Match, shares: &Shares, finished: usize) -> Shares {
+    let begun = game.me.items.iter().filter_map(|id| db.item(*id)).any(gathers);
+    let fits = |id: u32| finished < TOO_LATE || begun || !db.item(id).is_some_and(gathers);
+    shares.iter().filter(|(id, _)| fits(*id)).copied().collect()
+}
+
 pub fn plan(db: &Db, game: &Match) -> Plan {
     let lane = game.me.lane.as_deref();
     let parts: Vec<Option<f64>> = game.me.items.iter().map(|id| Some(f64::from(*id))).collect();
@@ -55,7 +72,8 @@ pub fn plan(db: &Db, game: &Match) -> Plan {
     let told = |chosen: &Chosen| Choice { id: chosen.item.id, why: reasons(db, game, chosen) };
     while held.len() < places(lane) {
         let scene = Scene::of(db, game, held.len());
-        let lists = if held.is_empty() { [&start.first, &start.later] } else { [&start.later, &start.first] };
+        let [first, later] = [&start.first, &start.later].map(|shares| in_time(db, game, shares, held.len()));
+        let lists = if held.is_empty() { [&first, &later] } else { [&later, &first] };
         // The parts in the bag go into the next item only.
         let parts = if order.is_empty() { &parts[..] } else { &[] };
         let Some(chosen) = best(db, lists, &scene, &held, parts) else { break };
@@ -72,7 +90,7 @@ pub fn plan(db: &Db, game: &Match) -> Plan {
     let scene = Scene::of(db, game, held.len());
     let mut others: Vec<Choice> = Vec::new();
     for list in [&start.later, &start.first] {
-        for chosen in ranked(db, &usual(list), &scene, &[], &[]) {
+        for chosen in ranked(db, &usual(&in_time(db, game, list, begun)), &scene, &[], &[]) {
             let is_new = !held.iter().any(|item| item.id == chosen.item.id) && !others.iter().any(|one| one.id == chosen.item.id);
             if is_new && others.len() < OTHERS {
                 others.push(told(&chosen));
@@ -82,6 +100,6 @@ pub fn plan(db: &Db, game: &Match) -> Plan {
     Plan { start: Some(start.clone()), held: bag, order, others }
 }
 
-fn usual(shares: &gamedata::Shares) -> gamedata::Shares {
+fn usual(shares: &Shares) -> Shares {
     shares.iter().filter(|(_, share)| *share >= LEAST_SHARE).copied().collect()
 }

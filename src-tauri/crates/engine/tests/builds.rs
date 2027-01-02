@@ -90,6 +90,21 @@ fn what_is_held_stays_and_what_is_begun_goes_on() {
 }
 
 #[test]
+fn what_has_to_gather_mana_is_not_begun_late() {
+    let place = |share: f64, bag: &[u32]| {
+        let later = [(USUAL, 30.0), (WOUND, 20.0), (PIERCER, 15.0), (GROWER, share), (BURNER, 5.0), (FANG, 4.0)];
+        let mut game = against(&[]);
+        game.me.items = bag.to_vec();
+        let plan = plan(&db(&[(USUAL, 30.0)], &later), &game);
+        (ids(&plan).iter().filter(|id| **id != SWIFT).position(|id| *id == GROWER), plan.others.iter().any(|one| one.id == GROWER))
+    };
+    assert_eq!(place(18.0, &[]), (Some(2), false), "third");
+    assert_eq!(place(10.0, &[]), (None, true), "it would be the fourth: only a thought for the start");
+    assert_eq!(place(10.0, &[USUAL, WOUND, PIERCER]), (None, false));
+    assert_eq!(place(10.0, &[USUAL, WOUND, PIERCER, TEAR]), (Some(0), false), "begun in time, it is finished");
+}
+
+#[test]
 fn free_boots_on_their_way_are_not_what_to_go_for_next() {
     let world = db(&[(USUAL, 30.0)], &LATER);
     let mut game = against(&[]);

@@ -21,6 +21,8 @@ pub const CLOAK: u32 = 20;
 pub const GROWER: u32 = 21;
 pub const GROWN: u32 = 99;
 pub const TOME: u32 = 50;
+/// What `GROWER` is made of besides, and gathers as it does.
+pub const TEAR: u32 = 51;
 pub const BOOTS: u32 = 1001;
 pub const SWIFT: u32 = 60;
 pub const STEEL: u32 = 61;
@@ -48,7 +50,11 @@ fn item((id, name, category, price, stats, flags): (u32, &str, &str, u32, Value,
     };
     json!({ "id": id, "nameEn": name, "gold": { "base": (if from.is_empty() { price } else { price / 4 }), "total": price },
         "tags": [], "from": from, "into": [], "category": category, "becomes": (if id == GROWER { vec![GROWN] } else { vec![] }),
-        "alone": (if [HOURGLASS, VEIL].contains(&id) { vec!["Guard"] } else { vec![] }),
+        "alone": (match id {
+            HOURGLASS | VEIL => vec!["Guard"],
+            GROWER | TEAR => vec!["TearItems"],
+            _ => vec![],
+        }),
         "features": { "stats": stats, "flags": flags, "passives": [] }, "icon": "" })
 }
 
@@ -79,6 +85,7 @@ pub fn files(first: &[(u32, f64)], later: &[(u32, f64)]) -> Vec<(&'static str, V
         (CLOAK, "Cloak", "legendary", 3000, json!({ "ap": 80, "mr": 50 }), json!({})),
         (GROWER, "Grower", "legendary", 3000, json!({ "ap": 80 }), json!({})),
         (TOME, "Tome", "component", 2250, json!({ "ap": 20 }), json!({})),
+        (TEAR, "Tear", "component", 400, json!({}), json!({})),
         (BOOTS, "Boots", "component", 300, json!({}), json!({})),
         (SWIFT, "Swift", "boots", 1100, json!({}), json!({})),
         (STEEL, "Steel", "boots", 1100, json!({ "armor": 25 }), json!({})),
