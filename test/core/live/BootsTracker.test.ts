@@ -58,3 +58,22 @@ test('an elixir or a sale is not taken for hidden boots', () => {
   tracker.track(game(1600, [...items, doran], 900), db, finished);
   assert.strictEqual(tracker.track(game(1603, items, 900 + db.itemById[doran].gold.sell), db, finished).me!.hiddenBoots, undefined);
 });
+
+test('opened in the middle of the match, it knows the boots by how fast the player walks', () => {
+  const at = (speed: number, items: number[] = [], perks: number[] = []) => {
+    const now = game(1500, items, 0, perks);
+    return { ...now, me: { ...now.me!, championId: 'Seraphine', stats: { moveSpeed: speed } } };
+  };
+  const seen = (...polls: LiveGame[]) => {
+    const tracker = new BootsTracker();
+    return polls.map((poll) => tracker.track(poll, db, finished).me!.hiddenBoots).at(-1);
+  };
+  // She walks at 330 without any; several pairs give 45, and plain Boots 25.
+  assert.deepStrictEqual(seen(at(375), at(375)), { id: null, finished: true });
+  assert.deepStrictEqual(seen(at(355), at(355)), { id: 1001, finished: false });
+  assert.deepStrictEqual(seen(at(412.5, [id('Phantom Dancer')]), at(412.5, [id('Phantom Dancer')])), { id: null, finished: true });
+  assert.strictEqual(seen(at(330), at(330)), undefined);
+  assert.strictEqual(seen(at(393.75), at(393.75)), undefined, 'a bonus on top');
+  assert.strictEqual(seen(at(390), at(375)), undefined, 'a bonus wearing off');
+  assert.deepStrictEqual(seen(at(375), at(375), at(480)), { id: null, finished: true }, 'known from then on');
+});

@@ -157,6 +157,18 @@ fn a_running_match_says_what_to_buy_with_the_gold_there_is() {
 }
 
 #[test]
+fn boots_in_the_slot_the_game_does_not_list_are_not_bought_again() {
+    let db = db(&[(USUAL, 30.0)], &LATER);
+    for boots in [json!({ "id": null, "finished": true }), json!({ "id": STEEL, "finished": true })] {
+        let mut request = running(json!([USUAL]), 350.0);
+        request.me.hidden_boots = serde_json::from_value(boots).unwrap();
+        let answer = match_screen(&db, &request).unwrap();
+        assert_eq!(answer.advice.main.map(|main| main.id), Some(HOURGLASS));
+        assert!(answer.steps.iter().filter(|step| [SWIFT, STEEL].contains(&step.id)).all(|step| step.state == StepState::Owned));
+    }
+}
+
+#[test]
 fn every_reason_has_its_words_in_both_languages() {
     let rules = ["armor", "resist", "healers", "armored", "resistant", "healthy", "assassins", "attackers", "shielders"];
     let keys = rules.iter().flat_map(|rule| [format!("why.{rule}"), format!("why.{rule}.team")]);

@@ -3,8 +3,10 @@
 // go straight there, and the API lists only slots 0–6 (the Magical Footwear rune's boots land
 // there too). Per match this remembers the boots once seen, assumes the rune's boots once granted,
 // and reads gold the visible inventory does not explain (hiddenSpend.ts) as boots bought or
-// upgraded in that slot.
+// upgraded in that slot. Opened in the middle of a match it saw none of that, and goes by how fast
+// the player walks (bootsBySpeed.ts).
 import type { Db } from '../data/types.ts';
+import { bootsBySpeed } from './bootsBySpeed.ts';
 import { hiddenSpend } from './hiddenSpend.ts';
 import type { HiddenBoots, LiveGame } from './types.ts';
 
@@ -39,7 +41,7 @@ function afterHiddenPurchase(seen: HiddenBoots | null, spent: number): HiddenBoo
 
 export class BootsTracker {
   private seen: HiddenBoots | null = null;
-  private last: { t: number; gold: number; items: number[] } | null = null;
+  private last: { t: number; gold: number; items: number[]; speed: number | undefined } | null = null;
 
   reset() { this.seen = null; this.last = null; }
 
@@ -50,13 +52,15 @@ export class BootsTracker {
     if (this.last && game.gameTime < this.last.t - 30) this.reset();
     const visible = me.items.find((id) => finished.has(id)) ?? me.items.find((id) => id === BOOTS || id === RUNE_BOOTS);
     const prev = this.last;
-    this.last = { t: game.gameTime, gold: me.gold, items: me.items.slice() };
+    this.last = { t: game.gameTime, gold: me.gold, items: me.items.slice(), speed: me.stats?.moveSpeed };
     if (visible !== undefined) {
       this.seen = { id: visible, finished: finished.has(visible) };
       return game;
     }
     if (!this.seen && runeBootsGranted(game)) this.seen = { id: RUNE_BOOTS, finished: false };
     if (prev) this.seen = afterHiddenPurchase(this.seen, hiddenSpend(db, prev, this.last));
+    // The same speed twice is no bonus that is wearing off.
+    if (!this.seen?.finished && prev?.speed === this.last.speed) this.seen = bootsBySpeed(me, db, finished) ?? this.seen;
     return this.seen ? { ...game, me: { ...me, hiddenBoots: { ...this.seen } } } : game;
   }
 }

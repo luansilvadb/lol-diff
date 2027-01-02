@@ -13,7 +13,7 @@ function runePageOf(full: RawJson): LiveRunePage | null {
   };
 }
 
-// Every number the game reports: the moments of a match keep them all.
+// Every number the game reports.
 function statsOf(raw: RawJson): Record<string, number> {
   const numbers = Object.entries(raw || {}).filter((entry): entry is [string, number] => typeof entry[1] === 'number');
   return Object.fromEntries(numbers.map(([name, value]) => [name, Math.round(value * 100) / 100]));
