@@ -23,7 +23,7 @@ export function useDetails() {
     return () => { unsubscribe(); modal.close(); };
   }, [champSelect, modal]);
   const open = (championId: string) => {
-    const spec = () => ({ title: data.champName(championId), body: <DraftDetails championId={championId} onOpen={open} /> });
+    const spec = () => ({ title: data.champName(championId), body: <DraftDetails championId={championId} /> });
     const state = champSelect.store.get();
     const { source, model } = currentDraft(client.store.get().draft, state);
     if (!model) { modal.open(spec()); return; }

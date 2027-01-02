@@ -4,7 +4,6 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import type { CounterPick } from '../../../src/core/recommendation/generatedTypes.ts';
 import { FocusHero } from '../../../src/features/champSelect/components/FocusHero.tsx';
-import { MoreCounters } from '../../../src/features/champSelect/components/MoreCounters.tsx';
 import { PickerGrid } from '../../../src/features/champSelect/components/PickerGrid.tsx';
 import { PickReasons } from '../../../src/features/champSelect/components/PickReasons.tsx';
 import { RecCard } from '../../../src/features/champSelect/components/RecCard.tsx';
@@ -30,12 +29,11 @@ function html(screen: ReactNode): string {
 const read = (screen: ReactNode) => words(html(screen)).join(' | ');
 
 const PLACES: Record<string, (rec: CounterPick) => ReactNode> = {
-  card: (rec) => createElement(RecCard, { rec, place: 0, count: 1, active: false, onClick: () => {} }),
+  card: (rec) => createElement(RecCard, { rec, place: 0, active: false, onClick: () => {} }),
   focus: (rec) => createElement(FocusHero, { pick: rec, championId: rec.id }),
   grid: (rec) => createElement(PickerGrid, {
     champions: [{ id: rec.id, name: 'Ahri' }] as never, taken: new Set<string>(), marked: [], scores: rec.measured ? { [rec.id]: rec.score } : {}, onPick: () => {},
   }),
-  'more counters': (rec) => createElement(MoreCounters, { recs: [rec], onPick: () => {} }),
 };
 
 for (const [place, screen] of Object.entries(PLACES)) {
@@ -65,4 +63,11 @@ test('a card with no reason to give keeps no room for one', () => {
   const room = (rec: CounterPick) => html(PLACES.card(rec)).includes('draft-rec-why');
 
   assert.deepStrictEqual([room(pick(true)), room({ ...pick(false), reasons: [] })], [true, false]);
+});
+
+test('the row has everyone for the lane, not only those in sight', () => {
+  const recs = data.champions.slice(0, 20).map(({ id }) => ({ ...pick(true), id }));
+  const row = html(createElement(RecStrip, { recs, focus: null, role: 'MIDDLE', onPick: () => {} }));
+
+  assert.strictEqual(row.match(/class="draft-rec"/g)?.length, 20);
 });

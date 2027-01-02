@@ -2,7 +2,7 @@
 import { useDraftSource } from '../hooks/useDraftSource.ts';
 import { DetailsBody } from './DetailsBody.tsx';
 
-export function DraftDetails({ championId, onOpen }: { championId: string; onOpen: (championId: string) => void }) {
+export function DraftDetails({ championId }: { championId: string }) {
   const { source, model } = useDraftSource();
-  return model ? <DetailsBody source={source} model={model} championId={championId} onOpen={onOpen} /> : null;
+  return model ? <DetailsBody source={source} model={model} championId={championId} /> : null;
 }

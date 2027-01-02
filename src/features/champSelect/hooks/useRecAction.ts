@@ -8,13 +8,9 @@ import type { DraftModel } from '../types.ts';
 
 export function useRecAction(model: DraftModel, mine: string | null, openDetails: (championId: string) => void) {
   const service = useService(ChampSelectService);
-  return (championId: string): 'focused' | 'details' => {
+  return (championId: string) => {
     if (!model.live) service.setAlly(ROLES.indexOf(model.myRole), championId);
     else if (!mine) service.setPreview(championId);
-    else {
-      openDetails(championId);
-      return 'details';
-    }
-    return 'focused';
+    else openDetails(championId);
   };
 }

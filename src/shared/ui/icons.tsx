@@ -1,4 +1,4 @@
-// Line icons of the sidebar, the search and the download, and the position glyphs (lane
+// Line icons of the sidebar, the search, the download and the ends of a row, and the position glyphs (lane
 // highlighted on a 3-lane map square).
 // The paths are constants of this file, never user data.
 // The sidebar's sections (SectionName).
@@ -10,6 +10,7 @@ const NAV: Record<string, string> = {
   settings: `<path ${stroke} d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle ${stroke} cx="15" cy="7" r="2"/><circle ${stroke} cx="9" cy="17" r="2"/>`,
 };
 const SEARCH = `<circle ${stroke} cx="10.5" cy="10.5" r="6"/><path ${stroke} d="M15 15l5 5"/>`;
+const SIDES = { back: `<path ${stroke} d="M14.5 6l-6 6 6 6"/>`, next: `<path ${stroke} d="M9.5 6l6 6-6 6"/>` };
 const DOWNLOAD = `<path ${stroke} d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>`;
 
 const ROLE: Record<string, string> = {
@@ -25,5 +26,6 @@ const Svg = ({ paths }: { paths: string }) => <svg viewBox="0 0 24 24" aria-hidd
 
 export const NavIcon = ({ name }: { name: string }) => <Svg paths={NAV[name] || ''} />;
 export const SearchIcon = () => <Svg paths={SEARCH} />;
+export const SideIcon = ({ side }: { side: keyof typeof SIDES }) => <Svg paths={SIDES[side]} />;
 export const DownloadIcon = () => <Svg paths={DOWNLOAD} />;
 export const RoleIcon = ({ role }: { role: string | null | undefined }) => <Svg paths={(role && ROLE[role]) || NO_ROLE} />;
