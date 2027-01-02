@@ -23,7 +23,7 @@ pub struct CounterPick {
     pub id: String,
     /// Matches in 100 it wins more than the usual pick of the lane, below zero for fewer.
     pub score: f64,
-    /// Of the two lane opponents. None while the other is not known or they seldom met.
-    pub measured: Option<Evidence>,
+    /// Whether the score comes from matches: not while nobody else is in the draft.
+    pub measured: bool,
     pub reasons: Vec<Reason>,
 }

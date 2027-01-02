@@ -1,4 +1,4 @@
-//! Who to pick: the lane opponent, a team of one type of damage, and the pool the player chose.
+//! Who to pick: everybody of the draft, a team of one type of damage, and the pool the player chose.
 
 mod common;
 
@@ -6,11 +6,15 @@ use common::*;
 use engine::draft::{Draft, Taken};
 use engine::roles::RolePick;
 use engine::screens::{draft_board, draft_focus, DraftFocusRequest, DraftRequest};
-use engine::{champion_matchups, infer_roles, pick_of, suggest_counters, CounterPick, CounterQuery, Pool};
-use serde_json::json;
+use engine::{champion_matchups, infer_roles, pick_of, suggest_counters, CounterPick, CounterQuery, Db, Pool};
+use serde_json::{json, Value};
+
+fn taken(id: &str, lane: &str) -> Taken {
+    Taken { champion: id.into(), lane: Some(lane.into()) }
+}
 
 fn middle<'a>(facing: Option<&str>) -> CounterQuery<'a> {
-    let enemies = facing.iter().map(|id| id.to_string()).collect();
+    let enemies = facing.iter().map(|id| taken(id, "MIDDLE")).collect();
     CounterQuery { draft: Draft { lane: "MIDDLE".into(), facing: facing.map(String::from), enemies, ..Draft::default() }, ..CounterQuery::default() }
 }
 
@@ -31,18 +35,53 @@ fn whoever_does_well_against_the_lane_opponent_comes_first_and_says_so() {
     let picks = suggest(&middle(Some("Killer")));
     assert_eq!(told(&picks), [("Witch", 0.4), ("Me", -2.0)]);
     assert_eq!((keys(&picks[0]), keys(&picks[1])), (vec!["reason.goodAgainst"], vec!["reason.badAgainst"]));
-    assert_eq!(picks[1].measured.as_ref().map(|measured| measured.matches), Some(300));
+    assert!(picks.iter().all(|pick| pick.measured));
     // Nobody to face: all as good, the most at home in the lane first, and nothing measured.
     let first = suggest(&middle(None));
     assert_eq!(told(&first), [("Killer", 0.0), ("Witch", 0.0), ("Me", 0.0)]);
-    assert!(first.iter().all(|pick| pick.measured.is_none()));
+    assert!(first.iter().all(|pick| !pick.measured));
+}
+
+/// The small game where magic damage beats the tough, assassins go well with healers, and Witch does
+/// better than that against the tough.
+fn crossed() -> Db {
+    let table = |cells: &[(usize, usize, f64)]| {
+        let mut table = [[0.0; 8]; 8];
+        cells.iter().for_each(|(a, b, wins)| table[*a][*b] = *wins);
+        table
+    };
+    let lanes = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "SUPPORT"];
+    let usual: serde_json::Map<String, Value> = lanes.iter().map(|lane| (lane.to_string(), json!([0; 8].to_vec()))).collect();
+    let crosses = json!({ "usual": usual, "against": table(&[(0, 4, 1.0), (4, 0, -1.0)]), "beside": table(&[(2, 7, 0.5), (7, 2, 0.5)]),
+        "own": { "Witch": table(&[(0, 4, 0.2)])[..2] } });
+    let mut files = files(&[], &[]);
+    files.iter_mut().find(|(name, _)| *name == "matchups.json").unwrap().1["crosses"] = crosses;
+    Db::read(|name| files.iter().find(|(file, _)| *file == name).map(|(_, value)| value.to_string()))
+}
+
+#[test]
+fn everybody_in_the_draft_counts_and_not_only_the_lane_opponent() {
+    let list = |allies: &[Taken], enemies: &[Taken]| {
+        let draft = Draft { lane: "MIDDLE".into(), allies: allies.to_vec(), enemies: enemies.to_vec(), ..Draft::default() };
+        suggest_counters(&crossed(), &CounterQuery { draft, ..CounterQuery::default() })
+    };
+    let (tough, healer) = (taken("Giant", "TOP"), taken("Healer", "SUPPORT"));
+    let enemy = list(&[], std::slice::from_ref(&tough));
+    assert_eq!(told(&enemy), [("Witch", 3.6), ("Me", 3.0), ("Killer", 0.0)]);
+    assert_eq!(serde_json::to_value(&enemy[0].reasons).unwrap(), json!([{ "delta": 3.6, "key": "reason.goodAgainst", "params": { "champs": "Giant" } }]));
+    let ally = list(std::slice::from_ref(&healer), &[]);
+    assert_eq!((told(&ally)[0], keys(&ally[0])), (("Killer", 1.0), vec!["reason.goodWith"]));
+    // On the other side of the same two, what one wins the other loses.
+    let other = Draft { lane: "TOP".into(), enemies: vec![taken("Witch", "MIDDLE")], ..Draft::default() };
+    let giant = pick_of(&crossed(), &CounterQuery { draft: other, ..CounterQuery::default() }, "Giant").unwrap();
+    assert_eq!((giant.score, keys(&giant)), (-3.6, vec!["reason.badAgainst"]));
+    assert_eq!(told(&list(&[healer], &[tough])), [("Witch", 3.6), ("Me", 3.0), ("Killer", 1.0)]);
 }
 
 #[test]
 fn a_team_that_would_deal_only_physical_damage_loses_by_it() {
     let mut query = middle(None);
-    let ally = |id: &str, lane: &str| Taken { champion: id.into(), lane: Some(lane.into()) };
-    query.draft.allies = vec![ally("Giant", "TOP"), ally("Plain", "JUNGLE"), ally("Archer", "BOTTOM")];
+    query.draft.allies = vec![taken("Giant", "TOP"), taken("Plain", "JUNGLE"), taken("Archer", "BOTTOM")];
     let picks = suggest(&query);
     let killer = picks.last().unwrap();
     assert_eq!((killer.id.as_str(), killer.score, keys(killer)), ("Killer", -2.0, vec!["reason.onlyPhysical"]));

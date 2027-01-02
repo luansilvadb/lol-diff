@@ -124,3 +124,16 @@ fn square_art_loses_its_transparent_colour_and_rune_pictures_keep_theirs() {
     let item = std::fs::read(out.join("img/item/1001.png")).unwrap();
     assert_eq!(item.len(), keyed_png().len() - 18, "only that chunk is gone");
 }
+
+#[test]
+fn what_one_side_of_a_cross_wins_the_other_loses() {
+    let out = folder("crosses");
+    build(&network(), &out, false).unwrap();
+    let table: gamedata::Matchups = serde_json::from_slice(&std::fs::read(out.join("matchups.json")).unwrap()).unwrap();
+    let (crosses, kinds) = (table.crosses, 0..gamedata::KINDS);
+    assert_eq!((crosses.usual.len(), crosses.own.len() > 150), (5, true));
+    for (a, b) in kinds.clone().flat_map(|a| kinds.clone().map(move |b| (a, b))) {
+        assert!((crosses.against[a][b] + crosses.against[b][a]).abs() < 0.002, "{a} {b}");
+        assert!((crosses.beside[a][b] - crosses.beside[b][a]).abs() < 0.002, "{a} {b}");
+    }
+}

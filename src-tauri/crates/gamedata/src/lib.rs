@@ -18,7 +18,7 @@ mod worth;
 pub use champion::{Champion, ChampionSpell, DamageType, Role, ROLES};
 pub use item::{GoldValue, Item, ItemEffectText, ItemFeatures};
 pub use js_number::number_to_string;
-pub use lanes::{Counted, LaneMatchups, LaneStart, Lanes, Matchups, Shares, ENGINE_FILES, LANES_FILE, LEAST_SHARE, MATCHUPS_FILE};
+pub use lanes::{Counted, Crosses, Kind, LaneMatchups, LaneStart, Lanes, Matchups, Shares, ENGINE_FILES, KINDS, LANES_FILE, LEAST_SHARE, MATCHUPS_FILE};
 pub use locales::{DATA_LOCALES, FALLBACK_LOCALE};
 pub use meta::{DbMeta, RawDatabase};
 pub use runes::{Rune, RuneData, RuneTree, Shard, SummonerSpell};

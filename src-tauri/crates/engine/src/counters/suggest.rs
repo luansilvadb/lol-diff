@@ -4,10 +4,10 @@ use std::collections::HashSet;
 
 use gamedata::Champion;
 
-use super::reasons::{reasons, tens, tenth};
+use super::reasons::{reasons, tenth};
 use crate::draft::Draft;
 use crate::js::descending;
-use crate::{CounterPick, Db, Evidence, Pool, Reason};
+use crate::{CounterPick, Db, Pool, Reason};
 
 /// Wins in 100 a champion of the player's pool is taken to bring. Nobody measured it: it only has to
 /// put whom the player chose ahead of champions about as good. What they usually play, and how well,
@@ -32,10 +32,10 @@ fn pool<'a>(query: &'a CounterQuery) -> impl Iterator<Item = &'a str> {
 fn scored(db: &Db, query: &CounterQuery, me: &Champion) -> CounterPick {
     let note = query.draft.note(db, db.matchups(), &me.id);
     let given = if pool(query).any(|id| id == me.id) { IN_POOL } else { 0.0 };
-    let mut all: Vec<Reason> = reasons(&note, query.draft.facing.as_deref());
+    let mut all: Vec<Reason> = reasons(&note);
     all.extend((given > 0.0).then(|| Reason::new(given, "reason.inPool")));
     all.sort_by(|a, b| descending(a.delta.unwrap_or(0.0), b.delta.unwrap_or(0.0)));
-    let measured = note.against.map(|(met, _)| Evidence { matches: met.matches, margin: tens(met.margin) });
+    let measured = !note.against.is_empty() || !note.beside.is_empty();
     CounterPick { id: me.id.clone(), score: tenth(note.wins() + given), measured, reasons: all }
 }
 

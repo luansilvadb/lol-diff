@@ -1,9 +1,11 @@
-//! What a pick is worth in a draft by what came of matches already played: who it meets in its
-//! lane, and a team that deals one type of damage. How strong a champion is overall is left out on
-//! purpose: that is the meta, which grows old in weeks and every other site tells.
+//! What a pick is worth in a draft by what came of matches already played: how it does with each ally
+//! and against each enemy (`crosses`), whom it meets in its lane, and a team that deals one type of
+//! damage. How strong a champion is overall is left out on purpose: that is the meta, which grows old
+//! in weeks and every other site tells.
 
 use gamedata::{Counted, DamageType, LaneMatchups, Matchups};
 
+use crate::crosses::Stand;
 use crate::Db;
 
 /// Somebody already picked.
@@ -18,7 +20,7 @@ pub struct Taken {
 pub struct Draft {
     pub lane: String,
     pub allies: Vec<Taken>,
-    pub enemies: Vec<String>,
+    pub enemies: Vec<Taken>,
     /// The enemy of my lane, when it is known.
     pub facing: Option<String>,
     pub banned: Vec<String>,
@@ -40,17 +42,20 @@ impl Meeting {
     }
 }
 
-/// What a pick wins in 100 matches more than another would, and from where.
+/// What a pick wins in 100 matches more than the usual one of the lane, and from whom.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Note {
-    pub against: Option<(Meeting, f64)>,
+    /// Each enemy and each ally something is known of.
+    pub against: Vec<(String, f64)>,
+    pub beside: Vec<(String, f64)>,
     /// With it the team deals only this type of damage.
     pub one_type: Option<(DamageType, f64)>,
 }
 
 impl Note {
     pub fn wins(&self) -> f64 {
-        self.against.map_or(0.0, |(_, wins)| wins) + self.one_type.map_or(0.0, |(_, wins)| wins)
+        let met = self.against.iter().chain(&self.beside).map(|(_, wins)| wins);
+        met.sum::<f64>() + self.one_type.map_or(0.0, |(_, wins)| wins)
     }
 }
 
@@ -67,7 +72,7 @@ pub fn meeting(lane: &LaneMatchups, me: &str, other: &str) -> Option<Meeting> {
 impl Draft {
     /// Nobody can pick a champion twice, nor one that is banned.
     pub fn is_free(&self, champion: &str) -> bool {
-        let taken = self.allies.iter().map(|ally| &ally.champion).chain(&self.enemies).chain(&self.banned);
+        let taken = self.allies.iter().chain(&self.enemies).map(|one| &one.champion).chain(&self.banned);
         !taken.into_iter().any(|one| one.eq_ignore_ascii_case(champion))
     }
 
@@ -84,11 +89,21 @@ impl Draft {
     }
 
     pub fn note(&self, db: &Db, table: &Matchups, champion: &str) -> Note {
-        let against = || {
-            let lane = table.lanes.get(&self.lane)?;
+        let stand = |id: &str, lane: Option<&str>| Stand::of(&table.crosses, db.champion(id)?, lane);
+        let me = stand(champion, Some(&self.lane));
+        let in_lane = |enemy: &Taken| {
+            let lane = table.lanes.get(&self.lane).filter(|_| self.facing.as_ref() == Some(&enemy.champion))?;
             let [worth, _] = lane.worth?;
-            let meeting = meeting(lane, champion, self.facing.as_deref()?)?;
-            Some((meeting, worth * meeting.gold / 100.0))
+            Some(worth * meeting(lane, champion, &enemy.champion)?.gold / 100.0)
+        };
+        let against = |enemy: &Taken| {
+            let crossed = me.as_ref().zip(stand(&enemy.champion, enemy.lane.as_deref())).map(|(me, other)| me.against(&other));
+            let wins = crossed.into_iter().chain(in_lane(enemy)).reduce(|a, b| a + b)?;
+            Some((enemy.champion.clone(), wins))
+        };
+        let beside = |ally: &Taken| {
+            let wins = me.as_ref()?.beside(&stand(&ally.champion, ally.lane.as_deref())?);
+            Some((ally.champion.clone(), wins))
         };
         let one_type = || {
             let dealt = self.dealt(db).filter(|dealt| db.damage(champion) == Some(*dealt))?;
@@ -98,6 +113,10 @@ impl Draft {
             };
             (wins.abs() > margin).then_some((dealt, wins))
         };
-        Note { against: against(), one_type: one_type() }
+        Note {
+            against: self.enemies.iter().filter_map(against).collect(),
+            beside: self.allies.iter().filter_map(beside).collect(),
+            one_type: one_type(),
+        }
     }
 }

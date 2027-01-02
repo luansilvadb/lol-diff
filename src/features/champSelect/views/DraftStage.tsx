@@ -44,7 +44,7 @@ export function DraftStage({ screen, model, source, unsupported }: Props) {
             <section className="draft-focus" aria-label={t('draft.focusLabel')}>
               {focus ? (
                 <>
-                  <FocusHero championId={focus} pick={pick} opponent={opponent} />
+                  <FocusHero championId={focus} pick={pick} />
                   <LoadoutStrip build={build} live={model.live} onDetails={() => openDetails(focus)} onBuild={() => showBuild(focus)} />
                 </>
               ) : <p>{t('draft.noResults')}</p>}
@@ -59,7 +59,7 @@ export function DraftStage({ screen, model, source, unsupported }: Props) {
         </div>
         <TeamColumn side="enemy" {...team} />
       </div>
-      <RecStrip recs={all} focus={focus} role={screen.model.myRole} opponent={opponent} onPick={(id) => { picker.dismiss(); choose(id); }} />
+      <RecStrip recs={all} focus={focus} role={screen.model.myRole} onPick={(id) => { picker.dismiss(); choose(id); }} />
     </div>
   );
 }

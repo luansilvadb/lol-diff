@@ -25,9 +25,9 @@ export type CounterPick = { id: string,
  */
 score: number, 
 /**
- * Of the two lane opponents. None while the other is not known or they seldom met.
+ * Whether the score comes from matches: not while nobody else is in the draft.
  */
-measured: Evidence | null, reasons: Array<Reason>, };
+measured: boolean, reasons: Array<Reason>, };
 
 export type RecommendedRunes = { primaryStyleId: number, subStyleId: number, selectedPerkIds: Array<number>, };
 

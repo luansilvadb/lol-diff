@@ -12,7 +12,7 @@ const model = fixture<DraftModel>({
   live: false, allies: [{ cellId: 2, championId: 'Ahri', role: 'MIDDLE', isMe: true }], enemies: [], bans: [], myRole: 'MIDDLE',
 });
 const asked: Asked = { source: 'manual', model, marked: null, preview: null };
-const picks = (...ids: string[]) => ids.map((id) => ({ id, score: 1, measured: null, reasons: [] }));
+const picks = (...ids: string[]) => ids.map((id) => ({ id, score: 1, measured: false, reasons: [] }));
 
 // An engine that suggests Zed and then Lux. `during` is what happens while the focus is on its way.
 function asking(during = (_change: () => void) => {}) {
@@ -36,13 +36,11 @@ test('the answer has the build of the champion in focus and the draft it is abou
   });
 });
 
-test('the list keeps its order from one pick to the next, and starts again for another lane', async () => {
+test('the same draft gives the same list, whatever was on screen before', async () => {
   const { question } = asking();
-  const before = (myRole: string) => fixture<DraftScreen>({ source: 'manual', model: { ...model, myRole }, all: picks('Lux', 'Zed') });
-  const listed = async (on: DraftScreen) => (await question.ask(on)).all.map((pick) => pick.id);
+  const before = fixture<DraftScreen>({ source: 'manual', model, all: picks('Lux', 'Zed') });
 
-  assert.deepStrictEqual(await listed(before('MIDDLE')), ['Lux', 'Zed']);
-  assert.deepStrictEqual(await listed(before('TOP')), ['Zed', 'Lux']);
+  assert.deepStrictEqual((await question.ask(before)).all, picks('Zed', 'Lux'));
 });
 
 test('a board and a focus worked out over different data are dropped', async () => {

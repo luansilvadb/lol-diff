@@ -6,7 +6,7 @@ import { Translator } from '../../../src/shared/i18n/Translator.ts';
 const name = (id: string) => `<${id}>`;
 
 test('a champion of a sentence has its name', () => {
-  assert.strictEqual(new Translator('pt-BR', name).t('draft.short.goodAgainst', { champ: 'Zed' }), 'bom contra <Zed>');
+  assert.strictEqual(new Translator('pt-BR', name).t('draft.short.goodAgainst', { champs: 'Zed' }), 'bom contra <Zed>');
 });
 
 test('several champions are a list in the language', () => {

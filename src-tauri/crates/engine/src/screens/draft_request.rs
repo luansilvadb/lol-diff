@@ -84,7 +84,7 @@ impl DraftRequest {
         let draft = Draft {
             lane: self.my_role.clone(),
             allies: allies.filter_map(taken).collect(),
-            enemies: ids(self.enemies.iter()).collect(),
+            enemies: self.enemies.iter().filter_map(taken).collect(),
             facing,
             banned: self.bans.iter().cloned().chain(hovered).collect(),
         };

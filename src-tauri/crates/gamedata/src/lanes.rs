@@ -58,10 +58,32 @@ pub struct LaneMatchups {
     pub met: BTreeMap<String, BTreeMap<String, (u32, i32, i32)>>,
 }
 
+pub const KINDS: usize = 8;
+/// What a champion is, as the game itself tells: magic damage, mage, assassin, support, toughness,
+/// control, mobility and healing.
+pub type Kind = [f64; KINDS];
+
+/// What any two champions change in who wins, in wins in 100. Learned from 250 thousand matches with
+/// the strength of each champion taken off, and proven on others.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Crosses {
+    /// What is usual in each lane: a champion counts by what it has more or less than it.
+    pub usual: BTreeMap<Role, Kind>,
+    /// A kind against another, and beside another.
+    pub against: [Kind; KINDS],
+    pub beside: [Kind; KINDS],
+    /// What each champion was seen to do against and beside each kind, beyond what others like it do.
+    /// A new one has none.
+    pub own: BTreeMap<String, [Kind; 2]>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Matchups {
-    /// Wins in 100 a team has less for dealing only one type of damage.
+    /// Wins in 100 a team has less for dealing only one type of damage, beyond what `crosses` tells.
     pub physical: Counted,
     pub magic: Counted,
+    // Databases published before it lack it.
+    #[serde(default)]
+    pub crosses: Crosses,
     pub lanes: BTreeMap<Role, LaneMatchups>,
 }

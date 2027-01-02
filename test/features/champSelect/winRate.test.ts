@@ -1,4 +1,4 @@
-// The places of the Draft that say a win rate: a champion whose matchup was not measured has none.
+// The places of the Draft that say a win rate: while nobody else is in the draft a champion has none.
 import { createElement, type ReactNode } from 'react';
 import { test } from 'vitest';
 import assert from 'node:assert';
@@ -18,7 +18,7 @@ import { data, draw, t, words } from '../../draw.ts';
 import { fixture } from '../../helpers.ts';
 
 const pick = (sure: boolean): CounterPick =>
-  ({ id: 'Ahri', score: 4, measured: sure ? { matches: 500, margin: 0.1 } : null, reasons: [{ key: 'reason.inPool', delta: 1 }] });
+  ({ id: 'Ahri', score: 4, measured: sure, reasons: [{ key: 'reason.inPool', delta: 1 }] });
 
 function html(screen: ReactNode): string {
   const registry = new ServiceRegistry();
@@ -31,7 +31,7 @@ const read = (screen: ReactNode) => words(html(screen)).join(' | ');
 
 const PLACES: Record<string, (rec: CounterPick) => ReactNode> = {
   card: (rec) => createElement(RecCard, { rec, place: 0, count: 1, active: false, onClick: () => {} }),
-  focus: (rec) => createElement(FocusHero, { pick: rec, championId: rec.id, opponent: 'Zed' }),
+  focus: (rec) => createElement(FocusHero, { pick: rec, championId: rec.id }),
   grid: (rec) => createElement(PickerGrid, {
     champions: [{ id: rec.id, name: 'Ahri' }] as never, taken: new Set<string>(), marked: [], scores: rec.measured ? { [rec.id]: rec.score } : {}, onPick: () => {},
   }),
@@ -48,15 +48,14 @@ for (const [place, screen] of Object.entries(PLACES)) {
   });
 }
 
-test('the details say over how many matches only when it was measured', () => {
+test('the details say what the rate means only when there is one', () => {
   const [sure, unsure] = [true, false].map((measured) => read(createElement(PickReasons, { pick: pick(measured) })));
-  const measured = t('draft.measured', { n: 500 });
 
-  assert.deepStrictEqual([sure.includes(measured), unsure.includes(measured)], [true, false]);
+  assert.deepStrictEqual([sure, unsure].map((text) => text.includes(t('draft.scoreHint'))), [true, false]);
 });
 
-test('picks that nothing tells apart are called the most played, not the best', () => {
-  const title = (rec: CounterPick) => read(createElement(RecStrip, { recs: [rec], focus: null, role: 'JUNGLE', opponent: 'DrMundo', onPick: () => {} }));
+test('while nobody else is in the draft the picks are called the most played, not the best', () => {
+  const title = (rec: CounterPick) => read(createElement(RecStrip, { recs: [rec], focus: null, role: 'JUNGLE', onPick: () => {} }));
 
   assert.ok(title(pick(true)).startsWith(t('draft.recommendations')));
   assert.ok(title({ ...pick(false), score: 0, reasons: [] }).startsWith(t('draft.mostPlayed')));

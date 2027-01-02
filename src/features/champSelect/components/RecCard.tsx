@@ -1,4 +1,4 @@
-// One suggestion: champion, win rate against the lane opponent where it is known, and its two main
+// One suggestion: champion, win rate in this draft, once somebody else is in it, and its two main
 // points in a few words; with none the card is only as tall as its name. When the draft changes the
 // order, the cards that stay move to their new places.
 import * as m from 'motion/react-m';
