@@ -1,6 +1,6 @@
 // One suggestion: champion, win rate against the lane opponent where it is known, and its two main
-// points in a few words. When the draft changes
-// the order, the cards that stay move to their new places.
+// points in a few words; with none the card is only as tall as its name. When the draft changes the
+// order, the cards that stay move to their new places.
 import * as m from 'motion/react-m';
 import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
 import { useTranslator } from '../../../shared/i18n/useT.ts';
@@ -20,6 +20,7 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
   const { t, locale } = useTranslator();
   const data = useGameData();
   const name = data.champName(rec.id);
+  const why = cardLine(rec.reasons, t);
   return (
     <m.button type="button" className="draft-rec" aria-pressed={active} onClick={onClick} layout="position" layoutDependency={place}
       initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE_OUT, delay: cascadeDelay(place, count) } }}
@@ -31,7 +32,7 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
           {rec.measured ? <span className="draft-rec-score cap num">{fmtWinRate(rec.score, locale)}</span> : null}
         </span>
       </span>
-      <span className="draft-rec-why">{cardLine(rec.reasons, t)}</span>
+      {why ? <span className="draft-rec-why">{why}</span> : null}
     </m.button>
   );
 }

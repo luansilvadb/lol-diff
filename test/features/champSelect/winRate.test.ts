@@ -20,12 +20,14 @@ import { fixture } from '../../helpers.ts';
 const pick = (sure: boolean): CounterPick =>
   ({ id: 'Ahri', score: 4, measured: sure ? { matches: 500, margin: 0.1 } : null, reasons: [{ key: 'reason.inPool', delta: 1 }] });
 
-function read(screen: ReactNode): string {
+function html(screen: ReactNode): string {
   const registry = new ServiceRegistry();
   registry.add(I18nService, new I18nService()).store.set({ translator: new Translator('en') });
   registry.add(DatabaseService, fixture<DatabaseService>({ store: new Store({ data }) }));
-  return words(draw(registry, screen)).join(' | ');
+  return draw(registry, screen);
 }
+
+const read = (screen: ReactNode) => words(html(screen)).join(' | ');
 
 const PLACES: Record<string, (rec: CounterPick) => ReactNode> = {
   card: (rec) => createElement(RecCard, { rec, place: 0, count: 1, active: false, onClick: () => {} }),
@@ -58,4 +60,10 @@ test('picks that nothing tells apart are called the most played, not the best', 
 
   assert.ok(title(pick(true)).startsWith(t('draft.recommendations')));
   assert.ok(title({ ...pick(false), score: 0, reasons: [] }).startsWith(t('draft.mostPlayed')));
+});
+
+test('a card with no reason to give keeps no room for one', () => {
+  const room = (rec: CounterPick) => html(PLACES.card(rec)).includes('draft-rec-why');
+
+  assert.deepStrictEqual([room(pick(true)), room({ ...pick(false), reasons: [] })], [true, false]);
 });
