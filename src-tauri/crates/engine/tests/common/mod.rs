@@ -106,7 +106,7 @@ pub fn files(first: &[(u32, f64)], later: &[(u32, f64)]) -> Vec<(&'static str, V
         "shards": [{ "id": 5008, "icon": "" }, { "id": 5001, "icon": "" }] });
     // 100 gold of a matchup is 1 win in 100; Killer makes 200 more than usual against Me.
     let matchups = json!({ "physical": [-2.0, 0.5], "magic": [-0.1, 0.5], "lanes": { "MIDDLE": {
-        "matches": { "Killer": 900, "Me": 500, "Witch": 700 }, "worth": [1.0, 0.2],
+        "matches": { "Killer": 900, "Me": 500, "Witch": 700, "Archer": 30 }, "worth": [1.0, 0.2],
         "met": { "Killer": { "Me": [300, 200, 50], "Witch": [300, -40, 50] } } } } });
     vec![
         ("champions.json", json!(champions)), ("items.json", json!(items.map(item))), ("runes.json", runes), ("summoners.json", json!([])),

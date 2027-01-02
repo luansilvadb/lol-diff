@@ -32,12 +32,12 @@ fn scored(db: &Db, query: &CounterQuery, me: &Champion) -> Result<CounterPick, E
     Ok(CounterPick { id: me.id.clone(), score: tenth(note.wins() + given), measured, reasons: all })
 }
 
-// Whoever is met in the lane, whoever the game says plays it, new ones too, and the player's own.
+// Whoever is played in the lane, new ones too, and the player's own. To have been met there is not
+// enough: among so many matches everybody was, and mastery alone would then put them first.
 fn candidates<'a>(db: &'a Db, query: &'a CounterQuery) -> impl Iterator<Item = &'a Champion> {
     let lane = &query.draft.lane;
-    let met = db.matchups().lanes.get(lane).into_iter().flat_map(|lane| lane.matches.keys());
-    let plays = db.champions().iter().filter(move |champion| champion.positions.contains(lane));
-    let ids = met.map(String::as_str).chain(plays.map(|champion| champion.id.as_str())).chain(pool(query));
+    let plays = db.champions().iter().filter(move |one| one.positions.contains(lane) || db.is_played(&one.id, lane));
+    let ids = plays.map(|champion| champion.id.as_str()).chain(pool(query));
     let mut seen = HashSet::new();
     ids.filter(move |id| seen.insert(*id)).filter_map(|id| db.champion(id))
 }

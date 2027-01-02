@@ -73,6 +73,13 @@ fn what_is_known_of_the_player_counts_within_a_limit() {
 }
 
 #[test]
+fn mastery_does_not_bring_in_a_champion_nobody_plays_in_the_lane() {
+    let mastery: JsMap<Option<f64>> = [("6".to_string(), Some(900_000.0))].into_iter().collect();
+    let picks = suggest(&CounterQuery { mastery: Some(&mastery), ..middle(None) });
+    assert!(picks.iter().all(|pick| pick.id != "Archer"), "{:?}", told(&picks));
+}
+
+#[test]
 fn a_champion_page_lists_only_proven_matchups() {
     let sides = |id: &str| {
         let all = champion_matchups(&db(&[], &[]), id, None);

@@ -74,6 +74,11 @@ impl Db {
         &self.matchups
     }
 
+    /// Whether enough people play the champion in the lane for it to have a list of its own there.
+    pub fn is_played(&self, champion: &str, lane: &str) -> bool {
+        self.lanes.get(champion).is_some_and(|lanes| lanes.contains_key(lane))
+    }
+
     /// What a champion starts from in a lane; in one it is not played in, as in its most usual.
     pub fn start(&self, champion: &str, lane: Option<&str>) -> Option<&LaneStart> {
         let lanes = self.lanes.get(champion)?;
