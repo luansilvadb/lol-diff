@@ -29,10 +29,7 @@ export function cardReasons(reasons: Reason[]): Reason[] {
 }
 
 // The translation key of a reason's few-word form.
-export function shortKey(reason: Reason): string {
-  if (reason.key === 'counter.history') return `draft.short.${(reason.delta ?? 0) > 0 ? 'historyGood' : 'historyBad'}`;
-  return reason.key.replace(/^reason\./, 'draft.short.');
-}
+export const shortKey = (reason: Reason): string => reason.key.replace(/^reason\./, 'draft.short.');
 
 // The line of a counter's card. A weak point says "but" only after a point to set it against.
 export function cardLine(reasons: Reason[], t: Translator['t']): string {

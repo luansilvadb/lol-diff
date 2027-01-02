@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use super::draft_request::DraftRequest;
 use super::asked::draft_match;
 use super::kit::{kit, KitAnswer};
-use crate::{pick_of, suggest_counters, CounterPick, Db, EngineError, LearningEntry};
+use crate::{pick_of, suggest_counters, CounterPick, Db};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -36,19 +36,17 @@ pub struct DraftFocus {
     pub setup: KitAnswer,
 }
 
-pub fn draft_board(db: &Db, request: &DraftRequest, history: &[Option<LearningEntry>]) -> Result<DraftBoard, EngineError> {
+pub fn draft_board(db: &Db, request: &DraftRequest) -> DraftBoard {
     let opponent = request.opponent(db);
-    let all = suggest_counters(db, &request.counters(history, opponent.clone()))?;
-    Ok(DraftBoard { all, opponent })
+    let all = suggest_counters(db, &request.counters(opponent.clone()));
+    DraftBoard { all, opponent }
 }
 
-pub fn draft_focus(
-    db: &Db, request: &DraftFocusRequest, history: &[Option<LearningEntry>],
-) -> Result<DraftFocus, EngineError> {
+pub fn draft_focus(db: &Db, request: &DraftFocusRequest) -> DraftFocus {
     let Some(focus) = request.focus.as_deref().filter(|id| !id.is_empty()) else {
-        return Ok(DraftFocus { pick: None, setup: KitAnswer::default() });
+        return DraftFocus { pick: None, setup: KitAnswer::default() };
     };
     let opponent = request.draft.opponent(db);
-    let pick = pick_of(db, &request.draft.counters(history, opponent), focus)?;
-    Ok(DraftFocus { pick, setup: kit(db, &draft_match(db, request, focus)) })
+    let pick = pick_of(db, &request.draft.counters(opponent), focus);
+    DraftFocus { pick, setup: kit(db, &draft_match(db, request, focus)) }
 }

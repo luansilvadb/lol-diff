@@ -24,7 +24,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             client::lcu_start, client::lcu_status, client::lcu_request, client::live_game_data,
             base::database_load, base::database_status,
-            screens::engine_history, screens::engine_draft, screens::engine_focus, screens::engine_champion, screens::engine_match,
+            screens::engine_draft, screens::engine_focus, screens::engine_champion, screens::engine_match,
             screens::engine_loading, screens::engine_roles,
             files::data_read_text, files::data_write_text, files::data_exists, files::data_rename, files::data_remove,
             files::data_list, files::data_modified,

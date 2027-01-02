@@ -8,6 +8,7 @@ import { MoreCounters } from '../../../src/features/champSelect/components/MoreC
 import { PickerGrid } from '../../../src/features/champSelect/components/PickerGrid.tsx';
 import { PickReasons } from '../../../src/features/champSelect/components/PickReasons.tsx';
 import { RecCard } from '../../../src/features/champSelect/components/RecCard.tsx';
+import { RecStrip } from '../../../src/features/champSelect/components/RecStrip.tsx';
 import { DatabaseService } from '../../../src/features/database/index.ts';
 import { ServiceRegistry } from '../../../src/shared/hooks/services.tsx';
 import { I18nService } from '../../../src/shared/i18n/I18nService.ts';
@@ -50,4 +51,11 @@ test('the details say over how many matches only when it was measured', () => {
   const measured = t('draft.measured', { n: 500 });
 
   assert.deepStrictEqual([sure.includes(measured), unsure.includes(measured)], [true, false]);
+});
+
+test('picks that nothing tells apart are called the most played, not the best', () => {
+  const title = (rec: CounterPick) => read(createElement(RecStrip, { recs: [rec], focus: null, role: 'JUNGLE', opponent: 'DrMundo', onPick: () => {} }));
+
+  assert.ok(title(pick(true)).startsWith(t('draft.recommendations')));
+  assert.ok(title({ ...pick(false), score: 0, reasons: [] }).startsWith(t('draft.mostPlayed')));
 });

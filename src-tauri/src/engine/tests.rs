@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use ::engine::screens::{draft_board, roles, DraftRequest, HistoryRequest, RolesRequest};
+use ::engine::screens::{draft_board, roles, DraftRequest, RolesRequest};
 
 use super::*;
 use crate::database::Published;
@@ -64,10 +64,10 @@ fn a_refusal_of_the_engine_is_an_error_and_an_unknown_champion_is_not_a_panic() 
     assert!(matches!(refused, Err(Error::Engine(EngineError::UnknownChampion(_)))));
     let draft: DraftRequest = serde_json::from_str(
         r#"{"live":true,"allies":[{"championId":"Nobody","role":"TOP","isMe":true}],"enemies":[{"championId":"Ghost","role":"TOP"}],
-            "bans":[],"myRole":"TOP","pool":{},"mastery":{},"pickableIds":[]}"#,
+            "bans":[],"myRole":"TOP","pool":{},"pickableIds":[]}"#,
     )
     .unwrap();
-    assert!(host.ask(&data, |db| draft_board(db, &draft, &[])).is_ok());
+    assert!(host.ask(&data, |db| Ok(draft_board(db, &draft))).is_ok());
     let lanes: RolesRequest = serde_json::from_str(r#"{"teams":[[{"cellId":0,"championId":"Nobody","role":null}]]}"#).unwrap();
     assert!(host.ask(&data, |db| Ok(roles(db, &lanes))).unwrap().answer.teams[0].is_empty());
 }
@@ -78,19 +78,6 @@ fn a_panic_is_an_error_and_the_next_answer_comes() {
     let data = showing(Some(base("panic", &format!("[{CHAMPION}]"))));
     assert!(matches!(host.ask(&data, |_| -> std::result::Result<(), EngineError> { panic!("on purpose") }), Err(Error::NoAnswer)));
     assert_eq!(ask(&host, &data).unwrap().answer, 1);
-}
-
-#[test]
-fn a_request_learns_from_the_matches_it_names_and_from_no_others() {
-    let host = EngineHost::default();
-    let upload = |json: &str| serde_json::from_str::<HistoryRequest>(json).unwrap().entries;
-    // A record that cannot be read is left out, not the whole history.
-    let first = host.history.keep(upload(r#"{"entries":[{"championId":"Garen"},7]}"#));
-    assert_eq!(host.history.of(first).unwrap().len(), 1);
-    assert!(host.history.of(0).unwrap().is_empty());
-    let next = host.history.keep(upload(r#"{"entries":[]}"#));
-    assert_ne!(first, next);
-    assert!(matches!(host.history.of(first), Err(Error::StaleHistory)));
 }
 
 // The order of a request's objects is the order the engine sums and lists in: it must reach the

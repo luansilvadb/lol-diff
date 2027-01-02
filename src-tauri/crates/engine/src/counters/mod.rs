@@ -1,8 +1,7 @@
 //! Counter-picks: how much each champion wins in real matches like this draft (`draft`), told
-//! with its reasons beside what is known of the player, and the champion detail's matchups.
+//! with its reasons, and the champion detail's matchups.
 
 mod matchups;
-mod personal;
 mod reasons;
 mod suggest;
 

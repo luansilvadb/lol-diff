@@ -8,9 +8,6 @@ pub enum EngineError {
     UnknownChampion(String),
     #[error("Unknown item {0}")]
     UnknownItem(u32),
-    // A list the answer needs came as null.
-    #[error("The request has no value for {0}")]
-    MissingValue(&'static str),
     #[error("The recipe of item {0} contains itself or is too deep")]
     RecipeTooDeep(u32),
 }

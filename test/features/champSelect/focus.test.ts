@@ -30,11 +30,8 @@ test('a counter card shows its best point and the worst weak one, or the next be
   assert.deepStrictEqual(cardReasons([]), []);
 });
 
-test('the history reason has a short form for each side', () => {
-  assert.deepStrictEqual(
-    [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.laneAhead', 1))],
-    ['draft.short.historyGood', 'draft.short.historyBad', 'draft.short.laneAhead'],
-  );
+test('a reason has a short form of its own', () => {
+  assert.strictEqual(shortKey(reason('reason.goodAgainst', 1)), 'draft.short.goodAgainst');
 });
 
 test('a counter card says "but" only with something before it to set the weak point against', () => {

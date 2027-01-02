@@ -1,7 +1,6 @@
 //! The recommendation engine over the database on screen: the base is read once, when the windows
 //! take it, and every answer says which base it was worked out with.
 
-mod history;
 mod load;
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -19,11 +18,10 @@ struct Loaded {
     db: Db,
 }
 
-/// What the engine works over, kept between requests: the database and the saved matches.
+/// What the engine works over, kept between requests.
 #[derive(Default)]
 pub struct EngineHost {
     base: Mutex<Option<Arc<Loaded>>>,
-    pub history: history::SavedHistory,
 }
 
 impl EngineHost {

@@ -40,7 +40,7 @@ export function createServices(dev: DevOptions): ServiceRegistry {
   const history = r.add(MatchHistoryService, new MatchHistoryService(storage, client, database));
   account = r.add(AccountService, new AccountService(storage, settings, history, client));
   r.add(BuildService, new BuildService());
-  const engine = r.add(EngineService, new EngineService(engineSource, database, settings, client, history));
+  const engine = r.add(EngineService, new EngineService(engineSource, database, settings, client));
   r.add(ExportService, new ExportService(client, database, settings));
   r.add(ChampSelectService, new ChampSelectService(client));
   const live = r.add(LiveGameService, new LiveGameService(database, client, history, { live: dev.live, roster: dev.roster ? JSON.parse(dev.roster) : null }));

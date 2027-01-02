@@ -1,10 +1,10 @@
-// Client games as learning entries for the engine (the engine, in Rust), merged with the matches
-// the app recorded itself.
+// Client games in the shape of the matches the app recorded itself, and merged with them: what the
+// player's record with each champion is counted from.
 import type { Db } from '../data/types.ts';
 import type { LearningEntry } from '../history/types.ts';
 import { REMAKE_SECONDS, type CompactGame } from './types.ts';
 
-// Role-based Summoner's Rift queues teach the engine; other modes play differently.
+// Role-based Summoner's Rift queues count; other modes play differently.
 const LEARN_QUEUES = [400, 420, 440, 480, 490, 700];
 
 // A full client game as a learning entry, or null when it does not teach anything (not a

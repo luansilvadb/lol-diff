@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::draft::{Draft, Taken};
-use crate::{CounterQuery, Db, JsMap, LearningEntry, Pool};
+use crate::{CounterQuery, Db, Pool};
 
 const TEAM: usize = 5;
 
@@ -40,14 +40,9 @@ pub struct DraftRequest {
     pub marked: Option<String>,
     #[cfg_attr(test, ts(type = "Record<string, string[]>"))]
     pub pool: Pool,
-    #[cfg_attr(test, ts(type = "Record<number, number>"))]
-    pub mastery: JsMap<Option<f64>>,
     // Champion keys the client lets the player pick.
     #[cfg_attr(test, ts(type = "number[]"))]
     pub pickable_ids: Vec<Option<f64>>,
-    // The version of the saved matches to learn from; 0 for none.
-    #[serde(default)]
-    pub history: u32,
 }
 
 fn id_of(seat: &DraftSeat) -> Option<&str> {
@@ -78,9 +73,9 @@ impl DraftRequest {
         (complete || played).then(|| id.to_string())
     }
 
-    /// What the draft asks of the counters: everyone already picked, and what is known of the
-    /// player. Live, only the champions the client lets the player pick.
-    pub fn counters<'a>(&'a self, history: &'a [Option<LearningEntry>], facing: Option<String>) -> CounterQuery<'a> {
+    /// What the draft asks of the counters: everyone already picked, and the player's
+    /// pool. Live, only the champions the client lets the player pick.
+    pub fn counters<'a>(&'a self, facing: Option<String>) -> CounterQuery<'a> {
         let others = || self.allies.iter().filter(|seat| !seat.is_me);
         // Hovered, a champion is nobody's yet, but it is no suggestion for the player either.
         let hovered = ids(others().filter(|seat| seat.hovering));
@@ -97,8 +92,6 @@ impl DraftRequest {
             draft,
             pickable: if self.live { &self.pickable_ids } else { &[] },
             pool: Some(&self.pool),
-            mastery: Some(&self.mastery),
-            history,
         }
     }
 }

@@ -1,5 +1,5 @@
-// Keeps the live client state (connection, game phase, game mode, champion select, mastery,
-// match roster with ranks) and reports every change through `send`. The connection itself
+// Keeps the live client state (connection, game phase, game mode, champion select, match
+// roster with ranks) and reports every change through `send`. The connection itself
 // (lockfile discovery, HTTPS, WebSocket events) lives in Rust and is passed in.
 import type { Db, Role } from '../data/types.ts';
 import type { RawJson } from '../shared/json.ts';
@@ -49,7 +49,6 @@ export class LcuWatcher {
   // The role the player chose in Draft: their position in modes without assigned roles.
   private myRole: Role | null = null;
   private rosterTimer: ReturnType<typeof setTimeout> | undefined;
-  mastery: Record<number, number> = {};
   pickable: number[] = [];
   private runePage: RawJson = null;
   // The champion select the draft is made from, kept to deduce its lanes again.
@@ -76,10 +75,6 @@ export class LcuWatcher {
     this.status = status;
     this.send('lcu:status', status);
     if (!status.connected) { this.setDraft(null); await this.setPhase('None'); return; }
-    try {
-      const list: RawJson[] = await this.lcu.get('/lol-champion-mastery/v1/local-player/champion-mastery');
-      this.mastery = Object.fromEntries((list || []).map((m) => [m.championId, m.championPoints]));
-    } catch { this.mastery = {}; }
     try { await this.setPhase(await this.lcu.get('/lol-gameflow/v1/gameflow-phase')); } catch { /* client still loading */ }
     try { await this.refreshSession(await this.lcu.get('/lol-champ-select/v1/session')); } catch { /* not in champ select */ }
   }

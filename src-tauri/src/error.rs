@@ -26,9 +26,6 @@ pub enum Error {
     /// There is no database to recommend anything from.
     #[error("no database: {0}")]
     NoDatabase(&'static str),
-    /// A request named saved matches that were replaced (platform/engine.ts reads this message).
-    #[error("history out of date")]
-    StaleHistory,
     /// What was working on the answer ended without one.
     #[error("no answer")]
     NoAnswer,

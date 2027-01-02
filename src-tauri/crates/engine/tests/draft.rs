@@ -1,4 +1,4 @@
-//! Who to pick: the lane opponent, a team of one type of damage, and what is known of the player.
+//! Who to pick: the lane opponent, a team of one type of damage, and the pool the player chose.
 
 mod common;
 
@@ -6,7 +6,7 @@ use common::*;
 use engine::draft::{Draft, Taken};
 use engine::roles::RolePick;
 use engine::screens::{draft_board, draft_focus, DraftFocusRequest, DraftRequest};
-use engine::{champion_matchups, infer_roles, pick_of, suggest_counters, CounterPick, CounterQuery, JsMap, LearningEntry, Pool};
+use engine::{champion_matchups, infer_roles, pick_of, suggest_counters, CounterPick, CounterQuery, Pool};
 use serde_json::json;
 
 fn middle<'a>(facing: Option<&str>) -> CounterQuery<'a> {
@@ -15,7 +15,7 @@ fn middle<'a>(facing: Option<&str>) -> CounterQuery<'a> {
 }
 
 fn suggest(query: &CounterQuery) -> Vec<CounterPick> {
-    suggest_counters(&db(&[], &[]), query).unwrap()
+    suggest_counters(&db(&[], &[]), query)
 }
 
 fn told(picks: &[CounterPick]) -> Vec<(&str, f64)> {
@@ -58,25 +58,18 @@ fn whoever_is_taken_banned_or_not_on_the_account_is_left_out() {
 }
 
 #[test]
-fn what_is_known_of_the_player_counts_within_a_limit() {
+fn the_pool_goes_ahead_of_who_is_about_as_good_and_never_hides_a_bad_matchup() {
     let pool: Pool = serde_json::from_value(json!({ "MIDDLE": ["Me", "Giant"] })).unwrap();
-    let mastery: JsMap<Option<f64>> = [("1".to_string(), Some(900_000.0))].into_iter().collect();
-    let won = json!({ "championId": "Me", "win": true, "items": [] });
-    let history: Vec<Option<LearningEntry>> = serde_json::from_value(json!(vec![won; 50])).unwrap();
-    let query = CounterQuery { pool: Some(&pool), mastery: Some(&mastery), history: &history, ..middle(None) };
-    let picks = suggest(&query);
-    assert_eq!((picks[0].id.as_str(), picks[1].id.as_str()), ("Me", "Giant"), "the pool, also where nobody else plays it");
-    assert!((picks[0].score - 1.5).abs() < 0.11, "{}", picks[0].score);
-    let worse = CounterQuery { pool: Some(&pool), mastery: Some(&mastery), history: &history, ..middle(Some("Killer")) };
-    assert_eq!(suggest(&worse)[0].id, "Giant", "and never hides a bad matchup");
-    assert!(pick_of(&db(&[], &[]), &query, "Nobody").unwrap().is_none());
+    let first = suggest(&CounterQuery { pool: Some(&pool), ..middle(None) });
+    assert_eq!(told(&first)[..2], [("Me", 1.0), ("Giant", 1.0)], "also where nobody else plays it");
+    let worse = CounterQuery { pool: Some(&pool), ..middle(Some("Killer")) };
+    assert_eq!(told(&suggest(&worse)), [("Giant", 1.0), ("Witch", 0.4), ("Me", -1.0)]);
+    assert!(pick_of(&db(&[], &[]), &worse, "Nobody").is_none());
 }
 
 #[test]
-fn mastery_does_not_bring_in_a_champion_nobody_plays_in_the_lane() {
-    let mastery: JsMap<Option<f64>> = [("6".to_string(), Some(900_000.0))].into_iter().collect();
-    let picks = suggest(&CounterQuery { mastery: Some(&mastery), ..middle(None) });
-    assert!(picks.iter().all(|pick| pick.id != "Archer"), "{:?}", told(&picks));
+fn a_champion_nobody_plays_in_the_lane_is_no_suggestion_for_having_been_met_there() {
+    assert!(suggest(&middle(None)).iter().all(|pick| pick.id != "Archer"));
 }
 
 #[test]
@@ -93,15 +86,15 @@ fn a_champion_page_lists_only_proven_matchups() {
 fn the_draft_screen_faces_the_enemy_of_the_lane_or_the_one_marked() {
     let db = db(&[(USUAL, 30.0), (HOURGLASS, 10.0)], &[]);
     let request = |live: bool, marked: Option<&str>| -> DraftRequest {
-        serde_json::from_value(json!({ "live": live, "allies": [], "bans": [], "myRole": "MIDDLE", "marked": marked, "pool": {}, "mastery": {},
+        serde_json::from_value(json!({ "live": live, "allies": [], "bans": [], "myRole": "MIDDLE", "marked": marked, "pool": {},
             "pickableIds": [], "enemies": [{ "championId": "Killer", "role": "MIDDLE" }, { "championId": "Plain", "role": "TOP" }] }))
         .unwrap()
     };
-    let facing = |request: &DraftRequest| draft_board(&db, request, &[]).unwrap().opponent;
+    let facing = |request: &DraftRequest| draft_board(&db, request).opponent;
     assert_eq!(facing(&request(false, None)).as_deref(), Some("Killer"));
     assert_eq!(facing(&request(true, Some("Plain"))).as_deref(), Some("Plain"));
     let focus = DraftFocusRequest { draft: request(false, None), focus: Some("Me".into()) };
-    let focus = draft_focus(&db, &focus, &[]).unwrap();
+    let focus = draft_focus(&db, &focus);
     assert_eq!(focus.pick.map(|pick| pick.score), Some(-2.0));
     assert_eq!(focus.setup.build.and_then(|build| build.enemy_id).as_deref(), Some("Killer"));
 }

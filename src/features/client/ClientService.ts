@@ -54,7 +54,6 @@ export class ClientService {
   get mode() { return this.watcher.mode; }
   get phase() { return this.watcher.phase; }
   get roster() { return this.watcher.roster; }
-  get mastery() { return this.watcher.mastery; }
   get pickable() { return this.watcher.pickable; }
 
   // The player's position in modes without assigned roles comes from the role chosen in Draft.

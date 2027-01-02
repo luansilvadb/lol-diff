@@ -3,14 +3,12 @@
 
 mod build;
 mod counters;
-mod learning;
 mod loadout;
 mod request;
 mod text;
 
 pub use build::{Boots, Build, BuildItem, NextPurchase, Part, Purchase, Starter};
 pub use counters::{CounterPick, Evidence, Pool};
-pub use learning::{LearningEnemy, LearningEntry};
 pub use loadout::{RecommendedRunes, SkillOrder, Spells};
 pub use request::{HiddenBoots, ItemIds, Names};
 pub use text::{ParamValue, Params, Reason, TextKey};

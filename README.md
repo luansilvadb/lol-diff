@@ -14,7 +14,7 @@ A Windows app for **League of Legends**: what to pick against your lane opponent
 - **Draft:** how often each pick wins against your lane opponent, counted from real matches, with the reasons. Works by hand without the client too.
 - **Build:** made on the spot for your match. It starts from what the champion goes for in your lane, and a dozen plain rules move it to what the five enemies are; each item says why it is there. Items, runes and spells go to the League client with a button each.
 - **Match:** the next item to buy, following what the enemies bought, in the app and in a widget over the game.
-- **History:** your matches, kept on your computer. The suggestions of who to pick learn from them.
+- **History:** your matches, kept on your computer.
 - **Library:** every champion and item, offline, kept on the current patch by itself.
 
 For Summoner's Rift: queues with roles, custom games and the Practice Tool. The widget needs the game in **Borderless** or **Windowed** mode.

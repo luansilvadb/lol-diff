@@ -20,7 +20,6 @@ const HEADER: &str = "\
 // `UPDATE_TYPES=1 cargo test -p engine` writes it again.
 
 import type { Role } from '../data/types.ts';
-import type { LearningEntry } from '../history/types.ts';
 import type { HiddenBoots } from '../live/types.ts';
 import type { TextKey } from '../shared/json.ts';
 ";
@@ -35,7 +34,7 @@ fn declarations() -> Vec<String> {
         Reason, Evidence, CounterPick, RecommendedRunes, SkillOrder, Spells, Starter, Boots, BuildItem, Purchase, Part,
         NextPurchase, Build, Matchup, Matchups, NextSkill,
         // What the screens ask and are answered.
-        Answered<()>, Pick, TeamQuery, HistoryRequest, DraftSeat, DraftRequest, DraftBoard,
+        Answered<()>, Pick, TeamQuery, DraftSeat, DraftRequest, DraftBoard,
         DraftFocusRequest, DraftFocus, ChampionRequest, ChampionAnswer, MatchMe, MatchAlly, MatchEnemy, MatchRequest,
         ItemOption, AdviceState, Advice, StepState, StepPart, BuyStep, MatchAnswer, LoadingRequest, LoadingAnswer,
         RolePick, RolesRequest, RolesAnswer

@@ -2,7 +2,6 @@
 // `UPDATE_TYPES=1 cargo test -p engine` writes it again.
 
 import type { Role } from '../data/types.ts';
-import type { LearningEntry } from '../history/types.ts';
 import type { HiddenBoots } from '../live/types.ts';
 import type { TextKey } from '../shared/json.ts';
 
@@ -76,14 +75,9 @@ export type SeatPick = { championId?: string | null, role?: string | null, };
 
 export type TeamQuery = { me?: SeatPick | null, enemies?: Array<SeatPick | null> | null, };
 
-/**
- * An upload of the saved matches.
- */
-export type HistoryRequest = { entries: LearningEntry[], };
-
 export type DraftSeat = { championId: string | null, role: Role | null, isMe: boolean, hovering: boolean, };
 
-export type DraftRequest = { live: boolean, allies: Array<DraftSeat>, enemies: Array<DraftSeat>, bans: Array<string>, myRole: Role, marked: string | null, pool: Record<string, string[]>, mastery: Record<number, number>, pickableIds: number[], history: number, };
+export type DraftRequest = { live: boolean, allies: Array<DraftSeat>, enemies: Array<DraftSeat>, bans: Array<string>, myRole: Role, marked: string | null, pool: Record<string, string[]>, pickableIds: number[], };
 
 export type DraftBoard = { opponent: string | null, all: Array<CounterPick>, };
 
