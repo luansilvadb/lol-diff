@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::atoms::{self, Atom, Atoms};
 use super::elsewhere::Asked;
-use super::{claims, delivered, doubts, elsewhere, pieces, Base, Code, Finding};
+use super::{blows, claims, delivered, doubts, elsewhere, pieces, Base, Code, Finding};
 
 pub(super) const KEYS: [(&str, Slot); 5] =
     [("P", Slot::P), ("Q", Slot::Q), ("W", Slot::W), ("E", Slot::E), ("R", Slot::R)];
@@ -31,7 +31,7 @@ fn gathered(kit: &Value, key: &str, wanted: impl Fn(&Value) -> bool) -> Atoms {
         atoms::walk(&atoms::settled(ability), &mut found);
     }
     let pieces = pieces::mechanics(kit, key);
-    found.extend(elsewhere::several(key, &abilities, &pieces).map(|what| Atom { what, counted: true }));
+    found.extend(blows::told(key, &abilities, &pieces).into_iter().map(|what| Atom { what, counted: true }));
     if of_key(kit, key).count() > 1 {
         found.insert(Atom { what: "form".into(), counted: true });
     }

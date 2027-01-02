@@ -52,6 +52,12 @@ fn keeper() -> Ability {
     }
 }
 
+/// `case` with my skill shot also healing whoever lands it.
+pub fn drinking(mut case: Case) -> Case {
+    case.0[0].abilities[0].packets.push(packet(PacketEffect::Heal, 200.0, Aim::Caster));
+    case
+}
+
 /// My side: attacks, casts, heals itself and runs out of mana.
 pub fn bruiser() -> Fighter {
     Fighter {

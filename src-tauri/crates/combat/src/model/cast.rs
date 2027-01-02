@@ -57,6 +57,7 @@ pub(crate) struct Cast {
     pub aid: f64,
     /// Whether any heal of it is a share of the damage it did.
     pub drains: bool,
+    pub heals_on_hit: bool,
     pub pick: Option<Allies>,
     /// Share of on-hit effects it applies, and where when not on whom it is aimed at.
     pub on_hit: f64,

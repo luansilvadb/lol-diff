@@ -86,6 +86,7 @@ pub(crate) fn lower(
         life_steal: share(ability.life_steal),
         gives_back: ability.gives_back.map(|raw| kept(raw, ctx)),
         channel: ability.channel.map(channel),
+        heals_on_hit: ability.heals_on_hit,
         needs: ability.needs,
         shot: walkable(ability).then(|| {
             shot(

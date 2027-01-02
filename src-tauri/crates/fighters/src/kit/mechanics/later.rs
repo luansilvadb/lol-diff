@@ -7,7 +7,7 @@ use super::PASSIVE;
 use crate::context::Ctx;
 use crate::guess;
 use crate::kit::cast::targets;
-use crate::kit::{boost, control, hits, rank, shove};
+use crate::kit::{boost, control, heals, hits, rank, shove};
 use crate::words;
 
 /// The later parts of `slot`, each as something of its own that lands by itself.
@@ -58,6 +58,8 @@ fn part(ctx: &Ctx, kit: &Kit, mechanic: &Mechanic, rank: u8) -> Option<Ability> 
         let lost = sheet.shreds.iter().flat_map(|shred| boost::shred(ctx, shred, rank, Aim::Enemy));
         does.packets.extend(lost);
     }
+    // What a later part gives back waits for it to find someone.
+    does.heals_on_hit = heals::by_hitting(&does);
     Some(does)
 }
 

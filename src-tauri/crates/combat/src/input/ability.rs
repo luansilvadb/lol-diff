@@ -46,6 +46,8 @@ pub struct Ability {
     pub channel: Option<Channel>,
     /// A skill shot: whom it is aimed at may walk out of it. False always hits.
     pub aimed: bool,
+    /// Its heals come from hitting an enemy: they are worth the share of a use that finds one.
+    pub heals_on_hit: bool,
     /// Width of the line or radius of the area, in units; 0 when unknown.
     pub width: f64,
     /// Seconds from the end of the cast to all it does, damage included, during which whoever an

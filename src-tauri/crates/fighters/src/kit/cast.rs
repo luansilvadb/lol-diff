@@ -94,8 +94,7 @@ pub(super) fn charged(ctx: &Ctx, kit: &Kit, key: &Key, held: Option<Ability>) ->
     }
     ramps::strengthen(ctx, kit, key, &mut out);
     extends::stretch(ctx, kit, key.slot, &mut out.packets);
-    heals::after_resistances(sheet, &mut out.packets);
-    heals::replaced_attack(sheet, &mut out.packets);
+    heals::settle(ctx, sheet, rank, &mut out);
     shared::leave(sheet, &mut out);
     out.shape = shape(sheet, &out, mechanics::comes_back(kit, key.slot));
     if sheet.either {

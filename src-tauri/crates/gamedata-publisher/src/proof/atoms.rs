@@ -23,7 +23,7 @@ fn text<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
 }
 
 // A formula of nothing but zeros is no number at all.
-fn zero(formula: &Value) -> bool {
+pub(super) fn zero(formula: &Value) -> bool {
     let terms = formula.get("t").and_then(Value::as_array);
     terms.is_some_and(|terms| {
         terms.iter().all(|term| {

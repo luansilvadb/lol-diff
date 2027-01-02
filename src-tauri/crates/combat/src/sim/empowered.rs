@@ -59,6 +59,7 @@ fn carry<L: Ledger>(
         uses: used,
         on,
         dealt,
+        found: 1.0,
     };
     gifts(step, i, bundle, cast.pick, by, dose);
 }

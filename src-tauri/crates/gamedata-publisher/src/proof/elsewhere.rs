@@ -111,30 +111,3 @@ pub(super) fn never_an_area(base: &Base, id: &str, key: &str, what: &str) -> boo
     let text = slot.and_then(|slot| claims::short_text(base, id, slot));
     (what == "area" || what == delivered::name(Promise::Splash)) && text.is_some_and(|text| at_the_nearest(text))
 }
-
-/// A second cast is often written as a hit that lands twice, or as a second hit of damage, whether
-/// the key or a piece of its own holds it: a mark or a bonus the key merely sets off is no part of
-/// it. Every hit counts, of any form and even a copy, and each one past the second is told, so that
-/// losing any of them shows.
-pub(super) fn several(key: &str, abilities: &[&Value], pieces: &[(&str, &Value)]) -> impl Iterator<Item = String> {
-    fn hits(body: &Value) -> impl Iterator<Item = &Value> {
-        body.get("hits").and_then(Value::as_array).into_iter().flatten()
-    }
-    let damage = |hit: &&Value| {
-        let kind = hit.get("kind").and_then(Value::as_str);
-        matches!(kind, Some("Physical" | "Magic" | "True")) && hit.get("when").and_then(Value::as_str) == Some("Always")
-    };
-    // A piece that names no key is the passive's.
-    let its_own = |body: &Value| {
-        let named = ["slot", "release"].into_iter().find_map(|field| body.get(field)?.as_str());
-        named.map_or(key == "P", |slot| slot == key)
-    };
-    let all = || abilities.iter().flat_map(|ability| hits(ability));
-    let twice = all().filter_map(|hit| hit.get("count")?.as_f64()).any(|count| count > 1.0);
-    let own = all().filter(damage).count();
-    let theirs = pieces.iter().filter(|(_, body)| its_own(body));
-    let more: usize = theirs.map(|(_, body)| hits(body).filter(damage).count()).sum();
-    let told = if own > 0 { own + more } else { 0 };
-    let told = if twice { (told + 1).max(2) } else { told };
-    (2..=told).map(|nth| if nth == 2 { "several".to_string() } else { format!("several {nth}") })
-}

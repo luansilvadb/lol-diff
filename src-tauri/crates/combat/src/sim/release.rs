@@ -3,7 +3,7 @@
 use super::blow::{kept, Blow};
 use super::constants::MAX_SIDE;
 use super::deliver::{gifts, reach, strikes, Dose};
-use super::dodge::dodge;
+use super::dodge::{dodge, missed};
 use super::events::Events;
 use super::extras::quieted;
 use super::harm::{hold, sent};
@@ -37,11 +37,13 @@ pub(crate) fn release<L: Ledger>(
     if let Some(tag) = cast.seeks {
         events.bearing[c] = seek::turn(step, i, tag, range, &mut on);
     }
+    let aimed: f64 = on.iter().sum();
     dodge(step, i, c, uses, &mut on);
     wall::stop(step, i, cast, &mut on);
     if cast.payload.stopped {
         block(step, i, uses, &mut on);
     }
+    missed(step, (i, c), aimed, &on);
     on.iter_mut().for_each(|hit| *hit *= uses);
 
     events.used[c] += uses * cast.casts;
@@ -113,6 +115,7 @@ pub(crate) fn land<L: Ledger>(
         uses: 0.0,
         on: [0.0; MAX_SIDE],
         dealt: 0.0,
+        found: 1.0 - memory.missed,
     };
     if payload.over_seconds > 0.0 {
         let (part, left) = paid(payload.over_seconds, dt);
@@ -151,7 +154,7 @@ pub(crate) fn land<L: Ledger>(
             &payload.now,
             cast.pick,
             by,
-            Dose { uses, on, dealt },
+            Dose { uses, on, dealt, found: ticked.found },
         );
     }
     if payload.over_seconds > 0.0 {

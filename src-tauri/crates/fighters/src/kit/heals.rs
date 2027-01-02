@@ -1,8 +1,8 @@
 //! What heals by the damage behind it: life steal on abilities, healing by their damage alone,
 //! heals that last with a burn or with stacks, and damage taken that comes back.
 
-use combat::{DamageType, Effect, GivesBack, Heals, Packet, PacketEffect, Rule, Term};
-use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Timing, Trigger};
+use combat::{DamageType, Delivery, Effect, GivesBack, Heals, Packet, PacketEffect, Rule, Term};
+use gamedata::kit::{Ability, Hit, HitKind, Mechanic, Timing, Trigger, When};
 
 use super::mechanics::of_what_was_dealt;
 use crate::context::{ordinary, Ctx};
@@ -37,6 +37,36 @@ pub(super) fn after_resistances(sheet: &Ability, packets: &mut [Packet]) {
         if packet.amount.terms.iter().any(reads) {
             packet.amount = scaled(std::mem::take(&mut packet.amount), 100.0 / (100.0 + resist.max(0.0)));
         }
+    }
+}
+
+/// What a key's heals are once the whole of its cast is known.
+pub(super) fn settle(ctx: &Ctx, sheet: &Ability, rank: u8, out: &mut combat::Ability) {
+    after_resistances(sheet, &mut out.packets);
+    capped(ctx, sheet, rank, &mut out.packets);
+    replaced_attack(sheet, &mut out.packets);
+    // What an area put down to go off later gives its own side is for standing there, whoever else
+    // it finds: no sheet says it takes a hit.
+    out.heals_on_hit = sheet.lands_after.is_none() && by_hitting(out);
+}
+
+/// A skill shot heals by what it hits. Not by what is paid out while the champion is still casting
+/// it, which comes before anything is hit.
+pub(super) fn by_hitting(does: &combat::Ability) -> bool {
+    let still = |packet: &Packet| matches!(packet.delivery, Delivery::OverTime { seconds } if seconds <= does.cast_time);
+    let heals = |packet: &Packet| packet.effect == PacketEffect::Heal && !still(packet);
+    let harms = |packet: &Packet| matches!(packet.effect, PacketEffect::Damage(_));
+    does.aimed && does.packets.iter().any(harms) && does.packets.iter().any(heals)
+}
+
+/// A share of what was dealt restores "up to a maximum of" what the sheet keeps as the best case of
+/// the heal, with as many of it as the instances it counts.
+pub(super) fn capped(ctx: &Ctx, sheet: &Ability, rank: u8, packets: &mut [Packet]) {
+    let most = |hit: &&Hit| hit.kind == HitKind::Heal && hit.when == When::AtBest;
+    let Some(cap) = sheet.hits.iter().find(most).filter(|_| sheet.heals_off_dealt) else { return };
+    let ceiling = number(ctx, &cap.formula, rank) * cap.count;
+    for packet in packets.iter_mut().filter(|packet| packet.effect == PacketEffect::Heal) {
+        packet.amount.ceiling = Some(ceiling);
     }
 }
 

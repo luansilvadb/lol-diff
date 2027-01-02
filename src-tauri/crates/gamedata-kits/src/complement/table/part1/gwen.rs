@@ -3,6 +3,7 @@ use gamedata::kit::HitKind::{Heal, True};
 use gamedata::kit::Slot::E;
 use gamedata::kit::StateKind::Untargetable;
 use gamedata::kit::Trigger::Attack;
+use gamedata::kit::When::AtBest;
 
 use super::super::super::piece::{Fix, Gain, Num, Piece, Take};
 
@@ -19,9 +20,16 @@ const fn healed(at: &'static str, count: u8) -> Piece {
     Piece::Fix(Fix::AddPartOf { at, of: CUTS, share, count: Said(count), kind: Some(Heal) })
 }
 
+/// The most those cuts restore, one cap for each.
+const fn most_healed(at: &'static str, count: u8) -> Piece {
+    let of = Take("P", "healcap");
+    Piece::Fix(Fix::AddPartOf { at, of, share: None, count: Said(count), kind: Some(Heal) })
+}
+
 pub const PIECES: &[Piece] = &[
     // The number left there is the cap of the heal, not what each hit restores.
-    Piece::Fix(Fix::Drop("P", "healcap")),
+    // <https://wiki.leagueoflegends.com/en-us/Template:Data_Gwen/A_Thousand_Cuts>
+    Piece::Fix(Fix::When("P", "healcap", AtBest)),
     Piece::Fix(Fix::Explained("P", "Heal HealingPercent")),
     healed("P", 1),
     // It is a share of what got past the magic resistance.
@@ -46,8 +54,12 @@ pub const PIECES: &[Piece] = &[
     // The middle of each snip and each needle also cut.
     cuts("Q", 6),
     healed("Q", 6),
+    most_healed("Q", 6),
+    Piece::Fix(Fix::When("Q", "healcap", AtBest)),
     cuts("R", 9),
     healed("R", 9),
+    most_healed("R", 9),
+    Piece::Fix(Fix::When("R", "healcap", AtBest)),
     // All three casts, one, three and five needles.
     Piece::Fix(Fix::Explained("R", "mechanic")),
     // The first takes a quarter of a second, the other two half of one each.

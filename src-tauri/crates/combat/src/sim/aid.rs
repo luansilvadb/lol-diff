@@ -25,15 +25,15 @@ pub(crate) fn to_allies<L: Ledger>(
     parcel: &Parcel,
     allies: Allies,
     by: Source,
-    (uses, dealt): (f64, f64),
+    dose: (f64, f64, f64),
 ) {
     let helped = match allies.pick {
-        AllyPick::All | AllyPick::Others => to_all(step, i, parcel, allies, by, (uses, dealt)),
-        _ => to_one(step, i, parcel, allies, by, (uses, dealt)),
+        AllyPick::All | AllyPick::Others => to_all(step, i, parcel, allies, by, dose),
+        _ => to_one(step, i, parcel, allies, by, dose),
     };
     // However many it helped, it helped once.
     if parcel.heal.is_some() || !parcel.shields.is_empty() {
-        step.supported[i] += helped.min(uses);
+        step.supported[i] += helped.min(dose.0);
     }
 }
 
@@ -44,7 +44,7 @@ fn to_all<L: Ledger>(
     parcel: &Parcel,
     allies: Allies,
     by: Source,
-    (uses, dealt): (f64, f64),
+    (uses, dealt, found): (f64, f64, f64),
 ) -> f64 {
     let near = reached(step, i, allies);
     // It goes off once for everyone, and whoever is out of the fight just then sees a shield run
@@ -54,7 +54,7 @@ fn to_all<L: Ledger>(
     for (j, near) in step.roster.team(step.roster.side(i)).zip(near) {
         if near > 0.0 && (allies.pick == AllyPick::All || j != i) {
             let spent = if j == i { 1.0 } else { fighting };
-            put(step, i, j, parcel, by, (uses * near, dealt * near, spent));
+            put(step, i, j, parcel, by, (uses * near, dealt * near, spent, found));
             helped += if j == i { 0.0 } else { uses * near };
         }
     }
@@ -78,7 +78,7 @@ fn to_one<L: Ledger>(
     parcel: &Parcel,
     allies: Allies,
     by: Source,
-    (uses, dealt): (f64, f64),
+    (uses, dealt, found): (f64, f64, f64),
 ) -> f64 {
     let near = reached(step, i, allies);
     let states = &step.board.state;
@@ -92,7 +92,7 @@ fn to_one<L: Ledger>(
     for (&weight, j) in parts.iter().zip(step.roster.team(step.roster.side(i))) {
         let part = uses * weight;
         if part > 0.0 {
-            put(step, i, j, parcel, by, (part, dealt * weight, 1.0));
+            put(step, i, j, parcel, by, (part, dealt * weight, 1.0, found));
             helped += if j == i { 0.0 } else { part };
         }
     }
@@ -101,7 +101,7 @@ fn to_one<L: Ledger>(
     let unreached: f64 = liked.iter().zip(parts).map(|(liked, part)| liked - part).sum();
     let kept = 1.0 - presence + unreached;
     if kept > 0.0 && allies.pick.or_caster() {
-        put(step, i, i, parcel, by, (uses * kept, dealt * kept, 1.0));
+        put(step, i, i, parcel, by, (uses * kept, dealt * kept, 1.0, found));
     }
     helped
 }

@@ -42,6 +42,7 @@ pub(crate) struct CastMemory {
     /// Seconds of walking a skill shot is taking from each enemy, and those landed this step.
     pub hold: [f64; MAX_SIDE],
     pub holding: [f64; MAX_SIDE],
+    pub missed: f64, // Share of the last use that found nobody, where heals come from hitting.
     pub gray: Gray,
 }
 
@@ -193,8 +194,7 @@ impl Memory {
     }
 }
 
-/// Seconds over which one use comes out. People come into a large fight one after the other, so
-/// there what everyone has comes out over longer, short of holding up the next use.
+/// Seconds one use comes out over: longer where people come in one by one, short of the next use.
 fn window(regained: f64, stretch: f64) -> f64 {
     (WINDOW * stretch).min(1.0 / regained).max(WINDOW)
 }

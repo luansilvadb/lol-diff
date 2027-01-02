@@ -1,12 +1,12 @@
 //! What the published sheet counted and the new one does not, hit by hit and area by area.
 
-use gamedata_publisher::proof::{compare, Code, Compared, Kind};
+use gamedata_publisher::proof::{compare, prove, Code, Compared, Kind};
 use serde_json::{json, Value};
 
 use crate::proof_elsewhere::probe;
 use crate::proof_world::{hit, World};
 
-fn lost(published: &World, candidate: &World) -> Vec<String> {
+pub fn lost(published: &World, candidate: &World) -> Vec<String> {
     let (published, candidate) = (published.base(), candidate.base());
     let same = |_: Kind, _: &str| true;
     let compared =
@@ -87,4 +87,69 @@ fn shots_said_to_go_at_the_nearest_never_were_an_area() {
     };
     assert!(gone("Probe fires through all in a line."));
     assert!(!gone("Probe keeps firing at the nearest enemy."));
+}
+
+// Q with these hits, and the pieces of the probe's sheet.
+fn q_with(hits: &[Value], mechanics: Value) -> World {
+    let mut world = probe("Probe strikes.", &["Magic"]);
+    world.q("probe")["hits"] = json!(hits);
+    world.kits["probe"]["mechanics"] = mechanics;
+    world
+}
+
+fn when(source: &str, when: &str) -> Value {
+    let mut hit = magic(source);
+    hit["when"] = json!(when);
+    hit
+}
+
+#[test]
+fn an_ordinary_hit_lost_shows_beside_one_that_takes_a_condition_or_its_best() {
+    let mut published = q_with(&[magic("Base"), when("Wall", "IfCondition")], json!([]));
+    published.q("probe")["depends"] = json!([{ "what": "Wall", "on": "Wall" }]);
+    let mut candidate = q_with(&[when("Wall", "IfCondition")], json!([]));
+    candidate.q("probe")["depends"] = published.q("probe")["depends"].clone();
+    assert!(!lost(&published, &candidate).is_empty());
+    let best = q_with(&[magic("Base"), when("Most", "AtBest")], json!([]));
+    assert!(!lost(&best, &q_with(&[when("Most", "AtBest")], json!([]))).is_empty(), "the best one takes its place");
+    // Neither is a loss: a best case the fight never counted, and one the ordinary hit now stands for.
+    assert_eq!(lost(&best, &q_with(&[magic("Base")], json!([]))), [""; 0]);
+    assert_eq!(lost(&q_with(&[when("Most", "AtBest")], json!([])), &best), [""; 0]);
+}
+
+#[test]
+fn a_hit_lost_shows_where_only_pieces_hold_the_damage_of_a_key() {
+    // None of the key's own, two in one piece, whatever it calls its lists; and one beside a piece
+    // that is not the key's and still hits with the same kind.
+    let lists = |first: &[Value], each: &[Value]| json!([{ "Stored": { "slot": "Q", "first": first, "each": each } }]);
+    let two = q_with(&[], lists(&[magic("First")], &[magic("Each")]));
+    assert!(!lost(&two, &q_with(&[], lists(&[magic("First")], &[]))).is_empty());
+    let aside = json!({ "Spreads": { "on": [{ "Hit": "Q" }], "every": 1, "over": "Area", "hits": [magic("Splash")] } });
+    let own = json!({ "Later": { "slot": "Q", "hits": [magic("Blast")] } });
+    let published = q_with(&[], json!([own, aside.clone()]));
+    let mut emptied = own;
+    emptied["Later"]["hits"] = json!([]);
+    assert!(!lost(&published, &q_with(&[], json!([emptied.clone(), aside.clone()]))).is_empty());
+    // Moved into the key's own ability, it is the same hit of the same key.
+    assert_eq!(lost(&published, &q_with(&[magic("Blast")], json!([emptied, aside]))), [""; 0]);
+}
+
+#[test]
+fn what_pieces_alone_hold_proves_no_second_cast() {
+    let second = |own: &[Value], held: &[Value]| {
+        let mut world = q_with(own, json!([{ "Later": { "slot": "Q", "hits": held } }]));
+        world.english.champions.get_mut("Probe").unwrap().spells[0].description = "Recast to deal damage.".to_string();
+        let found = prove(&world.base(), Kind::Champion, "Probe");
+        found.iter().any(|finding| finding.at == "Q" && finding.what.starts_with("a second cast"))
+    };
+    assert!(second(&[], &[magic("One"), magic("Two")]));
+    assert!(!second(&[magic("One")], &[magic("Two")]));
+}
+
+#[test]
+fn a_hit_the_passive_hands_to_the_keys_it_awakens_stays_the_passive_s() {
+    let on_cooldown = json!([{ "OnCooldown": { "counted": [{ "Cast": "Q" }], "hits": [magic("Bolt")] } }]);
+    let published = q_with(&[magic("Base")], on_cooldown);
+    let candidate = q_with(&[magic("Base")], json!([{ "Awakens": { "slot": "Q", "hits": [magic("Bolt")] } }]));
+    assert_eq!(lost(&published, &candidate), [""; 0]);
 }

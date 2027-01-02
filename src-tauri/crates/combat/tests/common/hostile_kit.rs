@@ -160,6 +160,7 @@ impl Hostile {
                 replaces_attacks: self.yes(),
             }),
             aimed: self.yes(),
+            heals_on_hit: self.yes(),
             width: self.number(120.0),
             lands_after: self.number(0.5),
             shared: self.yes().then(|| Shared {

@@ -2,7 +2,7 @@
 
 use super::blow::{kept, Blow};
 use super::deliver::{gifts, strikes, Dose};
-use super::dodge::dodge;
+use super::dodge::{dodge, missed};
 use super::events::Events;
 use super::gray;
 use super::harm::{hold, sent};
@@ -37,6 +37,7 @@ pub(crate) fn ticking<L: Ledger>(step: &mut Step<L>, i: usize) {
             uses: memory.own.tick(dt) / out,
             on: memory.foes.each_mut().map(|burning| burning.tick(dt) / out),
             dealt: 0.0,
+            found: 1.0 - memory.missed,
         };
         // Nothing is left to burn on the dead.
         for (k, on) in dose.on.iter_mut().enumerate().take(aim.count) {
@@ -81,8 +82,10 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
         let open = step.aim[i].open(range);
         let shots = running * step.dt * channel.per_second.max(0.0) * step.view[i].free * open;
         let mut on = spread(&step.aim[i], range, cast.area, cast.crowd(roster.crowd));
+        let aimed: f64 = on.iter().sum();
         dodge(step, i, c, shots, &mut on);
         wall::stop(step, i, cast, &mut on);
+        missed(step, (i, c), aimed, &on);
         on.iter_mut().for_each(|hit| *hit *= shots);
         let kept = kept(cast, &step.aim[i], cast.crowd(roster.crowd));
         let blow = Blow::of(&kept).stealing(cast.life_steal);
@@ -98,6 +101,7 @@ pub(crate) fn channels<L: Ledger>(step: &mut Step<L>, i: usize, events: &mut Eve
             uses: shots,
             on,
             dealt,
+            found: 1.0 - step.board.memory[i].casts[c].missed,
         };
         gifts(step, i, &cast.payload.now, cast.pick, by, dose);
         if channel.on_hit > 0.0 {

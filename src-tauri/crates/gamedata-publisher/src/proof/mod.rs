@@ -3,6 +3,7 @@
 //!
 //! - `base`: one database as the proof reads it, with the fight's view of its sheets
 //! - `atoms`: what a sheet carries, hit by hit and effect by effect
+//! - `blows`: how many times each key hits, so that losing one hit shows
 //! - `pieces`: what only the kind of a champion's piece says, and whose key it is
 //! - `champion`, `gear`: what one record lacks on its own
 //! - `compare`: what the new database lost or changed against the published one
@@ -21,6 +22,7 @@
 mod aside;
 mod atoms;
 mod base;
+mod blows;
 mod carry;
 mod champion;
 mod claims;

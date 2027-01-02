@@ -13,15 +13,15 @@ use crate::model::parcel::Parcel;
 use crate::outcome::Source;
 use crate::rules::mitigation::multiplier;
 
-/// One parcel from `i` to `to`, `times` over, `dealt` being the damage behind it and `spent` how
-/// much of its shields finds them fighting.
+/// One parcel from `i` to `to`, `times` over, `dealt` being the damage behind it, `spent` how much
+/// of its shields finds them fighting and `found` the share of its heals there is a hit for.
 pub(crate) fn put<L: Ledger>(
     step: &mut Step<L>,
     i: usize,
     to: usize,
     parcel: &Parcel,
     by: Source,
-    (times, dealt, spent): (f64, f64, f64),
+    (times, dealt, spent, found): (f64, f64, f64, f64),
 ) {
     let live = step.view[i].live();
     let missing = step.view[to].missing;
@@ -40,7 +40,7 @@ pub(crate) fn put<L: Ledger>(
             local,
             ..Gift::default()
         };
-        cover(step, parcel, gift, worth, (times, dealt, spent));
+        cover(step, parcel, gift, worth, (times, dealt, spent, found));
     }
     let inbox = &mut step.inbox[to];
     if !parcel.shields.is_empty() {
@@ -96,7 +96,7 @@ fn cover<L: Ledger>(
     parcel: &Parcel,
     mut gift: Gift,
     worth: impl Fn(&Amount) -> f64,
-    (times, dealt, spent): (f64, f64, f64),
+    (times, dealt, spent, found): (f64, f64, f64, f64),
 ) {
     let (from, to) = (gift.from, gift.to);
     let taker = &step.view[to];
@@ -104,7 +104,8 @@ fn cover<L: Ledger>(
     let shields = power * (1.0 - taker.shield_break.clamp(0.0, 1.0));
     gift.times = times * spent;
     if let Some(heal) = &parcel.heal {
-        gift.heal = (worth(heal) * times + heal.of_dealt * dealt) * power;
+        // A share of what was dealt already is only of what found someone.
+        gift.heal = (worth(heal) * times * found + heal.of_dealt * dealt) * power;
     }
     for (amount, seconds, magic_only) in &parcel.shields {
         let value = worth(amount) * times * shields * spent;

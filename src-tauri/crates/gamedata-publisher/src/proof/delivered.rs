@@ -91,7 +91,7 @@ fn keeps(promise: Promise) -> (&'static str, &'static [&'static str]) {
                 "mechanic NeedsForm",
                 "form",
                 "charges",
-                "several",
+                "cast twice",
             ],
         ),
         Amplify => (

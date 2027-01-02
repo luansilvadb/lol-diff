@@ -173,6 +173,7 @@ fn each_attack(ctx: &Ctx, kit: &Kit, sheet: &Ability, hit: &Hit, rank: u8) -> Op
     let instant = Hit { timing: Timing::Instant, ..hit.clone() };
     let mut given = hits::aid(ctx, kit, Some(sheet.slot), std::slice::from_ref(&instant), rank);
     heals::after_resistances(sheet, &mut given);
+    heals::capped(ctx, sheet, rank, &mut given);
     if sheet.whom(&hit.source) == Whom::OtherAlly {
         return hits::whenever(Event::Every, 1.0 / ordinary().attack_speed, given);
     }

@@ -6,7 +6,7 @@ use super::at_line;
 use super::attacking::{held_up, rate};
 use super::constants::MAX_SIDE;
 use super::deliver::reach;
-use super::dodge::dodge;
+use super::dodge::{dodge, missed};
 use super::events::Events;
 use super::ledger::Ledger;
 use super::raise::holds_of;
@@ -151,7 +151,9 @@ fn on_enemies<L: Ledger>(
 ) -> [f64; MAX_SIDE] {
     let mut on = aimed(step, i, c, landed);
     let cast = &step.roster.units[i].casts[c];
+    let before: f64 = on.iter().sum();
     dodge(step, i, c, uses, &mut on);
+    missed(step, (i, c), before, &on);
     on.iter_mut().for_each(|hit| *hit *= uses);
     if cast.beside > 0.0 {
         on = reach(step, i, Reach::Splash(cast.beside), &on);

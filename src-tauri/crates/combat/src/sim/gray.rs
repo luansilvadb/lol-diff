@@ -9,9 +9,9 @@ use super::step::Step;
 /// What one cast is keeping.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Gray {
-    /// Seconds still to go, and those gone since the latest use.
+    /// Seconds still to go, and of them those of the first part, in which more is kept.
     left: f64,
-    age: f64,
+    early: f64,
     kept: f64,
     /// How much of a use the window stands for: in only part of the fights it was made.
     room: f64,
@@ -38,11 +38,12 @@ pub(crate) fn start<L: Ledger>(step: &mut Step<L>, i: usize, c: usize, uses: f64
     let gray = &mut step.board.memory[i].casts[c].gray;
     // A window that closed leaves nothing for the next one to make up.
     if gray.left <= 0.0 {
-        (gray.left, gray.room) = (0.0, 0.0);
+        (gray.left, gray.early, gray.room) = (0.0, 0.0, 0.0);
     }
     gray.room = (gray.room + uses).at_most(1.0);
     gray.left = refreshed(gray.left, rule.seconds, uses.at_most(1.0), step.dt);
-    gray.age = 0.0;
+    // As the window itself: a use takes a while to come out, which is no time added to the part.
+    gray.early = refreshed(gray.early, rule.first_seconds, uses.at_most(1.0), step.dt);
 }
 
 /// `lost` is the health `i` lost to damage in this step, and `paid` what all its keys took of it.
@@ -59,16 +60,19 @@ pub(crate) fn keep<L: Ledger>(step: &mut Step<L>, i: usize, (lost, paid): (f64, 
             continue;
         }
         // Of this step, the part that still falls in the first seconds counts for the more.
-        let early = ((rule.first_seconds - gray.age) / dt).clamp(0.0, 1.0);
+        let early = covered(gray.early, dt);
         let share = rule.share + (rule.first - rule.share) * early;
-        gray.kept += lost * share * covered(gray.left, dt);
+        // Those seconds are inside the window, not a share of it: a slice of a use leaves both
+        // shorter than the step, and one times the other would lose most of the first part.
+        let window = covered(gray.left, dt);
+        gray.kept += lost * (rule.share * window + (rule.first - rule.share) * early.at_most(window));
         if rule.most > 0.0 {
             // Part of a use has that part of the limit, as it has that part of the time.
             gray.kept = gray.kept.at_most(rule.most * gray.room);
         }
         // The price comes back on top of the cap. <https://wiki.leagueoflegends.com/en-us/Locke>
         gray.price += due * share;
-        gray.age += dt;
+        gray.early = (gray.early - dt).max(0.0);
         gray.left -= dt;
         if gray.left <= 0.0 {
             let kept = std::mem::take(&mut gray.kept) + std::mem::take(&mut gray.price);

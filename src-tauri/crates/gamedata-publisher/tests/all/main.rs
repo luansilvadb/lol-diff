@@ -9,6 +9,7 @@ mod proof_effects;
 mod proof_elsewhere;
 mod proof_forms;
 mod proof_hits;
+mod proof_losses;
 mod proof_pieces;
 mod proof_reader;
 mod proof_review;

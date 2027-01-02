@@ -20,6 +20,8 @@ pub(crate) struct Dose {
     pub on: [f64; MAX_SIDE],
     /// The damage this very use sent out, which some heals are a share of.
     pub dealt: f64,
+    /// Share of a use that found an enemy, which is all that heals by hitting are worth.
+    pub found: f64,
 }
 
 /// The damage of a bundle, on the enemies hit and around.
@@ -115,10 +117,10 @@ fn hand<L: Ledger>(
         return;
     }
     if let Some(own) = &bundle.own {
-        put(step, i, i, own, by, (dose.uses, dose.dealt, 1.0));
+        put(step, i, i, own, by, (dose.uses, dose.dealt, 1.0, dose.found));
     }
     if let (Some(ally), Some(pick)) = (&bundle.ally, pick) {
-        to_allies(step, i, ally, pick, by, (dose.uses, dose.dealt));
+        to_allies(step, i, ally, pick, by, (dose.uses, dose.dealt, dose.found));
     }
 }
 
@@ -132,7 +134,7 @@ fn foes<L: Ledger>(
     let aim = &step.aim[i];
     for (k, &times) in on.iter().enumerate().take(aim.count) {
         if times > 0.0 {
-            put(step, i, aim.first + k, parcel, by, (times, 0.0, 1.0));
+            put(step, i, aim.first + k, parcel, by, (times, 0.0, 1.0, 1.0));
         }
     }
 }
