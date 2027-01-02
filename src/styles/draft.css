@@ -25,7 +25,9 @@
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0;
   border: 0; border-radius: var(--r-control); background: transparent; text-align: left;
 }
-button.draft-slot { cursor: pointer; }
+/* Only the portrait answers the pointer: the slot is as wide as its column, most of it empty. */
+button.draft-slot { cursor: pointer; pointer-events: none; }
+button.draft-slot .draft-face { pointer-events: auto; }
 .draft-team.enemy .draft-slot { flex-direction: row-reverse; text-align: right; }
 .draft-slot-text { display: flex; flex-direction: column; min-width: 0; text-shadow: var(--team-halo); }
 .draft-slot-text strong { font-size: 15px; font-weight: 650; }
