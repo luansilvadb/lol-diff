@@ -1,0 +1,12 @@
+{
+  "schema": 10,
+  "version": "16.24.1",
+  "languages": [
+    "pt-BR",
+    "en"
+  ],
+  "builtAt": "2027-01-02T12:01:37.323Z",
+  "champions": 173,
+  "items": 214,
+  "failures": 0
+}
