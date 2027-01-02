@@ -6,14 +6,8 @@ use ::engine::screens::{draft_board, roles, DraftRequest, HistoryRequest, RolesR
 use super::*;
 use crate::database::Published;
 
-#[path = "tests/ahead.rs"]
-mod ahead;
-#[path = "tests/kept.rs"]
-mod kept;
-
-const CHAMPION: &str = r#"{"id":"Garen","key":86,"tags":["Fighter"],"resource":"NONE","info":{},"stats":{},"positions":["TOP"],
-    "positionRates":null,"archetypes":[],"damageType":"AD","attackType":"MELEE","ratings":{},"traits":{},"scaling":
-    {"ap":0,"ad":0,"attack":0,"onHit":0,"attackSpeed":0,"crit":0,"critChance":0},"spells":[],"passiveIcon":"","icon":""}"#;
+const CHAMPION: &str = r#"{"id":"Garen","key":86,"tags":["Fighter"],"info":{},"stats":{},"positions":["TOP"],
+    "positionRates":null,"damageType":"AD","attackType":"MELEE","ratings":{},"traits":{},"spells":[],"passiveIcon":"","icon":""}"#;
 const ITEM: &str = r#"{"id":1001,"nameEn":"Boots","gold":{"base":300,"total":300,"sell":210},"tags":[],"from":[],"into":[],
     "category":"boots","features":{"stats":{},"flags":{},"passives":[]},"icon":""}"#;
 
@@ -34,13 +28,8 @@ fn showing(shown: Option<Shown>) -> GameData {
     data
 }
 
-/// For what does not fail: nobody looks at it then.
-fn nothing() -> ScreenRequest {
-    ScreenRequest::Roles(RolesRequest { teams: Vec::new() })
-}
-
 fn ask(host: &EngineHost, data: &GameData) -> Result<Answered<usize>> {
-    host.ask(data, nothing, |db| Ok(db.champions().len()))
+    host.ask(data, |db| Ok(db.champions().len()))
 }
 
 #[test]
@@ -71,16 +60,24 @@ fn an_answer_names_its_base_and_another_base_is_read() {
 fn a_refusal_of_the_engine_is_an_error_and_an_unknown_champion_is_not_a_panic() {
     let host = EngineHost::default();
     let data = showing(Some(base("refusal", &format!("[{CHAMPION}]"))));
-    let refused = host.ask(&data, nothing, |db| ::engine::builds::Setup::of(db, &Default::default()).map(|_| ()));
+    let refused = host.ask(&data, |_| Err::<(), _>(EngineError::UnknownChampion("Nobody".into())));
     assert!(matches!(refused, Err(Error::Engine(EngineError::UnknownChampion(_)))));
     let draft: DraftRequest = serde_json::from_str(
         r#"{"live":true,"allies":[{"championId":"Nobody","role":"TOP","isMe":true}],"enemies":[{"championId":"Ghost","role":"TOP"}],
             "bans":[],"myRole":"TOP","pool":{},"mastery":{},"pickableIds":[]}"#,
     )
     .unwrap();
-    assert!(host.ask(&data, nothing, |db| draft_board(db, &draft, &[])).is_ok());
+    assert!(host.ask(&data, |db| draft_board(db, &draft, &[])).is_ok());
     let lanes: RolesRequest = serde_json::from_str(r#"{"teams":[[{"cellId":0,"championId":"Nobody","role":null}]]}"#).unwrap();
-    assert!(host.ask(&data, nothing, |db| Ok(roles(db, &lanes))).unwrap().answer.teams[0].is_empty());
+    assert!(host.ask(&data, |db| Ok(roles(db, &lanes))).unwrap().answer.teams[0].is_empty());
+}
+
+#[test]
+fn a_panic_is_an_error_and_the_next_answer_comes() {
+    let host = EngineHost::default();
+    let data = showing(Some(base("panic", &format!("[{CHAMPION}]"))));
+    assert!(matches!(host.ask(&data, |_| -> std::result::Result<(), EngineError> { panic!("on purpose") }), Err(Error::NoAnswer)));
+    assert_eq!(ask(&host, &data).unwrap().answer, 1);
 }
 
 #[test]

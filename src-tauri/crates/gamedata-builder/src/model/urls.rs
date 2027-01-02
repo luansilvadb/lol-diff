@@ -3,7 +3,7 @@
 
 use gamedata::FALLBACK_LOCALE;
 
-use crate::source::{CDRAGON, FORK};
+use crate::source::CDRAGON;
 
 const CLIENT: &str = "plugins/rcp-be-lol-game-data/global";
 const STATISTICS: &str = "plugins/rcp-fe-lol-champion-statistics/global/default";
@@ -52,11 +52,6 @@ pub fn perk_records(patch: &str) -> String {
     format!("{CDRAGON}/{patch}/game/perks.cdtb.bin.json")
 }
 
-/// The game's records of what no champion or item owns, the summoner spells among them.
-pub fn shared_records(patch: &str) -> String {
-    format!("{CDRAGON}/{patch}/game/shared.cdtb.bin.json")
-}
-
 /// The records of Summoner's Rift: what each of its modes sells and which spells it offers.
 pub fn rift_records(patch: &str) -> String {
     format!("{CDRAGON}/{patch}/game/data/maps/shipping/map11/map11.bin.json")
@@ -71,10 +66,6 @@ pub fn strings(patch: &str, locale: &str) -> String {
 /// The script of the client that carries how often each champion is picked in each position.
 pub fn statistics(patch: &str) -> String {
     format!("{CDRAGON}/{patch}/{STATISTICS}/rcp-fe-lol-champion-statistics.js")
-}
-
-pub fn fork_champions() -> String {
-    format!("{FORK}/champions.json")
 }
 
 /// A picture a client file names, such as "/lol-game-data/assets/ASSETS/Items/Icons2D/x.png".

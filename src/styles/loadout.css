@@ -10,7 +10,6 @@
 .loadout-verdict { margin-left: auto; color: var(--gold); font-weight: 650; }
 .loadout-current.sameKeystone .loadout-verdict { color: var(--text); }
 .loadout-current.differs .loadout-verdict { color: var(--loss); }
-.loadout-reasons { display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 .loadout-spells { display: flex; align-items: center; gap: 12px; }
 .loadout-spells .item-icon { width: 40px; height: 40px; }
 .loadout-spells strong { display: block; font-size: 15px; line-height: 20px; }

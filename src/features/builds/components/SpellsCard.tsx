@@ -2,23 +2,21 @@
 import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { joinList, SummonerIcon, useGameData } from '../../database/index.ts';
-import type { Found } from '../tuning.ts';
 import { spellVerdict } from '../verdicts.ts';
-import { Ghost } from './Ghost.tsx';
 
-interface Props { build: Build | null; found: Found; current: (number | null)[] | null | undefined }
+interface Props { build: Build; current: (number | null)[] | null | undefined }
 
-export function SpellsCard({ build, found, current }: Props) {
+export function SpellsCard({ build, current }: Props) {
   const t = useT();
   const data = useGameData();
-  const ids = found.runes && build ? build.spells.ids : null;
-  const names = (ids ?? []).map((id) => data.summoner(id)?.name || '').filter(Boolean);
-  const verdict = ids ? spellVerdict(ids, current) : null;
+  const { ids } = build.spells;
+  const names = ids.map((id) => data.summoner(id)?.name || '').filter(Boolean);
+  const verdict = spellVerdict(ids, current);
   return (
-    <section className="sup cp-card cp-spells" aria-label={t('loadout.spells')} aria-busy={!ids}>
+    <section className="sup cp-card cp-spells" aria-label={t('loadout.spells')}>
       <div className="cp-spells-main">
-        {ids ? ids.map((id) => <SummonerIcon key={id} id={id} />) : <Ghost shape="item-icon" count={2} />}
-        {ids ? <h2>{joinList(names, t('champion.and'))}</h2> : <Ghost shape="line" />}
+        {ids.map((id) => <SummonerIcon key={id} id={id} />)}
+        <h2>{joinList(names, t('champion.and'))}</h2>
       </div>
       {verdict && current ? (
         <div className={`cp-verdict ${verdict}`}>

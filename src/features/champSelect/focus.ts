@@ -14,27 +14,18 @@ export function focusOf(mine: string | null, preview: string | null, candidates:
   return mine ?? candidates.find((c) => c.id === preview)?.id ?? candidates[0]?.id ?? null;
 }
 
-// Only the want of matches weighs nothing. It is why a champion has no number, so neither cut
-// below may leave it out.
-const unmeasured = (reasons: Reason[]) => reasons.find((r) => !r.delta);
-
 // At most four reasons, strongest first; a weak point left out takes a place among them.
 export function headlineReasons(reasons: Reason[]): Reason[] {
   if (reasons.length <= HEADLINE) return reasons;
   const worst = reasons[reasons.length - 1];
-  const kept = [unmeasured(reasons), (worst.delta ?? 0) < 0 ? worst : undefined].filter((r): r is Reason => !!r);
-  const others = reasons.filter((r) => !kept.includes(r)).slice(0, HEADLINE - kept.length);
-  return reasons.filter((r) => kept.includes(r) || others.includes(r));
+  return (worst.delta ?? 0) < 0 ? [...reasons.slice(0, HEADLINE - 1), worst] : reasons.slice(0, HEADLINE);
 }
 
 // The two points of a counter's card: the best one and the worst weak point, or the next best.
-// Without a measurement the second place says so.
 export function cardReasons(reasons: Reason[]): Reason[] {
   const good = reasons.filter((r) => (r.delta ?? 0) > 0);
   const weak = reasons.findLast((r) => (r.delta ?? 0) <= WEAK);
-  const unknown = unmeasured(reasons);
-  const points = unknown ? [good[0] ?? weak, unknown] : [good[0], weak ?? good[1]];
-  return points.filter((r): r is Reason => !!r);
+  return [good[0], weak ?? good[1]].filter((r): r is Reason => !!r);
 }
 
 // The translation key of a reason's few-word form.

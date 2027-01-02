@@ -3,7 +3,6 @@ import { useRef } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
 import { ModalController } from '../../../shared/ui/overlays/ModalController.tsx';
-import type { Found } from '../../builds/index.ts';
 import type { DraftScreen } from '../draftScreen.ts';
 import { useRecAction } from '../hooks/useRecAction.ts';
 import { useShowBuild } from '../hooks/useShowBuild.ts';
@@ -17,11 +16,11 @@ import { SHOWN_RECS } from './RecStrip.tsx';
 // The list beyond the screen's counters is as long as the draft view used to be.
 const ALL_RECS = 12;
 
-interface Props { screen: DraftScreen; found: Found; model: DraftModel; championId: string; onOpen: (championId: string) => void }
+interface Props { screen: DraftScreen; model: DraftModel; championId: string; onOpen: (championId: string) => void }
 
-export function DetailsSections({ screen, found, model, championId, onOpen }: Props) {
+export function DetailsSections({ screen, model, championId, onOpen }: Props) {
   const modal = useService(ModalController);
-  const { opponent, all, mine, pick, kit } = screen;
+  const { opponent, all, mine, pick, build } = screen;
   const showBuild = useShowBuild(model, opponent);
   const choose = useRecAction(model, mine, onOpen);
   const body = useRef<HTMLDivElement>(null);
@@ -31,7 +30,7 @@ export function DetailsSections({ screen, found, model, championId, onOpen }: Pr
     <div ref={body} className="draft-details">
       <DetailsHead championId={championId} enemyId={opponent} onBuild={() => showBuild(championId)} />
       {pick ? <PickReasons pick={pick} /> : null}
-      <DraftSetup build={kit?.build ?? null} found={found} model={screen.model} me={me} />
+      <DraftSetup build={build} model={screen.model} me={me} />
       <MoreCounters recs={all.slice(SHOWN_RECS, ALL_RECS)} onPick={(id) => { if (choose(id) === 'focused') modal.close(); }} />
     </div>
   );

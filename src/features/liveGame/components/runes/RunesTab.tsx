@@ -3,10 +3,10 @@ import type { TabProps } from '../../types.ts';
 import { EnemyRunes } from './EnemyRunes.tsx';
 import { MyRunes } from './MyRunes.tsx';
 
-export function RunesTab({ game, opp, data, found }: TabProps) {
+export function RunesTab({ game, opp, data }: TabProps) {
   return (
     <div className="lv-runes-tab">
-      <MyRunes game={game} data={data} found={found} />
+      <MyRunes game={game} data={data} />
       <EnemyRunes enemies={game.enemies} opponent={opp?.name ?? null} />
     </div>
   );

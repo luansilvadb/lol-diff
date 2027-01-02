@@ -1,40 +1,22 @@
-// Answers already given, by what was asked: the same question is not asked twice, not even while
-// its answer is on the way. A failed one is asked again.
+// Answers of the engine, by what was asked: the same question is not asked twice, not even while its
+// answer is on the way, and a screen mounted again has its answer on the first render. A failed one
+// is asked again.
 
 const KEPT = 64;
-const HANDED = 8;
-
-// Sets `key` as the newest of the map and drops the oldest one past `size`.
-function latest(map: Map<string, unknown>, key: string, value: unknown, size: number) {
-  map.delete(key);
-  map.set(key, value);
-  if (map.size > size) map.delete(map.keys().next().value as string);
-}
 
 export class Answers {
   private readonly given = new Map<string, unknown>();
   private readonly coming = new Map<string, Promise<unknown>>();
-  private readonly handed = new Map<string, unknown>();
 
   peek<T>(key: string): T | undefined {
     return this.given.get(key) as T | undefined;
   }
 
-  // Worked out ahead of a screen about to show it, whole or still partial: the screen draws it in
-  // its first frame and, unless it is also kept, asks for itself. By question, so that one prepared
-  // late does not take the place of a newer one. A screen also leaves here, by a name of its own,
-  // what it shows, for a window opened from it.
-  hand(key: string, answer: unknown) {
-    latest(this.handed, key, answer, HANDED);
-  }
-
-  handedTo<T>(key: string): T | undefined {
-    return this.handed.get(key) as T | undefined;
-  }
-
-  keep(key: string, answer: unknown) {
-    // A match asks again for every change of gold: only the latest are worth keeping.
-    latest(this.given, key, answer, KEPT);
+  // The newest last; a match asks at every poll, and only the latest are worth keeping.
+  private keep(key: string, answer: unknown) {
+    this.given.delete(key);
+    this.given.set(key, answer);
+    if (this.given.size > KEPT) this.given.delete(this.given.keys().next().value as string);
   }
 
   ask<T>(key: string, run: () => Promise<T>): Promise<T> {

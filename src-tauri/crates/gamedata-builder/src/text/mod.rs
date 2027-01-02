@@ -11,7 +11,6 @@ mod game;
 mod html;
 mod item_features;
 mod item_rules;
-mod scaling;
 mod sentences;
 mod spell;
 mod traits;
@@ -25,6 +24,5 @@ pub use game::{
 };
 pub use html::{plain, sanitize_html, tidy};
 pub use item_features::item_features;
-pub use scaling::champion_scaling;
 pub use spell::{by_rank, level_labels};
 pub use traits::champion_traits;

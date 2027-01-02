@@ -1,15 +1,14 @@
-// The title of the screen, its tabs, the note that a change was saved and what a tab says there.
+// The title of the screen, its tabs and the note that a change was saved.
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import type { ReactNode } from 'react';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { LEAVE, OPEN } from '../../../shared/ui/motion/transitions.ts';
 import { ViewChip } from '../../../shared/ui/ViewChip.tsx';
 import type { SettingsTab } from '../tabs.ts';
 
-interface Props { tabs: readonly SettingsTab[]; tab: SettingsTab; onTab: (tab: SettingsTab) => void; saved: boolean; children?: ReactNode }
+interface Props { tabs: readonly SettingsTab[]; tab: SettingsTab; onTab: (tab: SettingsTab) => void; saved: boolean }
 
-export function SettingsHeader({ tabs, tab, onTab, saved, children }: Props) {
+export function SettingsHeader({ tabs, tab, onTab, saved }: Props) {
   const t = useT();
   return (
     <div className="set-head">
@@ -27,7 +26,6 @@ export function SettingsHeader({ tabs, tab, onTab, saved, children }: Props) {
           ) : null}
         </AnimatePresence>
       </span>
-      {children}
     </div>
   );
 }

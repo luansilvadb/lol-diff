@@ -1,8 +1,7 @@
 // The loaded database for the UI: champions, items, runes and summoner spells with the texts of
 // one language, lookups by id, and icon URLs. The engine works on `db` (language independent).
-import type { BaseAnswer, Db, DbMeta, DbTexts, Force, ProgressReading } from '../../core/data/types.ts';
+import type { BaseAnswer, Db, DbMeta, DbTexts } from '../../core/data/types.ts';
 import { cleanItemText } from './itemText.ts';
-import { forceOf, readingsOf } from './measured.ts';
 import type { UiChampion, UiItem, UiRune, UiSummoner } from './types.ts';
 
 export class GameData {
@@ -22,17 +21,12 @@ export class GameData {
   readonly release: number;
   readonly revision: number;
   readonly finishedBoots: ReadonlySet<number>;
-  readonly force: Force | null;
-  // From the oldest to the newest; none in a base from before the first one.
-  readonly progress: readonly ProgressReading[];
 
   constructor(db: Db, texts: DbTexts, iconUrl: (rel: string) => string, version = 0, base: Partial<BaseAnswer> = {}) {
     this.version = version;
     this.release = base.release ?? 0;
     this.revision = base.revision ?? 0;
     this.finishedBoots = new Set(base.finishedBoots);
-    this.force = forceOf(base.force);
-    this.progress = readingsOf(base.progress);
     this.db = db;
     this.meta = db.meta;
     this.iconUrl = iconUrl;
@@ -83,11 +77,5 @@ export class GameData {
   champName(id: string | null | undefined): string {
     const c = this.champ(id);
     return c ? c.name : id || '?';
-  }
-
-  // What an item does in this place among its effects, by the name the game gives it.
-  effectName(item: number, place: number): string {
-    const it = this.item(item);
-    return it?.effects?.[place]?.name || it?.name || '?';
   }
 }

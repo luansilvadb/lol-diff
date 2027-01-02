@@ -1,5 +1,4 @@
-//! The one error type of the publisher. Sources that cannot be reached or read are not errors of
-//! a run (see commands::check); these are.
+//! What ends a run. Sources that are down and data that is not fit to go out do not: see `run`.
 
 use std::path::{Path, PathBuf};
 
@@ -13,14 +12,8 @@ pub enum Error {
     Json { path: PathBuf, source: serde_json::Error },
     #[error("{0}")]
     Contract(#[from] gamedata::cdn::ContractError),
-    /// The engine check itself did not run: a fault of the robot, not of the data.
-    #[error("engine check: {0}")]
-    Engine(String),
-    /// The command cannot do what was asked.
     #[error("{0}")]
-    Refused(String),
-    #[error("{0}")]
-    Usage(String),
+    Refused(&'static str),
 }
 
 impl Error {

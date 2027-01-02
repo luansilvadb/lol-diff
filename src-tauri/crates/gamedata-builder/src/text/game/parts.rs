@@ -1,9 +1,9 @@
 //! One part of a formula as an amount. A part that depends on what happens in the match, or that
 //! this code does not know, leaves the formula unsolved: no number is made up.
 
-use gamedata_kits::node::kind;
 use serde_json::Value as Json;
 
+use super::node::kind;
 use super::amount::{Amount, Scope, Span, Stat};
 use super::levels::{breakpoints, interpolation};
 use super::lookup;

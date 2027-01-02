@@ -15,7 +15,7 @@ const LONG_NAME = 23;
 interface Props {
   shown: PageCompare;
   page: RunePage | LiveRunePage;
-  // There is a suggestion for this match to hold it against.
+  // There is a suggestion to hold it against.
   judged: boolean;
   // The game gave no page to judge.
   unread: boolean;

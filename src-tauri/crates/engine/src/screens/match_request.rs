@@ -25,18 +25,10 @@ pub struct MatchMe {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "HiddenBoots | null"))]
     pub hidden_boots: Option<HiddenBoots>,
-    // The keystone the player took.
-    #[serde(default)]
-    pub keystone: Option<f64>,
     // The whole page, the keystone first and the shards last; empty when the game does not tell.
     #[serde(default)]
     #[cfg_attr(test, ts(type = "number[]"))]
     pub runes: ItemIds,
-    #[serde(default)]
-    pub spells: Vec<Option<f64>>,
-    // Dead is on the way to the shop.
-    #[serde(default)]
-    pub dead: bool,
     // Kills and assists: each brings the boots of a rune sooner.
     #[serde(default)]
     pub takedowns: Option<f64>,
@@ -54,12 +46,6 @@ pub struct MatchAlly {
     pub position: Option<String>,
     #[cfg_attr(test, ts(type = "number[]"))]
     pub items: ItemIds,
-    #[serde(default)]
-    pub level: Option<f64>,
-    #[serde(default)]
-    pub keystone: Option<f64>,
-    #[serde(default)]
-    pub spells: Vec<Option<f64>>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -73,12 +59,6 @@ pub struct MatchEnemy {
     pub position: Option<String>,
     #[cfg_attr(test, ts(type = "number[]"))]
     pub items: ItemIds,
-    #[serde(default)]
-    pub level: Option<f64>,
-    #[serde(default)]
-    pub keystone: Option<f64>,
-    #[serde(default)]
-    pub spells: Vec<Option<f64>>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -88,14 +68,8 @@ pub struct MatchRequest {
     pub me: MatchMe,
     pub allies: Vec<MatchAlly>,
     pub enemies: Vec<MatchEnemy>,
-    // The gold the build was last worked out with: the screens keep a build while the gold moves
-    // within a bucket.
-    pub build_gold: f64,
     // Minutes played.
     pub minute: f64,
-    // Of both sides.
-    #[serde(default)]
-    pub towers_down: Option<f64>,
 }
 
 impl MatchRequest {

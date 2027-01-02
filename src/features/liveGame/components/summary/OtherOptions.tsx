@@ -4,15 +4,15 @@ import type { Advice } from '../../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../../shared/i18n/useT.ts';
 import { OptionItem } from './OptionItem.tsx';
 
-interface Props { options: Advice['others']; state: Advice['state']; starting: boolean; explained: boolean; onPick: (id: number) => void }
+interface Props { options: Advice['others']; state: Advice['state']; starting: boolean; onPick: (id: number) => void }
 
-export function OtherOptions({ options, state, starting, explained, onPick }: Props) {
+export function OtherOptions({ options, state, starting, onPick }: Props) {
   const t = useT();
   if (!options.length) return null;
   return (
     <div className="lv-others">
       <h3>{t(starting ? 'live.later' : state === 'done' ? 'build.situational' : 'live.otherOptions')}</h3>
-      <div>{options.map((o) => <OptionItem key={o.id} option={o} explained={explained} onPick={state === 'item' ? () => onPick(o.id) : undefined} />)}</div>
+      <div>{options.map((o) => <OptionItem key={o.id} option={o} onPick={state === 'item' ? () => onPick(o.id) : undefined} />)}</div>
     </div>
   );
 }

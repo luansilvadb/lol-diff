@@ -16,11 +16,3 @@ pub struct HiddenBoots {
     #[serde(default, skip_serializing_if = "Field::is_absent")]
     pub finished: Field<bool>,
 }
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct BuildRequest {
-    pub champion_id: String,
-    pub enemy_id: Option<String>,
-    // Without one, the champion's most played.
-    pub role: Option<String>,
-}

@@ -23,7 +23,7 @@ pub struct CounterPick {
     pub id: String,
     /// Matches in 100 it wins more than the usual pick of the lane, below zero for fewer.
     pub score: f64,
-    /// Of the champion in this lane. None with too few matches: it counts as the usual pick.
+    /// Of the two lane opponents. None while the other is not known or they seldom met.
     pub measured: Option<Evidence>,
     pub reasons: Vec<Reason>,
 }

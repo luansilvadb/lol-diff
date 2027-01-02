@@ -23,8 +23,6 @@ pub struct SourceChampion {
     pub id: String,
     pub key: u32,
     pub record: ChampionRecord,
-    /// The game's file of the champion as it came, which the combat sheet is read from.
-    pub bin: Vec<u8>,
 }
 
 /// By champion id.
@@ -38,8 +36,8 @@ pub struct Champions {
     pub translations: Vec<(&'static str, Option<ChampionFiles>)>,
 }
 
-/// What was read of one champion: the client's file, the record and the record's bytes.
-type ReadFiles = (ClientChampion, ChampionRecord, Vec<u8>);
+/// What was read of one champion: the client's file and the game's record.
+type ReadFiles = (ClientChampion, ChampionRecord);
 
 // Both files of one champion, in the order of `listed`.
 fn read(
@@ -54,8 +52,7 @@ fn read(
     let records = files.split_off(listed.len());
     let parsed = listed.iter().zip(files.into_iter().zip(records)).map(|(champion, (file, bin))| {
         let both = parse::<ClientChampion>(&file)
-            .and_then(|file| Ok((file, champion_record(&bin, &champion.alias)?)))
-            .map(|(file, record)| (file, record, bin));
+            .and_then(|file| Ok((file, champion_record(&bin, &champion.alias)?)));
         (champion.id.clone(), both)
     });
     lenient::keep_readable(LABEL, &urls::champions_folder(patch, FALLBACK_LOCALE), parsed, warnings)
@@ -96,12 +93,12 @@ pub(super) fn load(source: &dyn Source, patch: &str, warnings: &mut Vec<String>)
     let mut read = read(source, patch, &listed, warnings)?;
     let (mut all, mut english) = (Vec::new(), HashMap::new());
     for Named { id, key, .. } in listed {
-        let Some((file, record, bin)) = read.remove(&id) else { continue };
+        let Some((file, record)) = read.remove(&id) else { continue };
         if let GameDamage::Other(name) = &file.tactical_info.damage_type {
             warnings.push(format!("{LABEL}: {id} has the damage type \"{name}\", which is not known"));
         }
         english.insert(id.clone(), file);
-        all.push(SourceChampion { id, key, record, bin });
+        all.push(SourceChampion { id, key, record });
     }
     check_absent(patch, &all)?;
     let translations = DATA_LOCALES

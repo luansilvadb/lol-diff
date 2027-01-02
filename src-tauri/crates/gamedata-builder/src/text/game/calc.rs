@@ -1,8 +1,8 @@
 //! A whole formula as a value for melee and ranged owners.
 
-use gamedata_kits::node::kind;
 use serde_json::Value as Json;
 
+use super::node::kind;
 use super::amount::{Amount, Span, Value};
 use super::lookup;
 use super::parts::{self, text};

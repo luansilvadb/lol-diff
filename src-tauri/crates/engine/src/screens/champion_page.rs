@@ -2,11 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::client_pages::ReadPages;
-use super::kit::{lane_kit, KitAnswer};
+use super::asked::lane_match;
+use super::kit::{kit, KitAnswer};
 use crate::counters::Matchups;
-use crate::plan::Plan;
-use crate::{champion_matchups, BuildRequest, Db, EngineError};
+use crate::{champion_matchups, Db};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,9 +19,6 @@ pub struct ChampionRequest {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Role | null"))]
     pub role: Option<String>,
-    #[serde(default)]
-    #[cfg_attr(test, ts(skip))]
-    pub pages: ReadPages,
 }
 
 #[derive(Debug, Serialize)]
@@ -33,14 +29,9 @@ pub struct ChampionAnswer {
     pub setup: KitAnswer,
 }
 
-pub fn champion_page(db: &Db, request: &ChampionRequest, plan: Option<&Plan>) -> Result<ChampionAnswer, EngineError> {
-    let build = BuildRequest {
-        champion_id: request.champion_id.clone(),
-        enemy_id: request.enemy_id.clone(),
-        role: request.role.clone(),
-    };
-    Ok(ChampionAnswer {
+pub fn champion_page(db: &Db, request: &ChampionRequest) -> ChampionAnswer {
+    ChampionAnswer {
         matchups: champion_matchups(db, &request.champion_id, request.role.as_deref()),
-        setup: lane_kit(db, &build, plan),
-    })
+        setup: kit(db, &lane_match(db, request)),
+    }
 }

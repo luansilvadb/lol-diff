@@ -1,8 +1,8 @@
 //! Values that grow with the champion's level, from level 1 to 18.
 
-use gamedata_kits::node::number_or_zero;
 use serde_json::Value as Json;
 
+use super::node::number_or_zero;
 use super::amount::Span;
 
 const LAST_LEVEL: u64 = 18;

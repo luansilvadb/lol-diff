@@ -1,16 +1,15 @@
 // What the widget says of the build: the next item, the part of it already affordable, the buy order
 // and the next skill.
 import type { PlayingGame } from '../../../core/live/types.ts';
+import type { MatchAnswer } from '../../../core/recommendation/generatedTypes.ts';
 import { useT, useTranslator } from '../../../shared/i18n/useT.ts';
 import { cx } from '../../../shared/lib/format.ts';
-import type { Found } from '../../builds/index.ts';
 import { ItemIcon, useGameData } from '../../database/index.ts';
-import type { GameBuild } from '../../liveGame/index.ts';
 import { purchaseView, stripView } from '../purchaseView.ts';
 import { WidgetNext } from './WidgetNext.tsx';
 import { WidgetSkill } from './WidgetSkill.tsx';
 
-export function WidgetBuild({ game, model, found }: { game: PlayingGame; model: GameBuild; found: Found }) {
+export function WidgetBuild({ game, model }: { game: PlayingGame; model: MatchAnswer }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
@@ -18,7 +17,7 @@ export function WidgetBuild({ game, model, found }: { game: PlayingGame; model: 
   const { part } = purchase;
   return (
     <>
-      <WidgetNext model={model} purchase={purchase} found={found} />
+      <WidgetNext model={model} purchase={purchase} />
       {part ? (
         <div className="w-row">
           <ItemIcon id={part.id} nameOnly />

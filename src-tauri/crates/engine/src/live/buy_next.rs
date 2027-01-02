@@ -46,17 +46,6 @@ pub(crate) fn best_purchase(tree: &PlanNode, gold: f64) -> Option<Purchase> {
     buy_now(tree, gold).map(|node| Purchase { id: node.id, cost: node.cost })
 }
 
-/// `id` as a purchase towards `tree`: None when it is no missing part of it.
-pub(crate) fn cost_within(tree: &PlanNode, id: u32) -> Option<Purchase> {
-    if tree.owned {
-        return None;
-    }
-    if tree.id == id {
-        return Some(Purchase { id, cost: tree.cost });
-    }
-    tree.children.iter().find_map(|part| cost_within(part, id))
-}
-
 // The recipe tree of the first item of the buy order not owned yet. An item that would not fit
 // the inventory (six slots full and none of its parts owned, boots as a seventh item) is
 // skipped. Hidden boots (in a slot the game does not report) take no inventory slot: finished

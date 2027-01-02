@@ -1,18 +1,17 @@
 //! The recommendation engine: builds, counter-picks and live advice. Pure functions over the
 //! database (`Db`): no state, no clock, no Tauri, nothing platform-specific.
 //! Every text is a translation key with its parameters. `screens` is what each screen of the app
-//! asks; the app holds no rule of its own about what to recommend. What to buy is worked out by
-//! `coach`, which simulates the fights: `plan` asks it and reads its answers.
+//! asks; the app holds no rule of its own about what to recommend.
 
 mod attributes;
 pub mod builds;
 pub mod counters;
 mod db;
+pub mod draft;
 mod error;
 pub mod history;
 pub mod js;
 pub mod live;
-pub mod plan;
 pub mod roles;
 pub mod screens;
 mod types;

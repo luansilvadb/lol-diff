@@ -5,7 +5,6 @@
 use std::collections::HashMap;
 
 use gamedata::OrderedMap;
-use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 
 use crate::{Error, Result};
@@ -16,17 +15,6 @@ const MAX_UNREADABLE: f64 = 0.05;
 
 /// Raw, not parsed into a `Value`: the order of the keys inside an entry is part of the input.
 pub(super) type Entries = OrderedMap<Box<RawValue>>;
-
-/// The entries of one file that read as `T`; see `keep_readable`.
-pub(super) fn readable<T: DeserializeOwned>(
-    label: &str,
-    url: &str,
-    entries: Entries,
-    warnings: &mut Vec<String>,
-) -> Result<HashMap<String, T>> {
-    let parsed = entries.into_iter().map(|(name, raw)| (name, serde_json::from_str(raw.get())));
-    keep_readable(label, url, parsed, warnings)
-}
 
 /// The entries that read. One that does not (null, a missing or changed field) is left out, so its
 /// champion or item gets what one the source does not list gets, and is named in `warnings`. Too

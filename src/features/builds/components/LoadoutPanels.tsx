@@ -7,28 +7,26 @@ import type { ClientRunePage } from '../../../core/lcu/types.ts';
 import type { LiveRunePage } from '../../../core/live/types.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { ClientService } from '../../client/index.ts';
-import type { Found } from '../tuning.ts';
 import { RunesPanel } from './RunesPanel.tsx';
 import { SpellsPanel } from './SpellsPanel.tsx';
 
 interface Props {
-  build: Build | null;
-  found: Found;
+  build: Build;
   current?: { runes: ClientRunePage | LiveRunePage | null; spells: (number | null)[] | null } | null;
   parts: ('runes' | 'spells')[];
   apply?: boolean;
 }
 
-export function LoadoutPanels({ build, found, current = null, parts, apply = true }: Props) {
+export function LoadoutPanels({ build, current = null, parts, apply = true }: Props) {
   const client = useStore(useService(ClientService).store);
   const connected = client.lcu.connected;
   const champSelect = connected && !!client.draft;
   return (
     <div className="loadout">
-      {parts.includes('runes') ? <RunesPanel build={build} found={found} connected={connected} current={current ? current.runes : undefined} apply={apply} /> : null}
+      {parts.includes('runes') ? <RunesPanel build={build} connected={connected} current={current ? current.runes : undefined} apply={apply} /> : null}
       {parts.includes('spells') ? (
         <div className="loadout-side">
-          <SpellsPanel build={build} found={found} inChampSelect={champSelect} current={current ? current.spells : undefined} />
+          <SpellsPanel build={build} inChampSelect={champSelect} current={current ? current.spells : undefined} />
         </div>
       ) : null}
     </div>

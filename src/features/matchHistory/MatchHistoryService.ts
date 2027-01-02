@@ -3,7 +3,6 @@
 // which match has just ended, until the client lists it.
 import * as demo from '../../core/demo/index.ts';
 import { History } from '../../core/history/History.ts';
-import { MomentFiles } from '../../core/history/moments/MomentFiles.ts';
 import type { HistoryEntry, LearningEntry } from '../../core/history/types.ts';
 import { analyzeGames, type Analysis } from '../../core/matches/analyzeGames.ts';
 import { matchDetail, PlayerLookup, syncMatches } from '../../core/matches/clientHistory.ts';
@@ -27,18 +26,13 @@ export class MatchHistoryService {
   });
   private readonly wait: MatchWait;
   private readonly history: History;
-  // The moments of the latest matches, one file each: deleted along with their entries.
-  readonly moments: MomentFiles;
   private readonly matches: MatchStore;
   private readonly players = new PlayerLookup();
   private puuid: string | null = null;
-  // The account's profile folder, where its files are; null before there is an account.
-  folder: string | null = null;
   private learned: { db: object | null; entries: LearningEntry[] } | null = null;
 
   constructor(storage: Storage, private readonly client: ClientService, private readonly database: DatabaseService) {
     this.history = new History(storage);
-    this.moments = new MomentFiles(storage);
     this.matches = new MatchStore(storage);
     this.wait = new MatchWait(client, {
       refresh: () => { void this.refresh(); },
@@ -54,9 +48,7 @@ export class MatchHistoryService {
     // Another account's match is not the one this account is waiting for.
     if (this.puuid && this.puuid !== puuid) this.wait.clear();
     this.puuid = puuid;
-    this.folder = dir;
     await this.history.use(dir, '');
-    this.moments.use(dir);
     await this.matches.use(dir);
     this.publish();
   }
@@ -118,6 +110,4 @@ export class MatchHistoryService {
     this.wait.recorded(entry.id);
     this.publish();
   }
-  remove(id: string) { this.history.remove(id); void this.moments.remove(id); this.publish(); }
-  clear() { this.history.clear(); void this.moments.clear(); this.publish(); }
 }

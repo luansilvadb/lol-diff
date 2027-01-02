@@ -52,6 +52,14 @@ pub struct Item {
     pub from: Vec<u32>,
     pub into: Vec<u32>,
     pub category: String,
+    /// What only one item of may be held, as the game names it (LastWhisper, VoidPen…).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(optional, as = "Option<Vec<String>>"))]
+    pub alone: Vec<String>,
+    /// What it turns into once it is held, which no shop lists (Muramana…).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(optional, as = "Option<Vec<u32>>"))]
+    pub becomes: Vec<u32>,
     pub features: ItemFeatures,
     pub icon: String,
 }

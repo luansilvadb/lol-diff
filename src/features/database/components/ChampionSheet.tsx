@@ -24,7 +24,7 @@ export function ChampionSheet({ champion: c, page, atBuild }: Props) {
       <ChampionArt championId={c.id} />
       <ChampionHero champion={c} record={recordFor(page.learned, c.id, choice.enemyId)} enemy={choice.enemyId} back={back.label} onBack={back.go}>
         <div ref={buildStart} className="cp-build-start">
-          <BuildActions choice={choice} choose={page.choose} build={build} found={page.found} connected={page.connected} inChampSelect={page.inChampSelect} />
+          <BuildActions choice={choice} choose={page.choose} build={build} connected={page.connected} inChampSelect={page.inChampSelect} />
         </div>
       </ChampionHero>
       {/* All of it at once: the matchups come with the answer, and drawn without them what is below would move. */}

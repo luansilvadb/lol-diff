@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use gamedata::cdn::{ContractError, Manifest};
-use gamedata::COUNTED_FILES;
+use gamedata::ENGINE_FILES;
 
 use crate::layout::{MANIFEST_FILE, MARKER_FILE, TEMP_SUFFIX};
 use crate::limits::{DATABASE_BYTES, FILE_BYTES};
@@ -16,7 +16,7 @@ pub fn accept(manifest: &Manifest) -> Result<()> {
     if manifest.files.is_empty() {
         return Err(Error::Refused("the manifest lists no files".into()));
     }
-    if let Some(lacking) = COUNTED_FILES.iter().find(|name| !manifest.files.iter().any(|file| file.path == **name)) {
+    if let Some(lacking) = ENGINE_FILES.iter().find(|name| !manifest.files.iter().any(|file| file.path == **name)) {
         return Err(Error::Refused(format!("the database is incomplete: the manifest lists no {lacking}")));
     }
     let names: HashSet<String> = manifest.files.iter().map(|file| file.path.to_lowercase()).collect();

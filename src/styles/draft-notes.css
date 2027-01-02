@@ -10,7 +10,6 @@
 .draft-details-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .draft-setup, .draft-why { display: grid; gap: 8px; }
 .draft-setup h3.sub, .draft-why h3.sub { margin: 0; }
-.draft-setup-head { display: flex; align-items: baseline; gap: 12px; }
 .draft-starters { display: flex; align-items: center; gap: 8px; }
 
 /* Out of the flow of the centre: its text opens over what is below. */

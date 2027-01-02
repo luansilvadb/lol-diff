@@ -2,8 +2,8 @@
 // the next item with the gold still missing and the part of it already affordable, or nothing
 // left to buy. Also how far the gold got and where the purchase sits in the buy order.
 import type { PlayingGame } from '../../core/live/types.ts';
+import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import type { GameData } from '../database/index.ts';
-import type { GameBuild } from '../liveGame/index.ts';
 
 export interface Purchase {
   state: 'starters' | 'item' | 'done';
@@ -14,7 +14,7 @@ export interface Purchase {
   part: { id: number; cost: number } | null;
 }
 
-export function purchaseView(data: GameData, game: PlayingGame, { build, starting, startersCost: cost }: GameBuild): Purchase {
+export function purchaseView(data: GameData, game: PlayingGame, { build, starting, startersCost: cost }: MatchAnswer): Purchase {
   const gold = game.me.gold;
   if (starting) {
     return { state: 'starters', items: build.starters, cost, missing: Math.max(0, cost - gold), part: null };
@@ -34,7 +34,7 @@ export const readyToBuy = (p: Purchase) => p.state !== 'done' && (p.missing === 
 export const goldFraction = (p: Purchase) => (p.cost > 0 ? (p.cost - p.missing) / p.cost : 1);
 
 // The buy order with what is bought and the item being saved for.
-export function stripView(model: GameBuild, purchase: Purchase) {
+export function stripView(model: MatchAnswer, purchase: Purchase) {
   const owned = new Set(model.owned);
   const saving = purchase.state === 'item' ? purchase.items[0].id : null;
   return model.fullIds.map((id) => ({ id, owned: owned.has(id), next: id === saving && !owned.has(id) }));

@@ -2,8 +2,7 @@
 // the live game with its build (computed in the main window, where the history lives).
 import type { OverlaySettings } from '../../core/settings/defaults.ts';
 import type { LivePlayer, PlayingGame } from '../../core/live/types.ts';
-import type { Found } from '../builds/index.ts';
-import type { GameBuild } from '../liveGame/index.ts';
+import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 
 export interface WidgetState {
   gameActive: boolean;
@@ -19,8 +18,8 @@ export interface WidgetUpdate {
   overlay: OverlaySettings;
   game: PlayingGame | null;
   opp: LivePlayer | null;
-  model: GameBuild | null;
-  found: Found;
+  // Null when the engine has none to give.
+  model: MatchAnswer | null;
 }
 
 export const WIDGET_UPDATE = 'widget:update';

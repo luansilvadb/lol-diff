@@ -1,10 +1,9 @@
 //! The draft as the champion select screen shows it, and what it asks the engine: the lane
 //! opponent and the counter query.
 
-use coach::draft::{Draft, Taken};
-use coach::Lane;
 use serde::{Deserialize, Serialize};
 
+use crate::draft::{Draft, Taken};
 use crate::{CounterQuery, Db, JsMap, LearningEntry, Pool};
 
 const TEAM: usize = 5;
@@ -79,35 +78,23 @@ impl DraftRequest {
         (complete || played).then(|| id.to_string())
     }
 
-    fn lane_of(&self, seat: &DraftSeat, opponent: Option<&str>) -> Option<Lane> {
-        let faced = seat.role.as_deref() == Some(self.my_role.as_str());
-        match id_of(seat) {
-            // Marked by the player, whatever lane was guessed.
-            id if id.is_some() && id == opponent => Lane::from_role(&self.my_role),
-            // A guess nobody believes, or one the mark took the lane from.
-            _ if faced => None,
-            _ => seat.role.as_deref().and_then(Lane::from_role),
-        }
-    }
-
     /// What the draft asks of the counters: everyone already picked, and what is known of the
     /// player. Live, only the champions the client lets the player pick.
-    pub fn counters<'a>(&'a self, history: &'a [Option<LearningEntry>], opponent: Option<&'a str>) -> CounterQuery<'a> {
-        let taken = |seat: &DraftSeat, lane| Some(Taken { champion: id_of(seat)?.to_string(), lane });
+    pub fn counters<'a>(&'a self, history: &'a [Option<LearningEntry>], facing: Option<String>) -> CounterQuery<'a> {
         let others = || self.allies.iter().filter(|seat| !seat.is_me);
         // Hovered, a champion is nobody's yet, but it is no suggestion for the player either.
         let hovered = ids(others().filter(|seat| seat.hovering));
         let allies = others().filter(|seat| !seat.hovering);
+        let taken = |seat: &DraftSeat| Some(Taken { champion: id_of(seat)?.to_string(), lane: seat.role.clone() });
         let draft = Draft {
-            lane: Lane::from_role(&self.my_role).unwrap_or_default(),
-            allies: allies.filter_map(|seat| taken(seat, seat.role.as_deref().and_then(Lane::from_role))).collect(),
-            enemies: self.enemies.iter().filter_map(|seat| taken(seat, self.lane_of(seat, opponent))).collect(),
+            lane: self.my_role.clone(),
+            allies: allies.filter_map(taken).collect(),
+            enemies: ids(self.enemies.iter()).collect(),
+            facing,
             banned: self.bans.iter().cloned().chain(hovered).collect(),
         };
         CounterQuery {
             draft,
-            role: &self.my_role,
-            opponent,
             pickable: if self.live { &self.pickable_ids } else { &[] },
             pool: Some(&self.pool),
             mastery: Some(&self.mastery),

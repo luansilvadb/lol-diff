@@ -1,4 +1,5 @@
-// One suggestion: champion, win rate and its two main points in a few words. When the draft changes
+// One suggestion: champion, win rate against the lane opponent where it is known, and its two main
+// points in a few words. When the draft changes
 // the order, the cards that stay move to their new places.
 import * as m from 'motion/react-m';
 import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
@@ -27,7 +28,7 @@ export function RecCard({ rec, place, count, active, onClick }: Props) {
         <Portrait id={rec.id} />
         <span className="draft-rec-id">
           <span className={cx('draft-rec-name', name.length >= LONG_NAME && 'long')} title={name}>{name}</span>
-          <span className="draft-rec-score cap num">{fmtWinRate(rec.measured ? rec.score : null, locale)}</span>
+          {rec.measured ? <span className="draft-rec-score cap num">{fmtWinRate(rec.score, locale)}</span> : null}
         </span>
       </span>
       <span className="draft-rec-why">{cardLine(rec.reasons, t)}</span>

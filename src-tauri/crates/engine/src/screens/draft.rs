@@ -4,9 +4,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::draft_request::DraftRequest;
-use super::kit::{lane_kit, KitAnswer};
-use crate::plan::Plan;
-use crate::{pick_of, suggest_counters, BuildRequest, CounterPick, Db, EngineError, LearningEntry};
+use super::asked::draft_match;
+use super::kit::{kit, KitAnswer};
+use crate::{pick_of, suggest_counters, CounterPick, Db, EngineError, LearningEntry};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -38,28 +38,17 @@ pub struct DraftFocus {
 
 pub fn draft_board(db: &Db, request: &DraftRequest, history: &[Option<LearningEntry>]) -> Result<DraftBoard, EngineError> {
     let opponent = request.opponent(db);
-    let all = suggest_counters(db, &request.counters(history, opponent.as_deref()))?;
+    let all = suggest_counters(db, &request.counters(history, opponent.clone()))?;
     Ok(DraftBoard { all, opponent })
 }
 
-/// `plan`: what the champion in focus is to buy, as far as it is worked out.
 pub fn draft_focus(
-    db: &Db, request: &DraftFocusRequest, history: &[Option<LearningEntry>], plan: Option<&Plan>,
+    db: &Db, request: &DraftFocusRequest, history: &[Option<LearningEntry>],
 ) -> Result<DraftFocus, EngineError> {
-    let draft = &request.draft;
-    let opponent = draft.opponent(db);
-    let focus = request.focus.as_deref().filter(|id| !id.is_empty());
-    let pick = match focus {
-        Some(focus) => pick_of(db, &draft.counters(history, opponent.as_deref()), focus)?,
-        None => None,
+    let Some(focus) = request.focus.as_deref().filter(|id| !id.is_empty()) else {
+        return Ok(DraftFocus { pick: None, setup: KitAnswer::default() });
     };
-    let setup = focus.map(|focus| {
-        let build = BuildRequest {
-            champion_id: focus.to_string(),
-            enemy_id: opponent.clone(),
-            role: Some(draft.my_role.clone()),
-        };
-        lane_kit(db, &build, plan)
-    });
-    Ok(DraftFocus { pick, setup: setup.unwrap_or_else(KitAnswer::nothing) })
+    let opponent = request.draft.opponent(db);
+    let pick = pick_of(db, &request.draft.counters(history, opponent), focus)?;
+    Ok(DraftFocus { pick, setup: kit(db, &draft_match(db, request, focus)) })
 }

@@ -3,31 +3,27 @@
 import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useT } from '../../../shared/i18n/useT.ts';
-import { Ghost, LoadoutPanels, Tuning, type Found } from '../../builds/index.ts';
+import { LoadoutPanels } from '../../builds/index.ts';
 import { ClientService } from '../../client/index.ts';
 import { ItemIcon } from '../../database/index.ts';
 import type { DraftModel, Member } from '../types.ts';
 
-interface Props { build: Build | null; found: Found; model: DraftModel; me: Member | undefined }
-
-export function DraftSetup({ build, found, model, me }: Props) {
+export function DraftSetup({ build, model, me }: { build: Build | null; model: DraftModel; me: Member | undefined }) {
   const t = useT();
   const { draft } = useStore(useService(ClientService).store);
   const current = model.live && draft && me ? { runes: draft.myRunes, spells: me.spells || null } : null;
   return (
     <section className="draft-setup">
-      <div className="draft-setup-head"><h3 className="sub">{t('draft.setup')}</h3><Tuning found={found} /></div>
-      {found.failed ? null : (
+      <h3 className="sub">{t('draft.setup')}</h3>
+      {build ? (
         <>
           <div className="draft-starters">
             <span className="muted">{t('build.start')}</span>
-            <div className="build-strip">
-              {build && found.items ? build.starters.map((s) => <ItemIcon key={s.id} id={s.id} size="sm" count={s.count} />) : <Ghost shape="item-icon sm" count={2} />}
-            </div>
+            <div className="build-strip">{build.starters.map((s) => <ItemIcon key={s.id} id={s.id} size="sm" count={s.count} />)}</div>
           </div>
-          <LoadoutPanels build={build} found={found} current={current} parts={['runes', 'spells']} />
+          <LoadoutPanels build={build} current={current} parts={['runes', 'spells']} />
         </>
-      )}
+      ) : <p className="muted">{t('build.failed')}</p>}
     </section>
   );
 }

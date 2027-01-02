@@ -6,26 +6,29 @@ mod common;
 use gamedata::{Champion, DamageType, OrderedMap};
 use gamedata_builder::assemble::{champion, ChampionSources};
 use gamedata_builder::js::stringify;
-use gamedata_builder::model::{MerakiChampion, SourceChampion};
+use gamedata_builder::lanes::KeptChampion;
+use gamedata_builder::model::SourceChampion;
 use serde_json::{json, Value};
 
 use common::*;
 
-fn meraki(positions: &[&str], adaptive: &str) -> MerakiChampion {
-    serde_json::from_value(json!({ "resource": "MANA", "roles": ["BURST"], "adaptiveType": adaptive,
-        "positions": positions }))
-    .unwrap()
+// As lanes.json keeps one: the type its builds deal, and its lanes.
+fn kept(lanes: &[&str], damage: &str) -> KeptChampion {
+    let start = json!({ "runes": [], "shards": [], "spells": [], "skills": "", "start": "", "boots": {}, "bootsAfter": 1,
+        "first": {}, "later": {} });
+    let lanes: serde_json::Map<String, Value> = lanes.iter().map(|lane| (lane.to_string(), start.clone())).collect();
+    serde_json::from_value(json!({ "damage": damage, "lanes": lanes })).unwrap()
 }
 
 fn build(
     record: &SourceChampion,
     client: Value,
-    meraki: Option<&MerakiChampion>,
+    kept: Option<&KeptChampion>,
     rates: Option<&OrderedMap<f64>>,
 ) -> Champion {
     let strings = table(json!({ "spell_listtype_cost": "Cost" }));
     let english = parsed_champion(client);
-    let sources = ChampionSources { champion: record, english: &english, meraki, rates, strings: &strings };
+    let sources = ChampionSources { champion: record, english: &english, kept, rates, strings: &strings };
     champion(&sources, &mut Vec::new()).unwrap()
 }
 
@@ -42,7 +45,7 @@ fn positions_are_ordered_by_pick_rate() {
             .map(|(position, rate)| (position.to_string(), rate))
             .into_iter()
             .collect();
-    let known = meraki(&["BOTTOM", "TOP"], "PHYSICAL_DAMAGE");
+    let known = kept(&["BOTTOM", "TOP"], "AD");
     let built = build(&source_champion(|_| {}), common::champion(), Some(&known), Some(&rates));
     // Equal rates keep their order; a rate that rounds to 0 does not add its position.
     assert_eq!(built.positions, ["MIDDLE", "SUPPORT", "JUNGLE", "BOTTOM", "TOP"]);
@@ -63,39 +66,33 @@ fn the_games_scores_are_the_ratings_and_zero_is_one_of_them() {
 }
 
 #[test]
-fn the_damage_type_is_the_games_and_a_mixed_one_follows_the_adaptive_force() {
+fn the_damage_type_is_the_games_and_a_mixed_one_is_the_one_it_is_built_for() {
     let cases = [
-        ("kMagic", "PHYSICAL_DAMAGE", DamageType::Ap),
-        ("kPhysical", "MAGIC_DAMAGE", DamageType::Ad),
-        ("kMixed", "PHYSICAL_DAMAGE", DamageType::Ad),
-        ("kMixed", "MAGIC_DAMAGE", DamageType::Ap),
-        ("kSomethingNew", "PHYSICAL_DAMAGE", DamageType::Ad),
-        // No adaptive force to follow: the shop's scores (magic 8, attack 3).
-        ("kMixed", "", DamageType::Ap),
+        ("kMagic", Some("AD"), DamageType::Ap),
+        ("kPhysical", Some("AP"), DamageType::Ad),
+        ("kMixed", Some("AD"), DamageType::Ad),
+        ("kSomethingNew", Some("AD"), DamageType::Ad),
+        // Nobody counted it: the shop's scores (magic 8, attack 3).
+        ("kMixed", None, DamageType::Ap),
     ];
-    for (kind, adaptive, expected) in cases {
+    for (kind, counted, expected) in cases {
         let mut client = common::champion();
         client["tacticalInfo"]["damageType"] = json!(kind);
-        let built = build(&source_champion(|_| {}), client, Some(&meraki(&[], adaptive)), None);
-        assert_eq!(built.damage_type, expected, "{kind} {adaptive}");
+        let kept = counted.map(|damage| kept(&[], damage));
+        let built = build(&source_champion(|_| {}), client, kept.as_ref(), None);
+        assert_eq!(built.damage_type, expected, "{kind} {counted:?}");
     }
 }
 
 #[test]
-fn a_champion_the_other_sources_do_not_list_gets_the_stand_ins() {
+fn a_champion_nobody_counted_gets_the_stand_ins() {
     let built = plain(|_| {});
-    assert_eq!((built.resource.as_str(), built.attack_type.as_str()), ("MANA", "RANGED"));
-    assert_eq!(built.positions, ["MIDDLE"]);
-    assert_eq!(built.tags, ["Mage", "Assassin"]);
-    assert_eq!(built.archetypes, ["MAGE", "ASSASSIN"]);
-    assert_eq!(built.damage_type, DamageType::Ap);
-    assert_eq!(built.scaling, None);
+    assert_eq!((built.attack_type.as_str(), built.positions.as_slice()), ("RANGED", &["MIDDLE".to_string()][..]));
+    assert_eq!((built.tags.as_slice(), built.damage_type), (&["Mage".to_string(), "Assassin".to_string()][..], DamageType::Ap));
     let text = stringify(&built).unwrap();
-    assert!(text.contains(r#""positionRates":null,"#) && !text.contains("scaling"), "{text}");
+    assert!(text.contains(r#""positionRates":null,"#), "{text}");
     // The order of the database's records.
-    assert!(
-        text.starts_with(r#"{"id":"Ahri","key":103,"tags":["Mage","Assassin"],"resource":"MANA","info":{"attack":3,"#)
-    );
+    assert!(text.starts_with(r#"{"id":"Ahri","key":103,"tags":["Mage","Assassin"],"info":{"attack":3,"#), "{text}");
     let melee = plain(|file| file["tacticalInfo"]["attackType"] = json!("melee"));
     assert_eq!(melee.attack_type, "MELEE");
 }

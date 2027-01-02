@@ -10,7 +10,7 @@ export const fmtSigned = (v: number, locale: string, digits = 0) =>
   v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'exceptZero' }).replace('-', '−');
 export const rateFromOffset = (value: number) => Math.min(99, Math.max(1, 50 + Math.sign(value) * Math.round(Math.abs(value))));
 export const fmtRate = (rate: number, locale: string) => `${Math.round(rate).toLocaleString(locale)}%`;
-export const fmtWinRate = (offset: number | null | undefined, locale: string) => offset == null ? '—' : fmtRate(rateFromOffset(offset), locale);
+export const fmtWinRate = (offset: number, locale: string) => fmtRate(rateFromOffset(offset), locale);
 export const fmtGold = (v: number, locale: string) =>
   (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })}k` : String(Math.round(v)));
 export const kdaRatio = (k: number, d: number, a: number, locale: string) => fmtFixed((k + a) / Math.max(1, d), locale, 2);

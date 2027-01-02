@@ -4,30 +4,28 @@ import type { Build } from '../../../core/recommendation/generatedTypes.ts';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { joinList, SummonerIcon, useGameData } from '../../database/index.ts';
 import { useExports } from '../hooks/useExports.ts';
-import type { Found } from '../tuning.ts';
 import { CurrentSpells } from './CurrentSpells.tsx';
-import { Ghost } from './Ghost.tsx';
 
-interface Props { build: Build | null; found: Found; inChampSelect: boolean; current?: (number | null)[] | null }
+interface Props { build: Build; inChampSelect: boolean; current?: (number | null)[] | null }
 
-export function SpellsPanel({ build, found, inChampSelect, current }: Props) {
+export function SpellsPanel({ build, inChampSelect, current }: Props) {
   const t = useT();
   const data = useGameData();
   const exports = useExports();
-  const ids = found.runes && build ? build.spells.ids : null;
+  const { ids } = build.spells;
   return (
-    <section className="sup loadout-card" aria-busy={!ids}>
+    <section className="sup loadout-card">
       <div className="loadout-head">
         <h2 className="cap">{t('loadout.spells')}</h2>
-        <button type="button" className="btn small" disabled={!inChampSelect || !ids || found.again} title={inChampSelect ? undefined : t('loadout.needChampSelect')}
-          onClick={() => { if (build) void exports.spells(build); }}>
+        <button type="button" className="btn small" disabled={!inChampSelect} title={inChampSelect ? undefined : t('loadout.needChampSelect')}
+          onClick={() => { void exports.spells(build); }}>
           {t('loadout.exportSpells')}
         </button>
       </div>
-      {ids ? <CurrentSpells ids={ids} current={current} /> : null}
+      <CurrentSpells ids={ids} current={current} />
       <div className="loadout-spells">
-        {ids ? ids.map((id) => <SummonerIcon key={id} id={id} />) : <Ghost shape="item-icon" count={2} />}
-        {ids ? <strong>{joinList(ids.map((id) => data.summoner(id)?.name || '').filter(Boolean), t('champion.and'))}</strong> : <Ghost shape="line" />}
+        {ids.map((id) => <SummonerIcon key={id} id={id} />)}
+        <strong>{joinList(ids.map((id) => data.summoner(id)?.name || '').filter(Boolean), t('champion.and'))}</strong>
       </div>
     </section>
   );

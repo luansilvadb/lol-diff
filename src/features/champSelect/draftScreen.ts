@@ -2,14 +2,14 @@
 // champion in focus, then everything about that champion. The answer carries the draft it was
 // worked out for, so the screen is never half of one draft and half of another.
 import type { CounterPick, DraftFocus } from '../../core/recommendation/generatedTypes.ts';
-import { StaleBase, tuned, type EngineService, type Question, type Tuned } from '../builds/index.ts';
+import { StaleBase, type EngineService, type Question } from '../builds/index.ts';
 import type { GameData } from '../database/index.ts';
 import { draftInput, meanwhile, pointedAt, previewOf } from './draftModel.ts';
 import { focusOf } from './focus.ts';
 import { steadyOrder } from './steadyOrder.ts';
 import type { DraftModel, Source } from './types.ts';
 
-export interface DraftScreen extends Tuned<DraftFocus> {
+export interface DraftScreen extends DraftFocus {
   source: Source;
   model: DraftModel;
   opponent: string | null;
@@ -51,24 +51,16 @@ export function draftQuestion(engine: EngineService, data: GameData, asked: Aske
   const preview = previewOf(model, asked.preview);
   const depends = engine.depends();
   const input = draftInput(model, marked);
-  const keyFor = (about: string | null) => `draft ${depends} ${JSON.stringify([about, source, input, preview])}`;
   return {
-    key: keyFor(championId ?? null),
-    // The screen's answer is also the one of the details of its focus.
-    alsoFor: (screen) => (!championId && screen.focus ? [keyFor(screen.focus)] : []),
-    failed: (screen) => screen.items.failed,
-    ask: async (publish, last) => {
+    key: `draft ${depends} ${JSON.stringify([championId ?? null, source, input, preview])}`,
+    ask: async (last) => {
       const board = await engine.draftBoard(input);
       const all = steadyOrder(board.all, listBefore(last, source, model));
       const focus = championId ?? focusOf(mine, preview, all);
-      // Nothing in champion select says why an item is there: it waits for the items only.
-      const screen = (answer: DraftFocus): DraftScreen =>
-        ({ ...tuned<DraftFocus>(answer, last, 'items'), source, model, opponent: board.opponent, all, mine, focus });
-      const answer = await engine.draftFocus(input, focus, championId ? 'details' : 'draft', (partial) => publish(screen(partial)));
+      const answer = await engine.draftFocus(input, focus);
       // The board and the focus must have been worked out over the same data.
       if (engine.depends() !== depends) throw new StaleBase();
-      if (answer.kitError) console.error('[engine]', answer.kitError);
-      return screen(answer);
+      return { ...answer, source, model, opponent: board.opponent, all, mine, focus };
     },
   };
 }

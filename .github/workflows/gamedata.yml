@@ -1,24 +1,13 @@
-# The data robot: every hour it builds the database of champions and items, with their combat
-# sheets and the table of what every champion usually buys, checks it and publishes it to GitHub
-# Pages (src-tauri/crates/gamedata-publisher). The table is used again until the sheets, the items,
-# the numbers, what was tried with each champion (tested.json) or the planner change. How strong
-# each champion is comes with the code, counted from matches the robot does not see
-# (`coach strength`): it only copies the file. The published tree, with the robot's memory, is the
-# orphan branch `gamedata`, created on the first run.
-# The home page of the site (pages/, from the branch the run started on) is published beside it.
+# The data robot: every hour it looks for news in the game's files, as CommunityDragon extracts them,
+# and when there are any it builds the database, checks it and publishes it to GitHub Pages
+# (src-tauri/crates/gamedata-publisher). The published tree, with the robot's memory, is the orphan
+# branch `gamedata`. The home page of the site (pages/) goes beside it.
 #
-# Sources: the game's files and the client's, as CommunityDragon extracts them, and the Timmsy1998
-# fork of Meraki's champions file, still read for the lanes, classes, resource and scaling of champions.
+# Each database format has a folder of its own (`v<SCHEMA>/`). The robot writes only its own: those of
+# earlier formats stay online as they were, for the apps that still read them.
 #
-# Each database format has a folder of its own (`v<SCHEMA>/`, from the gamedata crate). The robot
-# writes only its own: the folders of earlier formats stay online as they were, for the apps that
-# still read them. The first runs of a new format compare with the last release of the one before,
-# and start from what it remembers and from its icons.
-#
-# A run fails when new data is held (run it again with `approve` to publish it), when the sources
-# have been unreachable for a day, or, once for each problem and after publishing, when the proof of
-# the combat sheets finds one that lacks something or cannot run at all, or when a sheet says much
-# more or less only because our code changed (the game's data as it was).
+# It opens an issue when data was not fit to go out, when the sources have been down for a day, and
+# when a new item or champion entered the builds by itself. Each is told once.
 name: Game data
 
 on:
@@ -28,33 +17,26 @@ on:
   workflow_dispatch:
     inputs:
       command:
-        description: What to do
+        description: 'force: publish even what is very different from before. rollback: back to the release before'
         type: choice
-        options: [check, approve, rollback]
+        options: [check, force, rollback]
         default: check
-      release:
-        description: 'rollback: the release to go back to (empty: the previous one)'
-        type: number
-        required: false
 
-# One run at a time, none cancelled: a queued `approve` must not be replaced by the next schedule.
+# One run at a time, none cancelled.
 concurrency:
   group: gamedata
   cancel-in-progress: false
-  queue: max
 
 permissions: {}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # Most runs find nothing new and end in a minute or two. One that has to compile, work the usual
-    # builds out (some twenty minutes on these four cores) and fight with all of them takes 30 to 40.
-    timeout-minutes: 75
+    timeout-minutes: 30
     permissions:
       contents: write
+      issues: write
     outputs:
-      code: ${{ steps.run.outputs.code }}
       deploy: ${{ steps.live.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
@@ -68,110 +50,44 @@ jobs:
           key: gamedata-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/crates/**') }}
           restore-keys: gamedata-${{ runner.os }}-
 
-      # The `robot` profile: unlike the app's, it lets the publisher catch a panic of the engine.
       - name: Build the publisher
-        run: cargo build --profile robot --locked --manifest-path src-tauri/Cargo.toml --package gamedata-publisher
+        run: cargo build --release --locked --manifest-path src-tauri/Cargo.toml --package gamedata-publisher
 
       - name: Check out the published site
         run: |
-          found=0
-          git ls-remote --exit-code origin refs/heads/gamedata > /dev/null || found=$?
-          case "$found" in
-            0)
-              git fetch --depth=1 origin gamedata
-              git worktree add -B gamedata site FETCH_HEAD
-              ;;
-            2)
-              git worktree add --orphan -b gamedata site
-              # The files are addressed by their hash: Git must not touch their bytes.
-              printf '* -text\n' > site/.gitattributes
-              ;;
-            *)
-              echo "::error::could not ask whether the gamedata branch exists"
-              exit 1
-              ;;
-          esac
+          git fetch --depth=1 origin gamedata
+          git worktree add -B gamedata site FETCH_HEAD
 
       - name: Run
-        id: run
         env:
           # Inputs reach the script only as variables, never as part of its text.
           COMMAND: ${{ inputs.command || 'check' }}
-          RELEASE: ${{ inputs.release }}
         run: |
-          set -euo pipefail
-          # The builder's code decides what is built; the engine and the publisher's rules decide
-          # what is publishable, and a held build is looked at again when they change.
-          builder_id=$(git rev-parse HEAD:src-tauri/crates)
-          # The usual builds are worked out by the planner, which the checks ask as well. Of `coach`
-          # only the code: of what is counted from matches (its data/), how strong each champion is
-          # changes no build, and what was tried with each (tested.json) does. The publisher looks at
-          # that file itself: when it changes, the builds are worked out again.
-          planner=(HEAD:src-tauri/crates/{combat,fighters,advisor,coach/src})
-          table_id=$(git rev-parse "${planner[@]}" | git hash-object --stdin)
-          checker_id=$(git rev-parse HEAD:src-tauri/crates/engine HEAD:src-tauri/crates/gamedata-publisher "${planner[@]}" |
-            git hash-object --stdin)
-          work=(--work "$RUNNER_TEMP/gamedata")
-          case "$COMMAND" in
-            check) args=(check "${work[@]}" --builder-id "$builder_id" --checker-id "$checker_id" --table-id "$table_id") ;;
-            approve) args=(approve "${work[@]}") ;;
-            rollback)
-              args=(rollback)
-              if [ -n "$RELEASE" ]; then
-                if ! [[ "$RELEASE" =~ ^[0-9]+$ ]]; then echo "::error::release must be a whole number"; exit 1; fi
-                args+=(--release "$RELEASE")
-              fi
-              ;;
-            *) echo "::error::unknown command"; exit 1 ;;
-          esac
-          code=0
-          src-tauri/target/robot/gamedata-publisher "${args[@]}" --site site || code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          # 3 (new data held), 4 (sources down) and 5 (the proof of the sheets wants a look) still publish
-          # what changed; the verdict job fails the run afterwards. Anything else is a fault: nothing
-          # is committed.
-          case "$code" in
-            0|3|4|5) ;;
-            *) exit "$code" ;;
-          esac
+          args=(--site site --work "$RUNNER_TEMP/gamedata" --code "$(git rev-parse HEAD:src-tauri/crates)")
+          [ "$COMMAND" = check ] || args+=("--$COMMAND" yes)
+          src-tauri/target/release/gamedata-publisher "${args[@]}"
 
       - name: Commit and push what changed
-        env:
-          COMMAND: ${{ inputs.command || 'check' }}
         working-directory: site
         run: |
           git add --all
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit --quiet -m "Game data: $COMMAND (run $GITHUB_RUN_ID)"
+              commit --quiet -m "Game data (run $GITHUB_RUN_ID)"
             git push origin HEAD:gamedata
           fi
 
-      # The home page joins the tree only now, after the commit: the gamedata branch holds data
-      # alone. It may only add, and it never holds the data back: without pages/, with a name that
-      # is already in the tree or one kept for the data, or when the copy fails, the run warns and
-      # goes on without it (a deployment then takes the page off the site until that is mended).
-      - name: Add the home page
+      - name: Tell the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          shopt -s dotglob nullglob
-          leave_out() {
-            echo "::warning::$1: going on without the home page"
-            exit 0
-          }
-          [ -d pages ] || leave_out "pages/ is not there"
-          entries=(pages/*)
-          for entry in "${entries[@]}"; do
-            name=${entry#pages/}
-            if [[ -e "site/$name" || "$name" == v[0-9]* || "$name" == robot ]]; then
-              leave_out "pages/$name would overwrite the published data"
-            fi
-          done
-          if ! cp -r pages/. site/; then
-            # None of these names was in the tree before: half a page goes too.
-            for entry in "${entries[@]}"; do rm -rf "site/${entry#pages/}" || true; done
-            leave_out "pages/ could not be copied"
-          fi
+          tell() { [ ! -f "$RUNNER_TEMP/gamedata/$1" ] || gh issue create --title "$2" --body-file "$RUNNER_TEMP/gamedata/$1"; }
+          tell problem.md 'Game data: something is in the way'
+          tell news.md 'Game data: new in the builds'
+
+      # After the commit: the gamedata branch holds data alone.
+      - name: Add the home page
+        run: cp -r pages/. site/
 
       # Compared with what is being served rather than with the last commit, so that a run whose
       # deployment failed is made up for by the next one.
@@ -180,15 +96,10 @@ jobs:
         run: |
           deploy=false
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
-          # Every database format: a new one gets a folder of its own, beside those older apps read.
-          # And every file of the home page, so that a change to it alone is published too. Hidden
-          # ones are not uploaded (below), so they would look changed in every run.
           mapfile -t page < <(find pages -type f ! -path '*/.*' -printf 'site/%P\n')
           for file in site/v*/index.json "${page[@]}"; do
-            [ -f "$file" ] || continue
-            url="$base/${file#site/}?run=$GITHUB_RUN_ID"
-            if ! curl --fail --silent --location --max-time 30 "$url" --output "$RUNNER_TEMP/live-file" ||
-              ! cmp --silent "$RUNNER_TEMP/live-file" "$file"; then
+            if ! curl --fail --silent --location --max-time 30 "$base/${file#site/}?run=$GITHUB_RUN_ID" --output "$RUNNER_TEMP/live" ||
+              ! cmp --silent "$RUNNER_TEMP/live" "$file"; then
               deploy=true
             fi
           done
@@ -214,21 +125,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-
-  # Last, so that what was held or the daily pulse is online before the run turns red.
-  verdict:
-    needs: [publish, deploy]
-    if: ${{ !cancelled() && contains(fromJSON('["3","4","5"]'), needs.publish.outputs.code) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - env:
-          CODE: ${{ needs.publish.outputs.code }}
-        run: |
-          case "$CODE" in
-            3) echo "::error title=Game data held::New data was not published. Read the summary of the publish job; run this workflow with 'approve' to publish it." ;;
-            5) echo "::error title=Game data sheets::A combat sheet lacks something (under study, or kept as it was), jumped with our code, or their proof did not run and the sheets were not checked. None of this holds data back. The summary of the publish job says which it is, and why." ;;
-            *) echo "::error title=Game data sources::The sources or icons have been unavailable for a day." ;;
-          esac
-          exit 1

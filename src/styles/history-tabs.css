@@ -42,14 +42,6 @@
 .hs-table tbody button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: var(--r-icon); background: none; text-align: left; font-size: 15px; font-weight: 650; cursor: pointer; }
 .hs-table .hs-face .champ-icon { width: 32px; height: 32px; border-radius: var(--r-icon); }
 
-.hs-learning { flex: 0 1 auto; }
-.hs-learning .hs-box-head { align-items: center; padding: 4px 12px 0; }
-.hs-learning .hs-box-head .btn { margin-left: auto; }
-.hs-pad { padding: 0 12px; font-size: 13px; line-height: 18px; }
-.hs-learn-row { display: flex; align-items: center; gap: 4px; }
-.hs-learn-row .hs-row { flex: 1; min-width: 0; }
-.hs-remove { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer; font-size: 20px; }
-.hs-remove:hover { background: var(--night-3); color: var(--text); }
 
 /* An opened match is drawn as the post-game screen (postgame.css), under its own bar. */
 .hs-detail .win { color: var(--gold); }

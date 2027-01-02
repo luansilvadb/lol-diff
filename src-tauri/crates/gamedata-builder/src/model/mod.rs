@@ -6,7 +6,6 @@ mod champions;
 mod client;
 mod game_items;
 mod lenient;
-mod meraki;
 mod patch;
 mod perks;
 mod record;
@@ -19,13 +18,12 @@ mod urls;
 use std::collections::HashMap;
 
 use gamedata::{OrderedMap, DATA_LOCALES, FALLBACK_LOCALE};
-use serde::de::{DeserializeOwned, IgnoredAny};
+use serde::de::DeserializeOwned;
 
 pub use champion::*;
 pub use champions::{ChampionFiles, Champions, SourceChampion};
 pub use client::{ClientFiles, ClientItem, ClientPerk, ClientStyle, ClientSummoner, StyleSlot};
 pub use game_items::{DataValue, GameItem, GameItems, ItemClient, ItemFile, StringTable};
-pub use meraki::*;
 pub use patch::{current_patch, latest_url, Patch};
 pub use perks::{perk_names, PerkNames};
 pub use record::{champion_record, ChampionRecord, LevelRow, SpellNumbers, SpellRecord, SpellValue};
@@ -35,27 +33,17 @@ pub use urls::*;
 use crate::source::Source;
 use crate::{Error, Result};
 
-/// Files of the game kept as they came, for the combat sheets.
-pub struct GameFiles {
-    pub items: Vec<u8>,
-    pub perks: Vec<u8>,
-    pub shared: Vec<u8>,
-}
-
 pub struct Inputs {
     pub champions: Champions,
     /// The client's other files in English, which also fill in what a language lacks.
     pub english: ClientFiles,
     /// Per app language, its client files; None for the one that is English.
     pub translations: Vec<(&'static str, Option<ClientFiles>)>,
-    /// Per champion id, from the Meraki fork.
-    pub meraki: HashMap<String, MerakiChampion>,
     /// Per champion key, the pick rate of each position in percent.
     pub rates: HashMap<String, OrderedMap<f64>>,
     pub items: GameItems,
     pub rift: Rift,
     pub perks: PerkNames,
-    pub files: GameFiles,
     /// Champions a source does not list and entries left out because they could not be read.
     pub warnings: Vec<String>,
 }
@@ -70,34 +58,19 @@ fn json<T: DeserializeOwned>(source: &dyn Source, url: &str) -> Result<T> {
     parse(&bytes).map_err(|e| Error::Shape { url: url.to_string(), reason: e.to_string() })
 }
 
-// A file read by a reader of its own. Its bytes come back too: what the combat sheets read again
-// is not fetched twice.
-fn file<T>(source: &dyn Source, url: &str, read: fn(&[u8]) -> serde_json::Result<T>) -> Result<(T, Vec<u8>)> {
+// A file read by a reader of its own.
+fn file<T>(source: &dyn Source, url: &str, read: fn(&[u8]) -> serde_json::Result<T>) -> Result<T> {
     let bytes = source.get(url)?;
-    let found = read(&bytes).map_err(|e| Error::Shape { url: url.to_string(), reason: e.to_string() })?;
-    Ok((found, bytes))
+    read(&bytes).map_err(|e| Error::Shape { url: url.to_string(), reason: e.to_string() })
 }
 
-// The item records with their strings in each language, and the records' bytes.
-fn game_items(source: &dyn Source, patch: &str) -> Result<(GameItems, Vec<u8>)> {
+// The item records with their strings in each language.
+fn game_items(source: &dyn Source, patch: &str) -> Result<GameItems> {
     let url = item_records(patch);
-    let (records, bytes) = file(source, &url, parse)?;
+    let records = json(source, &url)?;
     let table = |&(lang, locale): &(&'static str, &str)| Ok((lang, json(source, &strings(patch, locale))?));
     let strings = DATA_LOCALES.iter().map(table).collect::<Result<_>>()?;
-    Ok((GameItems { url, file: records, strings }, bytes))
-}
-
-fn meraki_champions(
-    source: &dyn Source,
-    champions: &Champions,
-    warnings: &mut Vec<String>,
-) -> Result<HashMap<String, MerakiChampion>> {
-    let url = fork_champions();
-    let entries: lenient::Entries = json(source, &url)?;
-    for champion in champions.all.iter().filter(|champion| !entries.contains_key(&champion.id)) {
-        warnings.push(format!("Meraki fork champions.json does not list champion {}", champion.id));
-    }
-    lenient::readable("Meraki fork champions.json", &url, entries, warnings)
+    Ok(GameItems { url, file: records, strings })
 }
 
 fn rates(
@@ -127,15 +100,11 @@ pub fn load(source: &dyn Source, patch: &str) -> Result<Inputs> {
             Ok((lang, files.transpose()?))
         })
         .collect::<Result<_>>()?;
-    let (items, item_bytes) = game_items(source, patch)?;
-    let (rift, _) = file(source, &rift_records(patch), rift::rift)?;
-    let (perks, perk_bytes) = file(source, &perk_records(patch), perks::perk_names)?;
-    // Only the sheets read it: checked here, where a fault still names the file.
-    let (_, shared_bytes) = file(source, &shared_records(patch), parse::<IgnoredAny>)?;
-    let files = GameFiles { items: item_bytes, perks: perk_bytes, shared: shared_bytes };
+    let items = game_items(source, patch)?;
+    let rift = file(source, &rift_records(patch), rift::rift)?;
+    let perks = file(source, &perk_records(patch), perks::perk_names)?;
     // Last, as they are many: whatever else fails is found before.
     let champions = champions::load(source, patch, &mut warnings)?;
-    let meraki = meraki_champions(source, &champions, &mut warnings)?;
     let rates = rates(source, patch, &champions, &mut warnings)?;
-    Ok(Inputs { champions, english, translations, meraki, rates, items, rift, perks, files, warnings })
+    Ok(Inputs { champions, english, translations, rates, items, rift, perks, warnings })
 }

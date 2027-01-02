@@ -2,7 +2,7 @@
 //! tested with.
 
 use gamedata_builder::database::build_database;
-use gamedata_builder::source::{Source, FORK};
+use gamedata_builder::source::Source;
 use gamedata_builder::Result;
 use serde_json::{json, Value};
 
@@ -16,13 +16,6 @@ pub fn built(source: &dyn Source, name: &str) -> Result<(Vec<Value>, Vec<String>
     Ok((serde_json::from_slice(&champions).unwrap(), report.warnings))
 }
 
-pub fn fork_champion() -> Value {
-    let damage = json!({ "attribute": "Magic Damage", "modifiers": [{ "values": [75], "units": ["% AP"] }] });
-    json!({ "Ahri": { "resource": "ENERGY", "roles": ["BURST", "MAGE"], "adaptiveType": "PHYSICAL_DAMAGE",
-        "positions": ["MIDDLE"], "attackType": "MELEE",
-        "abilities": { "Q": [{ "effects": [{ "description": "Deals damage.", "leveling": [damage] }] }] } } })
-}
-
 /// Ahri picked mid and bot, listed by every source.
 pub fn complete() -> FakeSource {
     let mut source = network();
@@ -30,7 +23,6 @@ pub fn complete() -> FakeSource {
     rates["MIDDLE"]["103"] = json!(0.05421);
     rates["BOTTOM"]["103"] = json!(0.00999);
     source.0.insert(statistics_url("15.9"), statistics(&rates));
-    source.0.insert(format!("{FORK}/champions.json"), fork_champion().to_string());
     source
 }
 

@@ -9,7 +9,6 @@ import { BuildView } from '../features/builds/index.ts';
 import { DraftView } from '../features/champSelect/index.ts';
 import { ClientService } from '../features/client/index.ts';
 import { ChampionsView, ChampionView, ItemsView, PreparationView, useMaybeGameData, useReturnTrail } from '../features/database/index.ts';
-import { ForceView } from '../features/force/index.ts';
 import { LiveView, LoadingView } from '../features/liveGame/index.ts';
 import { HistoryView, PostGameView } from '../features/matchHistory/index.ts';
 import { SettingsView } from '../features/settings/index.ts';
@@ -27,7 +26,6 @@ const SCREENS: Record<ViewName, (shown: Shown) => ReactNode> = {
   champions: () => <ChampionsView />,
   champion: ({ params }) => <ChampionView id={params.id} />,
   items: () => <ItemsView />,
-  force: () => <ForceView />,
   settings: ({ version }) => <SettingsView version={version} />,
 };
 

@@ -8,8 +8,12 @@ use super::Source;
 use crate::{Error, Result};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-/// For a whole answer; the largest source (the fork's champions) is about 14 MB.
+/// For a whole answer: the largest source is some megabytes.
 const TIMEOUT: Duration = Duration::from_secs(120);
+
+/// One reset connection among two thousand downloads must not put a build off.
+const ATTEMPTS: u32 = 3;
+const PAUSE: Duration = Duration::from_millis(500);
 
 pub struct HttpSource {
     client: Client,
@@ -40,13 +44,28 @@ fn reason(error: &dyn std::error::Error) -> String {
     text
 }
 
+impl HttpSource {
+    fn once(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
+        let answer = self.client.get(url).send().map_err(|e| reason(&e))?;
+        if !answer.status().is_success() {
+            return Err(format!("HTTP {}", answer.status().as_u16()));
+        }
+        Ok(answer.bytes().map_err(|e| reason(&e))?.to_vec())
+    }
+}
+
 impl Source for HttpSource {
     fn get(&self, url: &str) -> Result<Vec<u8>> {
-        let failed = |reason: String| Error::Source { url: url.to_string(), reason };
-        let answer = self.client.get(url).send().map_err(|e| failed(reason(&e)))?;
-        if !answer.status().is_success() {
-            return Err(failed(format!("HTTP {}", answer.status().as_u16())));
+        for attempt in 1.. {
+            match self.once(url) {
+                Ok(bytes) => return Ok(bytes),
+                // What is not there will not be in a moment either.
+                Err(reason) if attempt == ATTEMPTS || reason == "HTTP 404" => {
+                    return Err(Error::Source { url: url.to_string(), reason });
+                }
+                Err(_) => std::thread::sleep(PAUSE * attempt),
+            }
         }
-        Ok(answer.bytes().map_err(|e| failed(reason(&e)))?.to_vec())
+        unreachable!("the last attempt answers")
     }
 }

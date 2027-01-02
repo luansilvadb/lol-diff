@@ -8,21 +8,11 @@ rust-version = "1.90"
 publish = false
 
 [dependencies]
-# The app's recommendation engine: the robot runs it over every candidate.
+# The app's recommendation engine: every champion has to get a build before anything goes out.
 engine = { path = "../engine" }
 gamedata = { path = "../gamedata" }
 gamedata-builder = { path = "../gamedata-builder" }
-# Reads the official words of a champion, which the proof holds its sheet against.
-gamedata-kits = { path = "../gamedata-kits" }
-lazy-regex = "3"
-# What the table of usual builds is made with and tried by.
-coach = { path = "../coach", default-features = false }
-fighters = { path = "../fighters", default-features = false }
-# Its fights allocate, and with the system's allocator threads wait for each other there.
-mimalloc = { version = "0.1", default-features = false }
-# rustls, not OpenSSL: the robot runs on Linux without system packages.
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 thiserror = "2"

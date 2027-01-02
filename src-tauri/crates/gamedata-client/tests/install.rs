@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 
 use common::{changed, entry, folder, holds, manifest, names, sample, tree, write_base, FakeSite, Files};
 use gamedata::cdn::{file_path, index_path, manifest_path, Manifest};
-use gamedata::{COUNTED_FILES, TYPICAL_FILE};
+use gamedata::ENGINE_FILES;
 use gamedata_client::limits::PARALLEL;
 use gamedata_client::{Bases, Error, Origin};
 
@@ -84,7 +84,7 @@ fn nothing_is_installed_over_a_local_base_that_would_stay_on_screen() {
 #[test]
 fn files_are_fetched_a_few_at_a_time() {
     let dir = folder("install-parallel");
-    let paths: Vec<String> = (0..40).map(|n| format!("img/{n}.png")).chain(COUNTED_FILES.map(String::from)).collect();
+    let paths: Vec<String> = (0..40).map(|n| format!("img/{n}.png")).chain(ENGINE_FILES.map(String::from)).collect();
     let files: Files = paths.iter().map(|path| (&*path.clone().leak(), &*path.clone().into_bytes().leak())).collect();
     let site = FakeSite::with(1, "16.24.1", &files);
     site.slow_ms.store(10, Ordering::SeqCst);
@@ -106,20 +106,4 @@ fn an_index_of_another_format_and_a_manifest_of_another_release_are_refused() {
     site.put(&manifest_path(2), &serde_json::to_vec(&manifest(9, "16.25.1", &sample())).unwrap());
     assert!(matches!(bases.update(&site).error, Some(Error::Refused(_))));
     assert!(!dir.join("root").exists());
-}
-
-#[test]
-fn the_table_of_usual_builds_comes_with_the_base_and_alone_when_nothing_else_changed() {
-    let dir = folder("install-table");
-    let with = |table: &'static [u8]| [sample(), vec![(TYPICAL_FILE, table)]].concat();
-    let site = FakeSite::with(1, "16.24.1", &with(b"{\"builds\":{}}"));
-    let bases = Bases::new(dir.join("root"), dir.join("no-bundled"));
-    assert!(holds(&bases.update(&site).installed.unwrap().dir, &with(b"{\"builds\":{}}")));
-    site.asked();
-    // A new planner, over the same champions and items.
-    let next = with(b"{\"builds\":{\"Zed\":{}}}");
-    site.publish(2, "16.24.1", &next);
-    let base = bases.update(&site).installed.unwrap();
-    assert_eq!(site.asked()[2..], [file_path(&entry(TYPICAL_FILE, next.last().unwrap().1))]);
-    assert!(holds(&base.dir, &next));
 }

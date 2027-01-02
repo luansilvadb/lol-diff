@@ -19,9 +19,8 @@ fn publish(site: &Site, release: u32, files: &Files) {
         site.insert(file_path(&entry(path, content)), content.to_vec());
     }
     let manifest = manifest(release, "16.25.1", files);
-    let time = manifest.published_at.clone();
-    let patch = manifest.patch.clone();
-    let index = Index { format: gamedata::SCHEMA, release, patch, published_at: time.clone(), checked_at: time, held: None };
+    let (patch, published_at) = (manifest.patch.clone(), manifest.published_at.clone());
+    let index = Index { format: gamedata::SCHEMA, release, patch, published_at };
     site.insert(manifest_path(release), serde_json::to_vec(&manifest).unwrap());
     site.insert(index_path(), serde_json::to_vec(&index).unwrap());
 }

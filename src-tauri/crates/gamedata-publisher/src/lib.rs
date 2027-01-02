@@ -1,39 +1,19 @@
-//! The data robot: builds the newest database, checks it against the published one and publishes
-//! it as static files. The site folder (the published tree) is also everything it remembers. A new
-//! format has none of it yet and starts from the folders of the one before, which it only reads.
+//! The data robot: builds the newest database, checks that it is whole and publishes it as static
+//! files. It runs every hour and does nothing while the sources are as they were.
 //!
-//! - `commands`: check (the scheduled run), approve and rollback
-//! - `candidate`: the build waiting to be judged
-//! - `validate`: what makes it unpublishable or suspicious
-//! - `problems`: what tells one held reason from another, for the warnings
-//! - `proof`: what each combat sheet lacks, and which new one may not take the published one's place
+//! - `run`: one run, and the way back to the release before
+//! - `judge`: what keeps a database from going out
 //! - `site`: the published files and their order of writing
 //! - `state`: what one run leaves for the next
-//! - `net`: the outside world, replaceable in tests
-//! - `engine`: the app's recommendations over a database, replaceable in tests
-//! - `typical`: the table of usual builds, which takes minutes and is made only when it can change
 
-// A panic of the engine has to hold the data it happened on; a build that aborts on a panic
-// cannot do that.
-#[cfg(panic = "abort")]
-compile_error!("build the publisher with `--profile robot`: it has to catch a panic of the engine");
-
-pub mod candidate;
-pub mod commands;
-pub mod engine;
-mod env;
 mod error;
-pub mod files;
-pub mod fingerprint;
-pub mod limits;
-pub mod net;
-pub mod problems;
-pub mod proof;
-pub mod report;
-pub mod site;
-pub mod state;
-pub mod typical;
-pub mod validate;
+mod judge;
+mod run;
+mod site;
+mod state;
 
-pub use env::Env;
 pub use error::{Error, Result};
+pub use judge::judge;
+pub use run::{rollback, run, Done, Robot};
+pub use site::{files_of, Site};
+pub use state::State;

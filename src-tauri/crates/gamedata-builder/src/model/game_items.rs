@@ -1,7 +1,7 @@
 //! The game's item records (items.cdtb.bin.json) and its string tables: the parts that carry the
 //! numbers and the texts of the item effects.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -72,6 +72,27 @@ impl GameItem {
 pub struct ItemFile(lenient::Entries);
 
 impl ItemFile {
+    /// The groups nobody may hold two items of, as the game names them, each with its items.
+    pub fn groups(&self) -> BTreeMap<String, BTreeSet<u32>> {
+        #[derive(Deserialize)]
+        struct Entry {
+            #[serde(rename = "itemID")]
+            id: Option<u32>,
+            #[serde(rename = "mItemGroups", default)]
+            groups: Vec<String>,
+            #[serde(rename = "mMaxGroupOwnable")]
+            most: Option<f64>,
+        }
+        let entries = self.0.iter().filter_map(|(key, raw)| Some((key, serde_json::from_str::<Entry>(raw.get()).ok()?)));
+        let entries: Vec<(&String, Entry)> = entries.collect();
+        let mut groups: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
+        for (key, _) in entries.iter().filter(|(_, entry)| entry.most == Some(1.0)) {
+            let members = entries.iter().filter(|(_, entry)| entry.groups.contains(key)).filter_map(|(_, entry)| entry.id);
+            groups.insert(key.rsplit('/').next().unwrap_or(key).to_string(), members.collect());
+        }
+        groups
+    }
+
     /// The records of the items with these ids; an id the file does not list has none. Records
     /// that do not read are left out as in other community files (see `lenient`).
     pub fn records(&self, url: &str, ids: &[&String], warnings: &mut Vec<String>) -> Result<HashMap<String, GameItem>> {

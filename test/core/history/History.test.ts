@@ -11,18 +11,15 @@ import { joinPath, queueWrite, readJson } from '../../../src/core/shared/storage
 const entry = (id: string) => fixture<HistoryEntry>({ id, championId: 'Ahri', items: [], enemies: [], win: true });
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
-test('matches are added once, newest first, removed and cleared', async () => {
+test('matches are added once, newest first, and are there the next time', async () => {
   const root = tempDir();
   const history = await new History(nodeStorage(root)).use('profiles/a');
   assert.strictEqual(history.add(entry('1')), true);
   assert.strictEqual(history.add(entry('1')), false);
   history.add(entry('2'));
   assert.deepStrictEqual(history.list().map((g) => g.id), ['2', '1']);
-  history.remove('2');
   await settle();
-  assert.deepStrictEqual((await new History(nodeStorage(root)).use('profiles/a')).list().map((g) => g.id), ['1']);
-  history.clear();
-  assert.deepStrictEqual(history.list(), []);
+  assert.deepStrictEqual((await new History(nodeStorage(root)).use('profiles/a')).list().map((g) => g.id), ['2', '1']);
 });
 
 test('a history from before profiles moves to the first profile', async () => {

@@ -5,7 +5,6 @@ import '@fontsource-variable/commissioner/full.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/rank-badge.css';
-import '../styles/tuning.css';
 import '../styles/overlay.css';
 import { DatabaseService } from '../features/database/index.ts';
 import { WidgetApp } from '../features/widget/index.ts';

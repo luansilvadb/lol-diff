@@ -6,7 +6,6 @@ mod common;
 use std::sync::Mutex;
 
 use gamedata_builder::database::{build_database, Report};
-use gamedata_builder::kept;
 use gamedata_builder::model::current_patch;
 use gamedata_builder::source::Source;
 
@@ -37,7 +36,6 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
     }
     let (report, steps) = build(&source, &out, true).unwrap();
     assert_eq!((report.meta.version.as_str(), report.meta.champions, report.meta.items), ("15.9.1", 1, 1));
-    assert_eq!(report.declared_items, [1001]);
     let names = |folder: &std::path::Path| {
         let entries = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap());
         let mut names: Vec<String> = entries.collect();
@@ -45,20 +43,9 @@ fn a_database_is_written_with_texts_per_language_icons_and_its_meta() {
         names
     };
     // These and nothing else.
-    let mut expected = vec!["champions.json", "force.json", "gear.json", "img", "items.json", "kits.json", "meta.json", "runes.json", "strength.json", "summoners.json", "tested.json", "texts", "typical.json"];
-    // Only once it was measured: a database is whole without it.
-    if kept::PROGRESS.is_some() {
-        let at = expected.iter().position(|name| *name > "progress.json").unwrap_or(expected.len());
-        expected.insert(at, "progress.json");
-    }
+    let expected = ["champions.json", "img", "items.json", "lanes.json", "matchups.json", "meta.json", "runes.json", "summoners.json", "texts"];
     assert_eq!(names(&out), expected);
-    assert_eq!(std::fs::read(out.join("progress.json")).ok().as_deref(), kept::PROGRESS);
     assert_eq!(names(&out.join("texts")), ["en.json", "pt-BR.json"]);
-    // Counted from real matches and kept with the code: they go in as they are.
-    assert_eq!(std::fs::read(out.join("strength.json")).unwrap(), coach::draft::KEPT.as_bytes());
-    assert_eq!(std::fs::read(out.join("tested.json")).unwrap(), coach::tested::KEPT.as_bytes());
-    // Worked out by the engine and kept with the code too.
-    assert_eq!(std::fs::read(out.join("force.json")).unwrap(), coach::force::KEPT.as_bytes());
     assert_eq!(std::fs::read(out.join("img/champion/Ahri.png")).unwrap(), b"png");
     // Every other icon is missing from this network: counted and listed, each with its URL.
     assert_eq!(report.failures.len(), report.icon_files.len() - 2);

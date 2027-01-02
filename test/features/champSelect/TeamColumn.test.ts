@@ -10,8 +10,8 @@ import { ServiceRegistry } from '../../../src/shared/hooks/services.tsx';
 import { I18nService } from '../../../src/shared/i18n/I18nService.ts';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
 import { Store } from '../../../src/shared/lib/Store.ts';
+import { data, draw, t, words } from '../../draw.ts';
 import { fixture } from '../../helpers.ts';
-import { data, draw, t, words } from '../builds/stages.ts';
 
 const seat = { cellId: 1, championId: 'Zed', role: 'MIDDLE' };
 

@@ -3,12 +3,16 @@ import { test } from 'vitest';
 import assert from 'node:assert';
 import { Translator } from '../../../src/shared/i18n/Translator.ts';
 
-const translator = new Translator('pt-BR', (id) => `campeão ${id}`, (item, place) => `efeito ${place} de ${item}`);
+const name = (id: string) => `<${id}>`;
 
-test('an effect is told by its name in the language, whatever item it is of', () => {
-  assert.strictEqual(translator.t('build.why.effectNamed', { effect: 3078, place: 1 }), 'efeito 1 de 3078 é o que mais pesa aqui');
+test('a champion of a sentence has its name', () => {
+  assert.strictEqual(new Translator('pt-BR', name).t('draft.short.goodAgainst', { champ: 'Zed' }), 'bom contra <Zed>');
 });
 
-test('champions of a sentence have their names too', () => {
-  assert.strictEqual(translator.t('why.because.againstTwo', { champ: 'Zed', enemy: 'Vi' }), 'rende mais contra campeão Zed e campeão Vi');
+test('several champions are a list in the language', () => {
+  const said = (lang: string, champs: string) => new Translator(lang, name).t('why.healers', { champs });
+
+  assert.strictEqual(said('pt-BR', 'Zed'), 'Corta a cura de <Zed>');
+  assert.strictEqual(said('pt-BR', 'Zed,Darius'), 'Corta a cura de <Zed> e <Darius>');
+  assert.strictEqual(said('en', 'Zed,Darius,Vi'), 'Cuts the healing of <Zed>, <Darius> and <Vi>');
 });

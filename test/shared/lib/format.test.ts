@@ -41,8 +41,8 @@ test('a lead has the class of the side it favours', () => {
   assert.deepStrictEqual([300, 0, -1].map(leadTone), ['ahead', '', 'behind']);
 });
 
-test('a note is told as a win rate, and what was not measured has none', () => {
-  assert.deepStrictEqual([fmtWinRate(4, 'en'), fmtWinRate(-1, 'en'), fmtWinRate(-0.8, 'pt-BR'), fmtWinRate(null, 'en')], ['54%', '49%', '49%', '—']);
+test('a note is told as a win rate', () => {
+  assert.deepStrictEqual([fmtWinRate(4, 'en'), fmtWinRate(-1, 'en'), fmtWinRate(-0.8, 'pt-BR')], ['54%', '49%', '49%']);
 });
 
 test('a win rate stays within the readable percent range', () => {

@@ -30,21 +30,6 @@ test('a counter card shows its best point and the worst weak one, or the next be
   assert.deepStrictEqual(cardReasons([]), []);
 });
 
-test('the card of a champion with too few matches says so, beside what is known of the player', () => {
-  assert.deepStrictEqual(keys(cardReasons([reason('few', 0)])), ['few']);
-  assert.deepStrictEqual(keys(cardReasons([reason('pool', 1), reason('mastery', 0.7), reason('few', 0)])), ['pool', 'few']);
-});
-
-test('without a measurement the want of matches is shown, however many points and weak ones there are', () => {
-  const few = reason('few', 0);
-  const strong = [reason('a', 9), reason('b', 8), reason('c', 5), reason('d', 4)];
-
-  assert.deepStrictEqual(keys(headlineReasons([...strong, few])), ['a', 'b', 'c', 'few']);
-  assert.deepStrictEqual(keys(headlineReasons([...strong, few, reason('f', -6)])), ['a', 'b', 'few', 'f']);
-  assert.deepStrictEqual(keys(cardReasons([...strong, few, reason('f', -6)])), ['a', 'few']);
-  assert.deepStrictEqual(keys(cardReasons([few, reason('f', -6)])), ['f', 'few']);
-});
-
 test('the history reason has a short form for each side', () => {
   assert.deepStrictEqual(
     [shortKey(reason('counter.history', 3)), shortKey(reason('counter.history', -3)), shortKey(reason('reason.laneAhead', 1))],
@@ -53,18 +38,16 @@ test('the history reason has a short form for each side', () => {
 });
 
 test('a counter card says "but" only with something before it to set the weak point against', () => {
-  const [pool, magic, few] = [reason('reason.inPool', 1), reason('reason.onlyMagic', -1), reason('reason.fewMatches', 0)];
-  const lines = (lang: string) => [[pool, magic], [magic], [magic, few]].map((reasons) => cardLine(reasons, new Translator(lang).t));
+  const [pool, magic] = [reason('reason.inPool', 1), reason('reason.onlyMagic', -1)];
+  const lines = (lang: string) => [[pool, magic], [magic]].map((reasons) => cardLine(reasons, new Translator(lang).t));
 
   assert.deepStrictEqual(lines('pt-BR'), [
     'Do seu pool, mas deixa o time só com dano mágico',
     'Deixa o time só com dano mágico',
-    'Deixa o time só com dano mágico, ainda sem partidas suficientes',
   ]);
   assert.deepStrictEqual(lines('en'), [
     'In your pool, but leaves the team with magic damage only',
     'Leaves the team with magic damage only',
-    'Leaves the team with magic damage only, not enough matches yet',
   ]);
 });
 

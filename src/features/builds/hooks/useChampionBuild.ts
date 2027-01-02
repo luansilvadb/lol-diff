@@ -12,13 +12,12 @@ import { SettingsService } from '../../settings/index.ts';
 import { BuildService, type BuildTarget } from '../BuildService.ts';
 import { EngineService } from '../EngineService.ts';
 import { buildQuery, pageTarget } from '../pageTarget.ts';
-import { foundOf, tuned, type Tuned } from '../tuning.ts';
 import { useEngine } from './useEngine.ts';
 
 // The build of another champion or lane goes at once, before the engine says a word.
-function kitFor(answer: ChampionAnswer | undefined, { championId, role }: ReturnType<typeof buildQuery>) {
-  const kit = answer?.kit;
-  return kit?.build.championId === championId && (kit.build.role ?? null) === role ? kit : null;
+function buildFor(answer: ChampionAnswer | undefined, { championId, role }: ReturnType<typeof buildQuery>) {
+  const build = answer?.build;
+  return build?.championId === championId && (build.role ?? null) === role ? build : null;
 }
 
 // The player's own runes and spells, there to compare in champion select.
@@ -38,29 +37,21 @@ export function useChampionBuild(championId: string, positions: Role[]) {
   useStore(useService(SettingsService).store);
   const choice = pageTarget(target, championId, positions);
   const query = buildQuery({ ...choice, championId });
-  const { value, error, old } = useEngine<Tuned<ChampionAnswer>>({
+  const { value, error } = useEngine<ChampionAnswer>({
     key: `champion ${engine.depends()} ${JSON.stringify(query)}`,
-    failed: (answer) => answer.items.failed,
-    ask: async (publish, last) => {
-      const answer = await engine.champion(query, (partial) => publish(tuned(partial, last)));
-      if (answer.kitError) console.error('[engine]', answer.kitError);
-      return tuned(answer, last);
-    },
+    ask: () => engine.champion(query),
   });
   const connected = client.lcu.connected;
   const draft = connected ? client.draft : null;
-  const found = foundOf(value, error, old);
-  const kit = found.failed ? null : kitFor(value, query);
+  const failed = !!error || !!value?.buildError;
   return {
     // False until the engine has said anything.
-    answered: !!value || found.failed,
+    answered: !!value || failed,
     matchups: value?.matchups ?? null,
     choice,
     choose: (patch: Partial<BuildTarget>) => service.setTarget({ ...choice, ...patch }),
-    build: kit?.build ?? null,
-    found: kit || found.failed ? found : foundOf(null),
-    // What the items answer, for whoever asks why.
-    question: value?.items.question ?? null,
+    build: failed ? null : buildFor(value, query),
+    failed,
     connected,
     inChampSelect: !!draft,
     current: ownSetup(draft),

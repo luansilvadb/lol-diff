@@ -10,7 +10,6 @@ use super::loading::{Pick, TeamQuery};
 use super::*;
 use crate::counters::{Matchup, Matchups};
 use crate::live::NextSkill;
-use crate::plan::{ItemQuestion, ItemSeat, LastPlan, SeenItem};
 use crate::roles::RolePick;
 use crate::*;
 
@@ -36,11 +35,10 @@ fn declarations() -> Vec<String> {
         Reason, Evidence, CounterPick, RecommendedRunes, SkillOrder, Spells, Starter, Boots, BuildItem, Purchase, Part,
         NextPurchase, Build, Matchup, Matchups, NextSkill,
         // What the screens ask and are answered.
-        Answered<()>, SeenItem, ItemSeat, LastPlan, ItemQuestion, Progress, Asker, Worked,
-        Pick, TeamQuery, HistoryRequest, Kit, DraftSeat, DraftRequest, DraftBoard,
+        Answered<()>, Pick, TeamQuery, HistoryRequest, DraftSeat, DraftRequest, DraftBoard,
         DraftFocusRequest, DraftFocus, ChampionRequest, ChampionAnswer, MatchMe, MatchAlly, MatchEnemy, MatchRequest,
         ItemOption, AdviceState, Advice, StepState, StepPart, BuyStep, MatchAnswer, LoadingRequest, LoadingAnswer,
-        RolePick, RolesRequest, RolesAnswer, WhyRequest, FactorKind, WhyFactor, WhyPart, WhySecond, WhyCard
+        RolePick, RolesRequest, RolesAnswer
     ]
 }
 

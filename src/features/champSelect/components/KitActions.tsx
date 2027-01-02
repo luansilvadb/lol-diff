@@ -6,21 +6,20 @@ import { useT } from '../../../shared/i18n/useT.ts';
 import { useExports } from '../../builds/index.ts';
 import { ClientService } from '../../client/index.ts';
 
-// `final`: the setup is the one worked out for this draft, not the one before it.
-interface Props { build: Build | null; final: boolean; live: boolean; onBuild: () => void }
+interface Props { build: Build | null; live: boolean; onBuild: () => void }
 
-export function KitActions({ build, final, live, onBuild }: Props) {
+export function KitActions({ build, live, onBuild }: Props) {
   const t = useT();
   const exports = useExports();
   const { connected } = useStore(useService(ClientService).store).lcu;
   return (
     <div className="draft-kit-actions">
-      <button type="button" className="btn primary" disabled={!connected || !final || !build?.runes} title={connected ? undefined : t('build.needClient')}
+      <button type="button" className="btn primary" disabled={!connected || !build?.runes} title={connected ? undefined : t('build.needClient')}
         onClick={() => { if (build) void exports.runes(build); }}>
         {t('draft.applyRunes')}
       </button>
       {live ? (
-        <button type="button" className="btn" disabled={!connected || !final} title={connected ? undefined : t('loadout.needChampSelect')}
+        <button type="button" className="btn" disabled={!connected || !build} title={connected ? undefined : t('loadout.needChampSelect')}
           onClick={() => { if (build) void exports.spells(build); }}>
           {t('loadout.exportSpells')}
         </button>

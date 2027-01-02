@@ -11,10 +11,10 @@ A Windows app for **League of Legends**: what to pick against your lane opponent
 
 ## What it does
 
-- **Draft:** how many more matches in 100 each pick wins than the usual one of the lane, measured in real matches and with the reasons. Works by hand without the client too.
-- **Build:** items, runes and spells against the enemy team, plus the skill order. Items, runes and spells go to the League client with a button each.
+- **Draft:** how often each pick wins against your lane opponent, counted from real matches, with the reasons. Works by hand without the client too.
+- **Build:** made on the spot for your match. It starts from what the champion goes for in your lane, and a dozen plain rules move it to what the five enemies are; each item says why it is there. Items, runes and spells go to the League client with a button each.
 - **Match:** the next item to buy, following what the enemies bought, in the app and in a widget over the game.
-- **History:** your matches, kept on your computer. The builds learn from them.
+- **History:** your matches, kept on your computer. The suggestions of who to pick learn from them.
 - **Library:** every champion and item, offline, kept on the current patch by itself.
 
 For Summoner's Rift: queues with roles, custom games and the Practice Tool. The widget needs the game in **Borderless** or **Windowed** mode.
@@ -32,7 +32,14 @@ npm run dist         # the installer, into release/
 .\publicar.ps1       # publishes a new version (minor, major, -DryRun)
 ```
 
-The interface and app logic are in `src/`. The recommendation engine and the robot that looks for new game data every hour and publishes it are in `src-tauri/crates/`. When the robot holds back data that looks wrong, run the *Game data* workflow with `approve` to publish it (broken data is never published). `rollback` takes back a bad release that did go out.
+The interface is in `src/`; what it recommends is decided in Rust, in `src-tauri/crates/`:
+
+- `engine` makes the builds and the draft suggestions. Its rules are in `src/builds/rules.rs`.
+- `gamedata-builder` makes the database from the game's files. What each champion starts from in each lane is `data/lanes.json`, counted once from real matches and mended by hand.
+- `gamedata-publisher` is the robot that looks for news every hour and publishes them. New items and champions enter by themselves, and it opens an issue to say so. Data that looks wrong is not published, and it says that too: run the *Game data* workflow with `force` to publish it all the same, or with `rollback` to take back a release that did go out.
+- `gamedata-client` is how the app downloads the database.
+
+`test/size.test.ts` holds the size of the code to a ceiling, so that the app stays small.
 
 ## Legal
 

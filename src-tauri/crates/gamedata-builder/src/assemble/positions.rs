@@ -3,7 +3,7 @@
 use gamedata::{OrderedMap, Role};
 
 use crate::js;
-use crate::model::MerakiChampion;
+use crate::lanes::KeptChampion;
 
 fn position_of_tag(tag: &str) -> Option<&'static str> {
     Some(match tag {
@@ -26,15 +26,15 @@ fn unique(all: impl Iterator<Item = Role>) -> Vec<Role> {
     out
 }
 
-/// The fork's positions (else what the tags suggest), joined with the ones that have pick rates.
+/// The lanes it was counted in (else what the tags suggest), joined with the ones that have pick rates.
 /// `rates` are in percent.
 pub(super) fn positions(
     tags: &[String],
-    meraki: Option<&MerakiChampion>,
+    kept: Option<&KeptChampion>,
     rates: Option<&OrderedMap<f64>>,
 ) -> (Vec<Role>, Option<OrderedMap<f64>>) {
-    let base = match meraki {
-        Some(meraki) if !meraki.positions.is_empty() => meraki.positions.clone(),
+    let base = match kept {
+        Some(kept) if !kept.lanes.is_empty() => kept.lanes.keys().cloned().collect(),
         _ => unique(tags.iter().filter_map(|tag| position_of_tag(tag)).map(String::from)),
     };
     let Some(rates) = rates else { return (base, None) };

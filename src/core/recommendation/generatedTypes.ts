@@ -26,11 +26,11 @@ export type CounterPick = { id: string,
  */
 score: number, 
 /**
- * Of the champion in this lane. None with too few matches: it counts as the usual pick.
+ * Of the two lane opponents. None while the other is not known or they seldom met.
  */
 measured: Evidence | null, reasons: Array<Reason>, };
 
-export type RecommendedRunes = { primaryStyleId: number, subStyleId: number, selectedPerkIds: Array<number>, reasons: Array<string>, };
+export type RecommendedRunes = { primaryStyleId: number, subStyleId: number, selectedPerkIds: Array<number>, };
 
 export type SkillOrder = { max: Array<string>, levels: Array<string> | null, };
 
@@ -70,77 +70,6 @@ export type NextSkill = { key: string, level: number, };
 export type Answered<T> = { release: number, revision: number, answer: T, };
 
 /**
- * An item someone holds, and the minute it was first seen when somebody was watching.
- */
-export type SeenItem = { id: number, since?: number, };
-
-/**
- * One of the ten. What is absent is not known.
- */
-export type ItemSeat = { champion?: string, role?: string, level?: number, items?: Array<SeenItem>, 
-/**
- * Alone, the rest of the page is what the champion usually takes.
- */
-keystone?: number, 
-/**
- * The six runes, the keystone first.
- */
-runes?: Array<number>, shards?: Array<number>, spells?: Array<number>, ranks?: [number, number, number, number], 
-/**
- * The order the abilities are ranked up in, a letter a level: what is bought goes with it.
- */
-skills?: string, 
-/**
- * Kills and assists, told only while they bring free boots sooner.
- */
-takedowns?: number, };
-
-/**
- * The recommendation before this one and the state of the match it was weighed against.
- */
-export type LastPlan = { order: Array<number>, 
-/**
- * What it said to buy with the gold there was.
- */
-buy?: Array<number>, minute: number, earned: number, owned: Array<number>, towersDown: number, goldLead: number, leads: Array<number>, enemyItems: number, 
-/**
- * Somebody of the match is another since, so all of it is weighed again.
- */
-reopened?: boolean, };
-
-export type ItemQuestion = { minute: number, me: ItemSeat, allies: Array<ItemSeat>, enemies: Array<ItemSeat>, 
-/**
- * Gold not spent yet.
- */
-gold?: number, 
-/**
- * Of both sides.
- */
-towersDown?: number, inBase?: boolean, 
-/**
- * Minute of my last purchase.
- */
-lastPurchase?: number, previous?: LastPlan, };
-
-export type Progress = "quick" | "runes" | "items" | "whole";
-
-/**
- * The screens that ask before a match: each waits for its own latest question only.
- */
-export type Asker = "page" | "draft" | "details";
-
-export type Worked = { progress: Progress, 
-/**
- * The engine could not work it out: what is recommended here is no more than the table of usual
- * builds, and not to be shown as an answer. The next question tries again.
- */
-failed: boolean, 
-/**
- * The question the items answer, whole: with the same database it can be asked again.
- */
-question?: ItemQuestion, };
-
-/**
  * Somebody in the match, as the client names them.
  */
 export type SeatPick = { championId?: string | null, role?: string | null, };
@@ -152,8 +81,6 @@ export type TeamQuery = { me?: SeatPick | null, enemies?: Array<SeatPick | null>
  */
 export type HistoryRequest = { entries: LearningEntry[], };
 
-export type Kit = { build: Build, };
-
 export type DraftSeat = { championId: string | null, role: Role | null, isMe: boolean, hovering: boolean, };
 
 export type DraftRequest = { live: boolean, allies: Array<DraftSeat>, enemies: Array<DraftSeat>, bans: Array<string>, myRole: Role, marked: string | null, pool: Record<string, string[]>, mastery: Record<number, number>, pickableIds: number[], history: number, };
@@ -162,19 +89,19 @@ export type DraftBoard = { opponent: string | null, all: Array<CounterPick>, };
 
 export type DraftFocusRequest = { draft: DraftRequest, focus: string | null, };
 
-export type DraftFocus = { pick: CounterPick | null, kit: Kit | null, kitError: string | null, items: Worked, };
+export type DraftFocus = { pick: CounterPick | null, build: Build | null, buildError: string | null, };
 
 export type ChampionRequest = { championId: string, enemyId: string | null, enemyIds: Array<string>, role: Role | null, };
 
-export type ChampionAnswer = { matchups: Matchups, kit: Kit | null, kitError: string | null, items: Worked, };
+export type ChampionAnswer = { matchups: Matchups, build: Build | null, buildError: string | null, };
 
-export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, keystone: number | null, runes: number[], spells: Array<number | null>, dead: boolean, takedowns: number | null, };
+export type MatchMe = { championId: string | null, name: string, position: Role | null, items: number[], level: number, gold: number, abilities: Record<string, number> | null, hiddenBoots: HiddenBoots | null, runes: number[], takedowns: number | null, };
 
-export type MatchAlly = { championId: string | null, name: string, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
+export type MatchAlly = { championId: string | null, name: string, position: Role | null, items: number[], };
 
-export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], level: number | null, keystone: number | null, spells: Array<number | null>, };
+export type MatchEnemy = { championId: string | null, position: Role | null, items: number[], };
 
-export type MatchRequest = { me: MatchMe, allies: Array<MatchAlly>, enemies: Array<MatchEnemy>, buildGold: number, minute: number, towersDown: number | null, };
+export type MatchRequest = { me: MatchMe, allies: Array<MatchAlly>, enemies: Array<MatchEnemy>, minute: number, };
 
 export type ItemOption = { id: number, cost: number, missing: number, buy: Purchase | null, reasons: TextKey[], stats: Array<string>, };
 
@@ -188,7 +115,7 @@ export type StepPart = { id: number, owned: boolean, };
 
 export type BuyStep = { id: number, state: StepState, cost: number, missing: number, parts: Array<StepPart>, reasons: TextKey[], stats: Array<string>, };
 
-export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, items: Worked, };
+export type MatchAnswer = { role: Role, opponent: number | null, owned: Array<number>, build: Build, fullIds: Array<number>, nextSkill: NextSkill | null, starting: boolean, startersCost: number, advice: Advice, steps: Array<BuyStep>, situational: Array<ItemOption>, };
 
 export type LoadingRequest = { team: TeamQuery, };
 
@@ -199,76 +126,3 @@ export type RolePick = { cellId: number, championId: string | null, role: Role |
 export type RolesRequest = { teams: Array<Array<RolePick>>, };
 
 export type RolesAnswer = { teams: Record<number, Role>[], };
-
-/**
- * With it the same card can be made again from a file: it asks nothing of the screen.
- */
-export type WhyRequest = { 
-/**
- * The question the recommendation answered.
- */
-question: ItemQuestion, 
-/**
- * The recommendation, in the order of purchase.
- */
-order: Array<number>, 
-/**
- * The item asked about; null for the build as a whole.
- */
-item: number | null, };
-
-export type FactorKind = "enemy" | "allies" | "gold" | "lead";
-
-/**
- * Something of the match.
- */
-export type WhyFactor = { kind: FactorKind, champion: string | null, weight: number, 
-/**
- * What it weighs in each of `WhyCard::fights`.
- */
-fights: [number, number, number], };
-
-/**
- * Something of the item: its stats or one of its effects; of a build, one of its items.
- */
-export type WhyPart = { 
-/**
- * The item, in a build.
- */
-item: number | null, 
-/**
- * The effect, in English.
- */
-effect: string | null, 
-/**
- * Its place among those the texts tell of the item, for its name in other languages.
- */
-place: number | null, weight: number, 
-/**
- * What it weighs in each of `WhyCard::fights`.
- */
-fights: [number, number, number], };
-
-export type WhySecond = { id: number, 
-/**
- * How far behind it is, in words.
- */
-key: string, };
-
-export type WhyCard = { 
-/**
- * Whether the fights have been asked: until then every weight is 0.
- */
-known: boolean, 
-/**
- * The item only comes in a match longer than usual.
- */
-long: boolean, factors: Array<WhyFactor>, 
-/**
- * Lane trades, encounters and team fights.
- */
-fights: [number, number, number], parts: Array<WhyPart>, 
-/**
- * The two that weigh most, each as a part of one sentence.
- */
-because: TextKey[], second: WhySecond | null, };

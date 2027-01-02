@@ -36,16 +36,6 @@ export class History {
     return true;
   }
 
-  remove(id: string) {
-    this.games = this.games.filter((g) => g.id !== id);
-    void this.save();
-  }
-
-  clear() {
-    this.games = [];
-    void this.save();
-  }
-
   private save() {
     return queueWrite(this.storage, this.file, JSON.stringify(this.games));
   }

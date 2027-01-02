@@ -4,16 +4,15 @@ import type { BuyStep } from '../../../../core/recommendation/generatedTypes.ts'
 import { useBump } from '../../../../shared/hooks/useBump.ts';
 import { useT, useTranslator } from '../../../../shared/i18n/useT.ts';
 import { ActivePill } from '../../../../shared/ui/motion/ActivePill.tsx';
-import { Ghost } from '../../../builds/index.ts';
 import { ItemIcon, useGameData } from '../../../database/index.ts';
 import { stepStanding } from '../../format.ts';
 import { reasonTexts } from '../../reasons.ts';
 
-export function BuyRow({ step, n, explained }: { step: BuyStep; n: number; explained: boolean }) {
+export function BuyRow({ step, n }: { step: BuyStep; n: number }) {
   const t = useT();
   const { locale } = useTranslator();
   const data = useGameData();
-  const reasons = explained ? reasonTexts(t, step) : [];
+  const reasons = reasonTexts(t, step);
   const mark = useRef<HTMLSpanElement>(null);
   useBump(mark, step.state, 1.2);
   return (
@@ -22,7 +21,7 @@ export function BuyRow({ step, n, explained }: { step: BuyStep; n: number; expla
       <ItemIcon id={step.id} />
       <div className="lv-step-text" title={reasons.join('\n') || undefined}>
         <strong>{data.item(step.id)?.name}</strong>
-        {explained ? <span>{reasons.join(' · ')}</span> : <Ghost shape="line wide" />}
+        <span>{reasons.join(' · ')}</span>
       </div>
       <div className="lv-step-parts" aria-label={step.parts.length ? t('live.parts') : undefined}>
         {step.parts.map((p, i) => (

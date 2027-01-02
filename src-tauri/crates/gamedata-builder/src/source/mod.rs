@@ -17,9 +17,6 @@ pub(crate) use stamped::Stamped;
 
 use crate::{paths::safe_join, Result};
 
-/// A daily updated fork (MIT) of the generator behind Meraki's champions file, in the same format.
-pub const FORK: &str =
-    "https://raw.githubusercontent.com/Timmsy1998/lolstaticdata/master/public/riot/lol/resources/latest/en-US";
 /// The files of the game client and of the game itself, as CommunityDragon extracts them, in a
 /// folder per patch.
 pub const CDRAGON: &str = "https://raw.communitydragon.org";

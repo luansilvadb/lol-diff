@@ -24,8 +24,8 @@ pub fn sample() -> Files {
         ("texts/en.json", br#"{"Annie":"fire"}"#),
         ("img/champion/Annie.png", b"picture of Annie"),
         ("img/item/1001.png", b"picture of boots"),
-        ("strength.json", br#"{"Annie":50}"#),
-        ("tested.json", br#"{"champions":{}}"#),
+        ("lanes.json", br#"{"Annie":{}}"#),
+        ("matchups.json", br#"{"lanes":{}}"#),
     ]
 }
 

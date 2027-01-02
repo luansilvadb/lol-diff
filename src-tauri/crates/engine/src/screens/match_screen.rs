@@ -7,11 +7,9 @@ use super::buy_list::{buy_steps, BuyStep};
 use super::match_build::match_build;
 use super::match_request::{MatchMe, MatchRequest};
 use super::options::{option_for, ItemOption};
-use super::progress::Worked;
 use crate::attributes::ItemNumbers;
 use crate::js::or_zero;
 use crate::live::NextSkill;
-use crate::plan::Plan;
 use crate::{next_skill, Build, Db, EngineError};
 
 #[derive(Debug, Serialize)]
@@ -33,7 +31,6 @@ pub struct MatchAnswer {
     pub advice: Advice,
     pub steps: Vec<BuyStep>,
     pub situational: Vec<ItemOption>,
-    pub items: Worked,
 }
 
 fn starting(db: &Db, me: &MatchMe) -> bool {
@@ -46,9 +43,9 @@ fn starters_cost(db: &Db, build: &Build) -> f64 {
     build.starters.iter().fold(0.0, |sum, starter| sum + cost(starter.id) * f64::from(starter.count))
 }
 
-pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchAnswer, EngineError> {
+pub fn match_screen(db: &Db, request: &MatchRequest) -> Result<MatchAnswer, EngineError> {
     let me = &request.me;
-    let model = match_build(db, request, plan)?;
+    let model = match_build(db, request)?;
     let starting = starting(db, me);
     let shown = model.build.situational.iter().filter(|entry| db.item(entry.id).is_some());
     let situational = shown.map(|entry| option_for(db, me, &model.build, entry.id)).collect::<Result<_, _>>()?;
@@ -59,7 +56,6 @@ pub fn match_screen(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<Matc
         advice: advice(db, me, &model, starting)?,
         steps: buy_steps(db, me, &model)?,
         situational,
-        items: Worked::of(Some(plan)),
         role: model.role,
         opponent: model.opponent,
         owned: model.owned,

@@ -18,9 +18,9 @@ import { LaneFilter } from './LaneFilter.tsx';
 import { PickerGrid } from './PickerGrid.tsx';
 import { SelectorHead } from './SelectorHead.tsx';
 
-interface Props { model: DraftModel; target: Target; scores: Record<string, number>; measured: ReadonlySet<string>; onClose: () => void }
+interface Props { model: DraftModel; target: Target; scores: Record<string, number>; onClose: () => void }
 
-export function ChampionSelector({ model, target, scores, measured, onClose }: Props) {
+export function ChampionSelector({ model, target, scores, onClose }: Props) {
   const t = useT();
   const data = useGameData();
   const service = useService(ChampSelectService);
@@ -59,7 +59,7 @@ export function ChampionSelector({ model, target, scores, measured, onClose }: P
         onKeyDown={(e) => { if (e.key === 'Enter' && first) { e.preventDefault(); place(first.id); } }} />
       <LaneFilter value={text ? null : role} onChange={(r) => { setRole(r); setText(''); }} />
       <div ref={list} className="draft-picker-list">
-        <PickerGrid champions={champions} taken={taken} marked={[current, text ? first?.id ?? null : null]} scores={mine ? scores : null} measured={measured} onPick={place} />
+        <PickerGrid champions={champions} taken={taken} marked={[current, text ? first?.id ?? null : null]} scores={mine ? scores : null} onPick={place} />
         {champions.length ? null : <p>{t('draft.noMatch')}</p>}
       </div>
     </m.section>

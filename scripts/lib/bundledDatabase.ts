@@ -9,8 +9,8 @@ import { fail } from './run.ts';
 
 export type Inspection = { problem: string } | { release: number; patch: string };
 
-// The app takes no database without them (COUNTED_FILES in src-tauri/crates/gamedata).
-const COUNTED_FILES = ['strength.json', 'tested.json'];
+// The app takes no database without them (ENGINE_FILES in src-tauri/crates/gamedata).
+const ENGINE_FILES = ['lanes.json', 'matchups.json'];
 
 interface FileEntry { path: string; sha256: string; size: number }
 
@@ -30,7 +30,7 @@ export function inspectDatabase(dir: string): Inspection {
     const manifest = readJson(dir, 'manifest.json');
     if (manifest.format !== SCHEMA) return { problem: `format is ${manifest.format}, expected ${SCHEMA}` };
     if (!Number.isInteger(manifest.release) || !manifest.files?.length) return { problem: 'manifest.json names no release or no files' };
-    const lacking = COUNTED_FILES.filter((name) => !manifest.files.some((file: FileEntry) => file.path === name));
+    const lacking = ENGINE_FILES.filter((name) => !manifest.files.some((file: FileEntry) => file.path === name));
     if (lacking.length) return { problem: `incomplete: no ${lacking.join(', ')}` };
     const damaged = damagedFile(dir, manifest.files);
     if (damaged) return { problem: `${damaged} is missing or changed` };

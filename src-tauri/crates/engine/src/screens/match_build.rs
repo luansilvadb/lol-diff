@@ -1,9 +1,10 @@
 //! The build adapted to a running match: the player's role, the lane opponent and what is held.
 
+use super::asked::running_match;
 use super::match_request::{MatchEnemy, MatchRequest};
-use crate::builds::Setup;
-use crate::plan::{boots_wait, is_any_boots, put, Inventory, Plan};
-use crate::{Build, BuildRequest, Db, EngineError, ItemIds};
+use crate::builds::{build_of, Inventory};
+use crate::live::is_finished_boots;
+use crate::{Build, Db, EngineError, ItemIds};
 
 pub struct MatchBuild {
     pub role: Option<String>,
@@ -21,7 +22,7 @@ pub struct MatchBuild {
 impl MatchBuild {
     /// Whether `id` is not to be had for any gold now, and so is nothing to go for.
     pub(super) fn is_unsold(&self, db: &Db, id: u32) -> bool {
-        self.boots_wait && is_any_boots(db, id)
+        self.boots_wait && is_finished_boots(db, f64::from(id))
     }
 }
 
@@ -42,24 +43,21 @@ fn bought(db: &Db, items: &ItemIds) -> Vec<u32> {
     kept.filter(|item| !matches!(item.category.as_str(), "consumable" | "trinket")).map(|item| item.id).collect()
 }
 
-/// `plan`: what to bring and buy, as far as it is worked out.
-pub fn match_build(db: &Db, request: &MatchRequest, plan: &Plan) -> Result<MatchBuild, EngineError> {
+pub fn match_build(db: &Db, request: &MatchRequest) -> Result<MatchBuild, EngineError> {
     let role = request.my_role(db);
     let opponent = role.as_deref().and_then(|role| lane_opponent(db, &request.enemies, role));
-    let me = &request.me;
-    let asked = BuildRequest {
-        champion_id: me.champion_id.clone().unwrap_or_default(),
-        enemy_id: opponent.and_then(|at| request.enemies.get(at)?.champion_id.clone()),
-        role: role.clone(),
-    };
-    let mut build = Setup::of(db, &asked)?.build();
-    let boots_wait = boots_wait(db, request);
-    let held = Inventory { items: &me.items, gold: request.build_gold, hidden: me.hidden_boots.as_ref(), boots_wait };
-    put(db, &mut build, plan, Some(&held))?;
-    let mut owned = bought(db, &me.items);
-    // Boots in the slot the game does not report count as owned too (shown ticked).
-    let ticked = build.order.iter().filter(|id| !plan.order.contains(id));
-    let hidden: Vec<u32> = ticked.copied().filter(|id| !owned.contains(id)).collect();
-    owned.extend(hidden);
-    Ok(MatchBuild { role, opponent, owned, full_ids: build.order.clone(), build, boots_wait })
+    let game = running_match(db, request, opponent);
+    let parts = game.me.items.iter().map(|id| Some(f64::from(*id))).collect();
+    let build = build_of(db, &game, Some(&Inventory { parts, gold: request.me.gold }))?;
+    let mut owned = bought(db, &request.me.items);
+    // Held all the same, and not listed as such: boots in a slot of their own, or what an item
+    // turned into.
+    let boots = build.boots.as_ref().filter(|boots| game.me.items.contains(&boots.id)).map(|boots| boots.id);
+    let done = build.core.iter().chain(&build.later).filter(|item| item.owned == Some(true)).map(|item| item.id);
+    for id in done.chain(boots) {
+        if !owned.contains(&id) {
+            owned.push(id);
+        }
+    }
+    Ok(MatchBuild { role, opponent, owned, full_ids: build.order.clone(), build, boots_wait: game.boots_wait })
 }

@@ -16,7 +16,7 @@ export function MoreCounters({ recs, onPick }: { recs: CounterPick[]; onPick: (c
           <button key={r.id} type="button" className="chip filter" onClick={() => onPick(r.id)}>
             <ChampIcon id={r.id} size="xs" />
             {data.champName(r.id)}
-            <strong className="num">{fmtWinRate(r.measured ? r.score : null, locale)}</strong>
+            {r.measured ? <strong className="num">{fmtWinRate(r.score, locale)}</strong> : null}
           </button>
         ))}
       </div>

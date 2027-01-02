@@ -1,11 +1,12 @@
-//! The client's champion files and the game's records, plus the fork's positions, archetypes and
-//! ability scaling and the pick rates, as the app's language-independent champion records.
+//! The client's champion files and the game's records, plus the pick rates and what was counted of
+//! each champion, as the app's language-independent champion records.
 
 use gamedata::{Champion, ChampionSpell, OrderedMap};
 
 use super::positions::positions;
 use super::profile::{attack_type, damage_type, ratings};
-use crate::model::{ClientChampion, ClientSpell, MerakiChampion, SourceChampion, SpellRecord, StringTable};
+use crate::lanes::KeptChampion;
+use crate::model::{ClientChampion, ClientSpell, SourceChampion, SpellRecord, StringTable};
 use crate::{text, Error, Result};
 
 const SPELL_KEYS: [&str; 4] = ["Q", "W", "E", "R"];
@@ -40,18 +41,18 @@ fn passive_icon(record: &str, client: &str) -> String {
     format!("img/passive/{name}.png")
 }
 
-/// The sources of one champion. `meraki` and `rates` are None for a champion they do not list.
+/// The sources of one champion. `kept` and `rates` are None for a champion they do not list.
 pub struct ChampionSources<'a> {
     pub champion: &'a SourceChampion,
     pub english: &'a ClientChampion,
-    pub meraki: Option<&'a MerakiChampion>,
+    pub kept: Option<&'a KeptChampion>,
     pub rates: Option<&'a OrderedMap<f64>>,
     /// The English strings, which name what spells gain with each rank.
     pub strings: &'a StringTable,
 }
 
 pub fn champion(sources: &ChampionSources, warnings: &mut Vec<String>) -> Result<Champion> {
-    let ChampionSources { champion, english, meraki, rates, strings } = *sources;
+    let ChampionSources { champion, english, kept, rates, strings } = *sources;
     let record = &champion.record;
     let id = &champion.id;
     if english.spells.len() != record.spells.len() || record.spells.len() > SPELL_KEYS.len() {
@@ -60,7 +61,7 @@ pub fn champion(sources: &ChampionSources, warnings: &mut Vec<String>) -> Result
     }
     let tags: Vec<String> = english.roles.iter().map(|role| capitalized(role)).collect();
     let stat = |name: &str| record.stats.get(name).copied().unwrap_or(0.0);
-    let (positions, position_rates) = positions(&tags, meraki, rates);
+    let (positions, position_rates) = positions(&tags, kept, rates);
     let mut spells = Vec::new();
     for ((found, recorded), key) in english.spells.iter().zip(&record.spells).zip(SPELL_KEYS) {
         let mut missing = Vec::new();
@@ -71,19 +72,16 @@ pub fn champion(sources: &ChampionSources, warnings: &mut Vec<String>) -> Result
     Ok(Champion {
         id: id.clone(),
         key: champion.key,
-        resource: meraki.map_or_else(|| if stat("mp") > 0.0 { "MANA" } else { "NONE" }.into(), |m| m.resource.clone()),
         info: record.info.clone(),
         stats: record.stats.clone(),
         positions,
         position_rates,
-        archetypes: meraki.map_or_else(|| tags.iter().map(|tag| tag.to_uppercase()).collect(), |m| m.roles.clone()),
         attack_type: attack_type(english),
-        damage_type: damage_type(&record.info, meraki, english),
+        damage_type: damage_type(&record.info, kept, english),
         ratings: ratings(english),
         passive_icon: passive_icon(&record.passive_icon, &english.passive.ability_icon_path),
         spells,
         traits: text::champion_traits(english, &record.spells, stat("attackrange")),
-        scaling: text::champion_scaling(meraki),
         icon: format!("img/champion/{id}.png"),
         tags,
     })

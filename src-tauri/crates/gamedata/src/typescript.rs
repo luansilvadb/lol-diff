@@ -21,7 +21,6 @@ fn declarations() -> Vec<String> {
         DbMeta,
         DamageType,
         ChampionSpell,
-        ChampionScaling,
         Champion,
         ItemFeatures,
         ItemEffectText,
@@ -38,13 +37,7 @@ fn declarations() -> Vec<String> {
         ItemText,
         RuneText,
         SummonerText,
-        DbTexts,
-        Verdict,
-        ProgressLane,
-        ProgressTotal,
-        ProgressTier,
-        ProgressReading,
-        ProgressFile
+        DbTexts
     ]
 }
 

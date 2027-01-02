@@ -1,18 +1,12 @@
 //! The loaded database with lookup tables, as src/core/data/store.ts builds it.
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock, PoisonError};
 
-use coach::draft::Strength;
 use gamedata::{
-    Champion, DamageType, DbMeta, Item, RawDatabase, RuneData, SummonerSpell, GEAR_FILE, KITS_FILE, STRENGTH_FILE,
-    TYPICAL_FILE,
+    Champion, DamageType, DbMeta, Item, LaneStart, Lanes, Matchups, RawDatabase, RuneData, SummonerSpell, LANES_FILE,
+    MATCHUPS_FILE,
 };
 use serde::de::DeserializeOwned;
-
-use crate::plan::{Book, BookFiles};
-
-const ENGLISH: &str = "texts/en.json";
 
 fn parse<T: DeserializeOwned>(text: Option<String>) -> Option<T> {
     serde_json::from_str(&text?).ok()
@@ -20,14 +14,12 @@ fn parse<T: DeserializeOwned>(text: Option<String>) -> Option<T> {
 
 pub struct Db {
     raw: RawDatabase,
+    lanes: Lanes,
+    matchups: Matchups,
     by_id: HashMap<String, usize>,
     item_by_id: HashMap<u32, usize>,
-    // Large, and only what to buy needs it: read at the first question about that.
-    book: OnceLock<Option<Book>>,
-    book_files: Mutex<BookFiles>,
-    // Read at the first draft.
-    strength: OnceLock<Option<Strength>>,
-    strength_file: Mutex<Option<String>>,
+    /// By what an item turns into, the item.
+    bought_as: HashMap<u32, usize>,
 }
 
 // The position of each record under its key; a repeated key means the last record.
@@ -36,50 +28,26 @@ fn index<'a, T: 'a, K: std::hash::Hash + Eq>(records: &'a [T], key: impl Fn(&'a 
 }
 
 impl Db {
-    pub fn new(raw: RawDatabase) -> Self {
+    pub fn new(raw: RawDatabase, lanes: Lanes, matchups: Matchups) -> Self {
         let by_id = index(&raw.champions, |c| c.id.clone());
         let item_by_id = index(&raw.items, |i| i.id);
-        Db {
-            raw,
-            by_id,
-            item_by_id,
-            book: OnceLock::new(),
-            book_files: Mutex::default(),
-            strength: OnceLock::new(),
-            strength_file: Mutex::default(),
-        }
+        let turned = raw.items.iter().enumerate().flat_map(|(at, item)| item.becomes.iter().map(move |id| (*id, at)));
+        let bought_as = turned.collect();
+        Db { raw, lanes, matchups, by_id, item_by_id, bought_as }
     }
 
     /// Reads a database folder: `file` gives the text of one of its files. A file missing or
     /// broken counts as empty.
     pub fn read(mut file: impl FnMut(&str) -> Option<String>) -> Self {
-        let db = Db::new(RawDatabase {
+        let raw = RawDatabase {
             meta: parse(file("meta.json")),
             champions: parse(file("champions.json")).unwrap_or_default(),
             items: parse(file("items.json")).unwrap_or_default(),
             runes: parse(file("runes.json")).unwrap_or_default(),
             summoners: parse(file("summoners.json")).unwrap_or_default(),
-        });
-        let files = BookFiles { kits: file(KITS_FILE), gear: file(GEAR_FILE), typical: file(TYPICAL_FILE), names: file(ENGLISH) };
-        Db { book_files: Mutex::new(files), strength_file: Mutex::new(file(STRENGTH_FILE)), ..db }
-    }
-
-    /// What recommendations of items are worked out from; None for a database without it.
-    pub fn book(&self) -> Option<&Book> {
-        let read = || {
-            let files = std::mem::take(&mut *self.book_files.lock().unwrap_or_else(PoisonError::into_inner));
-            Book::read(files, self.champions())
         };
-        self.book.get_or_init(read).as_ref()
-    }
-
-    /// How strong each champion is in real matches; None for a database without it.
-    pub fn strength(&self) -> Option<&Strength> {
-        let read = || {
-            let file = std::mem::take(&mut *self.strength_file.lock().unwrap_or_else(PoisonError::into_inner));
-            parse(file)
-        };
-        self.strength.get_or_init(read).as_ref()
+        let lanes = parse(file(LANES_FILE)).unwrap_or_default();
+        Db::new(raw, lanes, parse(file(MATCHUPS_FILE)).unwrap_or_default())
     }
 
     pub fn meta(&self) -> Option<&DbMeta> {
@@ -102,6 +70,16 @@ impl Db {
         &self.raw.summoners
     }
 
+    pub fn matchups(&self) -> &Matchups {
+        &self.matchups
+    }
+
+    /// What a champion starts from in a lane; in one it is not played in, as in its most usual.
+    pub fn start(&self, champion: &str, lane: Option<&str>) -> Option<&LaneStart> {
+        let lanes = self.lanes.get(champion)?;
+        lane.and_then(|lane| lanes.get(lane)).or_else(|| lanes.values().next())
+    }
+
     pub fn champion(&self, id: &str) -> Option<&Champion> {
         self.by_id.get(id).and_then(|&at| self.raw.champions.get(at))
     }
@@ -115,9 +93,18 @@ impl Db {
         self.item_by_id.get(&id).and_then(|&at| self.raw.items.get(at))
     }
 
+    /// An item somebody holds, by what it was bought as: some turn into another that no shop lists.
+    pub fn held(&self, id: u32) -> Option<&Item> {
+        self.item(id).or_else(|| self.bought_as.get(&id).and_then(|&at| self.raw.items.get(at)))
+    }
+
     /// The item a request names, if any: the number may be null, negative or not whole.
     pub fn item_of(&self, id: Option<f64>) -> Option<&Item> {
-        let id = id?;
-        (id.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&id)).then(|| self.item(id as u32)).flatten()
+        self.item(whole(id)?)
     }
+}
+
+/// An id as the client and the game send them: null, negative or not whole is none.
+pub(crate) fn whole(id: Option<f64>) -> Option<u32> {
+    id.filter(|id| id.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(id)).map(|id| id as u32)
 }

@@ -3,27 +3,22 @@
 
 use gamedata::{DamageType, OrderedMap};
 
-use crate::model::{AttackType, ClientChampion, GameDamage, MerakiChampion};
+use crate::lanes::KeptChampion;
+use crate::model::{AttackType, ClientChampion, GameDamage};
 
 /// `info` are the shop's scores of the champion's record.
 pub(super) fn damage_type(
     info: &OrderedMap<f64>,
-    meraki: Option<&MerakiChampion>,
+    kept: Option<&KeptChampion>,
     champion: &ClientChampion,
 ) -> DamageType {
     let score = |name: &str| info.get(name).copied().unwrap_or(0.0);
     let by_scores = || if score("magic") > score("attack") { DamageType::Ap } else { DamageType::Ad };
-    // A kit that deals both (or a name the game added) leans to the side the champion's adaptive
-    // force goes to: the app tells two kinds apart, and that is the side the champion is built on.
-    let adaptive = || match meraki.and_then(|m| m.adaptive_type.as_deref()) {
-        Some("MAGIC_DAMAGE") => Some(DamageType::Ap),
-        Some("PHYSICAL_DAMAGE") => Some(DamageType::Ad),
-        _ => None,
-    };
     match champion.tactical_info.damage_type {
         GameDamage::Magic => DamageType::Ap,
         GameDamage::Physical => DamageType::Ad,
-        GameDamage::Mixed | GameDamage::Other(_) => adaptive().unwrap_or_else(by_scores),
+        // A kit that deals both (or a name the game added) is of the type it is built for.
+        GameDamage::Mixed | GameDamage::Other(_) => kept.map_or_else(by_scores, |kept| kept.damage),
     }
 }
 

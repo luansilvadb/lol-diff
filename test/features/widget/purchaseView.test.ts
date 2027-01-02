@@ -2,8 +2,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert';
 import type { PlayingGame } from '../../../src/core/live/types.ts';
+import type { MatchAnswer } from '../../../src/core/recommendation/generatedTypes.ts';
 import { GameData } from '../../../src/features/database/GameData.ts';
-import type { GameBuild } from '../../../src/features/liveGame/gameModel.ts';
 import { goldFraction, purchaseView, readyToBuy, stripView } from '../../../src/features/widget/purchaseView.ts';
 import { fixture, loadDatabase } from '../../helpers.ts';
 
@@ -15,7 +15,7 @@ const ids = { ring: id("Doran's Ring"), potion: id('Health Potion'), luden: id("
 const game = (gold: number, items: number[] = [ids.luden]) => fixture<PlayingGame>({ me: { gold, items } });
 const startersGold = db.itemById[ids.ring].gold.total + 2 * db.itemById[ids.potion].gold.total;
 // `starting`: nothing bought yet, as the engine answers it.
-const model = (next: unknown = { id: ids.zhonya, cost: 2850, buy: { id: ids.rod, cost: 1200 } }, starting = false) => fixture<GameBuild>({
+const model = (next: unknown = { id: ids.zhonya, cost: 2850, buy: { id: ids.rod, cost: 1200 } }, starting = false) => fixture<MatchAnswer>({
   owned: [ids.luden], fullIds: [ids.luden, ids.zhonya], starting, startersCost: startersGold,
   build: { starters: [{ id: ids.ring, count: 1 }, { id: ids.potion, count: 2 }], next },
 });

@@ -60,7 +60,7 @@ fn a_local_base_wins_only_where_it_is_asked_to_and_only_as_the_bundled_one() {
 fn a_base_without_what_was_counted_from_matches_is_incomplete() {
     let dir = folder("select-incomplete");
     write_base(&dir.join("bundled"), 1, &sample());
-    for lacking in ["strength.json", "tested.json"] {
+    for lacking in ["lanes.json", "matchups.json"] {
         let mut files = sample();
         files.retain(|(path, _)| *path != lacking);
         write_base(&dir.join("root/2"), 2, &files);

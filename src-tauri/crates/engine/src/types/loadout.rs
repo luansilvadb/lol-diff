@@ -9,8 +9,6 @@ pub struct RecommendedRunes {
     pub primary_style_id: u32,
     pub sub_style_id: u32,
     pub selected_perk_ids: Vec<u32>,
-    // Keys of the texts that say why this page.
-    pub reasons: Vec<String>,
 }
 
 // None for a champion nobody has described yet.

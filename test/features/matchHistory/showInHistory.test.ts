@@ -22,7 +22,7 @@ test('opening a match keeps the saved filters, even the ones that hide it', () =
 test('opening a tab closes the match that was open', () => {
   const memory = new ViewMemory();
   memory.set('history.match', '42');
-  showInHistory(memory, new Navigator(), { tab: 'learning' });
+  showInHistory(memory, new Navigator(), { tab: 'overview' });
   assert.strictEqual(memory.get('history.match', 'x'), null);
-  assert.strictEqual(memory.get('history.tab', 'matches'), 'learning');
+  assert.strictEqual(memory.get('history.tab', 'matches'), 'overview');
 });

@@ -3,25 +3,21 @@
 // placed where the player left it.
 // The widget window itself only renders what it is sent (WidgetApp).
 import type { PlayingGame } from '../../core/live/types.ts';
-import type { MatchAnswer } from '../../core/recommendation/generatedTypes.ts';
 import { nativeEvents, registerHotkeys, widgetWindow, windowMessages } from '../../platform/index.ts';
 import { Store } from '../../shared/lib/Store.ts';
 import { StaleBase, type EngineService } from '../builds/index.ts';
 import type { DatabaseService } from '../database/index.ts';
-import { enemyNow, isPlaying, matchInput, NO_BUILD, NOTHING_YET, onAir, type LiveGameService, type OnAir } from '../liveGame/index.ts';
+import { isPlaying, matchInput, onAir, type LiveGameService, type OnAir } from '../liveGame/index.ts';
 import type { SettingsService } from '../settings/index.ts';
 import { SCALE_MAX, SCALE_MIN, WIDGET_READY, WIDGET_SCALE, WIDGET_UPDATE, type WidgetState, type WidgetUpdate } from './types.ts';
-import { widgetKey } from './widgetKey.ts';
 
 const SAVE_DELAY_MS = 400;
+const NO_BUILD: OnAir = { role: null, opp: null, data: null };
 
 export class OverlayService {
   readonly store = new Store<WidgetState>({ gameActive: false, moveMode: false, preview: false, userHidden: false, opacity: 0.92 });
-  private shown = NOTHING_YET;
-  // Empty when it has to be asked again.
-  private modelKey = '';
-  // The gold the build is worked out with: that of the last change of what it depends on.
-  private built = { key: '', gold: 0 };
+  private shown = NO_BUILD;
+  private pushed = 0;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -86,54 +82,27 @@ export class OverlayService {
     void this.push();
   }
 
-  // Sends the widget what it shows; the build is recomputed only when it can change.
+  // Sends the widget what it shows. Of two at once, the later one sends.
   private async push() {
-    const { game } = this.live.store.get();
-    const playing = isPlaying(game) && !game.demo && !game.result ? game : null;
-    const data = this.database.data;
-    if (playing && data) {
-      const build = `${data.version} ${widgetKey(playing)}`;
-      // The points spent change which ability is next without changing the build.
-      const key = `${build} ${JSON.stringify(playing.me.abilities)}`;
-      if (key !== this.modelKey) {
-        this.modelKey = key;
-        if (build !== this.built.key) this.built = { key: build, gold: playing.me.gold };
-        const answer = await this.ask(playing, (partial) => {
-          if (key !== this.modelKey) return;
-          this.shown = partial;
-          void this.send(playing);
-        });
-        // A later push asked for something else meanwhile, and sends it.
-        if (key !== this.modelKey) return;
-        this.shown = answer;
-        // The next poll asks again for what could not be worked out.
-        if (answer.found.failed) this.modelKey = '';
-      }
-    } else {
-      this.shown = NOTHING_YET;
-      this.modelKey = '';
-    }
-    await this.send(playing);
-  }
-
-  private async send(game: PlayingGame | null) {
+    const turn = ++this.pushed;
+    const { game: live } = this.live.store.get();
+    const game = isPlaying(live) && !live.demo && !live.result ? live : null;
+    const shown = game && this.database.data ? await this.ask(game) : NO_BUILD;
+    if (turn !== this.pushed) return;
+    this.shown = shown;
     const { language, overlay } = this.settings.value;
-    const { opp, data: model, found } = this.shown;
-    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game, opp: game && enemyNow(game, opp), model, found };
+    const update: WidgetUpdate = { state: this.store.get(), language, overlay, game, opp: shown.opp, model: shown.data };
     await windowMessages.send('overlay', WIDGET_UPDATE, update).catch(() => {});
   }
 
-  // `show` gets each step of the answer while the rest is worked out.
-  private async ask(game: PlayingGame, show: (partial: OnAir) => void): Promise<OnAir> {
-    const last = this.shown;
-    const tuned = (answer: MatchAnswer) => onAir(game, answer, last);
+  private async ask(game: PlayingGame): Promise<OnAir> {
     try {
-      return tuned(await this.engine.match(matchInput(game, this.built.gold), (partial) => show(tuned(partial))));
+      return onAir(game, await this.engine.match(matchInput(game)));
     } catch (error) {
       // Another database came up meanwhile, and that asks again by itself.
-      if (error instanceof StaleBase) return last;
+      if (error instanceof StaleBase) return this.shown;
       console.error('[engine]', error);
-      return { ...NO_BUILD, opp: last.opp };
+      return NO_BUILD;
     }
   }
 

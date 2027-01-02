@@ -1,9 +1,9 @@
 // Below the champion page's header: the build against the chosen opponent, the abilities,
-// profile, matchups and tips, and then the longer detail. Each part of the build has its room from
-// the start, and is drawn in it once it is worked out.
+// profile, matchups and tips, and then the longer detail.
 import { useRef } from 'react';
 import { useService } from '../../../shared/hooks/services.tsx';
 import { useEntrance } from '../../../shared/hooks/useEntrance.ts';
+import { useT } from '../../../shared/i18n/useT.ts';
 import { Navigator } from '../../../shared/lib/Navigator.ts';
 import {
   BuyOrderPanel, ItemReasons, LoadoutPanels, RunesCard, SkillsCard, SpellsCard, type useChampionBuild,
@@ -19,35 +19,39 @@ import { Matchups } from './Matchups.tsx';
 interface Props { champion: UiChampion; page: ReturnType<typeof useChampionBuild> }
 
 export function ChampionBody({ champion: c, page }: Props) {
+  const t = useT();
   const nav = useService(Navigator);
-  const { build, found, matchups } = page;
+  const { build, failed, matchups } = page;
   const open = (id: string) => nav.navigate('champion', { id });
   const body = useRef<HTMLDivElement>(null);
   useEntrance(body, null, { items: '.cp-card', delay: 0.08 });
-  const skills = <SkillsCard build={build} found={found}><AbilityList champion={c} /></SkillsCard>;
+  const skills = <SkillsCard build={build}><AbilityList champion={c} /></SkillsCard>;
   return (
     <div ref={body} className="cp-body">
-      <BuyOrderPanel build={build} found={found} question={page.question} />
-      {found.failed ? skills : (
-        <div className="cp-two">
-          <div className="cp-stack">
-            <RunesCard build={build} found={found} current={page.current?.runes} />
-            <SpellsCard build={build} found={found} current={page.current?.spells} />
+      {failed ? <p className="sup cp-card" role="status">{t('build.failed')}</p> : null}
+      {build ? (
+        <>
+          <BuyOrderPanel build={build} />
+          <div className="cp-two">
+            <div className="cp-stack">
+              <RunesCard build={build} current={page.current?.runes} />
+              <SpellsCard build={build} current={page.current?.spells} />
+            </div>
+            {skills}
           </div>
-          {skills}
-        </div>
-      )}
+        </>
+      ) : skills}
       <div className="cp-two">
         <ChampionProfile champion={c} />
         {matchups ? <Matchups strong={matchups.strong} weak={matchups.weak} onOpen={open} /> : null}
       </div>
       <ChampionTips champion={c} />
-      {found.failed ? null : (
+      {build ? (
         <>
-          <ItemReasons build={build} found={found} />
-          <LoadoutPanels build={build} found={found} parts={['runes']} current={page.current} apply={false} />
+          <ItemReasons build={build} />
+          <LoadoutPanels build={build} parts={['runes']} current={page.current} apply={false} />
         </>
-      )}
+      ) : null}
       <ChampionStats stats={c.stats} />
       <ChampionLore champion={c} />
     </div>

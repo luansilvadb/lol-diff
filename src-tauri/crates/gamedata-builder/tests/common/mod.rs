@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use gamedata_builder::database::Options;
-use gamedata_builder::source::{Source, FORK};
+use gamedata_builder::source::Source;
 use gamedata_builder::{Error, Result};
 use serde_json::json;
 
@@ -34,13 +34,11 @@ impl Source for FakeSource {
     }
 }
 
-/// Without the minutes the tables take.
 pub fn options(out: &Path, icons: bool) -> Options<'_> {
-    Options { out, icons, typical: &|_| Ok(b"{}".to_vec()) }
+    Options { out, icons }
 }
 
-/// Every source file of patch 15.9 with Ahri alone, whom the fork and the position rates do not
-/// know yet.
+/// Every source file of patch 15.9 with Ahri alone, whom the position rates do not know yet.
 pub fn network() -> FakeSource {
     let mut files = HashMap::new();
     files.insert(latest_url(), latest("15.9"));
@@ -62,7 +60,6 @@ pub fn network() -> FakeSource {
     let (key, boots) = item_entry(1001, json!({}));
     files.insert(records_url("15.9"), json!({ key: boots }).to_string());
     files.insert(perks_url("15.9"), perk_records().to_string());
-    files.insert(shared_url("15.9"), "{}".into());
     files.insert(rift_url("15.9"), rift(&[1001]).to_string());
     for locale in ["en_us", "pt_br"] {
         let entries = json!({ tooltip_key(1001): composed("", ""), "spell_summonerflash_name": "Flash",
@@ -70,7 +67,6 @@ pub fn network() -> FakeSource {
         files.insert(strings_url("15.9", locale), json!({ "entries": entries }).to_string());
     }
     files.insert(statistics_url("15.9"), statistics(&no_rates()));
-    files.insert(format!("{FORK}/champions.json"), "{}".into());
     FakeSource(files)
 }
 

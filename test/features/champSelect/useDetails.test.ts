@@ -28,7 +28,7 @@ async function draft() {
   registry.add(ChampSelectService, fixture<ChampSelectService>({ store: choices }));
   const asked: Record<string, ReturnType<typeof deferred<unknown>>> = {};
   registry.add(EngineService, fixture<EngineService>({
-    views: new Answers(), depends: () => '1', draftBoard: async () => ({ opponent: null, all: [] }),
+    answers: new Answers(), depends: () => '1', draftBoard: async () => ({ opponent: null, all: [] }),
     draftFocus: (_input: unknown, focus: string) => (asked[focus] = deferred<unknown>()).promise,
   }));
   const hook = await renderHook(useDetails, registry);
@@ -36,7 +36,7 @@ async function draft() {
     choose: (preview: string) => act(async () => { choices.set({ preview }); }),
     leave: hook.unmount,
     click: (championId: string) => act(async () => { hook.current(championId); }),
-    answer: (championId: string) => act(async () => { asked[championId].resolve({ kit: null }); }),
+    answer: (championId: string) => act(async () => { asked[championId].resolve({ build: null }); }),
     shown: () => modal.store.get().modal?.title ?? null,
   };
 }

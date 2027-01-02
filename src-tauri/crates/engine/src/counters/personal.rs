@@ -20,7 +20,7 @@ const POINTS: f64 = 8.0;
 const MOST: f64 = 1.5;
 
 fn is_in_pool(query: &CounterQuery, id: &str) -> bool {
-    let listed = query.pool.and_then(|pool| pool.get(query.role)).and_then(Option::as_ref);
+    let listed = query.pool.and_then(|pool| pool.get(&query.draft.lane)).and_then(Option::as_ref);
     listed.is_some_and(|ids| ids.iter().flatten().any(|one| one == id))
 }
 
@@ -31,7 +31,7 @@ fn mastery(query: &CounterQuery, me: &Champion) -> Option<Reason> {
 }
 
 fn results(query: &CounterQuery, id: &str) -> Result<Option<Reason>, EngineError> {
-    let nudge = counter_nudge(Some(query.history), id, query.opponent)?;
+    let nudge = counter_nudge(Some(query.history), id, query.draft.facing.as_deref())?;
     Ok(nudge.map(|nudge| {
         let games = [("wins", f64::from(nudge.record.wins).into()), ("games", f64::from(nudge.record.games).into())];
         Reason::with(nudge.delta / POINTS, "counter.history", games)
@@ -52,7 +52,7 @@ pub(super) fn personal(query: &CounterQuery, me: &Champion) -> Result<Vec<Reason
 }
 
 /// Champions of the player's pool for the lane, whether or not others play them there.
-pub(super) fn pool<'a>(query: &CounterQuery<'a>) -> impl Iterator<Item = &'a str> {
-    let listed = query.pool.and_then(|pool| pool.get(query.role)).and_then(Option::as_ref);
+pub(super) fn pool<'a>(query: &'a CounterQuery) -> impl Iterator<Item = &'a str> {
+    let listed = query.pool.and_then(|pool| pool.get(&query.draft.lane)).and_then(Option::as_ref);
     listed.into_iter().flatten().flatten().map(String::as_str)
 }

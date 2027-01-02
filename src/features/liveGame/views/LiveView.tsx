@@ -46,7 +46,7 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
     const loading = isLoading({ phase: client.phase, supported: !unsupported, draft: false, playing, demo });
     return (
       <EmptyScreen bar={<StageBar />}>
-        {/* With game data the build takes a moment: better nothing than "no match" flashing. */}
+        {/* The answer is on its way: better nothing than "no match" flashing. */}
         {playing ? null : loading ? (
           <StageEmpty title={t('live.stillLoading')}>
             <button className="btn primary" onClick={() => nav.navigate('loading')}>{t('live.seeLoading')}</button>
@@ -55,16 +55,16 @@ export function LiveView({ unsupported }: { unsupported: boolean }) {
       </EmptyScreen>
     );
   }
-  const { game: snapshot, role, opp, data, found } = shown;
+  const { game: snapshot, role, opp, data } = shown;
   // The scoreboard keeps the running clock while the charts redraw less often.
   const latest = playing ? game : snapshot;
   const panel = () => {
-    if (tab === 'build') return <BuildTab game={snapshot} opp={opp} data={data} found={found} />;
+    if (tab === 'build') return <BuildTab game={snapshot} opp={opp} data={data} />;
     if (tab === 'enemies') return <EnemiesTab game={snapshot} opp={opp} focus={ui.focus} onFocus={(focus) => setUi({ ...ui, focus })} />;
     if (tab === 'teams') return <TeamsTab game={snapshot} opponent={opp?.name ?? null} sort={ui.sort} onSort={(sort) => setUi({ ...ui, sort })} />;
     if (tab === 'charts') return <ChartsTab game={snapshot} />;
-    if (tab === 'runes') return <RunesTab game={snapshot} opp={opp} data={data} found={found} />;
-    return <SummaryTab game={snapshot} opp={opp} data={data} found={found} onOpponent={() => setUi({ ...ui, tab: 'enemies', focus: opp?.name ?? null })} />;
+    if (tab === 'runes') return <RunesTab game={snapshot} opp={opp} data={data} />;
+    return <SummaryTab game={snapshot} opp={opp} data={data} onOpponent={() => setUi({ ...ui, tab: 'enemies', focus: opp?.name ?? null })} />;
   };
   return (
     <div className="live-screen">

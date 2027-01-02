@@ -54,7 +54,6 @@ pub fn record_file(alias: &str) -> Value {
             "mSpell": { "mClientData": { "mTooltipData": { "mLists": { "LevelUp": level_up } } } } });
         file[format!("Characters/{alias}/Spells/{alias}{key}")] = spell;
     }
-    // What the combat sheet needs beside the four: the passive.
     file[format!("Characters/{alias}/Spells/{alias}P")] = json!({ "__type": "SpellObject", "mSpell": {} });
     file
 }
@@ -67,7 +66,6 @@ pub fn parsed_champion(value: Value) -> ClientChampion {
 pub fn source_champion(edit: impl FnOnce(&mut Value)) -> SourceChampion {
     let mut file = record_file("Ahri");
     edit(&mut file);
-    let bin = file.to_string().into_bytes();
-    let record = champion_record(&bin, "Ahri").unwrap();
-    SourceChampion { id: "Ahri".into(), key: 103, record, bin }
+    let record = champion_record(file.to_string().as_bytes(), "Ahri").unwrap();
+    SourceChampion { id: "Ahri".into(), key: 103, record }
 }

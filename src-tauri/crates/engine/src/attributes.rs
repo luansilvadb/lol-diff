@@ -3,8 +3,6 @@
 
 use gamedata::{Champion, GoldValue, Item, OrderedMap};
 
-use crate::js::truthy;
-
 fn number(map: &OrderedMap<f64>, key: &str) -> f64 {
     map.get(key).copied().unwrap_or(f64::NAN)
 }
@@ -25,20 +23,15 @@ impl ChampionNumbers for Champion {
 }
 
 pub(crate) trait ItemNumbers {
-    fn stat(&self, key: &str) -> f64;
-    /// The stat is there and not zero.
-    fn gives(&self, key: &str) -> bool;
+    /// How much it gives of a stat, 0 when it gives none.
+    fn given(&self, key: &str) -> f64;
     fn flag(&self, key: &str) -> bool;
     fn gold(&self, key: &str) -> f64;
 }
 
 impl ItemNumbers for Item {
-    fn stat(&self, key: &str) -> f64 {
-        number(&self.features.stats, key)
-    }
-
-    fn gives(&self, key: &str) -> bool {
-        truthy(self.stat(key))
+    fn given(&self, key: &str) -> f64 {
+        self.features.stats.get(key).copied().unwrap_or(0.0)
     }
 
     fn flag(&self, key: &str) -> bool {

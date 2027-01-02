@@ -11,8 +11,6 @@ pub enum EngineError {
     // A list the answer needs came as null.
     #[error("The request has no value for {0}")]
     MissingValue(&'static str),
-    #[error("The rune trees of the database lack the rows a page needs")]
-    IncompleteRunes,
     #[error("The recipe of item {0} contains itself or is too deep")]
     RecipeTooDeep(u32),
 }

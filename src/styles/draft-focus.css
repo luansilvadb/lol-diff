@@ -36,7 +36,6 @@
 .draft-kit-runes strong { display: block; font-weight: 650; }
 .draft-kit-runes span { display: block; color: var(--text-soft); font-size: var(--secondary-size); line-height: var(--secondary-line); }
 /* As tall as the names of the trees it stands for. */
-.draft-kit-runes .tuning.tuning { display: flex; line-height: var(--secondary-line); }
 .draft-details-open {
   display: block; padding: 0; border: 0; background: none; color: var(--active); cursor: pointer;
   font-size: var(--secondary-size); line-height: var(--secondary-line); text-decoration: underline; text-underline-offset: 3px;

@@ -29,15 +29,15 @@ function spentBy({ abilities, level }: PlayingGame['me']) {
   return { levels: abilities, pending: level > KEYS.reduce((sum, k) => sum + (abilities[k] || 0), 0) };
 }
 
-interface Props { next: NextSkill | null | undefined; waiting: boolean; game: PlayingGame }
+interface Props { next: NextSkill | null | undefined; game: PlayingGame }
 
-export function SkillTile({ next, waiting, game }: Props) {
+export function SkillTile({ next, game }: Props) {
   const t = useT();
   const spells = useGameData().champ(game.me.championId)?.spells ?? [];
   const { levels, pending } = spentBy(game.me);
   return (
     <section className="sup lv-card lv-skill" aria-label={t('live.nextSkill')}>
-      <SkillHead next={next} waiting={waiting} spell={next ? spells.find((s) => s.key === next.key) : undefined} pending={pending} />
+      <SkillHead next={next} spell={next ? spells.find((s) => s.key === next.key) : undefined} pending={pending} />
       <SkillPoints spells={spells} levels={levels} />
     </section>
   );

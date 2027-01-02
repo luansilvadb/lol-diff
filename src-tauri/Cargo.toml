@@ -32,52 +32,21 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 tokio = { version = "1", features = ["sync", "time", "macros", "rt"] }
 reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
 native-tls = "0.2"
-# The threads of the engine ask for memory all the time, and with the allocator of Windows they wait
-# for each other.
-mimalloc = { version = "0.1", default-features = false }
 tokio-tungstenite = { version = "0.26", features = ["native-tls"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
 windows-version = "0.1"
 
 # The database contract, its builder, the robot that publishes it and the client that downloads it (no Tauri, no Windows).
 # The app stays the root package, so a plain `cargo build` or `tauri build` here still builds only the app.
 [workspace]
-members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine", "crates/gamedata-kits", "crates/combat", "crates/fighters", "crates/gamedata-gear", "crates/advisor", "crates/coach"]
-
-# `npm start` and the tests run the engine too, and without this one answer takes them as long as
-# fourteen of the installed app. Only where an answer spends its time: the rest stays quick to compile.
-[profile.dev.package.combat]
-opt-level = 3
-[profile.dev.package.coach]
-opt-level = 3
-[profile.dev.package.advisor]
-opt-level = 3
-[profile.dev.package.fighters]
-opt-level = 3
-[profile.dev.package.gamedata]
-opt-level = 3
-[profile.dev.package.engine]
-opt-level = 3
+members = ["crates/gamedata", "crates/gamedata-builder", "crates/gamedata-publisher", "crates/gamedata-client", "crates/engine"]
 
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
-# A panic of the engine is caught, and the app goes on without that answer (src/engine/failures.rs).
+# A panic of the engine is caught, and the app goes on without that answer (src/engine/mod.rs).
 panic = "unwind"
 strip = true
-
-# The fight simulator runs tens of thousands of times per recommendation: speed over size.
-[profile.release.package.combat]
-opt-level = 3
-
-# The data robot, which also catches a panic of the engine and holds the data it happened on:
-# `cargo build --profile robot -p gamedata-publisher`.
-[profile.robot]
-inherits = "release"
-panic = "unwind"
-
-[profile.robot.package.combat]
-opt-level = 3

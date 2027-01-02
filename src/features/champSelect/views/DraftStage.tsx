@@ -4,7 +4,6 @@ import { AnimatePresence } from 'motion/react';
 import { useT } from '../../../shared/i18n/useT.ts';
 import { useBackdrop } from '../../../shared/ui/backdrop/useBackdrop.ts';
 import { StageBar } from '../../../shared/ui/StageBar.tsx';
-import type { Found } from '../../builds/index.ts';
 import { ChampionSelector } from '../components/ChampionSelector.tsx';
 import { DraftControls } from '../components/DraftControls.tsx';
 import { DraftOrigin } from '../components/DraftOrigin.tsx';
@@ -21,13 +20,13 @@ import type { DraftScreen } from '../draftScreen.ts';
 import { targetId } from '../picker.ts';
 import type { DraftModel, Source } from '../types.ts';
 
-// `screen` is the engine's answer and the draft it is about, `found` how far it got with the build;
-// `model` is the draft as it stands, which the controls act on.
-interface Props { screen: DraftScreen; found: Found; model: DraftModel; source: Source; unsupported: boolean }
+// `screen` is the engine's answer and the draft it is about; `model` is the draft as it stands, which
+// the controls act on.
+interface Props { screen: DraftScreen; model: DraftModel; source: Source; unsupported: boolean }
 
-export function DraftStage({ screen, found, model, source, unsupported }: Props) {
+export function DraftStage({ screen, model, source, unsupported }: Props) {
   const t = useT();
-  const { opponent, all, mine, focus, pick, kit } = screen;
+  const { opponent, all, mine, focus, pick, build } = screen;
   const picker = usePickerTarget();
   const openDetails = useDetails();
   const choose = useRecAction(model, mine, openDetails);
@@ -46,7 +45,7 @@ export function DraftStage({ screen, found, model, source, unsupported }: Props)
               {focus ? (
                 <>
                   <FocusHero championId={focus} pick={pick} opponent={opponent} />
-                  <LoadoutStrip build={kit?.build ?? null} found={found} live={model.live} onDetails={() => openDetails(focus)} onBuild={() => showBuild(focus)} />
+                  <LoadoutStrip build={build} live={model.live} onDetails={() => openDetails(focus)} onBuild={() => showBuild(focus)} />
                 </>
               ) : <p>{t('draft.noResults')}</p>}
             </section>
@@ -54,7 +53,7 @@ export function DraftStage({ screen, found, model, source, unsupported }: Props)
           <AnimatePresence>
             {picker.target ? (
               <ChampionSelector key={targetId(picker.target)} model={model} target={picker.target} onClose={picker.close}
-                scores={Object.fromEntries(all.map((r) => [r.id, r.score]))} measured={new Set(all.filter((r) => r.measured).map((r) => r.id))} />
+                scores={Object.fromEntries(all.filter((r) => r.measured).map((r) => [r.id, r.score]))} />
             ) : null}
           </AnimatePresence>
         </div>

@@ -7,7 +7,6 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use common::{changed, folder, names, sample, write, write_base, FakeSite};
-use gamedata::cdn::{index_path, Held, Index};
 use gamedata_client::{Bases, Cause, Keeper, Situation};
 
 const NEW: &[u8] = br#"[{"id":"Zed"}]"#;
@@ -114,21 +113,6 @@ fn failed_repairs_do_not_count_as_failed_looks() {
         keeper.situation().fetch_failing
     });
     assert_eq!(told, [false, false, true, false]);
-}
-
-#[test]
-fn a_robot_that_holds_data_back_or_stopped_long_ago_is_nothing_to_tell() {
-    let dir = folder("keeper-held");
-    write_base(&dir.join("bundled"), 1, &sample());
-    let site = FakeSite::with(1, "16.1.1", &sample());
-    let held = Held { patch: "16.2.1".into(), since: "2020-01-01T00:00:00.000Z".into(), reasons: Vec::new() };
-    let index = Index { format: gamedata::SCHEMA, release: 1, patch: "16.1.1".into(), published_at: held.since.clone(), checked_at: held.since.clone(), held: Some(held) };
-    site.put(&index_path(), &serde_json::to_vec(&index).unwrap());
-    let mut keeper = keeper(&dir);
-    assert_eq!(keeper.look(&site).as_secs(), 3600);
-    assert_eq!(shown(&keeper), Some((1, 1)));
-    assert_eq!(keeper.situation(), Situation::default());
-    assert_eq!(serde_json::to_string(&keeper.situation()).unwrap(), r#"{"problem":null,"fetchFailing":false}"#);
 }
 
 #[test]

@@ -9,13 +9,12 @@
 //!
 //! Going back is publishing a new release with the files of an older one.
 
-pub mod codes;
 mod content;
 mod index;
 mod manifest;
 mod paths;
 
 pub use content::{content_listing, META_FILE};
-pub use index::{Held, HeldReason, Index};
+pub use index::Index;
 pub use manifest::{FileEntry, Manifest};
-pub use paths::{check_path, file_name, file_path, format_dir, in_format, index_path, manifest_path, ContractError};
+pub use paths::{check_path, file_name, file_path, format_dir, index_path, manifest_path, ContractError};

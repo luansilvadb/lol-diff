@@ -47,8 +47,6 @@ impl FakeSite {
             release: manifest.release,
             patch: manifest.patch.clone(),
             published_at: manifest.published_at.clone(),
-            checked_at: manifest.published_at.clone(),
-            held: None,
         };
         self.put(&index_path(), &serde_json::to_vec(&index).unwrap());
     }

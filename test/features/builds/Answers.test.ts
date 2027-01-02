@@ -25,28 +25,9 @@ test('a failed question is not kept and is asked again', async () => {
   assert.strictEqual(await answers.ask('q', async () => 'yes'), 'yes');
 });
 
-test('the latest 64 answers are kept, and keeping one again makes it the latest', () => {
+test('the newest 64 answers are kept', async () => {
   const answers = new Answers();
-  for (let i = 0; i < 64; i++) answers.keep(`q${i}`, i);
-  answers.keep('q0', 0);
-  answers.keep('q64', 64);
+  for (let i = 0; i < 65; i++) await answers.ask(`q${i}`, async () => i);
 
-  assert.deepStrictEqual(['q0', 'q1', 'q2', 'q64'].map((key) => answers.peek(key)), [0, undefined, 2, 64]);
-});
-
-test('what was worked out ahead of a screen goes to its question only', () => {
-  const answers = new Answers();
-  answers.hand('q', 'part');
-
-  assert.deepStrictEqual([answers.handedTo('q'), answers.handedTo('other'), answers.peek('q')], ['part', undefined, undefined]);
-});
-
-test('a question prepared late does not take the place of a newer one, and only the latest 8 are held', () => {
-  const answers = new Answers();
-  answers.hand('newer', 'B');
-  answers.hand('older', 'A');
-  assert.deepStrictEqual([answers.handedTo('newer'), answers.handedTo('older')], ['B', 'A']);
-  for (let i = 0; i < 7; i++) answers.hand(`q${i}`, i);
-
-  assert.deepStrictEqual(['newer', 'older', 'q6'].map((key) => answers.handedTo(key)), [undefined, 'A', 6]);
+  assert.deepStrictEqual(['q0', 'q1', 'q64'].map((key) => answers.peek(key)), [undefined, 1, 64]);
 });

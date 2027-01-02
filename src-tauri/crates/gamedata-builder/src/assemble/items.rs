@@ -1,6 +1,6 @@
 //! The shop items of Summoner's Rift, with their effects and numbers from the game's files.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use gamedata::{GoldValue, Item, ItemEffectText, OrderedMap};
 
@@ -73,10 +73,28 @@ impl Reader<'_> {
             from: found.from.clone(),
             into,
             category: item_category(found, self.all).to_string(),
+            alone: Vec::new(),
+            becomes: Vec::new(),
             features,
             icon: format!("img/item/{id}.png"),
         };
         (item, effects)
+    }
+}
+
+// A group of several items of the shop keeps them apart. One of a single item holds its copies: those
+// of other modes, and what it turns into.
+fn read_groups(items: &mut [Item], groups: &BTreeMap<String, BTreeSet<u32>>) {
+    let sold: HashSet<u32> = items.iter().map(|item| item.id).collect();
+    for item in items {
+        for (name, members) in groups.iter().filter(|(_, members)| members.contains(&item.id)) {
+            if members.iter().filter(|id| sold.contains(id)).count() > 1 {
+                item.alone.push(name.clone());
+            } else {
+                let copies = members.iter().filter(|id| **id != item.id && **id < OTHER_MODES);
+                item.becomes.extend(copies);
+            }
+        }
     }
 }
 
@@ -113,5 +131,6 @@ pub fn items(
         items.push(item);
     }
     warnings.extend(reader.tally.finish(&game.url, items.len())?);
+    read_groups(&mut items, &game.file.groups());
     Ok(Shop { items, effects, passives })
 }

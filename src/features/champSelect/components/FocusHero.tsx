@@ -1,4 +1,5 @@
-// The champion in focus: name, title, win rate and the main reasons.
+// The champion in focus: name, title, win rate against the lane opponent, once who that is and how
+// the two do is known, and the main reasons.
 // Another champion comes in from the side, and the score rolls from one to the other.
 import { useRef } from 'react';
 import type { CounterPick } from '../../../core/recommendation/generatedTypes.ts';
@@ -23,10 +24,10 @@ export function FocusHero({ pick, championId, opponent }: { pick: CounterPick | 
           <h1 className={cx('disp', hasLongName(c.name) && 'long')}>{c.name}</h1>
           <p>{c.title}</p>
         </div>
-        {pick ? (
+        {pick?.measured ? (
           <div className="draft-score" title={t('draft.scoreHint')}>
-            <strong className="cap num">{pick.measured ? <Counter value={rateFromOffset(pick.score)} format={(rate) => fmtRate(rate, locale)} /> : '—'}</strong>
-            <span>{t(opponent ? 'draft.scoreVs' : 'draft.scoreBlind', { enemy: opponent })}</span>
+            <strong className="cap num"><Counter value={rateFromOffset(pick.score)} format={(rate) => fmtRate(rate, locale)} /></strong>
+            <span>{t('draft.scoreVs', { enemy: opponent })}</span>
           </div>
         ) : null}
       </div>

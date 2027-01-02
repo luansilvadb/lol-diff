@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Db, EngineError, Field};
+use crate::Field;
 
 /// Somebody in the match, as the client names them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -49,7 +49,6 @@ fn lane_opponent(team: &TeamQuery) -> Option<usize> {
     team.enemies.value()?.iter().position(|seat| seat.as_ref().and_then(|seat| seat.role.value()) == Some(role))
 }
 
-// The app asks every screen the same way: over its database, and ready to be refused.
-pub fn loading(_: &Db, request: &LoadingRequest) -> Result<LoadingAnswer, EngineError> {
-    Ok(LoadingAnswer { opponent: lane_opponent(&request.team) })
+pub fn loading(request: &LoadingRequest) -> LoadingAnswer {
+    LoadingAnswer { opponent: lane_opponent(&request.team) }
 }

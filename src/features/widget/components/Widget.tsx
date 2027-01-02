@@ -20,7 +20,7 @@ export function Widget({ update }: { update: WidgetUpdate }) {
   const ref = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const moveButton = useRef<HTMLSpanElement>(null);
-  const { state, game, opp, model, found } = update;
+  const { state, game, opp, model } = update;
   const fresh = useJustReady(!!game && !!model && !!data && readyToBuy(purchaseView(data, game, model)));
   useWindowFit(ref, controls, moveButton);
 
@@ -29,7 +29,7 @@ export function Widget({ update }: { update: WidgetUpdate }) {
   const move = <MoveButton ref={moveButton} on={state.moveMode} />;
   return (
     <div id="widget" ref={ref} className={cx('widget', state.moveMode && 'move', fresh && 'fresh')} style={style}>
-      {game && data ? <WidgetBody game={game} opp={opp} model={model} found={found} move={move} /> : (
+      {game && data ? <WidgetBody game={game} opp={opp} model={model} move={move} /> : (
         <>
           <strong className="w-app">{t('app.name')}</strong>
           <div className="w-foot"><span>{t('overlay.preview')}</span><span className="spacer" />{move}</div>

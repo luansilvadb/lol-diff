@@ -43,7 +43,7 @@ mod tests {
     /// A base as `npm run fetch-data -- --local` leaves it.
     fn build(dir: &Path) -> Manifest {
         fs::create_dir_all(dir).unwrap();
-        for name in ["champions.json", "strength.json", "tested.json"] {
+        for name in ["champions.json", "lanes.json", "matchups.json"] {
             fs::write(dir.join(name), "[]").unwrap();
         }
         fs::write(dir.join("meta.json"), r#"{"version":"16.1.1","builtAt":"","champions":0,"items":0}"#).unwrap();

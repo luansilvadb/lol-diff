@@ -1,5 +1,5 @@
 // History of the logged-in account: the games with their figures, performance over time, the
-// champions and what the app recorded itself; or one match opened from a list.
+// champions; or one match opened from a list.
 import { useState } from 'react';
 import { useService, useStore } from '../../../shared/hooks/services.tsx';
 import { useViewState } from '../../../shared/hooks/useViewState.ts';
@@ -16,7 +16,6 @@ import { HistoryEmpty } from './HistoryEmpty.tsx';
 import { HistoryHead } from './HistoryHead.tsx';
 import { HistoryMatch } from './HistoryMatch.tsx';
 import { HistoryTabs } from './HistoryTabs.tsx';
-import { LearningTab } from './LearningTab.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
 import { PerformanceTab } from './PerformanceTab.tsx';
 
@@ -43,7 +42,6 @@ export function HistoryScreen() {
   const content = () => {
     if (tab === 'overview') return <PerformanceTab />;
     if (tab === 'champions') return <ChampionsTab onChampion={(champ) => { setFilters({ ...filters, champ, type: 'all' }); goTo('matches'); }} />;
-    if (tab === 'learning') return <LearningTab onOpen={setChosen} focusId={focusId} />;
     return <MatchesTab filters={filters} onFilters={setFilters} onOpen={setChosen} onAllChampions={() => goTo('champions')} focusId={focusId} />;
   };
   return (

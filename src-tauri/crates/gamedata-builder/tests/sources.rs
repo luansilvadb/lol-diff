@@ -6,7 +6,7 @@ mod common;
 use std::sync::Mutex;
 
 use gamedata_builder::database::build_database;
-use gamedata_builder::source::{DirSource, Recording, Source, FORK};
+use gamedata_builder::source::{DirSource, Recording, Source};
 use gamedata_builder::{Error, Result};
 
 use common::*;
@@ -25,15 +25,6 @@ fn a_failing_source_file_stops_the_build_and_says_the_url() {
         assert_eq!(error_of(&source, &out), format!("could not get {url}: offline"));
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0, "nothing is written without {url}");
     }
-}
-
-#[test]
-fn a_source_file_that_is_not_what_it_should_be_stops_the_build() {
-    let url = format!("{FORK}/champions.json");
-    let mut source = network();
-    source.0.insert(url.clone(), "<html>".into());
-    let error = error_of(&source, &folder("shape"));
-    assert!(error.starts_with(&format!("unexpected data in {url}:")), "{error}");
 }
 
 struct Logged(FakeSource, Mutex<Vec<String>>);
@@ -67,9 +58,9 @@ fn stamps(asked: &[String]) -> Vec<&str> {
 #[test]
 fn the_files_of_the_patch_are_asked_with_the_stamp_of_its_folders() {
     let first = asked(network(), "stamped");
-    // Only the files of the patch: `latest`, the lists and the fork are not cached for a year.
+    // Only the files of the patch: `latest` and the lists are not cached for a year.
     let plain: Vec<&String> = first.iter().filter(|url| !url.contains("?v=")).collect();
-    assert_eq!(plain.len(), 1 + watched("15.9").len() + 1 + 1, "{plain:?}");
+    assert_eq!(plain.len(), 1 + watched("15.9").len() + 1, "{plain:?}");
     let [stamp] = stamps(&first)[..] else { panic!("one stamp for every file") };
     // A file written again shows in the list of its folder, and the stamp follows.
     let mut corrected = network();

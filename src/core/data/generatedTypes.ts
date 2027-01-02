@@ -2,7 +2,7 @@
 // `UPDATE_TYPES=1 cargo test -p gamedata` writes it again.
 
 /** The layout of the database: a base of another one is not read. */
-export const SCHEMA = 9;
+export const SCHEMA = 10;
 
 export type Role = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'SUPPORT';
 
@@ -31,26 +31,10 @@ export type ChampionSpell = {
   labels: Array<string>,
 };
 
-/**
- * Damage ratios in % of AP / AD summed over the abilities at maximum rank, then counts of the
- * abilities (passive included) that work through basic attacks, apply on-hit effects, grant
- * attack speed, mention critical strikes and mention critical strike chance.
- */
-export type ChampionScaling = {
-  ap: number,
-  ad: number,
-  attack: number,
-  onHit: number,
-  attackSpeed: number,
-  crit: number,
-  critChance: number,
-};
-
 export type Champion = {
   id: string,
   key: number,
   tags: Array<string>,
-  resource: string,
   info: Record<string, number>,
   stats: Record<string, number>,
   positions: Role[],
@@ -58,7 +42,6 @@ export type Champion = {
    * % of games per position; null when the champion has no play rates.
    */
   positionRates: Partial<Record<Role, number>> | null,
-  archetypes: Array<string>,
   attackType: string,
   damageType: DamageType,
   ratings: Record<string, number>,
@@ -68,10 +51,6 @@ export type Champion = {
    * Ability trait counts (hardCC, dash, heal…) plus range figures.
    */
   traits: Record<string, number>,
-  /**
-   * Missing for champions the fork of Meraki's champions file does not list.
-   */
-  scaling?: ChampionScaling,
   icon: string,
 };
 
@@ -100,6 +79,14 @@ export type Item = {
   from: Array<number>,
   into: Array<number>,
   category: string,
+  /**
+   * What only one item of may be held, as the game names it (LastWhisper, VoidPen…).
+   */
+  alone?: Array<string>,
+  /**
+   * What it turns into once it is held, which no shop lists (Muramana…).
+   */
+  becomes?: Array<number>,
   features: ItemFeatures,
   icon: string,
 };
@@ -179,51 +166,3 @@ export type DbTexts = {
   runes: Record<number, RuneText>,
   summoners: Record<string, SummonerText>,
 };
-
-/**
- * What was found of a champion in a lane.
- */
-export type Verdict = "passes" | "ties" | "loses" | "measuring";
-
-/**
- * `wins` and `margin` describe the items; the optional rune pair describes the runes.
- */
-export type ProgressLane = {
-  verdict: Verdict,
-  wins?: number,
-  margin?: number,
-  runes_wins?: number,
-  runes_margin?: number,
-  matches: number,
-  /**
-   * The engine recommends something that almost nobody has done: there is nothing to judge it by.
-   */
-  untried?: boolean,
-};
-
-export type ProgressTotal = { wins: number, margin: number };
-
-export type ProgressTier = { wins: number, margin: number, matches: number };
-
-export type ProgressReading = {
-  /**
-   * The day it was measured, as 2026-12-31.
-   */
-  at: string,
-  patch: string,
-  matches: number,
-  /**
-   * Absent where too little was asked about to tell.
-   */
-  total?: ProgressTotal,
-  tiers: Record<string, ProgressTier>,
-  /**
-   * By champion id, then by lane: one of `ROLES` in lower case.
-   */
-  champions: Record<string, Record<string, ProgressLane>>,
-};
-
-/**
- * The readings, from the oldest to the newest.
- */
-export type ProgressFile = { readings: Array<ProgressReading> };
